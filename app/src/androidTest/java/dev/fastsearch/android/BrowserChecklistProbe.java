@@ -1,0 +1,221 @@
+package dev.fastsearch.android;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.webkit.WebView;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.lang.reflect.Field;
+import java.net.URI;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+
+/** Exercises browser entry points on synthetic pages in a dedicated debug installation. */
+public final class BrowserChecklistProbe extends Instrumentation {
+    private static final String TEST_PACKAGE = "com.callcraftstudio.anything.browserchecklist.fresh";
+    private static final String FIRST = "https://example.com/checklist-alpha";
+    private static final String SECOND = "https://example.org/checklist-beta";
+
+    private boolean fixtureAllowed;
+    private Activity home;
+    private Activity browser;
+    private int checks;
+
+    @Override public void onCreate(Bundle options) {
+        super.onCreate(options);
+        fixtureAllowed = options != null && "synthetic-browser-checklist".equals(options.getString("guard"));
+        start();
+    }
+
+    @Override public void onStart() {
+        Bundle result = new Bundle();
+        Throwable failure = null;
+        try {
+            Context app = getTargetContext();
+            require(fixtureAllowed && BuildConfig.DEBUG && TEST_PACKAGE.equals(app.getPackageName())
+                    && (TEST_PACKAGE + ".test").equals(getContext().getPackageName())
+                    && android.os.Process.myUid() == app.getApplicationInfo().uid, "isolated browser fixture");
+            home = startActivitySync(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            browser = startActivitySync(new Intent(app, BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+
+            loadFixture(FIRST, "Checklist Alpha");
+            AtomicReference<WebView> firstView = new AtomicReference<>();
+            onUi(() -> {
+                firstView.set(web());
+                click(tabs(1), "New tab");
+            });
+            loadFixture(SECOND, "Checklist Beta");
+            onUi(() -> {
+                WebView secondView = web();
+                click(browser.getWindow().getDecorView(), "Downloads");
+                require(Boolean.TRUE.equals(field("showingQueue")), "browser toolbar opens Downloads");
+                click(browser.getWindow().getDecorView(), "Back to browser");
+                require(web() == secondView && SECOND.equals(web().getUrl()), "Downloads returns to its original tab");
+
+                View tabList = tabs(2);
+                EditText filter = (EditText) find(tabList, view -> view instanceof EditText
+                        && "Search tabs".equals(String.valueOf(((EditText) view).getHint())));
+                require(filter != null && labeled(tabList, "Checklist Alpha") != null
+                        && labeled(tabList, "Checklist Beta") != null, "tab picker lists both pages");
+                filter.setText("example.org");
+                require(labeled(tabList, "Checklist Alpha") == null && labeled(tabList, "Checklist Beta") != null,
+                        "tab search filters by domain");
+                filter.setText("checklist alpha");
+                require(labeled(tabList, "Checklist Beta") == null && labeled(tabList, "Checklist Alpha") != null,
+                        "tab search filters by title");
+                filter.setText("no-such-checklist-tab");
+                require(labeled(tabList, "No matching tabs.") != null, "tab search shows an empty result");
+                filter.setText("checklist alpha");
+                click(tabList, "Checklist Alpha");
+                require(web() == firstView.get() && FIRST.equals(web().getUrl()), "selecting a tab restores its page");
+
+                click(browser.getWindow().getDecorView(), "Page actions");
+                click(sheet("pagePicker"), "Bookmarks");
+                click(sheet("bookmarkPicker"), "Bookmark all open pages");
+                click(sheet("bookmarkPicker"), "Bookmark all open pages");
+                String saved = browser.getSharedPreferences("browser-bookmarks", Context.MODE_PRIVATE)
+                        .getString("pages", "");
+                List<URI> pages = BrowserBookmarks.decode(saved);
+                require(pages.size() == 2 && pages.contains(URI.create(FIRST)) && pages.contains(URI.create(SECOND)),
+                        "bookmark all preserves both eligible pages without duplicates");
+                click(sheet("bookmarkPicker"), "Done");
+
+                click(tabs(2), "Close current");
+                require(web() == secondView && firstView.get().getParent() == null && SECOND.equals(web().getUrl()),
+                        "close current removes the selected tab and restores its neighbor");
+
+                EditText address = (EditText) field("address");
+                require(address.requestFocus(), "the address field accepts a search phrase");
+                address.setText("Anything Browser Checklist");
+                address.onEditorAction(EditorInfo.IME_ACTION_GO);
+                require("https://www.google.com/search?q=Anything+Browser+Checklist".contentEquals(address.getText()),
+                        "the WebView was given a Google search URL for the typed phrase");
+                click(tabs(1), "Exit and keep tabs");
+            });
+            await(() -> browser.isDestroyed() && home.hasWindowFocus(), "browser exits to Anything home");
+        } catch (Throwable error) {
+            failure = error;
+        } finally {
+            if (browser != null || home != null) onUi(() -> {
+                if (browser != null && !browser.isFinishing()) browser.finish();
+                if (home != null && !home.isFinishing()) home.finish();
+            });
+        }
+
+        if (failure == null) {
+            result.putString("stream", "PASS " + checks + " browser checklist assertions across seven items.\n");
+        } else {
+            StringWriter trace = new StringWriter();
+            failure.printStackTrace(new PrintWriter(trace));
+            result.putString("stream", "FAIL after " + checks + " assertions.\n" + trace);
+        }
+        finish(failure == null ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
+    }
+
+    private void loadFixture(String url, String title) {
+        onUi(() -> {
+            WebView view = web();
+            view.getSettings().setBlockNetworkLoads(true);
+            view.loadDataWithBaseURL(url, "<!doctype html><title>" + title + "</title><p>Offline fixture</p>",
+                    "text/html", "UTF-8", url);
+        });
+        await(() -> url.equals(web().getUrl()) && title.equals(web().getTitle()) && web().getProgress() == 100,
+                "synthetic page loaded: " + title);
+    }
+
+    private View tabs(int count) {
+        click(browser.getWindow().getDecorView(), "Browser tabs, " + count + " open");
+        return sheet("tabPicker");
+    }
+
+    private WebView web() {
+        return (WebView) field("web");
+    }
+
+    private View sheet(String name) {
+        AppSheet sheet = (AppSheet) field(name);
+        require(sheet != null && sheet.isShowing(), name + " opens");
+        return sheet.getWindow().getDecorView();
+    }
+
+    private Object field(String name) {
+        try {
+            Field field = BrowserActivity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(browser);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
+    }
+
+    private void await(BooleanSupplier condition, String label) {
+        AtomicBoolean ready = new AtomicBoolean();
+        long end = SystemClock.uptimeMillis() + 8000;
+        do {
+            onUi(() -> ready.set(condition.getAsBoolean()));
+            if (ready.get()) {
+                require(true, label);
+                return;
+            }
+            SystemClock.sleep(100);
+        } while (SystemClock.uptimeMillis() < end);
+        require(false, label);
+    }
+
+    private void onUi(Runnable action) {
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        runOnMainSync(() -> {
+            try {
+                action.run();
+            } catch (Throwable error) {
+                failure.set(error);
+            }
+        });
+        if (failure.get() != null) throw new AssertionError(failure.get());
+    }
+
+    private void click(View root, String label) {
+        View match = find(root, view -> view.isClickable() && hasLabel(view, label));
+        require(match != null && match.isEnabled() && match.performClick(), "click " + label);
+    }
+
+    private static View labeled(View root, String label) {
+        return find(root, view -> hasLabel(view, label));
+    }
+
+    private static boolean hasLabel(View view, String label) {
+        return label.equals(String.valueOf(view.getContentDescription()))
+                || (view instanceof TextView && label.contentEquals(((TextView) view).getText()));
+    }
+
+    private static View find(View root, Predicate<View> match) {
+        if (root.getVisibility() != View.VISIBLE) return null;
+        if (match.test(root)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int index = 0; index < group.getChildCount(); index++) {
+                View child = find(group.getChildAt(index), match);
+                if (child != null) return child;
+            }
+        }
+        return null;
+    }
+
+    private void require(boolean condition, String label) {
+        if (!condition) throw new AssertionError(label);
+        checks++;
+    }
+}

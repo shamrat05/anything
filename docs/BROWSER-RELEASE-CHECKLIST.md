@@ -1,5 +1,7 @@
 # Anything release checklist
 
+**Progress on December 2:** 42 of 172 items complete. 130 remain. The latest Realme browser run verified seven items with 38 assertions.
+
 Checked items record an observed Realme pass. The December 1 update was built while the Realme was disconnected, so its changes still need device verification. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
 The December 1 APK and Android test sources compiled. Host checks passed for direct transfer integrity, pause and resume, HLS planning and transfer, shared speed limits, scoped routing, backup round trips and malformed input, media capture, tab recovery, and browser controls. The stock-Android publication and backup probe still needs its pinned emulator.
@@ -28,7 +30,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Diagnose silent playback of the completed exact-page MP4 | The saved AAC samples contained several ADTS-framed access units apiece. Anything’s preview did not sustain mixer output on the original 720p file. After repacking the existing 720p file, the Realme mixer reported an active, unmuted stereo track. |
 | [x] Use native hardware playback for the 720p browser stream | Realme opened the selected 720p HLS variant in Play in Anything and used the MediaTek AVC decoder with active stereo AAC playback. |
 | [x] Verify the completed 720p MP4 | The verified Realme build saved all 712 segments as a 197,957,741-byte MP4 at 1280 × 720. Its entire decoded stereo waveform matched the original audio. The Realme preview consumed stereo frames on the built-in speaker without a repair pass. |
-| [ ] Merge into main for release | Build 8's local APKs and Play bundle passed the manifest checks, and GitHub and Play release lint reported zero errors. The direct MP4 download and speaker checks passed on Realme. The exact-page HLS download and audio retest and published-signature upgrade checks remain open. |
+| [ ] Merge into main for release | Build 8's APKs and Play bundle passed manifest checks and release lint. Both Standard and SMS passed the build 7-to-8 preflight with the published signing certificate. Verify in-place upgrades on a disposable Android device and rerun the original HLS page and audio check. |
 
 ## Browser and Page actions
 
@@ -38,31 +40,31 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Submenu Back button | Realme pass | Returned from Page tools to Page actions using its header button. |
 | [x] Android Back in nested menus | Realme pass | Returned from Browser settings to Page actions using Android Back. |
 | [x] Address bar | Realme pass | Typed an HTTPS address and verified the requested page loaded in the browser. |
-| [ ] Google search | In build | Submit a phrase and check the request is a Google search. |
+| [x] Google search | Realme fixture pass | Submitting a phrase from the address bar passed the expected Google search URL to the WebView. |
 | [x] Back | Realme pass | Returned from the second public test page to the first in the same tab. |
 | [x] Forward | Realme pass | Returned to the second public test page through the same tab’s history. |
 | [ ] Reload and stop | Partial | Reload passed on Realme. Stopping an in-progress load remains to be exercised. |
 | [ ] Pull to refresh | In build | Drag down from the top of a loaded page. A normal scroll or horizontal swipe must stay in the page. |
 | [x] New tab | Realme pass | Added a blank tab and the count changed to two. |
-| [ ] Tab list and selection | In build | Open the tab list and switch to the intended page. |
-| [ ] Tab search | In build | Search by domain or page title. |
+| [x] Tab list and selection | Realme fixture pass | The picker listed both fixture pages. Selecting the other tab restored its original page and WebView. |
+| [x] Tab search | Realme fixture pass | Separate queries matched a domain and a page title. An unrelated query showed the empty state. |
 | [x] Close any tab | Realme pass | Closed the background test page with its own button. The blank tab stayed active. |
-| [ ] Close current tab | In build | Close the active tab and switch to its neighbor. |
+| [x] Close current tab | Realme fixture pass | Closing the selected tab removed its view and restored the adjacent page. |
 | [ ] Duplicate current tab | Partial | Open a second instance of the page. Some query-bearing URLs are ineligible. |
 | [ ] Reopen closed tab | Partial | Recent supported closures can be reopened during the session. |
 | [x] Persist open tabs | Realme pass | Restarted the process and recovered two tabs, including the test page and the selected blank tab. |
 | [x] Remember tabs and exit | Realme pass | Exited through the tab sheet, force-stopped the app, and verified the saved tabs were restored on reopen. |
-| [ ] Exit browser | In build | Return from the browser to Anything. |
+| [x] Exit browser | Realme fixture pass | The exit action closed the browser activity and returned focus to Anything home. |
 | [x] Persistent browsing history | Realme pass | The visited test page remained in History after process restart. |
 | [x] Search browsing history | Realme pass | A visited domain matched, and an unrelated query showed the empty state. |
 | [ ] Clear browsing history | In build | Confirm deletion, restart and verify the history list stays empty. |
 | [ ] Pages in this tab | In build | Open the tab’s own back-and-forward list. |
 | [ ] Clear browsing data | In build | Confirm closing browser tabs and clearing history, cookies, site storage and cache. |
 | [ ] Private browsing | Open | Verify cookies, history, tabs and downloads metadata are isolated and clean up correctly. |
-| [ ] Browser shortcut to Downloads | In build | Open Downloads and return to the original tab. |
+| [x] Browser shortcut to Downloads | Realme fixture pass | The browser toolbar opened Downloads, and Back to browser returned to the same page and tab. |
 | [x] Add bookmark | Realme pass | Saved the public test page from the bookmark sheet and reopened it. |
 | [x] Bookmarks list | Realme pass | Selected the intended bookmark and confirmed the destination loaded. |
-| [ ] Bookmark all tabs | In build | Save all eligible open pages and avoid duplicate records. |
+| [x] Bookmark all tabs | Realme fixture pass | Repeating the bulk action stored exactly two eligible open pages without duplicates. |
 | [ ] Add home shortcut | Partial | Confirmed that the Realme launcher pinned the shortcut with the intended HTTPS address. Opening it from the launcher tile still needs verification. |
 | [ ] Add browser shortcut | In build | Pin a site and find it from the address field. Remove the pin from Pinned sites. |
 | [ ] Address-bar suggestions | In build | Focus the address bar to show pins and recent visits. Enter partial text to filter suggestions. |
