@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 78 of 172 items complete. 94 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified notification controls during live transfers.
+**Progress on December 2:** 82 of 172 items complete. 90 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, verified notification controls during live transfers, and confirmed local and web actions on Anything home.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -211,7 +211,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 
 | Function | Status | Acceptance check |
 | --- | --- | --- |
-| [ ] Compact website action for an explicit URL | In build | Enter a URL and open it using the compact action. |
-| [ ] Compact website action for a bare or embedded domain | In build | Recognize one likely domain and use the right destination after a tap. |
-| [ ] Compact Google action for a search phrase | In build | Show a Google action and submit only when tapped. |
-| [ ] Local file search | In build | Ordinary file search and navigation still work with the web action shown. |
+| [x] Compact website action for an explicit URL | Android 15 emulator pass | Typed `https://example.org/` and tapped the compact action. The in-app browser showed the exact address. |
+| [x] Compact website action for a bare or embedded domain | Android 15 emulator pass | Tapped the action for `example.net` and for `example.com` inside a phrase. Each opened at the expected HTTPS destination. |
+| [x] Compact Google action for a search phrase | Android 15 emulator pass | Typing the fixture phrase kept Anything home open and showed Search Google. Tapping it sent the exact phrase to Google, which responded with a verification page. |
+| [x] Local file search | Android 15 emulator pass | With Search Google visible for the same phrase, local results still displayed the fixture file. Tapping it opened its correct text in Anything’s native viewer. |
