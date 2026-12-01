@@ -76,6 +76,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
             checkHelpAndSharing();
             checkSuggestionsAndFind();
             checkAbout();
+            checkPageTools();
             onUi(() -> {
                 WebView secondView = web();
                 click(browser.getWindow().getDecorView(), "Downloads");
@@ -140,7 +141,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
         }
 
         if (failure == null) {
-            result.putString("stream", "PASS " + checks + " browser checklist assertions across eighteen items.\n");
+            result.putString("stream", "PASS " + checks + " browser checklist assertions.\n");
         } else {
             StringWriter trace = new StringWriter();
             failure.printStackTrace(new PrintWriter(trace));
@@ -150,12 +151,18 @@ public final class BrowserChecklistProbe extends Instrumentation {
     }
 
     private void loadFixture(String url, String title) {
+        loadFixture(url, "<!doctype html><title>" + title + "</title>"
+                + "<p>Fixture needle one</p><p>Fixture needle two</p>"
+                + "<a href='https://example.com/anything-archive.zip'>Fixture archive</a>"
+                + "<a href='https://example.org/anything-subtitle.vtt'>Fixture subtitle</a>"
+                + "<a href='https://example.com/anything-archive.zip'>Repeated archive</a>", title);
+    }
+
+    private void loadFixture(String url, String html, String title) {
         onUi(() -> {
             WebView view = web();
             view.getSettings().setBlockNetworkLoads(true);
-            view.loadDataWithBaseURL(url, "<!doctype html><title>" + title + "</title>"
-                            + "<p>Fixture needle one</p><p>Fixture needle two</p>",
-                    "text/html", "UTF-8", url);
+            view.loadDataWithBaseURL(url, html, "text/html", "UTF-8", url);
         });
         await(() -> url.equals(web().getUrl()) && title.equals(web().getTitle()) && web().getProgress() == 100,
                 "synthetic page loaded: " + title);
@@ -281,6 +288,57 @@ public final class BrowserChecklistProbe extends Instrumentation {
         await(() -> "null".equals(storage.get()), "the fixture site storage was cleared");
     }
 
+    private void checkPageTools() {
+        onUi(() -> pageTool("Reader mode"));
+        waitForNode("Reader mode", false);
+        await(() -> find(sheet("approval"), view -> view instanceof TextView
+                        && ((TextView) view).getText().toString().contains("Fixture needle one")
+                        && ((TextView) view).getText().toString().contains("Fixture needle two")) != null,
+                "the reader displays both passages from the selected page");
+        clickActive("Done");
+        await(() -> SECOND.equals(web().getUrl()) && web().isShown(), "reader closes to the same page");
+
+        onUi(() -> pageTool("View page source"));
+        waitForNode("Current page markup", false);
+        AtomicReference<String> markup = new AtomicReference<>();
+        onUi(() -> {
+            TextView content = (TextView) find(sheet("approval"), view -> view instanceof TextView
+                    && ((TextView) view).getText().toString().startsWith("<html"));
+            require(content != null && content.getText().toString().contains("<p>Fixture needle one</p>"),
+                    "source view shows the fixture DOM markup");
+            markup.set(content.getText().toString());
+        });
+        assertShare("Share source", markup.get());
+
+        onUi(() -> pageTool("Share link"));
+        waitForNode("Share this link?", false);
+        waitForNode(SECOND, false);
+        assertShare("Choose app", SECOND);
+
+        onUi(() -> pageTool("Collect page links"));
+        waitForNode("Review download links", false);
+        waitForNode("example.com · /anything-archive.zip", false);
+        waitForNode("example.org · /anything-subtitle.vtt", false);
+        clickActive("Cancel");
+        await(() -> SECOND.equals(web().getUrl()) && !Boolean.TRUE.equals(field("showingQueue")),
+                "cancelling link review returns to the original page");
+
+        String html = "<!doctype html><title>Fixture script off</title>"
+                + "<script>document.title = 'Fixture script ran';</script><p>Fixture</p>";
+        onUi(() -> pageAction("Browser settings"));
+        filterSettings("Enable JavaScript");
+        clickActive("Enable JavaScript");
+        clickActive("Done");
+        loadFixture(SECOND, html, "Fixture script off");
+        onUi(() -> require(!Boolean.TRUE.equals(field("javaScriptEnabled")), "the browser reports JavaScript disabled"));
+        onUi(() -> pageAction("Browser settings"));
+        filterSettings("Enable JavaScript");
+        clickActive("Enable JavaScript");
+        clickActive("Done");
+        loadFixture(SECOND, html, "Fixture script ran");
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
     private void assertShare(String action, String expected) {
         AtomicReference<Intent> chooser = new AtomicReference<>();
         ActivityMonitor monitor = new ActivityMonitor() {
@@ -376,6 +434,11 @@ public final class BrowserChecklistProbe extends Instrumentation {
 
     private void pageAction(String label) {
         click(browser.getWindow().getDecorView(), "Page actions");
+        click(sheet("pagePicker"), label);
+    }
+
+    private void pageTool(String label) {
+        pageAction("Page tools");
         click(sheet("pagePicker"), label);
     }
 

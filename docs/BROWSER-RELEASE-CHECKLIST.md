@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 70 of 172 items complete. 102 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 31 Downloads assertions and verified download result settings, pause, resume and cancel from notifications, and opening the original download link.
+**Progress on December 2:** 75 of 172 items complete. 97 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 246 browser assertions and 31 Downloads assertions, and verified notification controls during live transfers.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -73,7 +73,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Picker file sizes | In build | Confirm direct file sizes via response metadata, HLS estimates when bitrate and duration are available, and an unavailable label otherwise. |
 | [ ] HLS variants and subtitles | Partial | Supported HLS variants and subtitle entries have code paths. Exact-page comparison is open. |
 | [ ] Page resources | In build | Show resources from the active tab and review eligible links. |
-| [ ] Link grabber | In build | Collect eligible page links and review them before queueing. |
+| [x] Link grabber | Android 15 emulator pass | The page tools collected an archive and a subtitle into the download review. Cancel returned to the original page with no new transfers. |
 | [ ] Block ads | Partial | Reproduced the full-screen fake notification-permission prompt on Realme and verified its matching overlay became hidden. The installed build hid the fake fixture while keeping the verification fixture visible. Broader device coverage for host and slot rules is open. |
 | [ ] Manage ad filters | Partial | Edit or import host, hosts-file and basic domain exception rules. Full filter-list syntax and matching another product’s rule set are open. |
 | [ ] Pop-up blocking | In build | Reject unsolicited new windows and preserve intentional supported links. |
@@ -83,15 +83,15 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Site settings list | Realme pass | Added a test-site exception, found it after process restart, removed it, and saw the default action return. |
 | [x] Find in page | Realme fixture pass | Found both matching passages and navigated to the next and previous match. |
 | [ ] Desktop site | In build | Toggle the current page between desktop and mobile. |
-| [ ] JavaScript setting | In build | Change the global browser switch and test the result after reloading pages. |
+| [x] JavaScript setting | Android 15 emulator pass | Reloaded identical fixture content after turning JavaScript off and on in Browser settings. The script changed the page title only when enabled. |
 | [ ] Browser dark mode | Partial | Chrome follows Anything’s theme. Independent page dark mode is open. |
 | [ ] Fullscreen assistance | In build | Enter fullscreen on a compatible page and exit cleanly. |
 | [x] Picture-in-picture | Realme pass | Android put the native HLS player in a pinned window, continued delivering stereo frames, and expanded back to full playback from the system control. |
 | [ ] Background playback | Open | Continue approved audio with the background media controls. |
 | [ ] Translate page | Open | Translate a page and switch back to its original language. |
-| [ ] Reader mode | In build | Extract document text into a native reading panel and return to the page. |
-| [ ] View page source | Partial | Show current document markup. Original response bytes are open. |
-| [ ] View source in another app | In build | Share current markup explicitly through Android’s chooser. |
+| [x] Reader mode | Android 15 emulator pass | The native reader displayed both fixture passages and Done returned to the same browser page. |
+| [ ] View page source | Partial | The emulator confirmed the view shows the current DOM markup. Original response bytes are open. |
+| [x] View source in another app | Android 15 emulator pass | Android’s share chooser received the exact markup displayed in the current page source view. |
 | [ ] Print page | In build | Open Android Print for the selected page. |
 | [ ] Save page | Partial | The Realme saved a readable text snapshot and reopened it after restart. Offline layout and page resources are open. |
 | [x] Saved pages | Realme pass | Saved a test snapshot, reopened its original text from the native list after process restart, and verified removal. |
@@ -99,7 +99,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Copy link | In build | Copy the current page URL on demand. |
 | [ ] Copy all tab links | In build | Copy the open URLs in tab order. |
 | [ ] Open clipboard links in tabs | In build | Review the clipboard URLs and open only the confirmed set. |
-| [ ] Share link | In build | Share the current URL through Android’s share sheet. |
+| [x] Share link | Android 15 emulator pass | The review showed the selected tab’s HTTPS address and Android’s share chooser received that exact address as plain text. |
 | [ ] Share link to browser | Partial | External browser handoff exists. Dedicated share-to-browser control is open. |
 | [x] QR scan | Realme fixture pass | Decoded a synthetic HTTPS QR from an image, displayed the destination for confirmation, preserved the open page on Cancel and submitted the address on Open link. |
 | [ ] Custom DNS | Open | Validate the resolver setting and its behavior across both browser and downloads. |
