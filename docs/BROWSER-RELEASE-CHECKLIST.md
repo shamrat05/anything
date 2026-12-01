@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 88 of 172 items complete. 84 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified notification controls, Anything home actions, app themes, and tab history.
+**Progress on December 2:** 90 of 172 items complete. 82 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified notification controls, Anything home actions, app themes, tab history, site modes, and the Android print preview.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -82,7 +82,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Per-site ad exception | Partial | Added and removed a site exception on Realme. The effect on network and cosmetic rules after reload still needs a device fixture. |
 | [x] Site settings list | Realme pass | Added a test-site exception, found it after process restart, removed it, and saw the default action return. |
 | [x] Find in page | Realme fixture pass | Found both matching passages and navigated to the next and previous match. |
-| [ ] Desktop site | In build | Toggle the current page between desktop and mobile. |
+| [x] Desktop site | Android 15 emulator pass | Confirmed Desktop site and Android reloaded the current HTTPS page. Page tools then offered Mobile site, and confirming it returned to the mobile mode on the same page. |
 | [x] JavaScript setting | Android 15 emulator pass | Reloaded identical fixture content after turning JavaScript off and on in Browser settings. The script changed the page title only when enabled. |
 | [ ] Browser dark mode | Partial | Chrome follows Anything’s theme. Independent page dark mode is open. |
 | [ ] Fullscreen assistance | In build | Enter fullscreen on a compatible page and exit cleanly. |
@@ -92,7 +92,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Reader mode | Android 15 emulator pass | The native reader displayed both fixture passages and Done returned to the same browser page. |
 | [ ] View page source | Partial | The emulator confirmed the view shows the current DOM markup. Original response bytes are open. |
 | [x] View source in another app | Android 15 emulator pass | Android’s share chooser received the exact markup displayed in the current page source view. |
-| [ ] Print page | In build | Open Android Print for the selected page. |
+| [x] Print page | Android 15 emulator pass | The selected browser page opened Android Print with a one-page preview. Returned without submitting a print job. |
 | [ ] Save page | Partial | The Realme saved a readable text snapshot and reopened it after restart. Offline layout and page resources are open. |
 | [x] Saved pages | Realme pass | Saved a test snapshot, reopened its original text from the native list after process restart, and verified removal. |
 | [ ] Open in another app | Partial | Browser handoff exists. General site-app selection is open. |
