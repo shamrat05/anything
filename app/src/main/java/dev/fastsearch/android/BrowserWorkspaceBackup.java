@@ -26,6 +26,8 @@ final class BrowserWorkspaceBackup {
         JSONObject options=new JSONObject()
                 .put("speedLimitKiB",settings.getInt("speedLimitKiB",0))
                 .put(BrowserTransferConditions.BATTERY_OPTION,settings.getInt(BrowserTransferConditions.BATTERY_OPTION,0))
+                .put(BrowserDownloadService.WIFI_SHORTCUT,settings.getString(BrowserDownloadService.WIFI_SHORTCUT,
+                        BrowserDownloadService.WifiShortcut.OFF.name()))
                 .put("folder",settings.getString("folder",""));
         for(String key:OPTIONS){
             boolean onByDefault=key.equals("fastMode")||key.equals("showDownloadResults");
@@ -47,6 +49,8 @@ final class BrowserWorkspaceBackup {
         if(!(bookmarks instanceof String)||!(pinned instanceof String)||!(choices instanceof JSONObject))throw invalid();
         JSONObject options=(JSONObject)choices;
         for(String key:OPTIONS)if(options.has(key)&&!(options.get(key) instanceof Boolean))throw invalid();
+        if(options.has(BrowserDownloadService.WIFI_SHORTCUT)
+                &&BrowserDownloadService.WifiShortcut.parse(options.opt(BrowserDownloadService.WIFI_SHORTCUT))==null)throw invalid();
         Object folder=options.opt("folder");
         if(!(folder instanceof String)||!folder.equals("")&&!BrowserRules.validDownloadName((String)folder))throw invalid();
         int speed=number(options,"speedLimitKiB",0,5120);
@@ -84,6 +88,8 @@ final class BrowserWorkspaceBackup {
                 .putInt("speedLimitKiB",transferOptions.getInt("speedLimitKiB"))
                 .putInt(BrowserTransferConditions.BATTERY_OPTION,transferOptions.getInt(BrowserTransferConditions.BATTERY_OPTION));
         for(String key:OPTIONS)if(transferOptions.has(key))edit.putBoolean(key,transferOptions.getBoolean(key));
+        if(transferOptions.has(BrowserDownloadService.WIFI_SHORTCUT))
+            edit.putString(BrowserDownloadService.WIFI_SHORTCUT,transferOptions.getString(BrowserDownloadService.WIFI_SHORTCUT));
         edit.apply();
     }
 }

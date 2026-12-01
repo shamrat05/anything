@@ -33,6 +33,12 @@
     <string name="browser_download_speed_apply_all">Apply to all Anything transfers</string>
     <string name="browser_download_speed_scope">New Anything transfers use the selected limit. Apply to all also limits current transfers with one shared rate.</string>
     <string name="browser_download_results_enabled">Show completed and failed downloads</string>
+    <string name="browser_download_wifi_shortcut_title">Wi-Fi shortcut in download notifications</string>
+    <string name="browser_download_wifi_shortcut_scope">Opens Android’s Wi-Fi settings. Applies to transfers managed by Anything.</string>
+    <string name="browser_download_wifi_shortcut_off">Off</string>
+    <string name="browser_download_wifi_shortcut_complete">After successful downloads</string>
+    <string name="browser_download_wifi_shortcut_failure">After successful or failed downloads</string>
+    <string name="browser_download_wifi_shortcut_open">Wi-Fi settings</string>
     <string name="browser_download_result_alerts">Completion sound and vibration</string>
     <string name="browser_download_progress_alerts">Download progress settings</string>
     <string name="browser_download_pause">Pause</string>

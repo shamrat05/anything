@@ -17,6 +17,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.text.format.Formatter;
 
 import java.net.URI;
@@ -27,6 +28,7 @@ public final class BrowserDownloadService extends Service {
     private static final String CHANNEL="browser-downloads";
     private static final String RESULTS_CHANNEL="browser-download-results";
     private static final String SHOW_RESULTS="showDownloadResults";
+    static final String WIFI_SHORTCUT="downloadWifiShortcut";
     private static final int NOTIFICATION=7201;
     private static final int SETTLED_NOTIFICATION=7202;
     private static final String START="start-browser-download", PAUSE="pause-browser-download",
@@ -88,6 +90,12 @@ public final class BrowserDownloadService extends Service {
         boolean finished(){return direct!=null?direct.finished():hls.finished();}
         boolean cancelled(){
             return direct!=null?direct.state()==BrowserDirectDownload.State.CANCELLED:hls.state()==BrowserHlsJob.State.CANCELLED;
+        }
+        boolean complete(){
+            return direct!=null?direct.state()==BrowserDirectDownload.State.COMPLETE:hls.state()==BrowserHlsJob.State.COMPLETE;
+        }
+        boolean failed(){
+            return direct!=null?direct.state()==BrowserDirectDownload.State.FAILED:hls.state()==BrowserHlsJob.State.FAILED;
         }
         boolean paused(){return direct!=null?direct.state()==BrowserDirectDownload.State.PAUSED:hls.state()==BrowserHlsJob.State.PAUSED;}
         boolean pausable(){return direct!=null?direct.pauseAvailable():hls.canPause();}
@@ -169,6 +177,36 @@ public final class BrowserDownloadService extends Service {
 
     static boolean showResults(Context context){
         return context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE).getBoolean(SHOW_RESULTS,true);
+    }
+
+    enum WifiShortcut {
+        OFF(R.string.browser_download_wifi_shortcut_off),
+        COMPLETE(R.string.browser_download_wifi_shortcut_complete),
+        COMPLETE_OR_FAILURE(R.string.browser_download_wifi_shortcut_failure);
+
+        final int label;
+
+        WifiShortcut(int label){this.label=label;}
+
+        static WifiShortcut parse(Object value){
+            for(WifiShortcut mode:values())if(mode.name().equals(value))return mode;
+            return null;
+        }
+
+        boolean includes(Job job){
+            return this!=OFF&&(job.complete()||this==COMPLETE_OR_FAILURE&&job.failed());
+        }
+    }
+
+    static WifiShortcut wifiShortcut(Context context){
+        WifiShortcut mode=WifiShortcut.parse(context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
+                .getString(WIFI_SHORTCUT,WifiShortcut.OFF.name()));
+        return mode!=null?mode:WifiShortcut.OFF;
+    }
+
+    static void setWifiShortcut(Context context,WifiShortcut mode){
+        context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE).edit()
+                .putString(WIFI_SHORTCUT,mode.name()).apply();
     }
 
     static void setShowResults(Context context,boolean enabled){
@@ -313,6 +351,12 @@ public final class BrowserDownloadService extends Service {
                 note.addAction(new Notification.Action.Builder(null,getString(R.string.browser_download_refresh),refresh).build());
             }
             if(job.cancellable())note.addAction(action(job,CANCEL,R.string.browser_download_cancel));
+        }else if(showResults(this)&&wifiShortcut(this).includes(job)){
+            Intent wifi=new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if(wifi.resolveActivity(getPackageManager())!=null){
+                PendingIntent open=PendingIntent.getActivity(this,key,wifi,IMMUTABLE);
+                note.addAction(new Notification.Action.Builder(null,getString(R.string.browser_download_wifi_shortcut_open),open).build());
+            }
         }
         return note.build();
     }

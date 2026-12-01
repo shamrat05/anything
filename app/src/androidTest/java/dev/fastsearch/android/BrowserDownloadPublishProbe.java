@@ -128,7 +128,9 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
         java.net.URI page=java.net.URI.create("https://example.com/files");
         java.net.URI pin=java.net.URI.create("https://example.org/");
         try{
-            source.edit().putString("folder","Test exports").putBoolean("catalog",true).apply();
+            String wifiMode=BrowserDownloadService.WifiShortcut.COMPLETE_OR_FAILURE.name();
+            source.edit().putString("folder","Test exports").putBoolean("catalog",true)
+                    .putString(BrowserDownloadService.WIFI_SHORTCUT,wifiMode).apply();
             String document=BrowserWorkspaceBackup.export(Arrays.asList(page),Arrays.asList(pin),source);
             BrowserWorkspaceBackup backup=BrowserWorkspaceBackup.parse(document);
             require(backup.bookmarks.equals(Arrays.asList(page))&&backup.pinned.equals(Arrays.asList(pin)),
@@ -138,6 +140,17 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
             backup.restoreOptions(restored);
             require(restored.getBoolean("catalog",false)&&"Test exports".equals(restored.getString("folder","")),
                     "validated options survive export and restore");
+            require(wifiMode.equals(restored.getString(BrowserDownloadService.WIFI_SHORTCUT,null)),
+                    "the Wi-Fi shortcut mode survives export and restore");
+            org.json.JSONObject legacy=new org.json.JSONObject(document);
+            legacy.getJSONObject("transferOptions").remove(BrowserDownloadService.WIFI_SHORTCUT);
+            BrowserWorkspaceBackup.parse(legacy.toString()).restoreOptions(restored);
+            require(wifiMode.equals(restored.getString(BrowserDownloadService.WIFI_SHORTCUT,null)),
+                    "an older backup preserves the current Wi-Fi shortcut mode");
+            try{
+                BrowserWorkspaceBackup.parse(document.replace(wifiMode,"INVALID"));
+                throw new AssertionError("Unknown Wi-Fi shortcut mode accepted from backup");
+            }catch(org.json.JSONException expected){checks++;}
             try{
                 BrowserWorkspaceBackup.parse(document.replace("Test exports","../outside"));
                 throw new AssertionError("Unsafe destination accepted from backup");

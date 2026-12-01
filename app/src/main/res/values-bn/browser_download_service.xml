@@ -33,6 +33,12 @@
     <string name="browser_download_speed_apply_all">Anything-এর সব ডাউনলোডে প্রয়োগ করুন</string>
     <string name="browser_download_speed_scope">Anything-এর নতুন ডাউনলোডে বেছে নেওয়া সীমা প্রযোজ্য। সবার জন্য প্রয়োগ করলে চলমান ডাউনলোডগুলোও একই গতির সীমা ভাগ করে নেবে।</string>
     <string name="browser_download_results_enabled">সফল ও ব্যর্থ ডাউনলোড দেখান</string>
+    <string name="browser_download_wifi_shortcut_title">ডাউনলোডের বিজ্ঞপ্তিতে ওয়াই-ফাই শর্টকাট</string>
+    <string name="browser_download_wifi_shortcut_scope">অ্যান্ড্রয়েডের ওয়াই-ফাই সেটিংস খোলে। Anything পরিচালিত ডাউনলোডের জন্য প্রযোজ্য।</string>
+    <string name="browser_download_wifi_shortcut_off">বন্ধ</string>
+    <string name="browser_download_wifi_shortcut_complete">সফল ডাউনলোডের পরে</string>
+    <string name="browser_download_wifi_shortcut_failure">সফল বা ব্যর্থ ডাউনলোডের পরে</string>
+    <string name="browser_download_wifi_shortcut_open">ওয়াই-ফাই সেটিংস</string>
     <string name="browser_download_result_alerts">শেষ হওয়ার শব্দ ও কম্পন</string>
     <string name="browser_download_progress_alerts">ডাউনলোডের অগ্রগতি দেখানোর সেটিংস</string>
     <string name="browser_download_pause">বিরতি দিন</string>

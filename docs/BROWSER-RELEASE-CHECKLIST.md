@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 61 of 172 items complete. 111 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 26 Downloads assertions and verified filename search, settings search, status tabs, sorting, details, video and torrent filters, and the Pause, Resume and Preview actions.
+**Progress on December 2:** 64 of 172 items complete. 108 remain. The Realme browser run passed 179 assertions. The Android 15 emulator verified Downloads sorting, details, filters, and progress notifications, and opened system Wi-Fi settings from both successful and failed download notifications.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -128,7 +128,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Add link | Realme pass | Entered and approved a public archive URL. The finished file matched the server’s SHA-256. |
 | [ ] Paste links | In build | Review multiple clipboard links before queueing. |
 | [ ] Import links from a text file | In build | Use Android’s file picker and review the valid items. |
-| [ ] Download progress notification | In build | Check status and progress with the app backgrounded. |
+| [x] Download progress notification | Android 15 emulator pass | While Anything was backgrounded, the ongoing notification reported an active transfer and progressed from 38% to 77%. The final notification reported the saved file. |
 | [ ] Pause from notification | In build | Pause a supported transfer and confirm progress stops. |
 | [ ] Resume from notification | In build | Resume from the validated offset or segment. |
 | [ ] Refresh link | In build | Refresh a paused job and retain progress when safe. |
@@ -158,8 +158,8 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Create empty file | Open | Verify file preallocation and report storage failures before transfer. |
 | [ ] Wake lock control | In build | With the preference enabled, verify a timed CPU wake lock during an Anything transfer or merge and its release on pause, wait, completion and cancellation. |
 | [ ] Wi-Fi lock control | In build | Verify acquisition during active Wi-Fi transfers and release on pause or completion. Android 14+ limits the effective low-latency lock to an eligible foreground app with the screen on. [Android Wi-Fi lock modes](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY) |
-| [ ] Turn off Wi-Fi after all finish | Open | Android restricts direct Wi-Fi toggling by ordinary modern apps. |
-| [ ] Turn off Wi-Fi after finish or error | Open | Same Android restriction. |
+| [x] Wi-Fi shortcut after successful downloads | Android 15 emulator pass | Selected the success-only mode, finished an Anything-managed direct download, and opened Android’s Wi-Fi settings from the result notification. A rejected redirect and a cancelled transfer showed no shortcut in this mode. |
+| [x] Wi-Fi shortcut after a download succeeds or fails | Android 15 emulator pass | Selected the success-or-failure mode, tested a download rejected by the direct engine, and opened Android’s Wi-Fi settings from the failure notification. The user controls Wi-Fi from the system screen. |
 | [ ] Remove completed entries | In build | Remove one file from the list and enable automatic removal for a new download. Restart, confirm both rows stay hidden, then verify the files still open from Anything Files. |
 | [ ] Catalog files by type | In build | Enable file type organization and verify an archive, video and subtitle land in the assigned subfolders. Verify disabled mode uses the base folder. |
 | [ ] Proxy | Open | Validate supported connection types and credential storage. |

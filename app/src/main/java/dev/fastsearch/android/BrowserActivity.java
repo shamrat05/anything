@@ -1998,9 +1998,32 @@ public final class BrowserActivity extends Activity {
         results.setTextColor(theme.ink);
         results.setChecked(BrowserDownloadService.showResults(this));
         results.setMinHeight(dp(48));
-        results.setOnCheckedChangeListener((view,enabled)->BrowserDownloadService.setShowResults(this,enabled));
         sheet.content.addView(results);
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_result_window,"downloadResultWindow"));
+        sheet.content.addView(sheet.text(getString(R.string.browser_download_wifi_shortcut_title),15,theme.ink));
+        sheet.content.addView(sheet.text(getString(R.string.browser_download_wifi_shortcut_scope),13,theme.muted));
+        android.widget.RadioGroup wifiChoices=new android.widget.RadioGroup(this);
+        BrowserDownloadService.WifiShortcut current=BrowserDownloadService.wifiShortcut(this);
+        for(BrowserDownloadService.WifiShortcut mode:BrowserDownloadService.WifiShortcut.values()){
+            android.widget.RadioButton choice=new android.widget.RadioButton(this);
+            choice.setId(View.generateViewId());
+            choice.setText(mode.label);
+            choice.setTextColor(theme.ink);
+            choice.setMinHeight(dp(48));
+            choice.setEnabled(results.isChecked());
+            choice.setTag(mode);
+            wifiChoices.addView(choice,new android.widget.RadioGroup.LayoutParams(-1,-2));
+            if(mode==current)wifiChoices.check(choice.getId());
+        }
+        wifiChoices.setOnCheckedChangeListener((group,id)->{
+            View choice=group.findViewById(id);
+            if(choice!=null)BrowserDownloadService.setWifiShortcut(this,(BrowserDownloadService.WifiShortcut)choice.getTag());
+        });
+        sheet.content.addView(wifiChoices);
+        results.setOnCheckedChangeListener((view,enabled)->{
+            BrowserDownloadService.setShowResults(this,enabled);
+            for(int i=0;i<wifiChoices.getChildCount();i++)wifiChoices.getChildAt(i).setEnabled(enabled);
+        });
         sheetRow(sheet,getString(R.string.browser_download_result_alerts),R.drawable.ic_options,GroupedSurface.START,false,
                 ()->openDownloadNotificationChannel(true));
         sheetRow(sheet,getString(R.string.browser_download_progress_alerts),R.drawable.ic_options,GroupedSurface.END,false,
