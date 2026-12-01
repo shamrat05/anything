@@ -126,17 +126,18 @@ final class BrowserHlsMuxer {
             int flags=extractor.getSampleFlags();
             if(size<=0||size!=expectedSize||(flags&~MediaExtractor.SAMPLE_FLAG_SYNC)!=0)
                 throw new IOException("Unsupported media sample.");
+            int muxFlags=(flags&MediaExtractor.SAMPLE_FLAG_SYNC)!=0?MediaCodec.BUFFER_FLAG_KEY_FRAME:0;
             if(adts){
                 for(int offset=0,frame=0;offset<size;frame++){
                     int header=AacAdts.headerSize(buffer,offset,size,sampleRate);
                     int frameSize=AacAdts.frameSize(buffer,offset);
-                    info.set(offset+header,frameSize-header,time+frame*1_024_000_000L/sampleRate,flags);
+                    info.set(offset+header,frameSize-header,time+frame*1_024_000_000L/sampleRate,muxFlags);
                     mux.writeSampleData(destination,buffer,info);
                     samples++;
                     offset+=frameSize;
                 }
             }else{
-                info.set(0,size,time,flags);
+                info.set(0,size,time,muxFlags);
                 mux.writeSampleData(destination,buffer,info);
                 samples++;
             }

@@ -2,16 +2,18 @@
 
 Checked items record an observed Realme pass. The December 1 update was built while the Realme was disconnected, so its changes still need device verification. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
-The December 1 APK and Android test sources compiled. Host checks passed for direct transfer integrity, pause and resume, HLS planning and transfer, shared speed limits, scoped routing, backup round trips and malformed input, media capture, tab recovery, and browser controls. The new nested-folder publication and backup instrumentation checks still need an Android run.
+The December 1 APK and Android test sources compiled. Host checks passed for direct transfer integrity, pause and resume, HLS planning and transfer, shared speed limits, scoped routing, backup round trips and malformed input, media capture, tab recovery, and browser controls. The stock-Android publication and backup probe still needs its pinned emulator.
+
+On December 2, build 8 downloaded two public MP4 fixtures on the Android 15 Realme into the configured `Downloads/Anything-QA-Dec02/Videos/` folder. Both SHA-256 hashes matched the source files. The native preview played the AAC sample while Android reported active stereo output on the speaker. The guarded Android HLS probes passed 16 publication and rollback checks and 13 discovery and cancellation checks with synthetic fixtures.
 
 ## Continue development
 
 Check out the `anything-browser-downloads` branch to continue from this snapshot. The branch contains the implementation and the complete checklist. Keep the device verification statuses open until the corresponding acceptance checks pass.
 
-The Android build uses JDK 17 or newer, Android SDK Platform 36, Build Tools 36.0.0, and NDK 28.2.13676358. Set `ANDROID_HOME` to the SDK folder. From the repository root on Windows, build an isolated test APK with the Gradle wrapper.
+The Android build uses JDK 17 or newer, Android SDK Platform 36, Build Tools 36.0.0, and NDK 28.2.13676358. Use x86-64 Linux or WSL on Windows for the native build. Set `ANDROID_HOME` to the Linux SDK folder and run from the repository root.
 
-```powershell
-.\gradlew.bat :app:assembleGithubDebug '-PfastsearchApplicationId=com.callcraftstudio.anything.captureqa.fresh'
+```bash
+bash scripts/build.sh :app:assembleGithubDebug -PfastsearchApplicationId=com.callcraftstudio.anything.captureqa.fresh
 ```
 
 The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`. The test package uses its own application ID so it can be installed alongside the release app. Use the same signing key for updates to an existing test install.
@@ -26,7 +28,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Diagnose silent playback of the completed exact-page MP4 | The saved AAC samples contained several ADTS-framed access units apiece. Anything’s preview did not sustain mixer output on the original 720p file. After repacking the existing 720p file, the Realme mixer reported an active, unmuted stereo track. |
 | [x] Use native hardware playback for the 720p browser stream | Realme opened the selected 720p HLS variant in Play in Anything and used the MediaTek AVC decoder with active stereo AAC playback. |
 | [x] Verify the completed 720p MP4 | The verified Realme build saved all 712 segments as a 197,957,741-byte MP4 at 1280 × 720. Its entire decoded stereo waveform matched the original audio. The Realme preview consumed stereo frames on the built-in speaker without a repair pass. |
-| [ ] Merge into main for release | The continuation branch is available for development. The latest Realme download and audio retest remain open. The release manifest verifier still expects the previous permission set. Review the three new download permissions in the manifest and run the release checks before merging. |
+| [ ] Merge into main for release | Build 8's local APKs and Play bundle passed the manifest checks, and GitHub and Play release lint reported zero errors. The direct MP4 download and speaker checks passed on Realme. The exact-page HLS download and audio retest and published-signature upgrade checks remain open. |
 
 ## Browser and Page actions
 
@@ -134,7 +136,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
 | [ ] Rename finished file | In build | Rename an Anything-owned published file and verify it still opens and points to the same source. |
 | [ ] Visible Pause, Resume and Preview | In build | Check the direct row control for a runnable job or completed file. |
-| [ ] Download location | In build | Set a named subfolder under Downloads, download a direct file and an HLS video, then open Browse saved files. Change the location while a job is paused and verify that the resumed job still uses its original destination. |
+| [ ] Download location | Partial | The Realme saved both direct MP4 files in the configured Videos subfolder with matching SHA-256 hashes. The synthetic HLS publication also used that subfolder and passed exact readback. Verify Browse saved files, a live HLS download, and the destination of a job resumed after changing the setting. |
 | [ ] Folder permissions | Partial | The Android picker has scoped import access. Persistent output-folder selection is open. |
 | [ ] Concurrent download count | Open | Limit simultaneous jobs and queue the rest. |
 | [ ] Parallel direct download parts | Partial | Realme saved a 35,137,600-byte range-capable file matching the reference SHA-256. Local checks validate exact ranges and file validators. Actual socket overlap on the Realme has not been measured. |
@@ -178,7 +180,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Language | Open | Switch locale and verify that all new labels are translated. |
 | [ ] App icon | Open | Switch a supported launcher icon and preserve shortcuts where possible. |
 | [ ] Share Anything | In build | Open the Android share sheet and check the text contains the official Anything releases URL. |
-| [ ] Backup and restore | In build | Export bookmarks, pinned sites and download settings through Android’s document picker. Restore into a populated workspace, confirm the merge preview and optional settings restore, then verify a malformed file changes nothing. |
+| [ ] Backup and restore | Partial | On Realme, the document picker exported the test download settings. The merge preview opened and restore recovered the original folder when settings were selected. Leaving the option off preserved the alternate folder. A backup with an invalid folder was rejected before confirmation, and the saved download settings were identical afterward. Verify bookmark and pinned-site merges into a populated workspace. |
 | [ ] Save tokens | Open | Define the eligible applications and platform credential storage. |
 | [ ] Help | In build | Open Help from Page actions and Download settings, then verify Back returns to the parent sheet. |
 | [ ] Tips | In build | Open the in-app tips and follow a tip to the relevant control. |

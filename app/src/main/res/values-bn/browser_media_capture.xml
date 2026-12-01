@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="browser_captured_media">
+        <item quantity="one">%dটি মিডিয়া পাওয়া গেছে</item>
+        <item quantity="other">%dটি মিডিয়া পাওয়া গেছে</item>
+    </plurals>
+    <string name="browser_captured_playlist">HLS ভিডিও · মান জানা যায়নি</string>
+    <string name="browser_captured_adaptive">HLS ভিডিও · মান নিজে থেকে বদলায়</string>
+    <string name="browser_captured_quality">HLS ভিডিও · %1$s</string>
+    <string name="browser_captured_subtitle">সাবটাইটেল · %1$s</string>
+    <string name="browser_captured_subtitle_unnamed">সাবটাইটেল</string>
+    <string name="browser_captured_mp4_quality">MP4 ভিডিও · %1$s</string>
+    <string name="browser_captured_mp4_duration">MP4 ভিডিও · %1$s · %2$s সেকেন্ড</string>
+    <string name="browser_captured_save_mp4">MP4 ভিডিও সংরক্ষণ করবেন?</string>
+    <string name="browser_captured_save_action">MP4 সংরক্ষণ করুন</string>
+    <string name="browser_captured_unavailable">এই মিডিয়ার লিংক বা ফরম্যাট থেকে Anything এখনো ফাইল সংরক্ষণ করতে পারে না।</string>
+</resources>

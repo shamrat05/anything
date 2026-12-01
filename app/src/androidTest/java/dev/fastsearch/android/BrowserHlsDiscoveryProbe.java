@@ -83,11 +83,13 @@ public final class BrowserHlsDiscoveryProbe extends Instrumentation {
                             ("#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nfixture-segment.ts\n#EXT-X-ENDLIST\n")
                                     .getBytes(StandardCharsets.UTF_8));
                     Method review=BrowserActivity.class.getDeclaredMethod("confirmHls",page.getClass(),
-                            BrowserHlsPlan.Playlist.class,BrowserHlsPlan.Variant.class);
-                    review.setAccessible(true);review.invoke(browser,page,plan,null);
+                            BrowserHlsPlan.Playlist.class,BrowserHlsPlan.Variant.class,
+                            BrowserDownloadProtocol.PlaybackContext.class);
+                    review.setAccessible(true);review.invoke(browser,page,plan,null,null);
                 }catch(Exception error){throw new AssertionError(error);}
                 AppSheet confirm=(AppSheet)value("hlsSheet");
-                require(confirm!=null&&button(confirm.getWindow().getDecorView(),"Save .ts")!=null,"exact .ts action requires explicit confirmation");
+                require(confirm!=null&&button(confirm.getWindow().getDecorView(),"Save video")!=null,
+                        "saving video requires explicit confirmation");
                 require(button(confirm.getWindow().getDecorView(),"Cancel").performClick()&&value("hlsJob")==null,
                         "cancel from final review never starts a transfer");
             });

@@ -15,7 +15,7 @@ from release_manifest import BROWSER_FLAG, INSTALLER, PUBLIC_PACKAGE, parse_aapt
 from signing_identity import PUBLISHED_CERT
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument(BROWSER_FLAG, action='store_true', help='require the sole reviewed Internet grant for build 5')
+parser.add_argument(BROWSER_FLAG, action='store_true', help='require the exact browser grants for the reviewed build')
 parser.add_argument('--require-published-signer', action='store_true', help='reject local/PR fallback signatures')
 args = parser.parse_args()
 browser_network = args.allow_reviewed_browser_network

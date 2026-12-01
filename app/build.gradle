@@ -108,7 +108,7 @@ android {
         buildConfigField 'boolean', 'MODERN_ANKI_ENABLED', modernAnkiEnabled.toString()
         minSdk 26
         targetSdk 36
-        versionCode 7
+        versionCode 8
         versionName '1.0.3'
         resValue 'string', 'app_name', appId.endsWith('.fresh') ? (appId.contains('.sms.') ? 'Anything SMS test' : 'Anything test') : 'Anything'
         testInstrumentationRunner 'dev.fastsearch.android.IndexProbe'

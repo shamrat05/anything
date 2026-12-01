@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_workspace_settings_search">সেটিংস খুঁজুন</string>
+    <string name="browser_workspace_settings_empty">মিলে যাওয়া কোনো সেটিংস নেই।</string>
+    <string name="browser_workspace_theme">অ্যাপের থিম</string>
+    <string name="browser_workspace_theme_system">সিস্টেমের থিম অনুসরণ করুন</string>
+    <string name="browser_workspace_theme_light">হালকা</string>
+    <string name="browser_workspace_theme_dark">গাঢ়</string>
+    <string name="browser_workspace_help">সহায়তা</string>
+    <string name="browser_workspace_tips">পরামর্শ</string>
+    <string name="browser_workspace_tutorial">ব্রাউজার ও ডাউনলোডের নির্দেশিকা</string>
+    <string name="browser_workspace_feedback">সমস্যা জানান</string>
+    <string name="browser_workspace_feedback_hint">কী ঘটেছে লিখুন</string>
+    <string name="browser_workspace_share">Anything শেয়ার করুন</string>
+    <string name="browser_workspace_share_report">প্রতিবেদন শেয়ার করুন</string>
+    <string name="browser_workspace_share_failed">শেয়ার করার জন্য কোনো অ্যাপ নেই।</string>
+    <string name="browser_workspace_diagnostics">Anything %1$s · Android %2$s · WebView %3$s</string>
+    <string name="browser_workspace_backup">ব্যাকআপ ও পুনরুদ্ধার</string>
+    <string name="browser_workspace_backup_scope">বুকমার্ক, পিন করা সাইট ও ডাউনলোডের সেটিংস একটি ফাইলে ব্যাকআপ রাখুন।</string>
+    <string name="browser_workspace_backup_export">ব্যাকআপ রপ্তানি করুন</string>
+    <string name="browser_workspace_backup_restore">ব্যাকআপ থেকে ফিরিয়ে আনুন</string>
+    <string name="browser_workspace_backup_picker">ফাইল বেছে নেওয়ার Android টুলটি পাওয়া যাচ্ছে না।</string>
+    <string name="browser_workspace_backup_saved">ব্যাকআপ সংরক্ষিত হয়েছে।</string>
+    <string name="browser_workspace_backup_write_failed">ব্যাকআপ সংরক্ষণ করা যায়নি।</string>
+    <string name="browser_workspace_backup_read_failed">এই ফাইল থেকে Anything-এর ব্যাকআপ পড়া যায়নি।</string>
+    <plurals name="browser_workspace_backup_pages">
+        <item quantity="one">%dটি নতুন বুকমার্ক</item>
+        <item quantity="other">%dটি নতুন বুকমার্ক</item>
+    </plurals>
+    <plurals name="browser_workspace_backup_pins">
+        <item quantity="one">%dটি নতুন পিন করা সাইট</item>
+        <item quantity="other">%dটি নতুন পিন করা সাইট</item>
+    </plurals>
+    <string name="browser_workspace_backup_downloads">ডাউনলোডের সেটিংস ফিরিয়ে আনুন</string>
+    <string name="browser_workspace_backup_restored">ব্যাকআপ থেকে ফিরিয়ে আনা হয়েছে।</string>
+    <string-array name="browser_workspace_tips">
+        <item>পিন করা সাইট ও সাম্প্রতিক পৃষ্ঠা দেখতে ঠিকানা বারে ট্যাপ করুন।</item>
+        <item>ডাউনলোডের সারি থেকে বিরতি দিন বা আবার চালু করুন। তিন-বিন্দু মেনুতে আরও কাজের বিকল্প আছে।</item>
+        <item>Anything-এ সংরক্ষিত ফাইল দেখতে ডাউনলোডের ফোল্ডার বোতামটি ব্যবহার করুন।</item>
+    </string-array>
+    <string-array name="browser_workspace_tutorial">
+        <item>ব্রাউজার খুলে ওয়েব ঠিকানা বা খোঁজার শব্দ লিখুন।</item>
+        <item>পাওয়া যায় এমন মিডিয়া খুঁজতে একটি ক্লিপ চালান। মান বা সাবটাইটেল বেছে নিতে সংখ্যা দেখানো মিডিয়া বোতামে ট্যাপ করুন।</item>
+        <item>অগ্রগতি দেখতে ডাউনলোড খুলুন। শেষ হওয়া ডাউনলোডের প্রিভিউ দেখতে সেটিতে ট্যাপ করুন।</item>
+        <item>সরাসরি ফাইল নামাতে ডাউনলোড খুলুন, যোগ করার বোতামে ট্যাপ করুন এবং শুরু করার আগে লিংকটি যাচাই করুন।</item>
+    </string-array>
+    <string name="home_search_google">Google-এ খুঁজুন</string>
+    <string name="home_open_domain">%1$s খুলুন</string>
+</resources>

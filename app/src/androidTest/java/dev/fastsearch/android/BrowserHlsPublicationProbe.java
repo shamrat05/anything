@@ -40,6 +40,7 @@ public final class BrowserHlsPublicationProbe extends Instrumentation {
     private int checks;
     private boolean guard, recoverOldFixture;
     private Context app;
+    private BrowserDownloadDestination.Location location;
 
     @Override public void onCreate(Bundle arguments){
         super.onCreate(arguments);
@@ -60,6 +61,7 @@ public final class BrowserHlsPublicationProbe extends Instrumentation {
                     ||"com.callcraftstudio.anything.followupvalidation.fresh".equals(id))
                     &&(id+".test").equals(getContext().getPackageName())
                     &&android.os.Process.myUid()==app.getApplicationInfo().uid,"isolated debug synthetic fixture guard");
+            location=BrowserDownloadDestination.Location.current(app);
             byte[] playlist=asset("media.m3u8"), first=asset("clip00.ts"),second=asset("clip01.ts");
             byte[] expected=digest(new ByteArrayInputStream(concat(first,second)));
             if(recoverOldFixture)recoverPriorOwnedFixture(expected,first.length+second.length);
@@ -209,7 +211,8 @@ public final class BrowserHlsPublicationProbe extends Instrumentation {
             int pending=row.getInt(4);
             boolean idMatches=row.getLong(0)==id, ownerMatches=app.getPackageName().equals(row.getString(1));
             String actualName=row.getString(2),mime=row.getString(5);
-            boolean nameMatches=fixture.name.equals(actualName),pathMatches="Download/".equals(row.getString(3));
+            boolean nameMatches=fixture.name.equals(actualName);
+            boolean pathMatches=location.path(fixture.name).equals(row.getString(3));
             boolean pendingValid=!row.isNull(4)&&pending>=0&&pending<=1, singular=!row.moveToNext();
             if(!idMatches||!ownerMatches||!nameMatches||!pathMatches||!pendingValid||!singular)
                 throw new IOException("Synthetic fixture identity mismatch: id="+idMatches+", owner="+ownerMatches

@@ -54,6 +54,29 @@ class ReleaseManifestTests(unittest.TestCase):
             self.assertEqual(verify_manifest(fixture(edition, True), VERSION, edition, True),
                              verify_manifest(fixture(edition, True, hotfix), hotfix, edition, True))
 
+    def test_download_permissions_are_exact_and_build_specific(self):
+        candidate = (PUBLIC_PACKAGE, '8', '1.0.3')
+        additions = {'android.permission.ACCESS_NETWORK_STATE', 'android.permission.WAKE_LOCK'}
+        for edition in ('standard', 'sms', 'play'):
+            with self.subTest(edition=edition):
+                baseline = (PUBLIC_PACKAGE, '7', '1.0.3')
+                old = fixture(edition, True, baseline)
+                published = verify_manifest(old, baseline, edition, True)
+                root = fixture(edition, True, candidate)
+                with self.assertRaisesRegex(SystemExit, 'missing='):
+                    verify_manifest(root, candidate, edition, True)
+                for permission in sorted(additions):
+                    ET.SubElement(root, 'uses-permission', {A+'name': permission})
+                    ET.SubElement(old, 'uses-permission', {A+'name': permission})
+                with self.assertRaisesRegex(SystemExit, 'added='):
+                    verify_manifest(old, baseline, edition, True)
+                self.assertEqual(verify_manifest(root, candidate, edition, True), published | additions)
+                with self.assertRaisesRegex(SystemExit, 'permission change'):
+                    verify_manifest(root, candidate, edition, False)
+                ET.SubElement(root, 'uses-permission', {A+'name': 'android.permission.ACCESS_WIFI_STATE'})
+                with self.assertRaisesRegex(SystemExit, 'ACCESS_WIFI_STATE'):
+                    verify_manifest(root, candidate, edition, True)
+
     def test_no_unreviewed_permissions_or_metadata(self):
         for name in ('android.permission.QUERY_ALL_PACKAGES', 'android.permission.INSTALL_PACKAGES',
                      'android.permission.RECORD_AUDIO', 'android.permission.ACCESS_NETWORK_STATE'):

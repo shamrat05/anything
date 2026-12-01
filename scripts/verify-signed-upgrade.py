@@ -7,12 +7,13 @@ import re
 import subprocess
 
 from signing_identity import PUBLISHED_CERT
-from release_manifest import BROWSER_FLAG, PUBLIC_PACKAGE, parse_aapt_manifest, verify_manifest
-BASE_CODE = 6
+from release_manifest import (BROWSER_FLAG, DOWNLOAD_PERMISSION_RELEASE, DOWNLOAD_PERMISSIONS, PUBLIC_PACKAGE,
+                              parse_aapt_manifest, verify_manifest)
+BASE_CODE = 7
 BASE_NAME = '1.0.3'
 BASE = {
-    'standard': '66ac9f8faa8127fb160da61018bfbab1eebfb1029ef059dc20451be29d1e688c',
-    'sms': 'fd64982e213b0a16ae50b381c458dacb96fec59f7cc268b413f4b3dfced19ab9',
+    'standard': '5b934e5defb034d0d021fef8b8dad3fb01517417312b517491949240e61ec853',
+    'sms': '543688880efb30cba88aaf13a411259079da2c9f0f7b3cba65be46ae0d3def06',
 }
 
 def run(tool, *args):
@@ -72,10 +73,12 @@ def main():
     verify_manifest(old_manifest, (old_id, old_code, old_name), args.edition, True, old_permissions)
     verify_manifest(new_manifest, (new_id, new_code, new_name), args.edition,
                     args.allow_reviewed_browser_network, new_permissions)
+    reviewed_additions = DOWNLOAD_PERMISSIONS if (new_code, new_name) == DOWNLOAD_PERMISSION_RELEASE else set()
+    if new_permissions != old_permissions | reviewed_additions:
+        raise SystemExit('The upgrade must retain all published permissions and add only the reviewed grants.')
     print(f'Signature, package, version and edition match: {args.edition} {old_name} ({old_code}) → {new_name} ({new_code}).')
-    if old_permissions != new_permissions:
-        raise SystemExit('The hotfix must not add or remove permissions.')
-    print('The published release and hotfix declare the same permissions.')
+    if reviewed_additions:
+        print('Reviewed permission additions: ' + ', '.join(sorted(reviewed_additions)))
     print(f'Still required: install over build {BASE_CODE} on a test device and verify that state survives.')
 
 if __name__ == '__main__':

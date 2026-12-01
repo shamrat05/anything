@@ -11,8 +11,10 @@ INSTALLER = 'android.permission.REQUEST_INSTALL_PACKAGES'
 SMS = 'android.permission.READ_SMS'
 BROWSER = 'dev.fastsearch.android.BrowserActivity'
 BROWSER_FLAG = '--allow-reviewed-browser-network'
-# Each tuple is explicit: no cleartext, same private BrowserActivity, and the same grants.
-REVIEWED_BROWSER_RELEASES = {('5', '1.0.3'), ('6', '1.0.3'), ('7', '1.0.3')}
+# Keep the published builds pinned to their original grants.
+DOWNLOAD_PERMISSION_RELEASE = ('8', '1.0.3')
+REVIEWED_BROWSER_RELEASES = {('5', '1.0.3'), ('6', '1.0.3'), ('7', '1.0.3'), DOWNLOAD_PERMISSION_RELEASE}
+DOWNLOAD_PERMISSIONS = frozenset({'android.permission.ACCESS_NETWORK_STATE', 'android.permission.WAKE_LOCK'})
 CORE = {
     'android.permission.MANAGE_EXTERNAL_STORAGE': {},
     'android.permission.READ_EXTERNAL_STORAGE': {A + 'maxSdkVersion': '29'},
@@ -93,7 +95,7 @@ def permissions_from_manifest(root):
 
 
 def verify_manifest(root, identity, edition, browser_network, reported_permissions=None):
-    """Verify exact release grants; the one optional, version-scoped delta is INTERNET."""
+    """Verify exact grants for the edition and the explicitly reviewed browser build."""
     if edition not in {'standard', 'sms', 'play'}:
         raise SystemExit('Unknown release edition.')
     expected_id, code, version = identity
@@ -112,6 +114,8 @@ def verify_manifest(root, identity, edition, browser_network, reported_permissio
         expected[SMS] = {}
     if browser_network:
         expected[INTERNET] = {}
+        if (code, version) == DOWNLOAD_PERMISSION_RELEASE:
+            expected.update({name: {} for name in DOWNLOAD_PERMISSIONS})
     actual = permissions_from_manifest(root)
     if reported_permissions is not None and set(actual) != reported_permissions:
         raise SystemExit('APK permission tool output and the actual binary manifest disagree.')

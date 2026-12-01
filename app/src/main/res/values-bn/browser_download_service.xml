@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_download_channel">ব্রাউজারের ডাউনলোড</string>
+    <string name="browser_download_results_channel">ডাউনলোডের ফলাফল</string>
+    <string name="browser_download_notifications">ডাউনলোডের বিজ্ঞপ্তি</string>
+    <string name="browser_download_location">ডাউনলোডের অবস্থান</string>
+    <string name="browser_download_subfolder">ডাউনলোড ফোল্ডারের ভেতরে আলাদা ফোল্ডার (ঐচ্ছিক)</string>
+    <string name="browser_download_folder_hint">ফোল্ডারের নাম</string>
+    <string name="browser_download_catalog">ধরন অনুযায়ী ফাইল সাজান</string>
+    <string name="browser_download_browse_folder">সংরক্ষিত ফাইল দেখুন</string>
+    <string name="browser_download_invalid_folder">বৈধ ফোল্ডারের নাম দিন।</string>
+    <string name="browser_download_folder_save_failed">ডাউনলোডের অবস্থান সংরক্ষণ করা যায়নি।</string>
+    <string name="browser_download_remove_automatically">শেষ হওয়া ডাউনলোড তালিকা থেকে নিজে থেকে সরান</string>
+    <string name="browser_download_remove_entry">তালিকা থেকে সরান</string>
+    <string name="browser_download_remove_entry_detail">ফাইলটি ডাউনলোড ফোল্ডারেই থাকবে।</string>
+    <string name="browser_download_remove_entry_failed">ডাউনলোডের তালিকা হালনাগাদ করা যায়নি।</string>
+    <string name="browser_download_remove_finished">শেষ হওয়া ডাউনলোড তালিকা থেকে সরান</string>
+    <string name="browser_download_remove_empty">শেষ হওয়া কোনো ডাউনলোড নেই।</string>
+    <string name="browser_download_result_window">ডাউনলোড শেষ হলে ব্রাউজারে পপ-আপ দেখান</string>
+    <string name="browser_download_result_title">ডাউনলোডের ফলাফল</string>
+    <string name="browser_downloads_open">ডাউনলোড খুলুন</string>
+    <string name="browser_download_speed_limit">গতির সীমা</string>
+    <string name="browser_download_keep_awake">ডাউনলোডের সময় CPU সক্রিয় রাখুন</string>
+    <string name="browser_download_wifi_lock">Wi-Fi পারফরম্যান্স লক</string>
+    <string name="browser_download_wifi_only">Anything-এর নতুন ডাউনলোড শুধু Wi-Fi দিয়ে করুন</string>
+    <string name="browser_download_battery_floor">Anything-এর নতুন ডাউনলোডের জন্য সর্বনিম্ন চার্জ</string>
+    <string name="browser_download_battery_percent">%1$d%%</string>
+    <string name="browser_download_retry">সংযোগ বিচ্ছিন্ন হলে আবার চেষ্টা করুন</string>
+    <string name="browser_download_restart_nonresumable">চালিয়ে নেওয়া না গেলে শুরু থেকে ডাউনলোড করুন</string>
+    <string name="browser_download_speed_off">বন্ধ</string>
+    <string name="browser_download_speed_kib">%1$d KiB/সে.</string>
+    <string name="browser_download_speed_mib">%1$d MiB/সে.</string>
+    <string name="browser_download_speed_apply_all">Anything-এর সব ডাউনলোডে প্রয়োগ করুন</string>
+    <string name="browser_download_speed_scope">Anything-এর নতুন ডাউনলোডে বেছে নেওয়া সীমা প্রযোজ্য। সবার জন্য প্রয়োগ করলে চলমান ডাউনলোডগুলোও একই গতির সীমা ভাগ করে নেবে।</string>
+    <string name="browser_download_results_enabled">সফল ও ব্যর্থ ডাউনলোড দেখান</string>
+    <string name="browser_download_result_alerts">শেষ হওয়ার শব্দ ও কম্পন</string>
+    <string name="browser_download_progress_alerts">ডাউনলোডের অগ্রগতি দেখানোর সেটিংস</string>
+    <string name="browser_download_pause">বিরতি দিন</string>
+    <string name="browser_download_resume">আবার চালু করুন</string>
+    <string name="browser_download_refresh">লিংক হালনাগাদ করুন</string>
+    <string name="browser_download_cancel">বাতিল করুন</string>
+    <string name="browser_download_unavailable">এই ডাউনলোডটি আর সক্রিয় নেই।</string>
+    <string name="browser_download_refresh_prompt">লিংক হালনাগাদ করতে মিডিয়াটি আবার চালিয়ে তার ডাউনলোডটি বেছে নিন।</string>
+    <string name="browser_download_use_link">হালনাগাদ করা লিংক ব্যবহার করুন</string>
+    <string name="browser_download_refresh_failed">থামানো ডাউনলোডটির একই ফরম্যাট ও মান বেছে নিন।</string>
+    <string name="browser_download_service_failed">ব্রাউজারের ডাউনলোড সেবা চালু করা যায়নি।</string>
+</resources>
