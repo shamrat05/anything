@@ -3,10 +3,13 @@ package dev.fastsearch.android;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.io.File;
 import java.io.OutputStream;
@@ -17,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Stock MediaStore publication proof; only exact lab rows, no network or real downloads. */
 public final class BrowserDownloadPublishProbe extends Instrumentation {
@@ -104,6 +108,7 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
             }
             require(Arrays.equals(marker,read(context,occupied,marker.length)),"nonempty pending file never truncated or deleted by helper");
             require(Arrays.equals(alternate,Files.readAllBytes(input.toPath())),"stage was read only");
+            testShareFile(context,original,first,bytes);
             testWorkspaceBackup(context);
         }catch(Throwable error){failure=error;}
         finally{
@@ -120,6 +125,58 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
     }
     private BrowserDownloadDestination reserve(Context context,String name)throws Exception{
         BrowserDownloadDestination result=BrowserDownloadDestination.reserve(context,name);owned.add(result.uri());return result;
+    }
+
+    private void testShareFile(Context context,Uri item,String name,byte[] bytes)throws Exception{
+        Activity browser=startActivitySync(new Intent(context,BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        AtomicReference<Intent> chooser=new AtomicReference<>();
+        ActivityMonitor monitor=new ActivityMonitor(){
+            @Override public ActivityResult onStartActivity(Intent intent){
+                if(!Intent.ACTION_CHOOSER.equals(intent.getAction()))return null;
+                chooser.set(intent);
+                return new ActivityResult(Activity.RESULT_CANCELED,null);
+            }
+        };
+        addMonitor(monitor);
+        try{
+            clickWhenVisible("Downloads");
+            clickWhenVisible("Download actions for "+name);
+            clickWhenVisible("Share file");
+            Intent outer=chooser.get();
+            Intent payload=outer==null?null:outer.getParcelableExtra(Intent.EXTRA_INTENT);
+            require(payload!=null&&Intent.ACTION_SEND.equals(payload.getAction())
+                            &&item.equals(payload.getParcelableExtra(Intent.EXTRA_STREAM))
+                            &&(payload.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)!=0,
+                    "Android sharing receives a read grant for the exact selected completed file");
+            require(payload.getClipData()!=null&&item.equals(payload.getClipData().getItemAt(0).getUri())
+                            &&Arrays.equals(bytes,read(context,item,bytes.length)),
+                    "the shared URI still contains the original fixture bytes after a same-name collision");
+        }finally{
+            removeMonitor(monitor);
+            runOnMainSync(browser::finish);
+        }
+    }
+
+    private void clickWhenVisible(String label){
+        long cutoff=SystemClock.uptimeMillis()+10000;
+        do{
+            AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();
+            if(click(root,label)){
+                waitForIdleSync();
+                return;
+            }
+            SystemClock.sleep(150);
+        }while(SystemClock.uptimeMillis()<cutoff);
+        throw new AssertionError("Could not click "+label);
+    }
+
+    private static boolean click(AccessibilityNodeInfo node,String label){
+        if(node==null)return false;
+        if(node.isClickable()&&(label.contentEquals(String.valueOf(node.getText()))
+                ||label.contentEquals(String.valueOf(node.getContentDescription()))))
+            return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        for(int i=0;i<node.getChildCount();i++)if(click(node.getChild(i),label))return true;
+        return false;
     }
 
     private void testWorkspaceBackup(Context context)throws Exception{

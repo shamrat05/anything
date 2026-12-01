@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 64 of 172 items complete. 108 remain. The Realme browser run passed 179 assertions. The Android 15 emulator verified Downloads sorting, details, filters, and progress notifications, and opened system Wi-Fi settings from both successful and failed download notifications.
+**Progress on December 2:** 70 of 172 items complete. 102 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 31 Downloads assertions and verified download result settings, pause, resume and cancel from notifications, and opening the original download link.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -118,8 +118,8 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Dedicated Downloads header | Realme pass | Opened Downloads with its own header, without losing the browser tab. |
 | [ ] Per-download three-dot menu | Partial | Completed-file actions were checked after restart. Pause, Resume and Refresh still need a final-build exercise on a live transfer. |
 | [ ] Copy download link | Partial | Finished download source actions survived restart. Active transfer and clipboard round-trip checks remain open. Older files can lack source metadata. |
-| [ ] Open download link | In build | Open the original request address from the item menu. |
-| [ ] Share file | In build | Confirm the Android share sheet receives the correct completed file. |
+| [x] Open download link | Android 15 emulator pass | The completed sample’s menu opened the browser to its exact original HTTPS address. |
+| [x] Share file | Android 15 emulator pass | The action opened Android’s chooser. The guarded Downloads test verified the chooser’s read grant targeted the selected completed file and its original bytes after a same-name collision. |
 | [ ] Original filenames | In build | Preserve safe server names for direct files, use the page title for HLS when available, and handle collisions. |
 | [x] Download search | Android 15 emulator pass | A partial filename matched only the intended download, and Reset restored the other entries. |
 | [x] Download sorting | Android 15 emulator pass | Verified newest-first, filename and largest-first order with three completed downloads, including two copies with the same source name. |
@@ -129,10 +129,10 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Paste links | In build | Review multiple clipboard links before queueing. |
 | [ ] Import links from a text file | In build | Use Android’s file picker and review the valid items. |
 | [x] Download progress notification | Android 15 emulator pass | While Anything was backgrounded, the ongoing notification reported an active transfer and progressed from 38% to 77%. The final notification reported the saved file. |
-| [ ] Pause from notification | In build | Pause a supported transfer and confirm progress stops. |
-| [ ] Resume from notification | In build | Resume from the validated offset or segment. |
+| [x] Pause from notification | Android 15 emulator pass | Paused an active MP4 at 38% (8.4 MB) from Android’s notification shade. The percentage stayed fixed and Resume remained available. |
+| [x] Resume from notification | Android 15 emulator pass | Resumed the same paused file from the notification, saw progress reach 77%, and verified the completed file matched the source SHA-256. |
 | [ ] Refresh link | In build | Refresh a paused job and retain progress when safe. |
-| [ ] Cancel transfer | In build | Cancel the selected job and handle its partial file. |
+| [x] Cancel transfer | Android 15 emulator pass | Cancelled a separate live MP4 at 8.4 MB from the notification. The staged partial and checkpoint disappeared, and no additional published file appeared. |
 | [x] Open finished file | Realme pass | Reopened the complete HLS file in Anything’s native preview and saw rendered frames. |
 | [ ] Preview audio tracks | Partial | Realme displayed the selected AAC track in the 1080p preview. Switching between multiple audio tracks still needs a device test. |
 | [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
@@ -164,7 +164,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Catalog files by type | In build | Enable file type organization and verify an archive, video and subtitle land in the assigned subfolders. Verify disabled mode uses the base folder. |
 | [ ] Proxy | Open | Validate supported connection types and credential storage. |
 | [ ] Data usage limit | Open | Count transferred bytes and enforce the selected scope. |
-| [ ] Notification switch | Partial | The results switch persisted both values on Realme. Suppression of a live completion notification and continued paused notifications need a joint test. |
+| [x] Notification switch | Realme and Android 15 emulator pass | Both settings persisted on Realme. With results off on the emulator, the running and paused notifications stayed available, and the successful download posted no final notification. |
 | [ ] Completion sound | Partial | Opened the Download results channel controls on Realme. A completed transfer with the channel sound enabled still needs verification. |
 | [ ] Completion vibration | Partial | Opened the Download results channel controls on Realme. A completed transfer with vibration enabled still needs verification. |
 | [ ] Notification window | In build | Enable the browser completion pop-up, finish a transfer with the browser open, and use Open Downloads. Test with the option off and with the app backgrounded. |
