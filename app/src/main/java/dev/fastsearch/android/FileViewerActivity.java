@@ -277,7 +277,6 @@ public final class FileViewerActivity extends Activity {
         thumbnails = new ThumbnailLoader(this);
         if (name == null || name.isEmpty()) name = "File";
         if (path == null) path = "";
-        mime = mimeFor(name); kind = kindFor(name, mime);
         if (saved != null) {
             restoreOnLoad=false;
             name=saved.getString("fileName",name);path=saved.getString("filePath",path);size=saved.getLong("fileSize",size);
@@ -302,7 +301,8 @@ public final class FileViewerActivity extends Activity {
                 if(mark!=null&&mark.length==2)archiveFolderScroll.put(folder,mark);
             }
         }
-        mime=mimeFor(name);kind=kindFor(name,mime);
+        String previewName=previewFormatName();
+        mime=mimeFor(previewName);kind=kindFor(previewName,mime);
         if(saved!=null && saved.getString("readerLanguage")!=null)
             try{readerLanguage=CodeSyntax.Language.valueOf(saved.getString("readerLanguage"));}
             catch(IllegalArgumentException ignored){}
@@ -2948,7 +2948,7 @@ public final class FileViewerActivity extends Activity {
     }
 
     private String metadata() {
-        String type=extension(name);
+        String type=extension(previewFormatName());
         if("jpg".equals(type))type="jpeg";
         return (type.isEmpty()?"File":type.toUpperCase(Locale.ROOT))+" · "+bytes(size);
     }
@@ -3004,6 +3004,17 @@ public final class FileViewerActivity extends Activity {
 
     private static String extension(String name) {
         int dot = name.lastIndexOf('.'); return dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    private String previewFormatName() {
+        if(!getIntent().hasExtra(EXTRA_BROWSER_DOWNLOAD))return name;
+        // On stock Android, some collision names end in ".mp4 (1)" instead of " (1).mp4".
+        int suffix=name.lastIndexOf(" (");
+        if(suffix<0||!name.substring(suffix).matches(" \\([1-9][0-9]{0,8}\\)"))return name;
+        String candidate=name.substring(0,suffix);
+        Kind candidateKind=kindFor(candidate,mimeFor(candidate));
+        return candidateKind==Kind.VIDEO||candidateKind==Kind.AUDIO||VideoFormats.ambiguousTransport(extension(candidate))
+                ?candidate:name;
     }
     static boolean supportsIncomingPreview(String name,String providerType){
         String expected=mimeFor(name);
@@ -3880,7 +3891,7 @@ public final class FileViewerActivity extends Activity {
             expectedCleanerRevision=owner==null?null:owner.cleanerRevision;
             scannerPdf=owner==null?null:owner.expectedScannerPdf;
             scannerPdfSize=owner==null?-1:owner.size;
-            sourcePath=owner==null?String.valueOf(uri):owner.path;sourceName=owner==null?"":owner.name;language=owner==null?null:owner.readerLanguage;allowRoot=owner!=null&&owner.session!=null&&owner.session.root;
+            sourcePath=owner==null?String.valueOf(uri):owner.path;sourceName=owner==null?"":owner.previewFormatName();language=owner==null?null:owner.readerLanguage;allowRoot=owner!=null&&owner.session!=null&&owner.session.root;
         }
         void cancel() { cancelled.set(true); signal.cancel(); }
         @Override public void run() {

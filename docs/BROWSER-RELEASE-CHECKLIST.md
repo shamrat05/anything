@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 56 of 172 items complete. 116 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 26 Downloads assertions and verified filename search, settings search and download resume.
+**Progress on December 2:** 58 of 172 items complete. 114 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 26 Downloads assertions and verified filename search, settings search, status tabs, and the Pause, Resume and Preview actions.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -114,7 +114,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 
 | Function | Status | Acceptance check |
 | --- | --- | --- |
-| [ ] Download status tabs and counts | In build | Confirm All, Active, Finished and Errors agree with actual jobs. A refused link appears in Errors. |
+| [x] Download status tabs and counts | Android 15 emulator pass | During a live transfer, Active reported one job. After three files finished and another link was refused, All showed four, Active zero, Finished three and Errors one. Finished and Errors showed their matching entries. |
 | [x] Dedicated Downloads header | Realme pass | Opened Downloads with its own header, without losing the browser tab. |
 | [ ] Per-download three-dot menu | Partial | Completed-file actions were checked after restart. Pause, Resume and Refresh still need a final-build exercise on a live transfer. |
 | [ ] Copy download link | Partial | Finished download source actions survived restart. Active transfer and clipboard round-trip checks remain open. Older files can lack source metadata. |
@@ -137,7 +137,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Preview audio tracks | Partial | Realme displayed the selected AAC track in the 1080p preview. Switching between multiple audio tracks still needs a device test. |
 | [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
 | [x] Rename finished file | Android 15 emulator pass | Renamed an Anything-owned published fixture with the app's download action backend. The file retained its source URL and opened with identical bytes. |
-| [ ] Visible Pause, Resume and Preview | In build | Check the direct row control for a runnable job or completed file. |
+| [x] Visible Pause, Resume and Preview | Android 15 emulator pass | Paused a live transfer at 8.4 MB using its row action. Resumed it from the same row, verified the finished file hash and opened the native MP4 preview even with Android's filename suffix. |
 | [ ] Download location | Partial | The Realme saved both direct MP4 files in the configured Videos subfolder with matching SHA-256 hashes. The synthetic HLS publication also used that subfolder and passed exact readback. On the emulator, a paused transfer resumed at the original destination after changing the folder, and its SHA-256 matched. Verify Browse saved files and a live HLS download. |
 | [ ] Folder permissions | Partial | The Android picker has scoped import access. Persistent output-folder selection is open. |
 | [ ] Concurrent download count | Open | Limit simultaneous jobs and queue the rest. |
