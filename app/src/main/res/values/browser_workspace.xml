@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_workspace_settings_search">Search settings</string>
+    <string name="browser_workspace_settings_empty">No matching settings.</string>
+    <string name="browser_workspace_theme">App theme</string>
+    <string name="browser_workspace_theme_system">Follow system</string>
+    <string name="browser_workspace_theme_light">Light</string>
+    <string name="browser_workspace_theme_dark">Dark</string>
+    <string name="browser_workspace_help">Help</string>
+    <string name="browser_workspace_tips">Tips</string>
+    <string name="browser_workspace_tutorial">Browser and downloads guide</string>
+    <string name="browser_workspace_feedback">Report an issue</string>
+    <string name="browser_workspace_feedback_hint">Describe what happened</string>
+    <string name="browser_workspace_share">Share Anything</string>
+    <string name="browser_workspace_share_report">Share report</string>
+    <string name="browser_workspace_share_failed">No sharing app is available.</string>
+    <string name="browser_workspace_diagnostics">Anything %1$s · Android %2$s · WebView %3$s</string>
+    <string name="browser_workspace_backup">Backup and restore</string>
+    <string name="browser_workspace_backup_scope">Back up bookmarks, pinned sites and download settings to a file.</string>
+    <string name="browser_workspace_backup_export">Export backup</string>
+    <string name="browser_workspace_backup_restore">Restore backup</string>
+    <string name="browser_workspace_backup_picker">The Android document picker is unavailable.</string>
+    <string name="browser_workspace_backup_saved">Backup saved.</string>
+    <string name="browser_workspace_backup_write_failed">Could not save the backup.</string>
+    <string name="browser_workspace_backup_read_failed">Could not read an Anything backup from this file.</string>
+    <plurals name="browser_workspace_backup_pages">
+        <item quantity="one">%d new bookmark</item>
+        <item quantity="other">%d new bookmarks</item>
+    </plurals>
+    <plurals name="browser_workspace_backup_pins">
+        <item quantity="one">%d new pinned site</item>
+        <item quantity="other">%d new pinned sites</item>
+    </plurals>
+    <string name="browser_workspace_backup_downloads">Restore download settings</string>
+    <string name="browser_workspace_backup_restored">Backup restored.</string>
+    <string-array name="browser_workspace_tips">
+        <item>Tap the address bar to find pinned sites and recent pages.</item>
+        <item>Try Pause or Resume on the transfer row. The three-dot menu has more actions.</item>
+        <item>Use the folder button in Downloads to browse saved files in Anything.</item>
+    </string-array>
+    <string-array name="browser_workspace_tutorial">
+        <item>Open the browser and enter an address or a search phrase.</item>
+        <item>Play a clip to find available media. Tap the numbered media button to choose a quality or subtitle.</item>
+        <item>Open Downloads to check progress. Tap a completed item to preview it.</item>
+        <item>For a direct file, open Downloads, tap Add, and review the link before starting.</item>
+    </string-array>
+    <string name="home_search_google">Search Google</string>
+    <string name="home_open_domain">Open %1$s</string>
+</resources>

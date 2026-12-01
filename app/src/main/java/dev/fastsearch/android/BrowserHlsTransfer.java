@@ -1,6 +1,7 @@
 package dev.fastsearch.android;
 
 import java.io.Closeable;
+import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -8,9 +9,14 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -21,6 +27,7 @@ final class BrowserHlsTransfer {
     private static final long INSPECTION_NANOS=TimeUnit.SECONDS.toNanos(30);
     private static final long TRANSFER_NANOS=TimeUnit.MINUTES.toNanos(5);
     private static final int MAX_REDIRECTS=5;
+    private static final int SEGMENT_CONNECTIONS=3, MAX_BUFFERED_SEGMENT=4*1024*1024;
 
     interface Client {
         Response open(URI uri,BrowserDownloadProtocol.Gate gate)throws IOException;
@@ -36,6 +43,7 @@ final class BrowserHlsTransfer {
         private Response(BrowserDownloadProtocol.Head head,InputStream body,Closeable owner,URI finalAddress){
             this.head=head;this.body=body;this.owner=owner;this.finalAddress=finalAddress;
         }
+        Response withBody(InputStream wrapped){return new Response(head,wrapped,this,finalAddress);}
         @Override public void close()throws IOException{owner.close();}
     }
 
@@ -53,11 +61,20 @@ final class BrowserHlsTransfer {
         /** Discard incomplete scratch. Must be safe even if begin() itself failed. */
         void discard()throws IOException;
     }
-    interface Progress {void completed(int segmentCount,int totalSegments,long stagedBytes);}
+    interface Progress {void completed(int segmentCount,int totalSegments,long stagedBytes)throws IOException;}
 
     static final class Checkpoint {
         int segments;
         long bytes;
+        long lastStart;
+    }
+
+    static final class RateLimited extends IOException{
+        final long retryMillis;
+        RateLimited(String retryAfter){
+            super("Server rate limit (HTTP 429).");
+            retryMillis=BrowserDownloadProtocol.retryAfterMillis(retryAfter);
+        }
     }
 
     private BrowserHlsTransfer(){}
@@ -67,6 +84,11 @@ final class BrowserHlsTransfer {
     }
 
     static Client publicClient(BrowserPublicTls.Lease lease,BrowserDownloadProtocol.PlaybackContext playback){
+        return publicClient(lease,playback,null);
+    }
+
+    static Client publicClient(BrowserPublicTls.Lease lease,BrowserDownloadProtocol.PlaybackContext playback,
+            BrowserPublicTls.Route route){
         boolean captured=playback!=null;
         Client requestClient=(uri,gate)->{
             if(captured?BrowserHlsPlan.capturedAddress(uri)==null:!BrowserHlsPlan.isTransportAddress(uri))
@@ -74,7 +96,7 @@ final class BrowserHlsTransfer {
             byte[] request=captured?BrowserDownloadProtocol.capturedRequest(uri,playback,false,0,null)
                     :BrowserDownloadProtocol.request(uri,0,null);
             URI socketTarget=captured?BrowserDownloadProtocol.capturedTlsAddress(uri):uri;
-            BrowserPublicTls.Link link=BrowserPublicTls.open(socketTarget,gate,lease);
+            BrowserPublicTls.Link link=BrowserPublicTls.open(socketTarget,gate,lease,route);
             try {
                 link.output().write(request);
                 link.output().flush();
@@ -133,7 +155,11 @@ final class BrowserHlsTransfer {
         if(master==null||variant==null||!master.variants.contains(variant))
             throw BrowserDownloadProtocol.reject("Unapproved playlist variant.");
         PlaylistBody body=readPlaylist(variant.uri,client,withDeadline(gate,INSPECTION_NANOS),master.captured);
-        return BrowserHlsPlan.parseVariant(master,variant,body.address,body.bytes);
+        BrowserHlsPlan.Playlist video=BrowserHlsPlan.parseVariant(master,variant,body.address,body.bytes);
+        URI audio=master.audioAddress(variant);
+        if(audio==null)return video;
+        PlaylistBody audioBody=readPlaylist(audio,client,withDeadline(gate,INSPECTION_NANOS),true);
+        return video.withAudio(BrowserHlsPlan.parseEntry(audioBody.address,audioBody.bytes,true));
     }
 
     private static BrowserDownloadProtocol.Gate withDeadline(BrowserDownloadProtocol.Gate caller,long nanos){
@@ -158,7 +184,7 @@ final class BrowserHlsTransfer {
         gate.check();
         try(Response reply=client.open(url,gate)){
             if(captured&&reply.head.status==200&&reply.head.get("transfer-encoding")!=null){
-                BrowserHlsEnvelope.requirePlaylistMime(reply.head);
+                BrowserHlsEnvelope.requirePlaylistMime(reply.head,true);
                 byte[] decoded=BrowserDownloadProtocol.readChunkedPlaylist(
                         reply.head,reply.body,BrowserHlsPlan.MAX_PLAYLIST_BYTES,gate);
                 return new PlaylistBody(reply.finalAddress==null?url:reply.finalAddress,decoded);
@@ -191,6 +217,11 @@ final class BrowserHlsTransfer {
 
     static boolean transfer(BrowserHlsPlan.Playlist plan,Client client,Stage stage,BrowserDownloadProtocol.Gate gate,
             Progress progress,Checkpoint checkpoint,BooleanSupplier pauseRequested)throws IOException{
+        return transfer(plan,client,stage,gate,progress,checkpoint,pauseRequested,false);
+    }
+
+    static boolean transfer(BrowserHlsPlan.Playlist plan,Client client,Stage stage,BrowserDownloadProtocol.Gate gate,
+            Progress progress,Checkpoint checkpoint,BooleanSupplier pauseRequested,boolean concurrent)throws IOException{
         if(plan==null||plan.isMaster()||plan.segments.isEmpty())
             throw BrowserDownloadProtocol.reject("Choose a finite HLS variant first.");
         if(!plan.captured)gate=withDeadline(gate,TRANSFER_NANOS);
@@ -198,11 +229,14 @@ final class BrowserHlsTransfer {
         int total=plan.segments.size();
         progress.completed(checkpoint.segments,total,checkpoint.bytes);
         try(OutputStream output=stage.beginAt(checkpoint.bytes)){
+            if(concurrent&&total-checkpoint.segments>=SEGMENT_CONNECTIONS
+                    &&!prefetchSegments(plan,client,output,gate,progress,checkpoint,pauseRequested))return false;
             while(checkpoint.segments<total){
                 gate.check();
                 if(pauseRequested.getAsBoolean())return false;
                 BrowserHlsPlan.Segment part=plan.segments.get(checkpoint.segments);
                 long length=copySegment(part,client,output,checkpoint.bytes,plan.captured,gate);
+                checkpoint.lastStart=checkpoint.bytes;
                 checkpoint.bytes+=length;
                 progress.completed(++checkpoint.segments,total,checkpoint.bytes);
             }
@@ -215,9 +249,68 @@ final class BrowserHlsTransfer {
         return true;
     }
 
+    private static boolean prefetchSegments(BrowserHlsPlan.Playlist plan,Client client,OutputStream output,
+            BrowserDownloadProtocol.Gate gate,Progress progress,Checkpoint checkpoint,BooleanSupplier pause)throws IOException{
+        ExecutorService fetchers=Executors.newFixedThreadPool(SEGMENT_CONNECTIONS,task->{
+            Thread thread=new Thread(task,"browser-hls-segment");thread.setDaemon(true);return thread;
+        });
+        ArrayDeque<Future<ByteArrayOutputStream>> pending=new ArrayDeque<>();
+        int total=plan.segments.size(),next=checkpoint.segments;
+        try{
+            while(checkpoint.segments<total){
+                gate.check();
+                if(pause.getAsBoolean())return false;
+                while(next<total&&pending.size()<SEGMENT_CONNECTIONS){
+                    BrowserHlsPlan.Segment segment=plan.segments.get(next++);
+                    pending.addLast(fetchers.submit(()->bufferSegment(segment,client,plan.captured,gate)));
+                }
+                ByteArrayOutputStream bytes=pending.removeFirst().get();
+                gate.check();
+                if(pause.getAsBoolean())return false;
+                long limit=plan.captured?Long.MAX_VALUE:BrowserDownloadProtocol.MAX_BYTES;
+                if(bytes.size()>limit-checkpoint.bytes)
+                    throw BrowserDownloadProtocol.reject("The download reached its size limit.");
+                bytes.writeTo(output);
+                checkpoint.lastStart=checkpoint.bytes;
+                checkpoint.bytes+=bytes.size();
+                progress.completed(++checkpoint.segments,total,checkpoint.bytes);
+            }
+            return true;
+        }catch(InterruptedException interruption){
+            Thread.currentThread().interrupt();
+            throw new java.io.InterruptedIOException();
+        }catch(ExecutionException incomplete){
+            gate.check();
+            // Retry the first uncommitted segment using the streaming path.
+            if(incomplete.getCause() instanceof RateLimited)throw (RateLimited)incomplete.getCause();
+            return !pause.getAsBoolean();
+        }finally{
+            for(Future<?> request:pending)request.cancel(true);
+            fetchers.shutdownNow();
+        }
+    }
+
+    private static ByteArrayOutputStream bufferSegment(BrowserHlsPlan.Segment segment,Client client,boolean captured,
+            BrowserDownloadProtocol.Gate gate)throws IOException{
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        OutputStream bounded=new OutputStream(){
+            @Override public void write(int value)throws IOException{
+                if(bytes.size()>=MAX_BUFFERED_SEGMENT)throw new IOException("Segment needs streaming.");
+                bytes.write(value);
+            }
+            @Override public void write(byte[] values,int offset,int count)throws IOException{
+                if(count>MAX_BUFFERED_SEGMENT-bytes.size())throw new IOException("Segment needs streaming.");
+                bytes.write(values,offset,count);
+            }
+        };
+        copySegment(segment,client,bounded,0,captured,gate);
+        return bytes;
+    }
+
     private static long copySegment(BrowserHlsPlan.Segment part,Client client,OutputStream output,long stored,
             boolean captured,BrowserDownloadProtocol.Gate gate)throws IOException{
         try(Response reply=client.open(part.uri,gate)){
+            if(reply.head.status==429)throw new RateLimited(reply.head.get("retry-after"));
             if(captured&&reply.head.status==200&&reply.head.get("transfer-encoding")!=null){
                 InputStream decoded=BrowserDownloadProtocol.chunkedMediaBody(reply.head,reply.body,gate);
                 return BrowserHlsEnvelope.copyStreamedSegment(decoded,output,gate);
@@ -227,9 +320,44 @@ final class BrowserHlsTransfer {
         }
     }
 
+    static boolean waitForRetry(long timeoutMillis,BrowserDownloadProtocol.Gate gate,BooleanSupplier pause)throws IOException{
+        long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+        while(System.nanoTime()<deadline){
+            gate.check();
+            if(pause.getAsBoolean())return false;
+            long remaining=TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+            try{Thread.sleep(Math.max(1,Math.min(remaining,200)));}
+            catch(InterruptedException cancelled){
+                Thread.currentThread().interrupt();
+                throw new java.io.InterruptedIOException();
+            }
+        }
+        return true;
+    }
+
     static void verifyPrefix(BrowserHlsPlan.Playlist replacement,Client client,InputStream saved,
             Checkpoint checkpoint,BrowserDownloadProtocol.Gate gate)throws IOException{
-        OutputStream compare=new OutputStream(){
+        OutputStream compare=compareSaved(saved,gate);
+        long verified=0;
+        for(int i=0;i<checkpoint.segments;i++){
+            verified+=copySegment(replacement.segments.get(i),client,compare,verified,replacement.captured,gate);
+        }
+        if(verified!=checkpoint.bytes||saved.read()!=-1)throw changedMedia();
+    }
+
+    static void verifyLastSegment(BrowserHlsPlan.Playlist plan,Client client,java.io.File file,
+            Checkpoint checkpoint,BrowserDownloadProtocol.Gate gate)throws IOException{
+        if(checkpoint.segments==0)return;
+        try(java.io.FileInputStream saved=new java.io.FileInputStream(file)){
+            saved.getChannel().position(checkpoint.lastStart);
+            long count=copySegment(plan.segments.get(checkpoint.segments-1),client,compareSaved(saved,gate),
+                    checkpoint.lastStart,plan.captured,gate);
+            if(count!=checkpoint.bytes-checkpoint.lastStart||saved.read()!=-1)throw changedMedia();
+        }
+    }
+
+    private static OutputStream compareSaved(InputStream saved,BrowserDownloadProtocol.Gate gate){
+        return new OutputStream(){
             private final byte[] buffer=new byte[8192];
             @Override public void write(int value)throws IOException{
                 gate.check();
@@ -246,11 +374,6 @@ final class BrowserHlsTransfer {
                 }
             }
         };
-        long verified=0;
-        for(int i=0;i<checkpoint.segments;i++){
-            verified+=copySegment(replacement.segments.get(i),client,compare,verified,replacement.captured,gate);
-        }
-        if(verified!=checkpoint.bytes||saved.read()!=-1)throw changedMedia();
     }
 
     private static IOException changedMedia(){

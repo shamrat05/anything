@@ -33,6 +33,20 @@ public final class BrowserDownloadProtocolTest {
                 "only the selected file query and browser origin are sent");
         reject(()->BrowserDownloadProtocol.capturedRequest(source,context,true,0,"\"a\r\nb\""),"reject a forged validator");
         String headers="Content-Type: video/mp4\r\nContent-Range: bytes 0-9/10\r\nVary: Origin\r\n";
+        String metadata=new String(BrowserDownloadProtocol.capturedMetadataRequest(source,context),StandardCharsets.US_ASCII);
+        check(metadata.startsWith("HEAD /clip.mp4?")&&!metadata.contains("Range:"),
+                "Metadata requests do not download the video body or request a range");
+        check(BrowserDownloadProtocol.mediaLength(head(200,BASE+"Content-Type: video/mp4\r\n"),false)==10
+                &&BrowserDownloadProtocol.mediaLength(head(206,BASE+headers),false)==-1
+                &&BrowserDownloadProtocol.mediaLength(head(200,BASE+"Content-Type: text/html\r\n"),false)==-1,
+                "Only a whole response with a matching media type establishes size");
+        check(BrowserDownloadProtocol.initialSubtitle(head(200,"Content-Length: 7\r\nContent-Type: text/vtt\r\n")).length==7
+                &&BrowserDownloadProtocol.isWebVtt("WEBVTT\n".getBytes(StandardCharsets.UTF_8))
+                &&BrowserDownloadProtocol.isWebVtt("\uFEFFWEBVTT\r\n".getBytes(StandardCharsets.UTF_8))
+                &&!BrowserDownloadProtocol.isWebVtt("<html>denied".getBytes(StandardCharsets.UTF_8)),
+                "Signed subtitle path still checks MIME, length and WebVTT prefix");
+        reject(()->BrowserDownloadProtocol.initialSubtitle(head(200,"Content-Length: 7\r\nContent-Type: text/html\r\n")),
+                "HTML or login body cannot be saved as a captured subtitle");
         check(BrowserDownloadProtocol.initialVideo(head(206,BASE+headers)).length==10,"complete first range is a full file");
         reject(()->BrowserDownloadProtocol.initialVideo(head(206,BASE+headers.replace("0-9/10","0-9/20"))),"reject truncated range");
         reject(()->BrowserDownloadProtocol.initialVideo(head(206,BASE+headers.replace("video/mp4","text/html"))),"reject HTML");
@@ -68,6 +82,17 @@ public final class BrowserDownloadProtocolTest {
         check(!BrowserDownloadProtocol.initial(head(200,BASE.replace("ETag: \"v1\"\r\n",""))).canPause(),"missing identity cannot pause");
         check(BrowserDownloadProtocol.initial(head(200,"Content-Length: 0\r\n")).length==0,"empty file exact length");
         BrowserDownloadProtocol.resumed(head(206,RANGE),proof,4);checks++;
+        String partRequest=new String(BrowserDownloadProtocol.rangeRequest(
+                URI.create("https://example.com/download.zip"),null,proof,4,6),StandardCharsets.US_ASCII);
+        check(partRequest.contains("Range: bytes=4-6\r\n")&&partRequest.contains("If-Range: \"v1\"\r\n"),
+                "Parallel requests send an exact range and the same strong ETag");
+        String partHeaders="Content-Length: 3\r\nContent-Range: bytes 4-6/10\r\nETag: \"v1\"\r\n";
+        BrowserDownloadProtocol.validateRangePart(head(206,partHeaders),proof,4,6,false);checks++;
+        reject(()->BrowserDownloadProtocol.validateRangePart(head(200,partHeaders),proof,4,6,false),"server ignored range");
+        reject(()->BrowserDownloadProtocol.validateRangePart(head(206,partHeaders.replace("4-6","5-7")),proof,4,6,false),
+                "parallel chunk positions must match");
+        reject(()->BrowserDownloadProtocol.validateRangePart(head(206,partHeaders.replace("v1","v2")),proof,4,6,false),
+                "changed content identity must stop assembly");
         for(int status:new int[]{206,302,401,403,404,407,500})
             reject(()->BrowserDownloadProtocol.initial(head(status,BASE)),"initial state "+status);
         for(int status:new int[]{200,301,304,416})
@@ -83,7 +108,9 @@ public final class BrowserDownloadProtocolTest {
         for(String line:new String[]{"Content-Encoding: gzip","Transfer-Encoding: chunked","Content-Type: multipart/byteranges",
                 "Set-Cookie: session=value","WWW-Authenticate: Basic","Vary: Authorization","Vary: Cookie","Vary: *"})
             reject(()->BrowserDownloadProtocol.initial(head(200,BASE+line+"\r\n")),line);
-        reject(()->BrowserDownloadProtocol.initial(head(200,"Content-Length: 134217729\r\n")),"hard byte cap");
+        check(BrowserDownloadProtocol.initial(head(200,"Content-Length: 5000000000\r\n")).length==5_000_000_000L,
+                "A 5 GB direct response uses full-width byte counters.");
+        reject(()->BrowserDownloadProtocol.initial(head(200,"Content-Length: 5000000001\r\n")),"hard byte cap");
         reject(()->BrowserDownloadProtocol.initial(head(200,"")),"unknown size");
         try{
             BrowserDownloadProtocol.initial(head(403,"Transfer-Encoding: chunked\r\n"));

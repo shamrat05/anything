@@ -28,6 +28,44 @@ public final class BrowserRulesTest {
             check(BrowserRules.https(url)==null,"rejected unsupported address");
         }
         submitted("  example.com  ","https://example.com");
+        check("example.com".equals(BrowserRules.homeSuggestion("look up example.com please").getHost()),
+                "One embedded domain becomes a web action");
+        check(BrowserRules.typedGoogleSearch(BrowserRules.homeSuggestion("blooming orchids")),
+                "Natural phrase offers Google");
+        check(BrowserRules.homeSuggestion("example.com and example.org")==null
+                &&BrowserRules.homeSuggestion("budget.pdf")==null
+                &&BrowserRules.homeSuggestion("me@example.com")==null,
+                "Ambiguous destinations, filenames and email addresses are not sent to the web");
+        BrowserAdFilter filter=new BrowserAdFilter("0.0.0.0 ad.example.net # fixture\n"
+                +"||tracker.example.org^\n@@||example.co.uk^\n||site.invalid^$script");
+        java.net.URI ordinary=java.net.URI.create("https://example.com");
+        check(filter.blocks(java.net.URI.create("https://cdn.ad.example.net/pixel"),ordinary)
+                &&filter.blocks(java.net.URI.create("https://tracker.example.org/pixel"),ordinary),
+                "Supported ad host formats include hosts-file and basic domain rules");
+        check(!filter.blocks(java.net.URI.create("https://ad.example.net/path"),java.net.URI.create("https://ad.example.net"))
+                &&!filter.blocks(java.net.URI.create("https://ad.example.net.attacker.org/"),ordinary)
+                &&!filter.blocks(java.net.URI.create("https://tracker.example.org/pixel"),
+                        java.net.URI.create("https://www.example.co.uk/")),
+                "Ad rules honor DNS label boundaries, the page itself and site exceptions");
+        check(filter.blocks(java.net.URI.create("https://adserver3.unrelated.net/a"),ordinary)
+                &&!filter.blocks(java.net.URI.create("https://ads2.example.com/main-player.js"),ordinary),
+                "Likely ad server labels are used for third-party hosts only");
+        check(filter.concealAdSlots().contains("[data-ad-slot]")&&filter.concealAdSlots().contains("example.co.uk"),
+                "Cosmetic filter includes common slots and configured site exceptions");
+        String siteRules="# Fixture\n@@||EXAMPLE.COM^\n@@example.com # repeat\n@@||example.net^\n||tracker.example.org^";
+        check(new BrowserAdFilter(siteRules).exceptions().equals(new java.util.TreeSet<>(
+                java.util.Arrays.asList("example.com","example.net"))),
+                "The site settings list normalizes and deduplicates ad exceptions");
+        check(BrowserAdFilter.removeException(siteRules,"example.com").equals(
+                "# Fixture\n@@||example.net^\n||tracker.example.org^"),
+                "Removing a site exception preserves unrelated rules and comments");
+        String collisionToken="0123456789ab";
+        check(BrowserRules.preferredDownloadName("Episode 12 – 720p.ts",collisionToken).equals("Episode 12 – 720p.ts")
+                &&BrowserRules.preferredDownloadName("report.pdf",collisionToken).equals("report.pdf"),
+                "Safe original filenames, including Unicode, preserve their spelling");
+        check(!BrowserRules.preferredDownloadName("../report.pdf",collisionToken).contains("/")
+                &&!BrowserRules.preferredDownloadName("NUL.txt",collisionToken).equals("NUL.txt"),
+                "Invalid and reserved names are sanitized");
         submitted("example.com/a%20b?token=one#part","https://example.com/a%20b?token=one#part");
         submitted("example.com/?return=https://other.com/","https://example.com/?return=https://other.com/");
         submitted("example.com:443/page","https://example.com:443/page");

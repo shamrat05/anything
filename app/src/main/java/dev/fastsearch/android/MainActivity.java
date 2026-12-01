@@ -75,6 +75,31 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private ThumbnailLoader thumbnails;
     private AppOwnerBadges appOwnerBadges;
     private AutoCompleteTextView query;
+    private Button webSuggestion;
+    private static final String OPEN_DOWNLOAD_FOLDER="open_download_folder";
+    private static final String USE_DOWNLOAD_LOCATION="use_download_location";
+
+    static Intent browseDownloads(Context context){
+        return new Intent(context,MainActivity.class).putExtra(OPEN_DOWNLOAD_FOLDER,true)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    static Intent browseDownloadLocation(Context context){
+        return browseDownloads(context).putExtra(USE_DOWNLOAD_LOCATION,true);
+    }
+
+    private String downloadFolder(Intent intent){
+        boolean usePreference=intent.getBooleanExtra(USE_DOWNLOAD_LOCATION,false);
+        intent.removeExtra(OPEN_DOWNLOAD_FOLDER);
+        intent.removeExtra(USE_DOWNLOAD_LOCATION);
+        File root=Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        if(usePreference&&Build.VERSION.SDK_INT>=29){
+            String folder=BrowserDownloadDestination.Location.current(this).folder;
+            File location=new File(root,folder);
+            if(location.isDirectory())return location.getAbsolutePath();
+        }
+        return root.getAbsolutePath();
+    }
     private Spinner category;
     private ImageButton refresh,viewMode,sortButton,optionsButton,pasteButton,clearSearch,subtypeButton,locationsButton;
     private TextView status,message,emptyText,selectionCount,sectionLabel,folderPath,mapSelection;
@@ -258,9 +283,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         }
         else if(saved==null&&prefs.getInt("startLocation",2)<2&&isDeviceCategory(subtypeCategory))subtypeCategory=0;
         if(storageMap&&isDeviceCategory(subtypeCategory))subtypeCategory=0;
+        boolean downloadFolder=saved==null&&getIntent().getBooleanExtra(OPEN_DOWNLOAD_FOLDER,false);
+        if(downloadFolder){
+            folderScope=downloadFolder(getIntent());
+            rootHome=null;storageMap=false;mapSearchResults=false;multiTypes=0;subtype=null;subtypeCategory=FILE_MANAGER;
+        }
         if((subtypeCategory==FILE_MANAGER||storageMap&&!mapSearchResults)&&folderScope==null)folderScope=internalStoragePath();
         if(saved!=null){ArrayList<Bundle> history=saved.getParcelableArrayList("folderHistory");if(history!=null)folderHistory.addAll(history);
-            browseRestore=saved.getBundle("browseLocation");}else browseRestore=start;
+            browseRestore=saved.getBundle("browseLocation");}else browseRestore=downloadFolder?null:start;
         if(saved!=null){
             ArrayList<Bundle> previous=saved.getParcelableArrayList("workspaces");
             if(previous!=null&&previous.size()<=8)workspaces.addAll(previous);
@@ -282,7 +312,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         category.setSelection(subtypeCategory);
         replaceResults();
         optionsButton.setVisibility(isDeviceCategory(subtypeCategory)?View.GONE:View.VISIBLE);sortButton.setVisibility(isDeviceCategory(subtypeCategory)?View.GONE:View.VISIBLE);
-        query.setText(saved==null?start.getString("query",""):saved.getString("query",""));
+        query.setText(downloadFolder?"":saved==null?start.getString("query",""):saved.getString("query",""));
         if(saved!=null){selectionMode=saved.getBoolean("selecting",false);allSelected=saved.getBoolean("allSelected",false);
             ArrayList<String> marked=saved.getStringArrayList("selectedPaths");if(marked!=null)selection.addAll(marked);lastEntries=state.entries;updateSelection();}
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -300,6 +330,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
         if(acceptIncomingFile(intent))return;
+        if(intent.getBooleanExtra(OPEN_DOWNLOAD_FOLDER,false)){
+            openDrawerFolder(downloadFolder(intent),false);
+            return;
+        }
         WidgetToolsRouteActivity.Launch widgetTools=WidgetToolsRouteActivity.take(this,intent);
         int destination=widgetTools!=null?AnythingWidgetProvider.FILES:AnythingWidgetProvider.destination(intent);
         if(destination==AnythingWidgetProvider.NONE)return;
@@ -679,7 +713,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         tools.content.addView(capability);
         toolHeading(tools,"Browse & connect");
         toolRow(tools,"Browser and downloads","Search Google, open HTTPS pages, and manage downloads.",R.drawable.ic_archive,
-                GroupedSurface.START,()->startActivity(new Intent(this,BrowserActivity.class)));
+                GroupedSurface.START,()->startActivity(BrowserActivity.openBrowser(this)));
         toolRow(tools,"Connected folders","Grant access to a storage folder through Android Files.",R.drawable.ic_folder,
                 GroupedSurface.END,()->showConnectedFolders(null,false));
         toolHeading(tools,"On this device");
@@ -904,6 +938,17 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(!windowInTools)search.addView(windows);
         ImageButton overflow=icon(R.drawable.ic_more,"More actions");overflow.setId(R.id.overflow);
         overflow.setOnClickListener(this::showOverflow);search.addView(overflow);root.addView(search);
+        webSuggestion=button("");
+        webSuggestion.setTextSize(13);webSuggestion.setMinHeight(dp(40));webSuggestion.setMaxLines(1);
+        webSuggestion.setEllipsize(TextUtils.TruncateAt.END);
+        webSuggestion.setVisibility(View.GONE);
+        webSuggestion.setOnClickListener(v->{
+            java.net.URI target=BrowserRules.homeSuggestion(query.getText().toString());
+            if(target!=null){query.dismissDropDown();startActivity(BrowserActivity.openAddress(this,target));}
+        });
+        LinearLayout.LayoutParams webAction=new LinearLayout.LayoutParams(-2,dp(42));
+        webAction.setMarginStart(dp(12));
+        root.addView(webSuggestion,webAction);
         workspaceStrip=new HorizontalScrollView(this);workspaceStrip.setHorizontalScrollBarEnabled(false);
         workspaceTabs=row();workspaceStrip.addView(workspaceTabs,new FrameLayout.LayoutParams(-2,dp(48)));
         root.addView(workspaceStrip,new LinearLayout.LayoutParams(-1,dp(48)));drawWorkspaces();
@@ -1053,7 +1098,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 replaceResults();optionsButton.setVisibility(isDeviceCategory(position)?View.GONE:View.VISIBLE);
                 sortButton.setVisibility(isDeviceCategory(position)?View.GONE:View.VISIBLE);runSearch();}});
         query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}
-            public void onTextChanged(CharSequence s,int a,int b,int c){if(restoringWorkspace)return;if(incomingSearchName!=null&&!hasIncomingSearch())incomingSearchName=null;clearSelection();if(storageMap&&!mapSearchResults&&Objects.equals(mapRowsScope,mapScope())){applyMapOrder(orderedMapTiles,true);updateSearchControls();}else if(!storageMap||mapSearchResults||!searchRunning)runSearch();}public void afterTextChanged(Editable value){}});
+            public void onTextChanged(CharSequence s,int a,int b,int c){if(restoringWorkspace)return;updateWebSuggestion();if(incomingSearchName!=null&&!hasIncomingSearch())incomingSearchName=null;clearSelection();if(storageMap&&!mapSearchResults&&Objects.equals(mapRowsScope,mapScope())){applyMapOrder(orderedMapTiles,true);updateSearchControls();}else if(!storageMap||mapSearchResults||!searchRunning)runSearch();}public void afterTextChanged(Editable value){}});
         query.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEARCH){saveHistory();query.dismissDropDown();runSearch();return true;}return false;});refreshHistory();
     }
     private void selectBrowseMode(int mode){
@@ -1851,6 +1896,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(current!=null)current.dismiss();
     }
     private void updateSearchControls(){
+        updateWebSuggestion();
         boolean scoped=folderScope!=null&&!isDeviceCategory(category.getSelectedItemPosition()),hasQuery=query.length()>0;
         boolean back=scoped&&canGoUp();
         boolean visible=back||hasQuery;
@@ -1884,6 +1930,17 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         clearSearch.setContentDescription(description);clearSearch.setTooltipText(scoped?folderScope:description);
         locationsButton.setImageTintList(ColorStateList.valueOf(scoped?BLUE:MUTED));
         locationsButton.setContentDescription("Open sidebar");locationsButton.setTooltipText("Storage and navigation");
+    }
+
+    private void updateWebSuggestion(){
+        if(webSuggestion==null||query==null)return;
+        java.net.URI address=analysisResults==null&&!isFolderView()&&!hasIncomingSearch()
+                ?BrowserRules.homeSuggestion(query.getText().toString()):null;
+        webSuggestion.setVisibility(address==null?View.GONE:View.VISIBLE);
+        if(address==null)return;
+        boolean google=BrowserRules.typedGoogleSearch(address);
+        webSuggestion.setText(google?getString(R.string.home_search_google):
+                getString(R.string.home_open_domain,address.getHost()));
     }
     private String displayFolderPath(String path){
         if(path==null)return "";

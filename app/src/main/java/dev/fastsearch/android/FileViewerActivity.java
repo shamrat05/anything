@@ -21,7 +21,6 @@ import android.graphics.pdf.PdfRenderer;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -122,6 +121,7 @@ public final class FileViewerActivity extends Activity {
     private String cleanerRevision;
     private byte[] expectedScannerPdf;
     private static final String EXTRA_SCANNER_PDF="preview.verifiedScannerPdf";
+    private static final String EXTRA_BROWSER_DOWNLOAD="preview.browserDownloadId";
     private static final String EXTRA_NAME = "preview.name", EXTRA_PATH = "preview.path", EXTRA_SIZE = "preview.size";
     private enum Kind { IMAGE, SVG, VIDEO, AUDIO, PDF, TEXT, MARKDOWN, HTML, OFFICE, EBOOK, ZIP, STREAM_ARCHIVE, SEVEN_Z, APK, DEX, OTHER }
     private static final int CACHE_BYTES=(int)Math.min(24L*1024*1024,Math.max(4L*1024*1024,Runtime.getRuntime().maxMemory()/16));
@@ -156,7 +156,7 @@ public final class FileViewerActivity extends Activity {
     private TextureView videoTexture;
     private SurfaceView videoPlainSurface;
     private Surface videoOutput;
-    private MediaPlayer player;
+    private FilePreviewPlayer player;
     private MediaController controller;
     private LocalVideoSubtitles localSubtitles;
     private boolean openingBackground;
@@ -207,6 +207,22 @@ public final class FileViewerActivity extends Activity {
                 .putExtra(EXTRA_NAME, name).putExtra(EXTRA_PATH, path).putExtra(EXTRA_SIZE, size);
     }
 
+    static Intent browserDownloadIntent(Context context,Uri uri,String name,long size,long id){
+        return intent(context,uri,name,null,size).putExtra(EXTRA_BROWSER_DOWNLOAD,id);
+    }
+
+    private boolean canReadPreviewUri(Uri file){
+        if(!"content".equals(file.getScheme()))return false;
+        if((getPackageName()+".files").equals(file.getAuthority()))return true;
+        if(!getIntent().hasExtra(EXTRA_BROWSER_DOWNLOAD))return false;
+        long id=getIntent().getLongExtra(EXTRA_BROWSER_DOWNLOAD,-1);
+        if(id<0)return Build.VERSION.SDK_INT>=29&&BrowserDownloadDestination.canPreview(this,file);
+        android.app.DownloadManager downloads=getSystemService(android.app.DownloadManager.class);
+        if(downloads==null)return false;
+        try{return file.equals(downloads.getUriForDownloadedFile(id));}
+        catch(RuntimeException unavailable){return false;}
+    }
+
     static Intent scannerCopyIntent(Context context,ScanDocuments.Published copy){
         return intent(context,copy.uri,copy.name,"",copy.size).putExtra(EXTRA_CLEANER_REVIEW,true)
                 .putExtra(EXTRA_SCANNER_PDF,copy.digest.clone());
@@ -235,6 +251,7 @@ public final class FileViewerActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         theme=UiTheme.apply(this);INK=theme.ink;MUTED=theme.muted;CHROME=theme.chrome;ACCENT=theme.accent;
         super.onCreate(saved);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         previewActions=new FileHoldActions(theme,(x,y)->null);
         if(saved==null)saved=getIntent().getBundleExtra(EXTRA_RESTORE);
         getIntent().removeExtra(EXTRA_RESTORE);
@@ -1131,7 +1148,7 @@ public final class FileViewerActivity extends Activity {
         ((PreviewStage)stage).reset();stage.removeAllViews();
         stage.setBackgroundColor(stageColor(kind));
         previewContent=new PreviewContent(this);stage.addView(previewContent,new FrameLayout.LayoutParams(-1,-1));
-        if ((uri == null && session == null) || (uri != null && (!"content".equals(uri.getScheme()) || !(getPackageName() + ".files").equals(uri.getAuthority())))) {
+        if ((uri == null && session == null) || (uri != null && !canReadPreviewUri(uri))) {
             failure("File access is unavailable. Return to results and open the file again."); return;
         }
         View placeholder=navigationPlaceholder;navigationPlaceholder=null;
@@ -3070,16 +3087,13 @@ public final class FileViewerActivity extends Activity {
             if(kind==Kind.VIDEO)toggleMediaChrome();else showController();
         });
         try{
-            player=new MediaPlayer();
-            player.setAudioAttributes(audioAttributes());
+            Uri download=result.repairedMedia!=null?Uri.fromFile(result.repairedMedia):
+                    kind==Kind.VIDEO&&uri!=null&&getIntent().hasExtra(EXTRA_BROWSER_DOWNLOAD)?uri:null;
+            player=new FilePreviewPlayer(this,download,audioAttributes(),new MediaCallbacks(this));
             if(videoOutput!=null){surfaceReady=true;player.setSurface(videoOutput);}
             else if(videoPlainSurface!=null&&videoPlainSurface.getHolder().getSurface().isValid()){
                 surfaceReady=true;player.setDisplay(videoPlainSurface.getHolder());
             }
-            MediaCallbacks callbacks=new MediaCallbacks(this);
-            player.setOnPreparedListener(callbacks);player.setOnSeekCompleteListener(callbacks);
-            player.setOnVideoSizeChangedListener(callbacks);player.setOnCompletionListener(callbacks);
-            player.setOnErrorListener(callbacks);player.setOnInfoListener(callbacks);
             player.setDataSource(result.media.getFileDescriptor());
             result.media.close();result.media=null;
             player.prepareAsync();ui.postDelayed(mediaTimeout,20_000);
@@ -3095,6 +3109,11 @@ public final class FileViewerActivity extends Activity {
         if(activeSheet!=null)activeSheet.dismiss();
         AppSheet sheet=new AppSheet(this,"Playback options");activeSheet=sheet;
         boolean added=false;
+        if(kind==Kind.VIDEO){
+            if(!availableAudioTracks().isEmpty())playbackOption(sheet,"Audio track",this::chooseAudioTrack);
+            else sheet.content.addView(sheet.text("No playable audio track.",13,theme.muted));
+            added=true;
+        }
         if(kind==Kind.VIDEO&&ordinaryLocalMedia()&&localSubtitles!=null){
             playbackOption(sheet,"Subtitles",()->localSubtitles.openControls());added=true;
         }
@@ -3115,6 +3134,30 @@ public final class FileViewerActivity extends Activity {
         option.setPadding(dp(12),0,dp(12),0);option.setMinHeight(dp(48));
         option.setOnClickListener(view->{sheet.dismiss();action.run();});
         sheet.content.addView(option,new LinearLayout.LayoutParams(-1,-2));
+    }
+    private List<FilePreviewPlayer.AudioTrack> availableAudioTracks(){
+        if(player!=null)try{return player.audioTracks();}catch(RuntimeException unavailable){}
+        return java.util.Collections.emptyList();
+    }
+    private void chooseAudioTrack(){
+        FilePreviewPlayer media=player;
+        if(!started||!prepared||media==null)return;
+        List<FilePreviewPlayer.AudioTrack> tracks=availableAudioTracks();
+        AppSheet sheet=new AppSheet(this,"Audio track");activeSheet=sheet;
+        int number=0;
+        for(FilePreviewPlayer.AudioTrack track:tracks){
+            number++;
+            String language=track.language==null?"":Locale.forLanguageTag(track.language).getDisplayLanguage();
+            String label=(language.isEmpty()||"und".equals(track.language)?"Track "+number:
+                    number+". "+language)+(track.selected?" · Selected":"");
+            playbackOption(sheet,label,()->{
+                if(media==player&&prepared)try{track.select.run();}
+                catch(RuntimeException unavailable){note("Couldn’t select that audio track.");}
+            });
+        }
+        sheet.action("Close",false,false,null);
+        sheet.setOnDismissListener(d->{if(activeSheet==sheet)activeSheet=null;syncViewerChrome();});
+        sheet.show();syncViewerChrome();
     }
     private void beginBackgroundPlayback(){
         if(!BuildConfig.DEBUG||openingBackground||!started||!prepared||!ordinaryLocalMedia()
@@ -3303,7 +3346,7 @@ public final class FileViewerActivity extends Activity {
         ui.removeCallbacks(applySpeedLater);
         if(mediaAnchor!=null)mediaAnchor.setKeepScreenOn(false);
         if(!prepared||player==null)return;
-        try{if(player.isPlaying())player.pause();snapshotMedia();}catch(RuntimeException ignored){}
+        try{player.pause();snapshotMedia();}catch(RuntimeException ignored){}
         refreshLocalSubtitles();syncViewerChrome();scheduleMediaAutoHide();
     }
     private void snapshotMedia(){
@@ -3315,7 +3358,7 @@ public final class FileViewerActivity extends Activity {
         if(!prepared||player==null)return;
         if(seeking){queuedSeek=mediaPosition;return;}
         seeking=true;refreshLocalSubtitles();
-        try{player.seekTo((long)mediaPosition,MediaPlayer.SEEK_CLOSEST);}
+        try{player.seekTo(mediaPosition);}
         catch(RuntimeException ignored){seeking=false;queuedSeek=-1;refreshLocalSubtitles();scheduleMediaAutoHide();}
     }
     private void showController(){
@@ -3341,9 +3384,7 @@ public final class FileViewerActivity extends Activity {
         mediaLoading=null;
         if(mediaAnchor!=null)mediaAnchor.setKeepScreenOn(false);
         if(player!=null){
-            MediaPlayer old=player;player=null;prepared=false;
-            old.setOnPreparedListener(null);old.setOnSeekCompleteListener(null);old.setOnVideoSizeChangedListener(null);
-            old.setOnCompletionListener(null);old.setOnErrorListener(null);old.setOnInfoListener(null);old.release();
+            FilePreviewPlayer old=player;player=null;prepared=false;old.release();
         }
         if(videoOutput!=null){videoOutput.release();videoOutput=null;}
         videoTexture=null;videoPlainSurface=null;
@@ -3378,10 +3419,10 @@ public final class FileViewerActivity extends Activity {
             if (activity == null || !activity.started || activity.focusGeneration != generation) return;
             if (change == AudioManager.AUDIOFOCUS_GAIN) {
                 activity.hasFocus = true;
-                if (activity.player != null) activity.player.setVolume(1, 1);
+                if (activity.player != null) activity.player.setVolume(1);
                 if (activity.resumeAfterFocus) { activity.resumeAfterFocus = false; activity.maybeStart(); }
             } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
-                if (activity.player != null) activity.player.setVolume(.2f, .2f);
+                if (activity.player != null) activity.player.setVolume(.2f);
             } else {
                 activity.hasFocus = false; activity.resumeAfterFocus = change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT && activity.playWhenReady;
                 if (!activity.resumeAfterFocus) activity.playWhenReady = false;
@@ -3484,7 +3525,7 @@ public final class FileViewerActivity extends Activity {
         if(player==null||!prepared||seeking||!playWhenReady||!isPlaying()||Float.compare(playbackSpeed,appliedSpeed)==0)return;
         // MediaPlayer can start playback when setPlaybackParams is called while paused.
         // Apply a queued value only after start() and focus handoff, never to a paused player.
-        try{player.setPlaybackParams(player.getPlaybackParams().setSpeed(playbackSpeed));appliedSpeed=playbackSpeed;refreshLocalSubtitles();}
+        try{player.setSpeed(playbackSpeed);appliedSpeed=playbackSpeed;refreshLocalSubtitles();}
         catch(RuntimeException unsupported){
             playbackSpeed=appliedSpeed;updateSpeedLabel();
             Toast.makeText(this,"This file or device doesn’t support that speed",Toast.LENGTH_SHORT).show();
@@ -3692,17 +3733,20 @@ public final class FileViewerActivity extends Activity {
             if (activity != null && activity.started && !activity.destroyed && !activity.isFinishing() && view == activity.mediaAnchor) activity.layoutVideo();
         }
     }
-    private static final class MediaCallbacks implements MediaPlayer.OnPreparedListener, MediaPlayer.OnSeekCompleteListener,
-            MediaPlayer.OnVideoSizeChangedListener, MediaPlayer.OnCompletionListener, MediaPlayer.OnErrorListener,MediaPlayer.OnInfoListener {
+    private static final class MediaCallbacks implements FilePreviewPlayer.Events {
         private final WeakReference<FileViewerActivity> owner;
         MediaCallbacks(FileViewerActivity owner) { this.owner = new WeakReference<>(owner); }
-        private FileViewerActivity active(MediaPlayer player) {
+        private FileViewerActivity active(FilePreviewPlayer player) {
             FileViewerActivity activity = owner.get();
             return activity != null && activity.started && !activity.destroyed && !activity.isFinishing() && activity.player == player ? activity : null;
         }
-        @Override public void onPrepared(MediaPlayer media) {
+        @Override public void prepared(FilePreviewPlayer media) {
             FileViewerActivity activity = active(media); if (activity == null) return;
             activity.prepared=true;activity.ui.removeCallbacks(activity.mediaTimeout);activity.controller.setEnabled(true);
+            try{
+                List<FilePreviewPlayer.AudioTrack> tracks=media.audioTracks();
+                if(!tracks.isEmpty()&&tracks.stream().noneMatch(track->track.selected))tracks.get(0).select.run();
+            }catch(RuntimeException unavailable){/* Leave the platform's track selection in place. */}
             if(activity.mediaLoading!=null){activity.mediaAnchor.removeView(activity.mediaLoading);activity.mediaLoading=null;}
             if(activity.kind==Kind.VIDEO&&!activity.playWhenReady&&activity.previewContent!=null)activity.previewContent.reveal();
             if(activity.controller instanceof PlaybackControls)((PlaybackControls)activity.controller).speed(activity.playbackSpeed);
@@ -3713,7 +3757,7 @@ public final class FileViewerActivity extends Activity {
             else activity.maybeStart();
             activity.refreshLocalSubtitles();activity.showController();
         }
-        @Override public void onSeekComplete(MediaPlayer media){
+        @Override public void seekComplete(FilePreviewPlayer media){
             FileViewerActivity activity=active(media);if(activity==null)return;
             activity.seeking=false;
             if(activity.queuedSeek>=0){
@@ -3723,20 +3767,19 @@ public final class FileViewerActivity extends Activity {
             if(activity.controller instanceof PlaybackControls)((PlaybackControls)activity.controller).playbackChanged();
             activity.scheduleMediaAutoHide();
         }
-        @Override public void onVideoSizeChanged(MediaPlayer media, int width, int height) {
+        @Override public void sizeChanged(FilePreviewPlayer media, int width, int height) {
             FileViewerActivity activity = active(media); if (activity != null) { activity.videoWidth = width; activity.videoHeight = height; activity.layoutVideo(); }
         }
-        @Override public void onCompletion(MediaPlayer media) {
+        @Override public void completed(FilePreviewPlayer media) {
             FileViewerActivity activity = active(media); if (activity == null) return;
             activity.playWhenReady=false;activity.mediaCompleted=true;activity.mediaPosition=0;
             if(activity.mediaAnchor!=null)activity.mediaAnchor.setKeepScreenOn(false);
             activity.abandonFocus();activity.refreshLocalSubtitles();activity.showController();
         }
-        @Override public boolean onError(MediaPlayer media, int what, int extra) { FileViewerActivity activity = active(media); if (activity != null) activity.mediaFailure(); return true; }
-        @Override public boolean onInfo(MediaPlayer media,int what,int extra){
+        @Override public void failed(FilePreviewPlayer media) { FileViewerActivity activity = active(media); if (activity != null) activity.mediaFailure(); }
+        @Override public void firstFrame(FilePreviewPlayer media){
             FileViewerActivity activity=active(media);
-            if(activity!=null&&what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START&&activity.previewContent!=null)activity.previewContent.reveal();
-            return false;
+            if(activity!=null&&activity.previewContent!=null)activity.previewContent.reveal();
         }
     }
     private static final class MediaTimeout implements Runnable {
@@ -3777,6 +3820,7 @@ public final class FileViewerActivity extends Activity {
         VideoControlsPolicy.Aspect videoAspect=VideoControlsPolicy.Aspect.FIT;
     }
     private static final class PreviewResult implements AutoCloseable {
+        java.io.File repairedMedia;
         Uri uri;
         Bitmap bitmap;
         android.graphics.Picture picture;
@@ -3807,6 +3851,7 @@ public final class FileViewerActivity extends Activity {
         @Override public void close() {
             if (bitmap != null) { if (!sharedBitmap&&!bitmap.isRecycled()) bitmap.recycle(); bitmap = null; }
             if (media != null) { try { media.close(); } catch (IOException ignored) { } media = null; }
+            if(repairedMedia!=null){repairedMedia.delete();repairedMedia=null;}
             if (apk != null) { apk.close(); apk = null; }
             if(!ebookBound&&ebookPictures!=null)EpubRasterImages.recycle(ebookPictures);
             picture=null;formatted=null;text = null;code=null;office=null;ebook=null;ebookPictures=null;table=null;slide=null;worksheet=null; archive = null; tar = null; sevenZip = null;
@@ -3935,7 +3980,20 @@ public final class FileViewerActivity extends Activity {
                     }
                 } else if (kind == Kind.APK) {
                     result.apk = ApkInstallAction.inspect(context,file);
-                } else if (kind != Kind.DEX) { result.media = file; file = null; }
+                } else if (kind != Kind.DEX) {
+                    if(kind==Kind.VIDEO&&Build.VERSION.SDK_INT>=29&&"mp4".equals(extension(sourceName))
+                            &&result.size<BrowserHlsMuxer.MP4_AUTO_LIMIT){
+                        boolean packed=false;
+                        try{packed=BrowserHlsMuxer.hasPackedAudio(file.getFileDescriptor());}
+                        catch(IOException unreadable){/* The normal preview can try other formats. */}
+                        if(packed){
+                            checkCancelled();
+                            result.repairedMedia=java.io.File.createTempFile("preview-audio-",".mp4",context.getCacheDir());
+                            BrowserHlsMuxer.repairPackedAudio(file.getFileDescriptor(),result.repairedMedia.toPath(),this::checkCancelled);
+                        }
+                    }
+                    result.media=file;file=null;
+                }
                 if(result.text!=null){
                     CsvPreview.Format delimiters=kind==Kind.TEXT?CsvPreview.format(sourceName):null;
                     if(delimiters!=null)try{result.table=CsvPreview.parse(result.text,delimiters,false);}

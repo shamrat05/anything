@@ -59,6 +59,73 @@ public final class BrowserHlsTransferTest {
         require(BrowserHlsTransfer.transfer(plan,pausedClient,pausedStage,RUN,(a,b,c)->{},partial,()->false)
                 &&pausedStage.committed&&Arrays.equals(concat(A,B),pausedStage.bytes.toByteArray())
                 &&pausedClient.opened.equals(Arrays.asList(FIRST,SECOND)),"resume appends only the remaining segment");
+        java.nio.file.Path resumed=java.nio.file.Files.createTempFile("browser-hls-resume-",".part");
+        try{
+            java.nio.file.Files.write(resumed,concat(A,B));
+            Fake tail=fixture();
+            BrowserHlsTransfer.verifyLastSegment(plan,tail,resumed.toFile(),partial,RUN);
+            require(partial.lastStart==A.length&&tail.opened.equals(Arrays.asList(SECOND)),
+                    "disk recovery validates the last segment without downloading the saved prefix");
+            java.nio.file.Files.write(resumed,concat(A,different));
+            expectIo(()->BrowserHlsTransfer.verifyLastSegment(plan,fixture(),resumed.toFile(),partial,RUN));
+        }finally{java.nio.file.Files.deleteIfExists(resumed);}
+
+        BrowserHlsPlan.Playlist three=BrowserHlsPlan.parseEntry(VARIANT,bytes(
+                "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nfirst.ts\n#EXTINF:1,\nsecond.ts\n"
+                +"#EXTINF:1,\nthird.ts\n#EXT-X-ENDLIST\n"));
+        java.util.concurrent.CountDownLatch concurrent=new java.util.concurrent.CountDownLatch(3);
+        Sink parallel=new Sink();
+        byte[] third=packets(12,83);
+        BrowserHlsTransfer.Client simultaneous=(address,gate)->{
+            if(!Thread.currentThread().getName().equals("browser-hls-segment"))
+                throw new IOException("Expected parallel requests without serial fallback");
+            concurrent.countDown();
+            try{
+                if(!concurrent.await(3,java.util.concurrent.TimeUnit.SECONDS))
+                    throw new IOException("The three segment requests did not overlap");
+            }catch(InterruptedException stopped){
+                Thread.currentThread().interrupt();
+                throw new InterruptedIOException();
+            }
+            byte[] data=address.equals(FIRST)?A:address.equals(SECOND)?B:third;
+            Map<String,String> headers=new HashMap<>();
+            headers.put("content-type","video/mp2t");headers.put("content-length",String.valueOf(data.length));
+            return new BrowserHlsTransfer.Response(new BrowserDownloadProtocol.Head(200,headers),
+                    new ByteArrayInputStream(data),()->{});
+        };
+        require(BrowserHlsTransfer.transfer(three,simultaneous,parallel,RUN,(a,b,size)->{},
+                new BrowserHlsTransfer.Checkpoint(),()->false,true)
+                &&parallel.committed&&Arrays.equals(concat(concat(A,B),third),parallel.bytes.toByteArray()),
+                "Overlap segment requests with ordered, byte-identical assembly");
+
+        URI defaultAudio=uri("sub/default-audio.m3u8");
+        byte[] linkedMaster=bytes("#EXTM3U\n"
+                +"#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"main\",NAME=\"Alternate\",DEFAULT=NO,URI=\"sub/alternate.m3u8\"\n"
+                +"#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"main\",NAME=\"Default\",DEFAULT=YES,URI=\"sub/default-audio.m3u8\"\n"
+                +"#EXT-X-STREAM-INF:BANDWIDTH=100,RESOLUTION=1280x720,AUDIO=\"main\"\nsub/v.m3u8\n");
+        Fake tracks=new Fake();
+        tracks.put(ENTRY,200,"application/vnd.apple.mpegurl",linkedMaster.length,linkedMaster,"");
+        tracks.put(VARIANT,200,"application/vnd.apple.mpegurl",VOD.length,VOD,"");
+        tracks.put(defaultAudio,200,"application/vnd.apple.mpegurl",VOD.length,VOD,"");
+        BrowserHlsPlan.Playlist linked=BrowserHlsTransfer.inspect(ENTRY,tracks,RUN,true);
+        BrowserHlsPlan.Playlist withAudio=BrowserHlsTransfer.inspectVariant(linked,linked.variants.get(0),tracks,RUN);
+        require(withAudio.audio!=null&&withAudio.audio.uri.equals(defaultAudio)
+                &&withAudio.audio.segments.size()==2&&tracks.opened.equals(Arrays.asList(ENTRY,VARIANT,defaultAudio)),
+                "A captured quality retains its declared default audio without downloading unselected tracks");
+
+        Fake throttledClient=fixture();
+        throttledClient.put(SECOND,429,"text/plain",0,new byte[0],"Retry-After: 120\r\n");
+        Sink throttledStage=new Sink();
+        BrowserHlsTransfer.Checkpoint savedParts=new BrowserHlsTransfer.Checkpoint();
+        try{
+            BrowserHlsTransfer.transfer(plan,throttledClient,throttledStage,RUN,(one,two,bytesSoFar)->{},
+                    savedParts,()->false);
+            throw new AssertionError("A long Retry-After should pause the transfer.");
+        }catch(BrowserHlsTransfer.RateLimited limit){
+            require(limit.retryMillis==120_000&&savedParts.segments==1&&!throttledStage.committed
+                    &&Arrays.equals(A,throttledStage.bytes.toByteArray()),
+                    "A rate limit retains the byte-exact prefix without publishing an incomplete file.");
+        }
 
         URI observed=URI.create(ENTRY+"?expiry=fixture");
         URI imageAddress=URI.create("https://cdn.example.com/video/part=1.webp");

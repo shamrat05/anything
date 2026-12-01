@@ -52,6 +52,23 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
             require(Arrays.equals(bytes,read(context,original,bytes.length))&&Arrays.equals(alternate,read(context,other,alternate.length)),
                     "publication collision did not overwrite original bytes");
 
+            BrowserDownloadDestination.Location catalog=new BrowserDownloadDestination.Location("Anything folder fixture",true);
+            String path=catalog.path("movie.mp4");
+            require(path.equals("Download/Anything folder fixture/Videos/"),"catalog uses the final file type");
+            require(catalog.path("test.tar.xz").equals("Download/Anything folder fixture/Archives/"),
+                    "archive and video publication get separate folders");
+            require(new BrowserDownloadDestination.Location("../outside",false).path("movie.mp4").equals("Download/"),
+                    "saved folder cannot escape Downloads");
+            try(BrowserDownloadDestination nested=BrowserDownloadDestination.reserve(context,label,"application/octet-stream",path)){
+                Uri target=nested.uri();owned.add(target);
+                nested.verifyCopy(input,alternate.length,()->{});
+                require(nested.publish(),"nested file has a verified publication receipt");
+                require(BrowserDownloadDestination.canPreview(context,target),"nested file is available for preview");
+                require(BrowserDownloadDestination.hideFromQueue(context,target.toString())
+                                &&BrowserDownloadDestination.hiddenFromQueue(context,target.toString()),"nested row is hidden");
+                require(Arrays.equals(alternate,read(context,target,alternate.length)),"hiding the row preserves the nested file");
+            }
+
             Uri canceled;
             try(BrowserDownloadDestination stopped=reserve(context,label+"-cancel")){
                 canceled=stopped.uri();
@@ -77,6 +94,7 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
             }
             require(Arrays.equals(marker,read(context,occupied,marker.length)),"nonempty pending file never truncated or deleted by helper");
             require(Arrays.equals(alternate,Files.readAllBytes(input.toPath())),"stage was read only");
+            testWorkspaceBackup(context);
         }catch(Throwable error){failure=error;}
         finally{
             if(input!=null)input.delete();
@@ -92,6 +110,29 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
     }
     private BrowserDownloadDestination reserve(Context context,String name)throws Exception{
         BrowserDownloadDestination result=BrowserDownloadDestination.reserve(context,name);owned.add(result.uri());return result;
+    }
+
+    private void testWorkspaceBackup(Context context)throws Exception{
+        android.content.SharedPreferences source=context.getSharedPreferences("backup-fixture-source",Context.MODE_PRIVATE);
+        android.content.SharedPreferences restored=context.getSharedPreferences("backup-fixture-destination",Context.MODE_PRIVATE);
+        java.net.URI page=java.net.URI.create("https://example.com/files");
+        java.net.URI pin=java.net.URI.create("https://example.org/");
+        try{
+            source.edit().putString("folder","Test exports").putBoolean("catalog",true).apply();
+            String document=BrowserWorkspaceBackup.export(Arrays.asList(page),Arrays.asList(pin),source);
+            BrowserWorkspaceBackup backup=BrowserWorkspaceBackup.parse(document);
+            require(backup.bookmarks.equals(Arrays.asList(page))&&backup.pinned.equals(Arrays.asList(pin)),
+                    "workspace backup restores exact bookmarks and pinned sites");
+            require(BrowserWorkspaceBackup.merge(Arrays.asList(page),backup.bookmarks).equals(Arrays.asList(page)),
+                    "backup merge preserves existing entries and deduplicates");
+            backup.restoreOptions(restored);
+            require(restored.getBoolean("catalog",false)&&"Test exports".equals(restored.getString("folder","")),
+                    "validated options survive export and restore");
+            try{
+                BrowserWorkspaceBackup.parse(document.replace("Test exports","../outside"));
+                throw new AssertionError("Unsafe destination accepted from backup");
+            }catch(org.json.JSONException expected){checks++;}
+        }finally{source.edit().clear().apply();restored.edit().clear().apply();}
     }
     private static byte[] read(Context context,Uri item,int size)throws Exception{
         byte[] data=new byte[size];

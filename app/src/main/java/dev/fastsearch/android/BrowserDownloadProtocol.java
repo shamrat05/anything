@@ -16,8 +16,9 @@ import java.util.regex.Pattern;
 
 /** Strict fixed-length subset of HTTP/1.1 for one anonymous download, not a general browser. */
 final class BrowserDownloadProtocol {
-    static final long MAX_BYTES=128L*1024*1024;
-    static final long MAX_CAPTURED_BYTES=1024L*1024*1024;
+    static final long MAX_BYTES=5_000_000_000L;
+    static final long MAX_CAPTURED_BYTES=MAX_BYTES;
+    static final int NETWORK_RETRIES=3;
     static final int RESUME_OVERLAP=64*1024;
     private static final Pattern RANGE=Pattern.compile("bytes ([0-9]{1,12})-([0-9]{1,12})/([0-9]{1,12})");
     private static final Pattern STATUS=Pattern.compile("HTTP/1\\.[01] ([1-5][0-9]{2})(?: [ -~]*)?");
@@ -51,6 +52,15 @@ final class BrowserDownloadProtocol {
     }
 
     static byte[] capturedRequest(URI supplied,PlaybackContext playback,boolean range,long offset,String tag)throws IOException{
+        return capturedRequest(supplied,playback,range,offset,-1,tag,false);
+    }
+
+    static byte[] capturedMetadataRequest(URI supplied,PlaybackContext playback)throws IOException{
+        return capturedRequest(supplied,playback,false,0,-1,null,true);
+    }
+
+    private static byte[] capturedRequest(URI supplied,PlaybackContext playback,boolean range,long offset,long last,String tag,
+            boolean metadata)throws IOException{
         URI uri=capturedAddress(supplied);
         if(uri==null||offset<0||offset>=MAX_CAPTURED_BYTES||(tag!=null&&!strong(tag))
                 ||(offset!=0&&tag==null)||(!range&&(offset!=0||tag!=null)))
@@ -58,10 +68,19 @@ final class BrowserDownloadProtocol {
         String target=uri.getRawPath();
         if(uri.getRawQuery()!=null)target+="?"+uri.getRawQuery();
         String context=playback.origin==null?"":"Origin: "+playback.origin+"\r\nReferer: "+playback.origin+"/\r\n";
-        String ranges=range?"Range: bytes="+offset+"-\r\n"+(tag==null?"":"If-Range: "+tag+"\r\n"):"";
-        return ("GET "+target+" HTTP/1.1\r\nHost: "+uri.getRawAuthority()+"\r\nUser-Agent: "+playback.userAgent
+        String ranges=range?"Range: bytes="+offset+"-"+(last<0?"":last)+"\r\n"
+                +(tag==null?"":"If-Range: "+tag+"\r\n"):"";
+        return ((metadata?"HEAD ":"GET ")+target+" HTTP/1.1\r\nHost: "+uri.getRawAuthority()+"\r\nUser-Agent: "+playback.userAgent
                 +"\r\nAccept: */*\r\nAccept-Encoding: identity\r\n"+context+ranges+"Connection: close\r\n\r\n")
                 .getBytes(StandardCharsets.US_ASCII);
+    }
+
+    static long mediaLength(Head head,boolean subtitle)throws IOException{
+        if(head.status!=200||head.get("content-range")!=null)return -1;
+        String type=head.get("content-type");
+        if(type==null||!(subtitle?type.matches("(?i)text/vtt\\s*(?:;.*)?")
+                :type.matches("(?i)video/[a-z0-9.+-]+\\s*(?:;.*)?")))return -1;
+        return length(head,true,Long.MAX_VALUE);
     }
     static boolean publicAddress(InetAddress address){
         if(address==null||address.isAnyLocalAddress()||address.isLoopbackAddress()||address.isLinkLocalAddress()
@@ -79,16 +98,34 @@ final class BrowserDownloadProtocol {
     }
 
     static byte[] request(URI original,long offset,String validator)throws IOException{
+        return request(original,offset,-1,validator);
+    }
+
+    private static byte[] request(URI original,long offset,long last,String validator)throws IOException{
         URI uri=direct(original==null?null:original.toASCIIString());
         if(uri==null||offset<0||offset>=MAX_BYTES
                 ||(validator==null?offset!=0:!strong(validator)))throw reject("Unsafe download request.");
         String path=uri.getRawPath();
         if(path==null||path.isEmpty())path="/";
         if(!path.startsWith("/")||path.startsWith("//")||path.length()>4096)throw reject("Unsupported download path.");
-        String range=validator==null?"":"Range: bytes="+offset+"-\r\nIf-Range: "+validator+"\r\n";
+        String range=validator==null?"":"Range: bytes="+offset+"-"+(last<0?"":last)+"\r\nIf-Range: "+validator+"\r\n";
         return ("GET "+path+" HTTP/1.1\r\nHost: "+uri.getHost()
                 +"\r\nUser-Agent: Anything-Downloads/1.0\r\nAccept: */*\r\nAccept-Encoding: identity"
                 +"\r\nConnection: close\r\n"+range+"\r\n").getBytes(StandardCharsets.US_ASCII);
+    }
+
+    static byte[] rangeRequest(URI target,PlaybackContext playback,Identity file,long start,long end)throws IOException{
+        if(file==null||!strong(file.tag)||start<0||end<start||end>=file.length)
+            throw reject("Invalid parallel download range.");
+        return playback==null?request(target,start,end,file.tag)
+                :capturedRequest(target,playback,true,start,end,file.tag,false);
+    }
+
+    static void validateRangePart(Head head,Identity file,long start,long end,boolean captured)throws IOException{
+        if(head.status!=206||!file.tag.equals(head.get("etag"))
+                ||length(head,captured,captured?MAX_CAPTURED_BYTES:MAX_BYTES)!=end-start+1)
+            throw reject("The server did not confirm the requested download part.");
+        verifyRange(head,start,end,file.length);
     }
 
     static final class Head{
@@ -169,6 +206,38 @@ final class BrowserDownloadProtocol {
         return new Identity(size,strong(tag)&&(head.status==206||"bytes".equalsIgnoreCase(head.get("accept-ranges")))?tag:null);
     }
 
+    static final long MAX_SUBTITLE_BYTES=8L*1024*1024;
+
+    static long retryAfterMillis(String retryAfter){
+        if(retryAfter==null)return 0;
+        try{
+            long early=retryAfter.matches("[0-9]{1,9}")?Long.parseLong(retryAfter)
+                    :java.time.ZonedDateTime.parse(retryAfter,java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
+                    .toEpochSecond()-System.currentTimeMillis()/1000;
+            return early>0?java.util.concurrent.TimeUnit.SECONDS.toMillis(early):0;
+        }catch(RuntimeException malformed){return 0;}
+    }
+
+    static Identity initialSubtitle(Head head)throws IOException{
+        if(head.status!=200&&head.status!=206)throw status(head.status);
+        String mime=head.get("content-type");
+        if(mime==null||!mime.matches("(?i)(?:text/(?:vtt|plain)|application/octet-stream)\\s*(?:;.*)?"))
+            throw reject("The server did not return a subtitle file.");
+        long size=length(head,true,MAX_SUBTITLE_BYTES);
+        if(size==0)throw reject("The server returned an empty subtitle file.");
+        if(head.status==206)verifyRange(head,0,size);
+        else if(head.get("content-range")!=null)throw reject("Unexpected range in the initial download.");
+        String tag=head.get("etag");
+        return new Identity(size,strong(tag)&&(head.status==206||"bytes".equalsIgnoreCase(head.get("accept-ranges")))?tag:null);
+    }
+
+    static boolean isWebVtt(byte[] prefix){
+        String text=new String(prefix,StandardCharsets.UTF_8);
+        if(text.startsWith("\uFEFF"))text=text.substring(1);
+        return text.equals("WEBVTT")||text.startsWith("WEBVTT\n")||text.startsWith("WEBVTT\r")
+                ||text.startsWith("WEBVTT ")||text.startsWith("WEBVTT\t");
+    }
+
     static void resumed(Head head,Identity original,long offset)throws IOException{
         resumed(head,original,offset,false);
     }
@@ -183,9 +252,13 @@ final class BrowserDownloadProtocol {
     }
 
     private static void verifyRange(Head head,long offset,long total)throws IOException{
+        verifyRange(head,offset,total-1,total);
+    }
+
+    private static void verifyRange(Head head,long offset,long last,long total)throws IOException{
         String range=head.get("content-range");
         Matcher exact=RANGE.matcher(range==null?"":range);
-        if(!exact.matches()||number(exact.group(1))!=offset||number(exact.group(2))!=total-1
+        if(!exact.matches()||number(exact.group(1))!=offset||number(exact.group(2))!=last
                 ||number(exact.group(3))!=total)
             throw reject("The server returned the wrong bytes. Nothing was appended.");
     }
@@ -193,11 +266,14 @@ final class BrowserDownloadProtocol {
         validateResponseHeaders(head,false,variesByOrigin);
         long length=number(head.get("content-length"));
         if(length<0||length>maxSize){
-            if(maxSize==MAX_BYTES)throw reject("Direct downloads need a known size of 128 MiB or less.");
-            if(maxSize==MAX_CAPTURED_BYTES)throw reject("The video needs a known size of 1 GiB or less.");
+            if(maxSize==MAX_BYTES)throw reject("Direct downloads need a known size of 5 GB or less.");
             throw reject("The server did not report a valid download size.");
         }
         return length;
+    }
+    static long playbackLength(Head head)throws IOException{
+        if(head.get("content-range")!=null)throw reject("Unexpected range in stream response.");
+        return length(head,true,MAX_BYTES);
     }
     private static void validateResponseHeaders(Head head,boolean allowChunked,boolean variesByOrigin)throws IOException{
         String encoding=head.get("content-encoding"),vary=head.get("vary"),type=head.get("content-type");
@@ -277,7 +353,7 @@ final class BrowserDownloadProtocol {
     private static long number(String value){
         return value!=null&&value.matches("[0-9]{1,12}")?Long.parseLong(value):-1;
     }
-    private static boolean strong(String tag){
+    static boolean strong(String tag){
         if(tag==null||tag.length()<2||tag.length()>256||tag.charAt(0)!='"'||tag.charAt(tag.length()-1)!='"')return false;
         for(int i=1;i<tag.length()-1;i++){
             char c=tag.charAt(i);
@@ -308,7 +384,7 @@ final class BrowserDownloadProtocol {
     }
 
     interface Gate{void check()throws IOException;}
-    interface Progress{void update(long done);}
+    interface Progress{void update(long done)throws IOException;}
     /** Re-request a bounded portion of saved bytes before appending a single remote byte. */
     static long resumeStart(long cached){
         return resumeStart(cached,MAX_BYTES);

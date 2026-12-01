@@ -5,6 +5,7 @@ import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
@@ -24,6 +25,9 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.net.URI;
+import org.json.JSONObject;
+import org.json.JSONException;
 
 /** Owns only the precise newly returned pending Downloads row. No raw writes to public paths. */
 @TargetApi(29)
@@ -47,6 +51,37 @@ final class BrowserDownloadDestination implements AutoCloseable {
         }finally{media.release();}
     }
 
+    static final class MediaDetails{
+        int width,height,channels;
+        long durationUs;
+        String audio;
+    }
+
+    static MediaDetails mediaDetails(Context context,Uri item)throws IOException{
+        MediaDetails result=new MediaDetails();
+        MediaExtractor media=new MediaExtractor();
+        try(ParcelFileDescriptor file=context.getContentResolver().openFileDescriptor(item,"r")){
+            if(file==null)throw new IOException("File unavailable.");
+            media.setDataSource(file.getFileDescriptor());
+            for(int i=0;i<Math.min(32,media.getTrackCount());i++){
+                MediaFormat format=media.getTrackFormat(i);
+                String type=format.getString(MediaFormat.KEY_MIME);
+                if(type==null)continue;
+                if(type.startsWith("video/")&&result.width==0){
+                    if(format.containsKey(MediaFormat.KEY_WIDTH))result.width=format.getInteger(MediaFormat.KEY_WIDTH);
+                    if(format.containsKey(MediaFormat.KEY_HEIGHT))result.height=format.getInteger(MediaFormat.KEY_HEIGHT);
+                }
+                if(type.startsWith("audio/")&&result.audio==null){
+                    result.audio=type;
+                    if(format.containsKey(MediaFormat.KEY_CHANNEL_COUNT))result.channels=format.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                }
+                if(format.containsKey(MediaFormat.KEY_DURATION))
+                    result.durationUs=Math.max(result.durationUs,format.getLong(MediaFormat.KEY_DURATION));
+            }
+            return result;
+        }finally{media.release();}
+    }
+
     private static final Uri COLLECTION=MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
     private static final String PATH=Environment.DIRECTORY_DOWNLOADS+"/";
     private static final String[] COLUMNS={MediaStore.MediaColumns._ID,MediaStore.MediaColumns.DISPLAY_NAME,
@@ -55,6 +90,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
     private final Uri item;
     private final String owner;
     private final String display;
+    private final String relativePath;
     private final long id;
     private ParcelFileDescriptor pinned;
     private StructStat writtenStamp;
@@ -65,26 +101,143 @@ final class BrowserDownloadDestination implements AutoCloseable {
     }
 
     static BrowserDownloadDestination reserve(Context context,String filename,String mime)throws IOException{
+        return reserve(context,filename,mime,PATH);
+    }
+
+    static BrowserDownloadDestination reserve(Context context,String filename,String mime,String relativePath)throws IOException{
+        if(!isDownloadPath(relativePath))throw new IOException("Invalid download folder.");
         ContentResolver resolver=context.getContentResolver();
         ContentValues values=new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME,filename);
         values.put(MediaStore.MediaColumns.MIME_TYPE,mime);
-        values.put(MediaStore.MediaColumns.RELATIVE_PATH,PATH);
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH,relativePath);
         values.put(MediaStore.MediaColumns.IS_PENDING,1);
         Uri item=resolver.insert(COLLECTION,values);
         long id=exactId(item);
         if(id<=0)throw new IOException("Android Downloads did not assign a fresh file.");
         Row row=query(resolver,item,id,context.getPackageName());
-        if(row==null||!row.pending)throw new IOException("Android Downloads did not verify its pending file.");
-        return new BrowserDownloadDestination(resolver,item,id,context.getPackageName(),row.display);
+        if(row==null||!row.pending||!relativePath.equals(row.path))
+            throw new IOException("Android Downloads did not verify its pending file.");
+        return new BrowserDownloadDestination(resolver,item,id,context.getPackageName(),row.display,row.path);
     }
 
-    private BrowserDownloadDestination(ContentResolver resolver,Uri item,long id,String owner,String display){
+    private BrowserDownloadDestination(ContentResolver resolver,Uri item,long id,String owner,String display,String relativePath){
         this.resolver=resolver;this.item=item;this.id=id;this.owner=owner;this.display=display;
+        this.relativePath=relativePath;
+    }
+
+    private static boolean isDownloadPath(String path){
+        if(PATH.equals(path))return true;
+        if(path==null||!path.startsWith(PATH)||!path.endsWith("/"))return false;
+        String[] folders=path.substring(PATH.length(),path.length()-1).split("/",-1);
+        if(folders.length>2)return false;
+        for(String folder:folders)if(!BrowserRules.validDownloadName(folder))return false;
+        return true;
+    }
+
+    /** Snapshot the destination preference for a job before it starts. */
+    static final class Location{
+        final String folder;
+        final boolean catalog;
+
+        Location(String folder,boolean catalog){
+            this.folder=BrowserRules.validDownloadName(folder)?folder:"";
+            this.catalog=catalog;
+        }
+
+        static Location current(Context context){
+            SharedPreferences preferences=context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE);
+            return new Location(preferences.getString("folder",""),preferences.getBoolean("catalog",false));
+        }
+
+        static Location read(JSONObject record){
+            return new Location(record.optString("folder",""),record.optBoolean("catalog",false));
+        }
+
+        JSONObject write(JSONObject record)throws JSONException{
+            return record.put("folder",folder).put("catalog",catalog);
+        }
+
+        boolean save(Context context){
+            return context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE).edit()
+                    .putString("folder",folder).putBoolean("catalog",catalog).commit();
+        }
+
+        String path(String filename){
+            String base=basePath();
+            return catalog?base+BrowserRules.DOWNLOAD_TYPES[BrowserRules.downloadFileType(filename)]+"/":base;
+        }
+
+        String basePath(){return folder.isEmpty()?PATH:PATH+folder+"/";}
     }
 
     Uri uri(){return item;}
     String displayName(){return display;}
+
+    void storeSource(Context context,URI source){
+        if(!committed)return;
+        try{
+            if(source!=null)context.getSharedPreferences("browser-download-sources",Context.MODE_PRIVATE)
+                    .edit().putString(item.toString(),source.toASCIIString()).apply();
+            if(removeOnCompletion(context))hideFromQueue(context,item.toString());
+        }catch(RuntimeException unavailable){/* The finished file remains available. */}
+    }
+
+    static boolean removeOnCompletion(Context context){
+        return context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
+                .getBoolean("removeCompleted",false);
+    }
+
+    static void setRemoveOnCompletion(Context context,boolean enabled){
+        context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
+                .edit().putBoolean("removeCompleted",enabled).apply();
+    }
+
+    static boolean hideFromQueue(Context context,String key){
+        return hideFromQueue(context,java.util.Collections.singletonList(key));
+    }
+
+    static boolean hideFromQueue(Context context,Iterable<String> keys){
+        SharedPreferences.Editor edit=context.getSharedPreferences("browser-download-history",Context.MODE_PRIVATE).edit();
+        for(String key:keys)edit.putBoolean(key,true);
+        return edit.commit();
+    }
+
+    static boolean hiddenFromQueue(Context context,String key){
+        return context.getSharedPreferences("browser-download-history",Context.MODE_PRIVATE).getBoolean(key,false);
+    }
+
+    static URI sourceFor(Context context,Uri item){
+        if(item==null)return null;
+        String saved=context.getSharedPreferences("browser-download-sources",Context.MODE_PRIVATE)
+                .getString(item.toString(),null);
+        return BrowserRules.browsingHttps(saved);
+    }
+
+    static boolean fastMode(Context context){
+        return context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
+                .getBoolean("fastMode",true);
+    }
+
+    static boolean canPreview(Context context,Uri item){
+        long id=exactId(item);
+        if(id<0)return false;
+        try{
+            Row row=query(context.getContentResolver(),item,id,context.getPackageName());
+            return row!=null&&!row.pending;
+        }catch(IOException|RuntimeException unavailable){return false;}
+    }
+
+    static String renamePublishedDownload(Context context,Uri item,String name)throws IOException{
+        if(!canPreview(context,item))throw new IOException("This file is unavailable.");
+        ContentValues change=new ContentValues();
+        change.put(MediaStore.MediaColumns.DISPLAY_NAME,name);
+        ContentResolver resolver=context.getContentResolver();
+        if(resolver.update(item,change,null,null)!=1)throw new IOException("Android did not rename this file.");
+        Row updated=query(resolver,item,exactId(item),context.getPackageName());
+        if(updated==null||updated.pending)throw new IOException("Android did not confirm the new name.");
+        return updated.display;
+    }
 
     /** Pin a proven empty pending item immediately, before the next cancellable copy step. */
     void prepareOwnedEmpty()throws Exception{
@@ -100,6 +253,22 @@ final class BrowserDownloadDestination implements AutoCloseable {
 
     void verifyCopy(File stage,long size,BrowserDownloadProtocol.Gate gate)throws Exception{
         verifyCopy(stage,size,gate,BrowserDownloadProtocol.MAX_BYTES);
+    }
+
+    void writeMergedMp4(java.nio.file.Path video,java.nio.file.Path audio,
+            BrowserDownloadProtocol.Gate gate,long limit)throws IOException,android.system.ErrnoException{
+        if(verified||committed||!newlyEmpty||pinned==null)throw new IOException("The MP4 output was not prepared.");
+        gate.check();assertPending();
+        java.io.FileDescriptor output=pinned.getFileDescriptor();
+        StructStat initial=Os.fstat(output);
+        if(!regular(initial)||initial.st_size!=0)throw new IOException("The MP4 output was not empty.");
+        BrowserHlsMuxer.combine(video,audio,output,gate);
+        gate.check();
+        Os.fsync(output);
+        StructStat written=Os.fstat(output);
+        if(!sameInode(initial,written)||!regular(written)||written.st_size<=0||written.st_size>limit)
+            throw new IOException("Android could not confirm the MP4 output.");
+        assertPending();gate.check();writtenStamp=written;verified=true;
     }
 
     void verifyCopy(File stage,long size,BrowserDownloadProtocol.Gate gate,long limit)throws Exception{
@@ -161,7 +330,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
             Row row=query(resolver,item,id,owner);
             if(row!=null&&!row.pending){
                 committed=true;
-                return display.equals(row.display);
+                return display.equals(row.display)&&relativePath.equals(row.path);
             }
         }catch(IOException|android.system.ErrnoException|RuntimeException unknown){
             // Android may have accepted it before a provider/connection failure. Never infer a success.
@@ -174,7 +343,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
             if(newlyEmpty&&!committed){
                 Row row=query(resolver,item,id,owner);
                 // Do not delete an unproven occupied slot, or a final row after uncertain publish.
-                if(row!=null&&row.pending&&display.equals(row.display)){
+                if(row!=null&&row.pending&&display.equals(row.display)&&relativePath.equals(row.path)){
                     try(ParcelFileDescriptor current=resolver.openFileDescriptor(item,"r")){
                         if(current!=null&&sameInode(Os.fstat(pinned.getFileDescriptor()),Os.fstat(current.getFileDescriptor())))
                             resolver.delete(item,null,null);
@@ -187,7 +356,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
 
     private void assertPending()throws IOException{
         Row row=query(resolver,item,id,owner);
-        if(row==null||!row.pending||!display.equals(row.display))
+        if(row==null||!row.pending||!display.equals(row.display)||!relativePath.equals(row.path))
             throw new IOException("The pending Downloads file could not be verified.");
     }
     @SuppressWarnings("deprecation")
@@ -199,12 +368,13 @@ final class BrowserDownloadDestination implements AutoCloseable {
         }else cursor=resolver.query(MediaStore.setIncludePending(item),COLUMNS,null,null,null);
         try(Cursor row=cursor){
             if(row==null||!row.moveToFirst()||row.getLong(0)!=id||!owner.equals(row.getString(2))
-                    ||!PATH.equals(row.getString(3))||row.isNull(4))return null;
+                    ||!isDownloadPath(row.getString(3))||row.isNull(4))return null;
             String name=row.getString(1);
+            String path=row.getString(3);
             int pending=row.getInt(4);
             if(name==null||name.isEmpty()||name.contains("/")||name.contains("\\")||pending<0||pending>1||row.moveToNext())
                 return null;
-            return new Row(name,pending==1);
+            return new Row(name,path,pending==1);
         }
     }
     private static long exactId(Uri item){
@@ -221,7 +391,8 @@ final class BrowserDownloadDestination implements AutoCloseable {
                 &&one.st_mtim.equals(other.st_mtim)&&one.st_ctim.equals(other.st_ctim);
     }
     private static final class Row{
-        final String display;final boolean pending;
-        Row(String name,boolean pending){this.display=name;this.pending=pending;}
+        final String display,path;
+        final boolean pending;
+        Row(String name,String path,boolean pending){this.display=name;this.path=path;this.pending=pending;}
     }
 }

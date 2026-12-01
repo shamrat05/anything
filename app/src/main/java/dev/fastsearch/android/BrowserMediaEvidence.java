@@ -28,29 +28,43 @@ public final class BrowserMediaEvidence {
         public final String resolution;
         public final String label;
         public final boolean adaptive;
+        final long bitsPerSecond;
+        final URI master;
 
         private Row(Kind kind, URI address, String resolution, String label) {
             this(kind, address, resolution, label, false);
         }
 
         private Row(Kind kind, URI address, String resolution, String label, boolean adaptive) {
+            this(kind,address,resolution,label,adaptive,0);
+        }
+
+        private Row(Kind kind,URI address,String resolution,String label,boolean adaptive,long bitsPerSecond) {
+            this(kind,address,resolution,label,adaptive,bitsPerSecond,null);
+        }
+
+        private Row(Kind kind,URI address,String resolution,String label,boolean adaptive,long bitsPerSecond,URI master) {
             this.kind = kind;
             this.address = address;
             this.resolution = resolution;
             this.label = label;
             this.adaptive = adaptive;
+            this.bitsPerSecond=bitsPerSecond;
+            this.master=master;
         }
     }
 
     private static final class ResponseEvidence {
         final Object frame;
         final URI address;
+        final URI origin;
         final List<Row> rows;
         final boolean mediaPlaylist;
 
-        ResponseEvidence(Object frame, URI address, List<Row> rows, boolean mediaPlaylist) {
+        ResponseEvidence(Object frame, URI address, URI origin, List<Row> rows, boolean mediaPlaylist) {
             this.frame = frame;
             this.address = address;
+            this.origin = origin;
             this.rows = rows;
             this.mediaPlaylist = mediaPlaylist;
         }
@@ -59,10 +73,13 @@ public final class BrowserMediaEvidence {
     private final Predicate<URI> transportPolicy;
     private final Set<URI> requests = new LinkedHashSet<>();
     private final Set<URI> probes = new LinkedHashSet<>();
+    private final Map<URI,URI> requestOrigins = new LinkedHashMap<>();
+    private static final Object REVIEW_FRAME=new Object();
     private final List<ResponseEvidence> responses = new ArrayList<>();
     private long generation;
     private Object activeFrame;
     private URI activeOrigin;
+    private int durationSeconds;
 
     public BrowserMediaEvidence(Predicate<URI> transportPolicy) {
         this.transportPolicy = Objects.requireNonNull(transportPolicy);
@@ -70,19 +87,45 @@ public final class BrowserMediaEvidence {
 
     public synchronized long beginNavigation() {
         requests.clear();
+        requestOrigins.clear();
         probes.clear();
         responses.clear();
         activeFrame = null;
         activeOrigin = null;
+        durationSeconds=0;
         return ++generation;
     }
 
     /** Call only after the normal browser policy has accepted this subresource GET. */
     public synchronized void rememberAllowedGet(long document, URI address) {
+        rememberAllowedGet(document,address,null);
+    }
+
+    synchronized void rememberAllowedGet(long document,URI address,URI origin){
         if (document != generation || !allowed(address)) return;
+        if(origin!=null)requestOrigins.put(address,origin);
         if (requests.add(address) && requests.size() > MAX_REQUESTS) {
-            requests.remove(requests.iterator().next());
+            URI oldest=requests.iterator().next();
+            requests.remove(oldest);
+            requestOrigins.remove(oldest);
         }
+    }
+
+    synchronized Map<URI,URI> pendingPlaylistReview(long document,URI topOrigin){
+        Map<URI,URI> result=new LinkedHashMap<>();
+        if(document!=generation)return result;
+        for(URI address:observedResources(document)){
+            if(!address.getRawPath().toLowerCase(Locale.ROOT).endsWith(".m3u8"))continue;
+            boolean known=false;
+            for(ResponseEvidence response:responses)if(address.equals(response.address)){known=true;break;}
+            if(!known)result.put(address,requestOrigins.getOrDefault(address,topOrigin));
+            if(result.size()==4)break;
+        }
+        return result;
+    }
+
+    synchronized boolean addReviewedPlaylist(long document,URI request,URI finalAddress,String text,URI origin){
+        return observeResponse(document,REVIEW_FRAME,request,finalAddress,200,"application/vnd.apple.mpegurl",text,origin);
     }
 
     /** The frame key must come from the host's verified frame binding, not message JSON. */
@@ -91,9 +134,23 @@ public final class BrowserMediaEvidence {
     }
 
     public synchronized void setActiveFrame(long document, Object verifiedFrameKey, URI verifiedOrigin) {
+        setActiveFrame(document,verifiedFrameKey,verifiedOrigin,0);
+    }
+
+    synchronized void setActiveFrame(long document,Object verifiedFrameKey,URI verifiedOrigin,int seconds){
         if (document != generation) return;
         activeFrame = verifiedFrameKey;
         activeOrigin = verifiedOrigin;
+        durationSeconds=seconds>0&&seconds<=86400?seconds:0;
+    }
+
+    synchronized long estimatedBytes(long document,Row row){
+        if(document!=generation||durationSeconds<=0||row.bitsPerSecond<=0)return -1;
+        for(ResponseEvidence response:responses){
+            if(response.rows.contains(row)&&activeFrame!=null&&activeFrame.equals(response.frame))
+                return row.bitsPerSecond*durationSeconds/8;
+        }
+        return -1;
     }
 
     public synchronized URI activeOrigin(long document) {
@@ -109,8 +166,21 @@ public final class BrowserMediaEvidence {
         return probes.add(address);
     }
 
+    synchronized boolean beginObservedPlaylistProbe(long document,URI address){
+        if(document!=generation||!allowed(address)||!requests.contains(address)||probes.size()>=6)return false;
+        for(ResponseEvidence response:responses)if(address.equals(response.address))return false;
+        return probes.add(address);
+    }
+
     synchronized boolean isActiveFrame(long document,Object frame){
         return document==generation&&frame!=null&&frame.equals(activeFrame);
+    }
+
+    synchronized List<URI> observedResources(long document){
+        if(document!=generation)return Collections.emptyList();
+        List<URI> result=new ArrayList<>(requests);
+        Collections.reverse(result);
+        return result;
     }
 
     public synchronized void observeDirectPlayback(long document, Object verifiedFrameKey, URI address, int height, int seconds) {
@@ -122,7 +192,7 @@ public final class BrowserMediaEvidence {
         if (responses.size() == MAX_RESPONSES) responses.remove(0);
         Row row = new Row(Kind.DIRECT, address, height + "p",
                 seconds > 0 && seconds <= 86400 ? Integer.toString(seconds) : "");
-        responses.add(new ResponseEvidence(verifiedFrameKey, address, Collections.singletonList(row), false));
+        responses.add(new ResponseEvidence(verifiedFrameKey, address, activeOrigin, Collections.singletonList(row), false));
     }
 
     /**
@@ -131,6 +201,11 @@ public final class BrowserMediaEvidence {
      */
     public synchronized boolean observeResponse(long document, Object verifiedFrameKey,
             URI requestAddress, URI finalAddress, int status, String mime, String text) {
+        return observeResponse(document,verifiedFrameKey,requestAddress,finalAddress,status,mime,text,null);
+    }
+
+    synchronized boolean observeResponse(long document,Object verifiedFrameKey,URI requestAddress,
+            URI finalAddress,int status,String mime,String text,URI sourceOrigin){
         if (document != generation || verifiedFrameKey == null || status != 200
                 || !requests.contains(requestAddress) || !allowed(finalAddress)) return false;
         if (text != null && (text.length() > MAX_BODY_BYTES
@@ -157,18 +232,35 @@ public final class BrowserMediaEvidence {
         responses.removeIf(evidence -> verifiedFrameKey.equals(evidence.frame)
                 && finalAddress.equals(evidence.address));
         if (responses.size() == MAX_RESPONSES) responses.remove(0);
-        responses.add(new ResponseEvidence(verifiedFrameKey, finalAddress, accepted, mediaPlaylist));
+        responses.add(new ResponseEvidence(verifiedFrameKey, finalAddress, sourceOrigin, accepted, mediaPlaylist));
         return true;
     }
 
     public synchronized List<Row> rows(long document) {
-        if (document != generation || activeFrame == null) return Collections.emptyList();
+        return rows(document,false);
+    }
+
+    synchronized List<Row> reviewRows(long document){
+        return rows(document,true);
+    }
+
+    synchronized URI originForRow(long document,Row row){
+        if(document!=generation)return null;
+        for(ResponseEvidence response:responses){
+            if(response.rows.contains(row))return response.origin==null?activeOrigin:response.origin;
+        }
+        return activeOrigin;
+    }
+
+    private List<Row> rows(long document,boolean includePreloaded){
+        if(document!=generation||activeFrame==null&&!includePreloaded)return Collections.emptyList();
         LinkedHashMap<String, Row> result = new LinkedHashMap<>();
         // Master-derived metadata takes precedence over a bare variant observation.
         for (boolean mediaPlaylist : new boolean[]{false, true}) {
             for (ResponseEvidence evidence : responses) {
-                if (!activeFrame.equals(evidence.frame) || evidence.mediaPlaylist != mediaPlaylist) continue;
+                if((!includePreloaded&&!activeFrame.equals(evidence.frame))||evidence.mediaPlaylist!=mediaPlaylist)continue;
                 for (Row row : evidence.rows) {
+                    if(activeFrame==null&&row.kind==Kind.DIRECT)continue;
                     String key = row.kind.name() + "|" + row.address.toASCIIString();
                     Row existing = result.get(key);
                     if ((existing == null && result.size() < MAX_ROWS)
@@ -209,7 +301,10 @@ public final class BrowserMediaEvidence {
                 if (address != null) {
                     String resolution = variant.get("RESOLUTION");
                     if (resolution == null || !resolution.matches("[0-9]+x[0-9]+")) resolution = "";
-                    rows.add(new Row(Kind.HLS, address, resolution, ""));
+                    String bitrate=variant.get("AVERAGE-BANDWIDTH");
+                    if(bitrate==null)bitrate=variant.get("BANDWIDTH");
+                    long bits=bitrate.matches("[1-9][0-9]{0,9}")?Long.parseLong(bitrate):0;
+                    rows.add(new Row(Kind.HLS,address,resolution,"",false,bits,base));
                     hasVariant = true;
                 }
                 variant = null;

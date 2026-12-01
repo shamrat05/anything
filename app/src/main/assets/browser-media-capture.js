@@ -42,11 +42,11 @@
       const canSave = !video.mediaKeys && !video.srcObject
         && (video.crossOrigin || '').toLowerCase() !== 'use-credentials'
         && !video.controlsList?.contains('nodownload');
+      const seconds = Number.isFinite(video.duration) ? Math.round(video.duration) : 0;
       if (source && canSave && /\.mp4$/i.test(source.pathname)) {
-        const seconds = Number.isFinite(video.duration) ? Math.round(video.duration) : 0;
         sendRecord({ playing: true, directUrl: source.href, videoHeight: video.videoHeight, seconds });
       } else {
-        sendRecord({ playing: true });
+        sendRecord({ playing: true, seconds });
       }
       if (canSave && (activeSource.startsWith('blob:') || source && /\.m3u8$/i.test(source.pathname))) {
         for (const entry of performance.getEntriesByType('resource').slice(-256)) hintPlaylist(entry);

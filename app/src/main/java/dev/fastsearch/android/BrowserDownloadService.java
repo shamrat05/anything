@@ -8,9 +8,15 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
 import android.text.format.Formatter;
 
 import java.net.URI;
@@ -19,6 +25,8 @@ import java.util.UUID;
 /** Keeps an approved browser transfer alive while its download notification is active. */
 public final class BrowserDownloadService extends Service {
     private static final String CHANNEL="browser-downloads";
+    private static final String RESULTS_CHANNEL="browser-download-results";
+    private static final String SHOW_RESULTS="showDownloadResults";
     private static final int NOTIFICATION=7201;
     private static final int SETTLED_NOTIFICATION=7202;
     private static final String START="start-browser-download", PAUSE="pause-browser-download",
@@ -28,27 +36,59 @@ public final class BrowserDownloadService extends Service {
     static final String JOB_ID="browser_download_id";
     private static final int IMMUTABLE=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
     private static Job current;
+    private static java.util.function.Consumer<Job> resultListener;
+    private static boolean loadedCheckpoint;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable poll=this::update;
     private int startedId;
     private boolean promoted;
+    private PowerManager.WakeLock cpuLock;
+    private long renewCpuAt;
+    private WifiManager.WifiLock wifiLock;
 
     // The Activity and Service access the registry on Android's main thread.
     static Job current(){return current;}
 
+    static void setResultListener(java.util.function.Consumer<Job> listener){resultListener=listener;}
+    static void clearResultListener(java.util.function.Consumer<Job> listener){
+        if(resultListener==listener)resultListener=null;
+    }
+
+    static void restore(Context context){
+        if(loadedCheckpoint)return;
+        loadedCheckpoint=true;
+        BrowserDownloadCheckpoint store=new BrowserDownloadCheckpoint(context);
+        BrowserDownloadCheckpoint.Saved saved=store.read();
+        if(saved!=null){
+            BrowserDirectDownload direct=BrowserDirectDownload.restore(context.getApplicationContext(),store,saved);
+            if(direct!=null)current=new Job(saved.id,direct,null,saved.page);
+        }else{
+            org.json.JSONObject fields=store.readFields();
+            if(fields!=null&&"hls".equals(fields.optString("kind"))){
+                BrowserHlsJob hls=BrowserHlsJob.restore(context.getApplicationContext(),store,fields);
+                if(hls!=null)current=new Job(fields.optString("id"),null,hls,BrowserRules.browsingHttps(fields.optString("page",null)));
+            }
+        }
+    }
+
     static final class Job {
-        final String id=UUID.randomUUID().toString();
+        final String id;
         final BrowserDirectDownload direct;
         final BrowserHlsJob hls;
         URI sourcePage;
+        boolean resultDelivered;
 
-        Job(BrowserDirectDownload direct,BrowserHlsJob hls,URI sourcePage){
-            this.direct=direct;this.hls=hls;this.sourcePage=sourcePage;
+        Job(String id,BrowserDirectDownload direct,BrowserHlsJob hls,URI sourcePage){
+            this.id=id;this.direct=direct;this.hls=hls;this.sourcePage=sourcePage;
         }
 
         String name(){return direct!=null?direct.name:hls.name;}
+        URI downloadLink(){return direct!=null?direct.downloadLink():hls.downloadLink();}
         String message(){return direct!=null?direct.message():hls.message();}
         boolean finished(){return direct!=null?direct.finished():hls.finished();}
+        boolean cancelled(){
+            return direct!=null?direct.state()==BrowserDirectDownload.State.CANCELLED:hls.state()==BrowserHlsJob.State.CANCELLED;
+        }
         boolean paused(){return direct!=null?direct.state()==BrowserDirectDownload.State.PAUSED:hls.state()==BrowserHlsJob.State.PAUSED;}
         boolean pausable(){return direct!=null?direct.pauseAvailable():hls.canPause();}
         boolean cancellable(){
@@ -56,6 +96,17 @@ public final class BrowserDownloadService extends Service {
                     :hls.canCancel();
         }
         boolean refreshable(){return paused()&&(sourcePage!=null||direct!=null&&direct.acceptsManualRefresh());}
+        boolean needsLink(){return direct!=null?direct.needsLink():hls.needsLink();}
+        boolean transferring(){
+            if(BrowserTransferConditions.waiting(message()))return false;
+            return direct!=null?(direct.state()==BrowserDirectDownload.State.CONNECTING
+                    ||direct.state()==BrowserDirectDownload.State.DOWNLOADING)
+                    :hls.state()==BrowserHlsJob.State.DOWNLOADING;
+        }
+        boolean saving(){
+            return direct!=null?direct.state()==BrowserDirectDownload.State.SAVING
+                    :hls.state()==BrowserHlsJob.State.VERIFYING||hls.state()==BrowserHlsJob.State.PUBLISHING;
+        }
         long bytes(){return direct!=null?direct.received():hls.bytes();}
         long total(){return direct!=null?direct.total():hls.totalSegments();}
         long progress(){return direct!=null?direct.received():hls.completedSegments();}
@@ -65,9 +116,12 @@ public final class BrowserDownloadService extends Service {
     }
 
     static boolean start(Context context,BrowserDirectDownload direct,BrowserHlsJob hls,URI page){
+        restore(context);
         if(current!=null&&!current.finished())return false;
         Job previous=current;
-        Job job=new Job(direct,hls,page);
+        Job job=new Job(UUID.randomUUID().toString(),direct,hls,page);
+        if(direct!=null)direct.attachCheckpoint(job.id,page);
+        else hls.attachCheckpoint(job.id,page);
         current=job;
         if(signal(context,job,START))return true;
         current=previous;
@@ -97,12 +151,42 @@ public final class BrowserDownloadService extends Service {
 
     @Override public void onCreate(){
         super.onCreate();
-        manager().createNotificationChannel(new NotificationChannel(CHANNEL,getString(R.string.browser_download_channel),
+        ensureNotificationChannels(this);
+    }
+
+    private static void ensureNotificationChannels(Context context){
+        NotificationManager manager=context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(CHANNEL,context.getString(R.string.browser_download_channel),
                 NotificationManager.IMPORTANCE_LOW));
+        if(manager.getNotificationChannel(RESULTS_CHANNEL)==null){
+            NotificationChannel results=new NotificationChannel(RESULTS_CHANNEL,
+                    context.getString(R.string.browser_download_results_channel),NotificationManager.IMPORTANCE_DEFAULT);
+            results.setSound(null,null);
+            results.enableVibration(false);
+            manager.createNotificationChannel(results);
+        }
+    }
+
+    static boolean showResults(Context context){
+        return context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE).getBoolean(SHOW_RESULTS,true);
+    }
+
+    static void setShowResults(Context context,boolean enabled){
+        context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE).edit().putBoolean(SHOW_RESULTS,enabled).apply();
+        if(!enabled&&(current==null||current.finished()))
+            context.getSystemService(NotificationManager.class).cancel(SETTLED_NOTIFICATION);
+    }
+
+    static Intent notificationSettings(Context context,boolean results){
+        ensureNotificationChannels(context);
+        return new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,context.getPackageName())
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,results?RESULTS_CHANNEL:CHANNEL);
     }
 
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         startedId=startId;
+        restore(this);
         Job job=current;
         if(job==null||intent==null||!job.id.equals(intent.getStringExtra(JOB_ID))){
             // A notification can outlive the in-process transfer after Android restarts the app.
@@ -123,6 +207,7 @@ public final class BrowserDownloadService extends Service {
     private void update(){
         main.removeCallbacks(poll);
         Job job=current;
+        updatePowerLocks(job);
         if(job==null){stopForeground(STOP_FOREGROUND_REMOVE);stopSelfResult(startedId);return;}
         if(job.finished())job.sourcePage=null;
         Notification note=notification(job);
@@ -131,13 +216,65 @@ public final class BrowserDownloadService extends Service {
             promoted=false;
             // Give the paused or final notification its own record so Android's
             // asynchronous foreground removal cannot replace its actions.
-            manager().notify(SETTLED_NOTIFICATION,note);
+            if(job.paused()||showResults(this))manager().notify(SETTLED_NOTIFICATION,note);
+            if(job.finished()&&!job.resultDelivered){
+                job.resultDelivered=true;
+                if(!job.cancelled()&&resultListener!=null
+                        &&getSharedPreferences("browser-download-options",MODE_PRIVATE).getBoolean("downloadResultWindow",false))
+                    resultListener.accept(job);
+            }
             stopSelfResult(startedId);
         }else{
             if(promoted)manager().notify(NOTIFICATION,note);
             else promote(note);
             main.postDelayed(poll,900);
         }
+    }
+
+    private void updatePowerLocks(Job job){
+        try{updateRequestedPowerLocks(job);}
+        catch(RuntimeException unavailable){
+            // Power optimizations are optional. A device that refuses a lock can still download.
+            if(cpuLock!=null&&cpuLock.isHeld())cpuLock.release();
+            if(wifiLock!=null&&wifiLock.isHeld())wifiLock.release();
+        }
+    }
+
+    private void updateRequestedPowerLocks(Job job){
+        boolean transferring=job!=null&&job.transferring();
+        android.content.SharedPreferences options=getSharedPreferences("browser-download-options",MODE_PRIVATE);
+        PowerManager power=getSystemService(PowerManager.class);
+        if(power!=null&&options.getBoolean("keepDownloadsAwake",false)
+                &&(transferring||job!=null&&job.saving())){
+            if(cpuLock==null){
+                cpuLock=power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,getPackageName()+":downloads");
+                cpuLock.setReferenceCounted(false);
+            }
+            long now=SystemClock.elapsedRealtime();
+            if(!cpuLock.isHeld()||now>=renewCpuAt){
+                cpuLock.acquire(60_000);
+                renewCpuAt=now+30_000;
+            }
+        }else if(cpuLock!=null&&cpuLock.isHeld())cpuLock.release();
+        boolean useWifi=transferring&&options.getBoolean("downloadWifiLock",false)
+                &&(Build.VERSION.SDK_INT<34||power!=null&&power.isInteractive())&&onWifi();
+        if(useWifi){
+            if(wifiLock==null){
+                WifiManager wifi=getApplicationContext().getSystemService(WifiManager.class);
+                if(wifi==null)return;
+                int mode=Build.VERSION.SDK_INT>=34?WifiManager.WIFI_MODE_FULL_LOW_LATENCY:WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                wifiLock=wifi.createWifiLock(mode,getPackageName()+":downloads");
+                wifiLock.setReferenceCounted(false);
+            }
+            if(!wifiLock.isHeld())wifiLock.acquire();
+        }else if(wifiLock!=null&&wifiLock.isHeld())wifiLock.release();
+    }
+
+    private boolean onWifi(){
+        ConnectivityManager connectivity=getSystemService(ConnectivityManager.class);
+        android.net.Network active=connectivity==null?null:connectivity.getActiveNetwork();
+        NetworkCapabilities network=active==null?null:connectivity.getNetworkCapabilities(active);
+        return network!=null&&network.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
     }
 
     private void promote(Notification note){
@@ -149,14 +286,19 @@ public final class BrowserDownloadService extends Service {
     private NotificationManager manager(){return getSystemService(NotificationManager.class);}
 
     private Notification.Builder base(){
-        return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download)
+        return base(false);
+    }
+
+    private Notification.Builder base(boolean results){
+        return new Notification.Builder(this,results?RESULTS_CHANNEL:CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download)
                 .setOnlyAlertOnce(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setCategory(Notification.CATEGORY_PROGRESS).setContentTitle(getString(R.string.browser_download_channel));
+                .setCategory(results?Notification.CATEGORY_STATUS:Notification.CATEGORY_PROGRESS)
+                .setContentTitle(getString(R.string.browser_download_channel));
     }
 
     private Notification notification(Job job){
         int key=job.id.hashCode();
-        Notification.Builder note=base().setContentTitle(job.name()).setContentText(job.message())
+        Notification.Builder note=base(job.finished()).setContentTitle(job.name()).setContentText(job.message())
                 .setContentIntent(PendingIntent.getActivity(this,key,browserIntent(this,job,OPEN),IMMUTABLE))
                 .setOngoing(!job.finished()&&!job.paused()).setAutoCancel(job.finished());
         if(!job.finished()){
@@ -187,10 +329,15 @@ public final class BrowserDownloadService extends Service {
             else if(!job.paused())job.cancel();
             manager().notify(NOTIFICATION,notification(job));
         }
+        updatePowerLocks(null);
         stopForeground(STOP_FOREGROUND_DETACH);
         stopSelf();
     }
 
-    @Override public void onDestroy(){main.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){
+        main.removeCallbacksAndMessages(null);
+        updatePowerLocks(null);
+        super.onDestroy();
+    }
     @Override public IBinder onBind(Intent intent){return null;}
 }

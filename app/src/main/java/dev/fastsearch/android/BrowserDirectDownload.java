@@ -11,11 +11,19 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
-/** One-request-at-a-time public HTTPS transfer with an in-process partial file. */
+/** Public HTTPS transfer with a resumable, contiguous private staging file. */
 @android.annotation.TargetApi(29)
 final class BrowserDirectDownload implements AutoCloseable {
     enum State{CONNECTING,DOWNLOADING,PAUSING,PAUSED,SAVING,COMPLETE,CANCELLING,CANCELLED,FAILED,REVIEW_DOWNLOADS}
@@ -24,6 +32,9 @@ final class BrowserDirectDownload implements AutoCloseable {
             new ThreadPoolExecutor.AbortPolicy());
     static{WORK.allowCoreThreadTimeOut(true);}
     private static final long FREE_FLOOR=32L*1024*1024;
+    private static final int PART_BYTES=2*1024*1024;
+    private static final int CONNECTIONS=4;
+    private static final long CHECKPOINT_BYTES=4L*1024*1024;
     private static final String TEMP_PREFIX="browser-transfer-";
     private static final Object LEASE=new Object();
     private static BrowserDirectDownload owner;
@@ -31,37 +42,111 @@ final class BrowserDirectDownload implements AutoCloseable {
     private final Context app;
     private BrowserDownloadProtocol.PlaybackContext playback,replacementPlayback;
     private final long maxBytes;
-    final String name;
+    private final boolean subtitle;
+    volatile String name;
     private URI uri,replacement;
+    private volatile URI downloadLink;
     private File stage;
     private Socket active;
+    private final Set<Socket> partSockets=new HashSet<>();
     private volatile BrowserDownloadProtocol.Identity identity;
     private volatile long received;
     private volatile State state=State.CONNECTING;
     private volatile String message="Connecting over HTTPS…";
     private volatile boolean pause,cancel;
+    private volatile boolean needsLink;
+    private volatile boolean waitingForServer;
+    private long retryNotBefore;
+    private boolean useSingleConnection;
     private boolean running;
     private long deadline;
     private boolean closed;
+    private BrowserDownloadCheckpoint checkpoint;
+    private BrowserDownloadDestination.Location destination;
+    private BrowserTransferRate transferRate;
+    private BrowserTransferConditions conditions;
+    private String checkpointId;
+    private URI sourcePage;
+    private long durableBytes;
     BrowserDirectDownload(Context app,URI uri,String name){this(app,uri,name,null);}
     BrowserDirectDownload(Context app,URI uri,String name,BrowserDownloadProtocol.PlaybackContext playback){
-        this.app=app;this.uri=uri;this.name=name;this.playback=playback;
-        maxBytes=playback==null?BrowserDownloadProtocol.MAX_BYTES:BrowserDownloadProtocol.MAX_CAPTURED_BYTES;
+        this(app,uri,name,playback,false);
+    }
+    BrowserDirectDownload(Context app,URI uri,String name,BrowserDownloadProtocol.PlaybackContext playback,boolean subtitle){
+        this.app=app;this.uri=uri;this.downloadLink=uri;this.name=name;this.playback=playback;
+        this.subtitle=subtitle;
+        maxBytes=subtitle?BrowserDownloadProtocol.MAX_SUBTITLE_BYTES
+                :playback==null?BrowserDownloadProtocol.MAX_BYTES:BrowserDownloadProtocol.MAX_CAPTURED_BYTES;
+    }
+
+    void attachCheckpoint(String id,URI page){
+        destination=BrowserDownloadDestination.Location.current(app);
+        transferRate=new BrowserTransferRate(app,BrowserTransferRate.configured(app));
+        conditions=BrowserTransferConditions.current(app);
+        checkpoint=new BrowserDownloadCheckpoint(app);
+        checkpointId=id;sourcePage=page;
+    }
+
+    static BrowserDirectDownload restore(Context app,BrowserDownloadCheckpoint store,BrowserDownloadCheckpoint.Saved saved){
+        BrowserDirectDownload download=new BrowserDirectDownload(app,saved.url,saved.name,saved.playback,saved.subtitle);
+        if(!BrowserRules.preferredDownloadName(saved.name,"recovered").equals(saved.name)
+                ||saved.offset<0||saved.retry<0
+                ||saved.offset>0&&(saved.offset>=saved.length||saved.length>download.maxBytes
+                        ||!BrowserDownloadProtocol.strong(saved.tag)))return null;
+        download.checkpoint=store;
+        download.destination=saved.destination;
+        download.transferRate=new BrowserTransferRate(app,saved.rate);
+        download.conditions=new BrowserTransferConditions(app,saved.wifiOnly,saved.minimumBattery);
+        download.checkpointId=saved.id;
+        download.sourcePage=saved.page;
+        if(saved.publishing){
+            store.clear(saved.id);
+            download.state=State.REVIEW_DOWNLOADS;
+            download.message="Check Downloads for the saved file.";
+            return download;
+        }
+        try{
+            store.recoverStage(saved);
+        }catch(IOException missing){
+            store.clear(saved.id);
+            download.state=State.FAILED;
+            download.message="The partial file is unavailable. Add the link again to restart.";
+            return download;
+        }
+        if(saved.offset>0){
+            download.stage=store.stage(saved.id);
+            download.identity=new BrowserDownloadProtocol.Identity(saved.length,saved.tag);
+            download.received=saved.offset;
+            download.durableBytes=saved.offset;
+        }
+        download.retryNotBefore=saved.retry;
+        download.useSingleConnection=saved.retry>0;
+        download.needsLink=saved.needsLink;
+        download.state=State.PAUSED;
+        download.message=saved.needsLink?"Refresh the link to continue.":"Interrupted. Tap Resume to continue.";
+        return download;
     }
     State state(){return state;}
     String message(){return message;}
     long total(){BrowserDownloadProtocol.Identity proof=identity;return proof==null?-1:proof.length;}
     long received(){return received;}
-    boolean pauseAvailable(){return state==State.DOWNLOADING&&identity!=null&&identity.canPause()&&received>0&&received<identity.length;}
+    URI downloadLink(){return downloadLink;}
+    boolean isSubtitle(){return subtitle;}
+    boolean pauseAvailable(){
+        return state==State.DOWNLOADING&&(waitingForServer
+                ||identity!=null&&identity.canPause()&&received>0&&received<identity.length);
+    }
     synchronized boolean acceptsManualRefresh(){return state==State.PAUSED&&playback==null;}
     boolean finished(){State now=state;return now==State.COMPLETE||now==State.CANCELLED||now==State.FAILED||now==State.REVIEW_DOWNLOADS;}
+    boolean needsLink(){return state==State.PAUSED&&needsLink;}
     synchronized void start(){
         if(closed||running||finished()||state!=State.CONNECTING&&state!=State.PAUSED)return;
         synchronized(LEASE){
             if(owner!=null&&owner!=this){fail("Close the other direct download first.");return;}
             owner=this;
         }
-        pause=false;running=true;deadline=System.nanoTime()+TimeUnit.MINUTES.toNanos(playback==null?5:20);
+        pause=false;running=true;deadline=System.nanoTime()+TimeUnit.HOURS.toNanos(5);
+        needsLink=false;
         state=State.CONNECTING;message=received>0?"Checking the saved bytes…":"Connecting over HTTPS…";
         try{WORK.execute(this::transfer);}
         catch(java.util.concurrent.RejectedExecutionException busy){running=false;fail("Another direct download is finishing. Try again.");}
@@ -69,7 +154,7 @@ final class BrowserDirectDownload implements AutoCloseable {
     synchronized void pause(){
         if(!pauseAvailable())return;
         pause=true;state=State.PAUSING;message="Pausing…";
-        BrowserPublicTls.shut(active);
+        closeConnections();
     }
     synchronized boolean refresh(URI candidate,BrowserDownloadProtocol.PlaybackContext context){
         if(state!=State.PAUSED||running||candidate==null||(playback==null)!=(context==null))return false;
@@ -87,15 +172,96 @@ final class BrowserDirectDownload implements AutoCloseable {
     synchronized void cancel(){
         if(finished())return;
         cancel=true;state=State.CANCELLING;message="Cancelling…";
-        BrowserPublicTls.shut(active);
+        closeConnections();
         if(!running)end(State.CANCELLED,"Cancelled",true);
     }
     @Override public synchronized void close(){closed=true;cancel();}
 
     private void transfer(){
         Exception outcome=null;
-        boolean checkingReplacement=replacement!=null;
         try{
+            int consecutive=0,networkRetries=0;
+            long savedBeforeLimit=-1;
+            saveCheckpoint(null,false);
+            waitForServer();
+            for(;;){
+                DirectRateLimit throttled;
+                try{
+                    download(!useSingleConnection&&BrowserDownloadDestination.fastMode(app));
+                    break;
+                }catch(RangeFallback parallelUnavailable){
+                    useSingleConnection=true;
+                    check();
+                    if(!(parallelUnavailable.getCause() instanceof DirectRateLimit))continue;
+                    throttled=(DirectRateLimit)parallelUnavailable.getCause();
+                }catch(DirectRateLimit limited){throttled=limited;}
+                catch(EOFException|SocketTimeoutException|SocketException|java.net.UnknownHostException disconnected){
+                    check();
+                    if(disconnected instanceof java.net.UnknownHostException&&!conditions.wifiOnly)throw disconnected;
+                    if(networkRetries>=BrowserDownloadProtocol.NETWORK_RETRIES||!prepareNetworkRetry())throw disconnected;
+                    retryNotBefore=System.currentTimeMillis()+(1000L<<networkRetries++);
+                    saveCheckpoint(null,false);
+                    waitForServer();
+                    continue;
+                }
+                useSingleConnection=true;
+                consecutive=received==savedBeforeLimit?Math.min(consecutive+1,3):0;
+                savedBeforeLimit=received;
+                retryNotBefore=System.currentTimeMillis()+Math.max(throttled.delay,Math.min(120_000L,20_000L<<consecutive));
+                saveCheckpoint(null,false);
+                waitForServer();
+            }
+            synchronized(this){check();state=State.SAVING;message="Saving completed file…";}
+            save();
+        }catch(Exception failure){
+            outcome=failure;
+        }finally{
+            finishTransfer(outcome,replacement!=null);
+        }
+    }
+
+    private boolean prepareNetworkRetry()throws IOException{
+        if(replacement!=null)return false;
+        android.content.SharedPreferences options=app.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE);
+        boolean restart=received>0&&identity!=null&&!identity.canPause();
+        if(restart){
+            if(!options.getBoolean("restartNonResumable",false))return false;
+            try(RandomAccessFile partial=new RandomAccessFile(stage,"rw")){partial.setLength(0);partial.getFD().sync();}
+            received=0;
+        }else if(!conditions.canRetryWhenInterrupted()&&!options.getBoolean("retryTransferConnections",false))return false;
+        useSingleConnection=true;
+        return true;
+    }
+
+    private void waitForServer()throws IOException{
+        if(System.currentTimeMillis()>=retryNotBefore)return;
+        synchronized(this){
+            check();
+            waitingForServer=true;
+            state=State.DOWNLOADING;
+            message="Waiting for server";
+        }
+        for(long remaining;(remaining=retryNotBefore-System.currentTimeMillis())>0;){
+            check();
+            try{Thread.sleep(Math.min(remaining,200));}
+            catch(InterruptedException cancelled){
+                Thread.currentThread().interrupt();
+                throw new InterruptedIOException();
+            }
+        }
+        check();
+        waitingForServer=false;
+        retryNotBefore=0;
+    }
+
+    private void download(boolean allowRanges)throws Exception{
+            BrowserPublicTls.Route route=conditions.awaitRoute(this::check,this::waitingOnCondition);
+            synchronized(this){
+                check();
+                waitingForServer=false;
+                state=State.CONNECTING;message="Connecting over HTTPS…";
+            }
+            boolean checkingReplacement=replacement!=null;
             long start=received;
             long requested=start==0?0:BrowserDownloadProtocol.resumeStart(start,maxBytes);
             URI target;
@@ -109,44 +275,156 @@ final class BrowserDirectDownload implements AutoCloseable {
             byte[] request=requestContext==null?BrowserDownloadProtocol.request(target,requested,tag)
                     :BrowserDownloadProtocol.capturedRequest(target,requestContext,true,requested,tag);
             URI socketTarget=requestContext==null?target:BrowserDownloadProtocol.capturedTlsAddress(target);
-            try(BrowserPublicTls.Link socket=BrowserPublicTls.open(socketTarget,this::check,this::attachSocket)){
+            try(BrowserPublicTls.Link socket=BrowserPublicTls.open(socketTarget,this::check,this::attachSocket,route)){
                 socket.output().write(request);
                 socket.output().flush();
                 BrowserDownloadProtocol.Head head=BrowserDownloadProtocol.readHead(new java.io.FilterInputStream(socket.input){
                     @Override public int read()throws IOException{check();return super.read();}
                 });
+                if(head.status==429)throw new DirectRateLimit(head.get("retry-after"));
                 if(start==0){
-                    BrowserDownloadProtocol.Identity initial=requestContext==null?BrowserDownloadProtocol.initial(head)
+                    boolean newFile=identity==null;
+                    BrowserDownloadProtocol.Identity initial=subtitle?BrowserDownloadProtocol.initialSubtitle(head)
+                            :requestContext==null?BrowserDownloadProtocol.initial(head)
                             :BrowserDownloadProtocol.initialVideo(head);
                     check();
-                    openStage(initial.length);
+                    if(stage==null)openStage(initial.length);
+                    else if(stage.length()!=0||identity==null||initial.length!=identity.length)
+                        throw BrowserDownloadProtocol.reject("The file changed between download attempts.");
                     identity=initial;
+                    String disposition=head.get("content-disposition");
+                    if(newFile&&disposition!=null&&disposition.length()<=1024
+                            &&disposition.toLowerCase(java.util.Locale.ROOT).contains("filename")){
+                        String reported=android.webkit.URLUtil.guessFileName(
+                                target.toASCIIString(),disposition,head.get("content-type"));
+                        String token=java.util.UUID.randomUUID().toString().replace("-","").substring(0,12);
+                        name=BrowserRules.preferredDownloadName(reported,token);
+                    }
                 }else BrowserDownloadProtocol.resumed(head,identity,requested,requestContext!=null);
                 try(RandomAccessFile data=new RandomAccessFile(stage,"rw")){
-                    if(start>0)BrowserDownloadProtocol.verifySavedOverlap(socket.input,data,start,requested,this::check,maxBytes);
+                    java.io.InputStream body=transferRate.wrap(socket.input,this::checkPayload);
+                    if(start>0)BrowserDownloadProtocol.verifySavedOverlap(body,data,start,requested,this::check,maxBytes);
                     synchronized(this){
                         check();
                         if(checkingReplacement){
-                            uri=target;playback=requestContext;replacement=null;replacementPlayback=null;
-                            checkingReplacement=false;
+                            uri=target;downloadLink=target;playback=requestContext;replacement=null;replacementPlayback=null;
                         }
                         state=State.DOWNLOADING;message="Downloading";
                     }
-                    BrowserDownloadProtocol.append(socket.input,data,identity,start,this::check,written->received=written);
+                    if(allowRanges&&identity.canPause()&&identity.length-start>=PART_BYTES*4L){
+                        socket.close();
+                        message="Downloading with multiple connections";
+                        copyRanges(data,target,socketTarget,requestContext,identity,start,route);
+                    }else BrowserDownloadProtocol.append(body,data,identity,start,this::check,written->advanced(data,written));
                 }
             }
-            synchronized(this){check();state=State.SAVING;message="Saving completed file…";}
-            save();
-        }catch(Exception failure){
-            outcome=failure;
+    }
+
+    private void copyRanges(RandomAccessFile data,URI target,URI socketTarget,
+            BrowserDownloadProtocol.PlaybackContext context,BrowserDownloadProtocol.Identity file,long start,
+            BrowserPublicTls.Route route)throws IOException{
+        ExecutorService pool=Executors.newFixedThreadPool(CONNECTIONS,task->{
+            Thread thread=new Thread(task,"browser-download-range");thread.setDaemon(true);return thread;
+        });
+        ArrayDeque<Future<byte[]>> underway=new ArrayDeque<>();
+        long scheduled=start;
+        data.seek(start);
+        try{
+            while(received<file.length){
+                check();
+                while(underway.size()<CONNECTIONS&&scheduled<file.length){
+                    long first=scheduled,last=Math.min(file.length,first+PART_BYTES)-1;
+                    underway.addLast(pool.submit(()->readPart(target,socketTarget,context,file,first,last,route)));
+                    scheduled=last+1;
+                }
+                byte[] part=underway.removeFirst().get();
+                check();
+                data.write(part);
+                advanced(data,received+part.length);
+            }
+            data.getFD().sync();
+        }catch(InterruptedException interrupted){
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException();
+        }catch(ExecutionException failedPart){
+            check();
+            throw new RangeFallback(failedPart.getCause());
         }finally{
-            finishTransfer(outcome,checkingReplacement);
+            pool.shutdownNow();
+            synchronized(this){closePartConnections();}
         }
+    }
+
+    private byte[] readPart(URI target,URI socketTarget,BrowserDownloadProtocol.PlaybackContext context,
+            BrowserDownloadProtocol.Identity file,long start,long end,BrowserPublicTls.Route route)throws IOException{
+        AtomicReference<Socket> raw=new AtomicReference<>();
+        try(BrowserPublicTls.Link link=BrowserPublicTls.open(socketTarget,this::check,socket->{
+            synchronized(this){
+                check();
+                partSockets.remove(raw.getAndSet(socket));
+                partSockets.add(socket);
+            }
+        },route)){
+            link.output().write(BrowserDownloadProtocol.rangeRequest(target,context,file,start,end));
+            link.output().flush();
+            BrowserDownloadProtocol.Head response=BrowserDownloadProtocol.readHead(link.input);
+            if(response.status==429)throw new DirectRateLimit(response.get("retry-after"));
+            BrowserDownloadProtocol.validateRangePart(response,file,start,end,context!=null);
+            byte[] bytes=new byte[(int)(end-start+1)];
+            java.io.InputStream body=transferRate.wrap(link.input,this::checkPayload);
+            for(int offset=0;offset<bytes.length;){
+                check();
+                int count=body.read(bytes,offset,bytes.length-offset);
+                if(count<=0)throw new EOFException("Truncated download part.");
+                offset+=count;
+            }
+            return bytes;
+        }finally{
+            synchronized(this){partSockets.remove(raw.get());}
+        }
+    }
+
+    private void closeConnections(){
+        BrowserPublicTls.shut(active);
+        closePartConnections();
+    }
+
+    private void closePartConnections(){
+        for(Socket socket:partSockets)BrowserPublicTls.shut(socket);
+        partSockets.clear();
+    }
+
+    private static final class RangeFallback extends IOException{
+        RangeFallback(Throwable cause){super(cause);}
+    }
+
+    private static final class DirectRateLimit extends IOException{
+        final long delay;
+        DirectRateLimit(String retryAfter){delay=BrowserDownloadProtocol.retryAfterMillis(retryAfter);}
+    }
+
+    private void advanced(RandomAccessFile data,long offset)throws IOException{
+        received=offset;
+        if(checkpoint!=null&&identity.canPause()&&offset<identity.length&&offset-durableBytes>=CHECKPOINT_BYTES)
+            saveCheckpoint(data,false);
+    }
+
+    private void saveCheckpoint(RandomAccessFile opened,boolean publishing)throws IOException{
+        if(checkpoint==null)return;
+        long offset=identity!=null&&identity.canPause()?Math.min(received,identity.length-1):0;
+        if(offset<0)offset=0;
+        if(offset>durableBytes){
+            if(opened!=null)opened.getFD().sync();
+            else try(RandomAccessFile partial=new RandomAccessFile(stage,"rw")){partial.getFD().sync();}
+        }
+        checkpoint.save(checkpointId,uri,sourcePage,name,playback,subtitle,identity,offset,retryNotBefore,
+                needsLink,publishing,destination,transferRate.kibPerSecond,conditions);
+        durableBytes=offset;
     }
 
     /** Publish a stable resumable state only after this run relinquishes its socket and worker flag. */
     private synchronized void finishTransfer(Exception failure,boolean checkingReplacement){
-        BrowserPublicTls.shut(active);active=null;running=false;
+        closeConnections();active=null;running=false;
         // Cancel may arrive while the previous transfer is unwinding, including after a pause.
         if(finished())return;
         if(cancel){
@@ -165,18 +443,32 @@ final class BrowserDirectDownload implements AutoCloseable {
                 replacement=null;replacementPlayback=null;
                 message=checkingReplacement?"The refreshed link could not be verified. Your download is still paused."
                         :((BrowserDownloadProtocol.Rejected)failure).refreshMessage();
+                needsLink=true;
+                if(!persistPaused())return;
                 state=State.PAUSED;
-            }else if((pause||failure instanceof EOFException||failure instanceof SocketTimeoutException||failure instanceof SocketException)
-                    &&resumable){
+            }else if(pause&&waitingForServer||(pause||failure instanceof EOFException||failure instanceof SocketTimeoutException
+                    ||failure instanceof SocketException)&&resumable){
                 message=pause?"Paused. Tap Resume to verify and continue.":"Connection stopped. Tap Resume to verify and continue.";
+                if(!persistPaused())return;
                 state=State.PAUSED;
             }else fail(failure instanceof BrowserDownloadProtocol.Rejected?failure.getMessage()
                     :"Couldn’t finish this direct download. No file was published.");
         }
     }
 
+    private boolean persistPaused(){
+        try{saveCheckpoint(null,false);return true;}
+        catch(IOException failure){
+            fail("Couldn’t save the interrupted download.");
+            return false;
+        }
+    }
+
     private void openStage(long length)throws Exception{
-        File dir=app.getCacheDir();
+        File dir=checkpoint==null?app.getCacheDir():app.getNoBackupFilesDir();
+        long free=new StatFs(dir.getPath()).getAvailableBytes();
+        if(length>free-FREE_FLOOR)throw BrowserDownloadProtocol.reject("Not enough space for this download.");
+        if(checkpoint!=null){stage=checkpoint.createStage(checkpointId);return;}
         if(!cleaned){
             try(java.nio.file.DirectoryStream<java.nio.file.Path> stale=java.nio.file.Files.newDirectoryStream(
                     dir.toPath(),TEMP_PREFIX+"*.part")){
@@ -184,12 +476,11 @@ final class BrowserDirectDownload implements AutoCloseable {
             }
             cleaned=true;
         }
-        long free=new StatFs(dir.getPath()).getAvailableBytes();
-        if(length>free-FREE_FLOOR)throw BrowserDownloadProtocol.reject("Not enough space for this download.");
         stage=File.createTempFile(TEMP_PREFIX,".part",dir);
     }
     private synchronized void fail(String detail){end(State.FAILED,detail,true);}
     private void end(State result,String detail,boolean cleanup){
+        if(cleanup&&checkpoint!=null)checkpoint.clear(checkpointId);
         if(cleanup&&stage!=null){
             try{java.nio.file.Files.deleteIfExists(stage.toPath());}
             catch(Exception ignored){cleaned=false;/* Reconcile before the next job. */}
@@ -204,6 +495,21 @@ final class BrowserDirectDownload implements AutoCloseable {
         if(System.nanoTime()-deadline>=0)throw new SocketTimeoutException("Direct request timed out.");
     }
 
+    private synchronized void waitingOnCondition(String status){
+        if(pause||cancel)return;
+        waitingForServer=true;state=State.DOWNLOADING;message=status;
+    }
+
+    private void checkPayload()throws IOException{
+        check();
+        if(conditions.awaitBattery(this::check,this::waitingOnCondition)){
+            synchronized(this){
+                check();
+                waitingForServer=false;message="Downloading";
+            }
+        }
+    }
+
     private synchronized void attachSocket(Socket socket)throws IOException{
         check();active=socket;
     }
@@ -211,14 +517,22 @@ final class BrowserDirectDownload implements AutoCloseable {
     private void save()throws Exception{
         if(stage==null||identity==null||stage.length()!=identity.length)throw new IOException("Incomplete private download.");
         check();
-        if(playback!=null&&!BrowserDownloadDestination.hasVideoSample(stage.toPath(),this::check))
+        if(subtitle){
+            byte[] prefix=new byte[(int)Math.min(12,stage.length())];
+            try(RandomAccessFile subtitleFile=new RandomAccessFile(stage,"r")){subtitleFile.readFully(prefix);}
+            if(!BrowserDownloadProtocol.isWebVtt(prefix))throw BrowserDownloadProtocol.reject("The file is not a WebVTT subtitle.");
+        }else if(playback!=null&&!BrowserDownloadDestination.hasVideoSample(stage.toPath(),this::check))
             throw BrowserDownloadProtocol.reject("The received file could not be read as video.");
-        try(BrowserDownloadDestination output=playback==null?BrowserDownloadDestination.reserve(app,name)
-                :BrowserDownloadDestination.reserve(app,name,"video/mp4")){
+        String mime=playback==null?"application/octet-stream":subtitle?"text/vtt":"video/mp4";
+        try(BrowserDownloadDestination output=BrowserDownloadDestination.reserve(app,name,mime,destination.path(name))){
             output.verifyCopy(stage,identity.length,this::check,maxBytes);
             synchronized(this){
                 check();
-                if(output.publish())end(State.COMPLETE,"Saved to Downloads as "+output.displayName(),true);
+                saveCheckpoint(null,true);
+                if(output.publish()){
+                    output.storeSource(app,downloadLink);
+                    end(State.COMPLETE,"Saved to Downloads as "+output.displayName(),true);
+                }
                 else end(State.REVIEW_DOWNLOADS,"Android could not confirm the final file. Check Downloads.",true);
             }
         }

@@ -32,14 +32,19 @@ final class BrowserHlsEnvelope {
         long size=BrowserDownloadProtocol.initial(head,captured,BrowserHlsPlan.MAX_PLAYLIST_BYTES).length;
         if(size<=0||size>BrowserHlsPlan.MAX_PLAYLIST_BYTES)
             throw BrowserDownloadProtocol.reject("Unsupported playlist response.");
-        requirePlaylistMime(head);
+        requirePlaylistMime(head,captured);
         return (int)size;
     }
 
     static void requirePlaylistMime(BrowserDownloadProtocol.Head head)throws IOException {
+        requirePlaylistMime(head,false);
+    }
+
+    static void requirePlaylistMime(BrowserDownloadProtocol.Head head,boolean captured)throws IOException {
         String mime=mime(head);
         if(!("application/vnd.apple.mpegurl".equals(mime)||"audio/mpegurl".equals(mime)
-                        ||"application/x-mpegurl".equals(mime)||"audio/x-mpegurl".equals(mime)))
+                        ||"application/x-mpegurl".equals(mime)||"audio/x-mpegurl".equals(mime)
+                        ||captured&&("text/plain".equals(mime)||"application/octet-stream".equals(mime))))
             throw BrowserDownloadProtocol.reject("Unsupported playlist response.");
     }
 

@@ -31,6 +31,7 @@ public final class BrowserMediaEvidenceTest {
         check(capture.observeResponse(document, ACTIVE_FRAME, initial, master, 200, HLS_MIME, stream),
                 "A verified response identifies an extensionless, cross-origin master before playback");
         check(capture.rows(document).isEmpty(), "Preloaded media stays hidden before player attribution");
+        check(capture.reviewRows(document).size()==5,"A verified master can populate the download badge before playback");
         URI child = master.resolve("high.m3u8?profile=a");
         capture.rememberAllowedGet(document, child);
         check(capture.observeResponse(document, ACTIVE_FRAME, child, child, 200, HLS_MIME, VOD),
@@ -60,13 +61,15 @@ public final class BrowserMediaEvidenceTest {
                 URI.create("https://blocked.example.test/redirected"), 200, HLS_MIME, stream),
                 "Final response still has to pass transport policy");
 
-        capture.setActiveFrame(document, ACTIVE_FRAME);
+        capture.setActiveFrame(document, ACTIVE_FRAME,null,100);
         List<BrowserMediaEvidence.Row> rows = capture.rows(document);
         check(rows.size() == 13, "Exactly 13 rows for this fixture");
         check(rows.stream().filter(row -> row.kind == HLS).count() == 4, "Four HLS entries");
         check(rows.stream().filter(row -> row.kind == SUBTITLE).count() == 9, "Nine subtitle entries");
         check(rows.stream().anyMatch(row -> row.address.equals(child) && "1920x1080".equals(row.resolution)),
                 "The final master address resolves the variant and preserves the query");
+        BrowserMediaEvidence.Row high=rows.stream().filter(row->row.address.equals(child)).findFirst().get();
+        check(capture.estimatedBytes(document,high)==72_500_000,"Bitrate and observed duration produce an estimate");
         check(rows.stream().anyMatch(row -> row.kind == HLS && row.address.equals(master) && row.adaptive && row.resolution.isEmpty()),
                 "Keep the observed master as the adaptive choice");
         check(rows.stream().anyMatch(row -> row.kind == SUBTITLE && "English, CC".equals(row.label)),
@@ -104,6 +107,19 @@ public final class BrowserMediaEvidenceTest {
         check(!capture.beginPlaylistProbe(plainDocument,OTHER_FRAME,hint),"an inactive frame cannot trigger a request");
         check(capture.beginPlaylistProbe(plainDocument,ACTIVE_FRAME,hint)
                 && !capture.beginPlaylistProbe(plainDocument,ACTIVE_FRAME,hint),"probe each observed resource at most once");
+        long manual = capture.beginNavigation();
+        URI configured = URI.create("https://media.example.test/playlist.m3u8?fixture=one");
+        URI embed = URI.create("https://media.example.test/embedded");
+        capture.rememberAllowedGet(manual, configured, embed);
+        check(capture.pendingPlaylistReview(manual, embed).get(configured).equals(embed),
+                "Manual review can check an observed HLS request with its own origin before playback");
+        check(!capture.addReviewedPlaylist(manual, configured, configured, "<html>error</html>", embed)
+                &&capture.reviewRows(manual).isEmpty(), "A refusal or error page does not produce a downloadable row");
+        check(capture.addReviewedPlaylist(manual, configured, configured, VOD, embed)
+                &&capture.reviewRows(manual).size()==1&&capture.rows(manual).isEmpty(),
+                "Validated manual results appear only in the explicit picker before player attribution");
+        capture.beginNavigation();
+        check(capture.reviewRows(manual).isEmpty(), "Manual results expire with their navigation");
         System.out.println("PASS " + checks + " Java capture checks");
     }
 

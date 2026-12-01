@@ -124,9 +124,11 @@ java -cp app/build/preview-test-classes dev.fastsearch.android.HoldEdgeMotionTes
 
 javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/VideoFormats.java app/src/test/java/dev/fastsearch/android/VideoFormatsTest.java
 java -cp app/build/preview-test-classes dev.fastsearch.android.VideoFormatsTest
+javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/AacAdts.java app/src/test/java/dev/fastsearch/android/AacAdtsTest.java
+java -cp app/build/preview-test-classes dev.fastsearch.android.AacAdtsTest
 javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/MediaAppendRules.java app/src/test/java/dev/fastsearch/android/MediaAppendRulesTest.java
 java -cp app/build/preview-test-classes dev.fastsearch.android.MediaAppendRulesTest
-javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/BrowserRules.java app/src/test/java/dev/fastsearch/android/BrowserRulesTest.java
+javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/BrowserRules.java app/src/main/java/dev/fastsearch/android/BrowserAdFilter.java app/src/test/java/dev/fastsearch/android/BrowserRulesTest.java
 java -cp app/build/preview-test-classes dev.fastsearch.android.BrowserRulesTest
 javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/LocalSubtitleTrack.java app/src/test/java/dev/fastsearch/android/LocalSubtitleTrackTest.java
 java -cp app/build/preview-test-classes dev.fastsearch.android.LocalSubtitleTrackTest

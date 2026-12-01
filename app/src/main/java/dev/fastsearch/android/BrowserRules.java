@@ -21,8 +21,46 @@ final class BrowserRules {
             "(?<![\\p{L}\\p{N}.])[0-9]{1,2}\\.[0-9]{1,2}(?![\\p{L}\\p{N}.])");
     private static final Pattern NON_WEB_HOST = Pattern.compile(
             "(?i)\\b(?:localhost|ip6-localhost)(?:\\b|$)");
+    private static final Pattern HOME_DOMAIN=Pattern.compile(
+            "(?i)(?<![\\w@./:-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}(?![\\w@./:-])");
 
     private BrowserRules() {}
+
+    static boolean relatedSite(URI first,URI second){
+        String a=first.getHost().toLowerCase(Locale.ROOT);
+        String b=second.getHost().toLowerCase(Locale.ROOT);
+        return a.equals(b)||a.endsWith("."+b)||b.endsWith("."+a);
+    }
+
+    static URI homeSuggestion(String input){
+        if(input==null||input.length()>8192||hasHiddenCharacters(input))return null;
+        String value=trimVisibleSpaces(input);
+        URI candidate=submittedAddress(value);
+        if(candidate!=null&&!typedGoogleSearch(candidate)){
+            if(EXPLICIT_SCHEME.matcher(value).find()||value.indexOf('/')>=0||isLikelyWebDomain(candidate.getHost()))
+                return candidate;
+            return null;
+        }
+        if(candidate!=null)return candidate;
+        if(value.length()>MAX_SEARCH_LENGTH||value.matches(".*[/:@\\\\%#=\\[\\]<>].*"))return null;
+        java.util.regex.Matcher matches=HOME_DOMAIN.matcher(value);
+        URI found=null;
+        while(matches.find()){
+            String domain=matches.group();
+            if(!isLikelyWebDomain(domain))continue;
+            URI next=browsingHttps("https://"+domain);
+            if(next==null)continue;
+            if(found!=null&&!found.equals(next))return null;
+            found=next;
+        }
+        return found;
+    }
+
+    private static boolean isLikelyWebDomain(String host){
+        String suffix=host.substring(host.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
+        return suffix.matches("com|net|org|edu|gov|mil|info|biz|app|dev|site|online|shop|store|tech|cloud|wiki|blog|world|live|news|digital|media|[a-z]{2}")
+                &&!suffix.matches("js|py|ts|md|sh|ps");
+    }
 
     static URI submittedAddress(String input){
         if(input==null||input.length()>8192||hasHiddenCharacters(input))return null;
@@ -129,6 +167,37 @@ final class BrowserRules {
                     ||tld.matches("local|localhost|internal|home|lan|invalid|test|example|onion"))return null;
             return uri;
         }catch(URISyntaxException error){return null;}
+    }
+
+    static String preferredDownloadName(String suggested,String token){
+        return validDownloadName(suggested)?suggested:safeName(suggested,token);
+    }
+
+    static final String[] DOWNLOAD_TYPES={"All types","Videos","Music","Subtitles","Photos",
+            "Documents","Archives","Apps","Torrents","Other"};
+
+    static int downloadFileType(String filename){
+        String name=filename.toLowerCase(Locale.ROOT);
+        if(name.matches(".*\\.(mp4|m4v|webm|mkv|mov|ts|avi|3gp)$"))return 1;
+        if(name.matches(".*\\.(mp3|aac|m4a|ogg|opus|flac|wav)$"))return 2;
+        if(name.matches(".*\\.(vtt|srt|ass|ssa|ttml)$"))return 3;
+        if(name.matches(".*\\.(jpg|jpeg|png|gif|webp|svg|avif|heic)$"))return 4;
+        if(name.matches(".*\\.(pdf|txt|docx?|xlsx?|pptx?|epub|md|rtf|csv)$"))return 5;
+        if(name.matches(".*\\.(zip|rar|7z|tar|gz|xz|bz2)$"))return 6;
+        if(name.matches(".*\\.(apk|apks|xapk|aab)$"))return 7;
+        if(name.endsWith(".torrent"))return 8;
+        return 9;
+    }
+
+    static boolean validDownloadName(String suggested){
+        if(suggested!=null&&!suggested.isEmpty()&&suggested.length()<=200&&!hasHiddenCharacters(suggested)
+                &&!suggested.matches(".*[\\\\/:?*<>\"|].*")&&!suggested.startsWith(".")
+                &&suggested.equals(trimVisibleSpaces(suggested))&&!suggested.endsWith(".")
+                &&suggested.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=200){
+            String stem=suggested.split("\\.",2)[0].toUpperCase(Locale.ROOT);
+            return !stem.matches("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]");
+        }
+        return false;
     }
 
     static String safeName(String suggested,String token){

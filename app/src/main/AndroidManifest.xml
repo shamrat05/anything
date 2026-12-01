@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
@@ -136,6 +139,10 @@
         <service android:name=".BrowserDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <activity android:name=".DexViewerActivity" android:exported="false" />
         <activity android:name=".FileViewerActivity" android:exported="false" />
+        <activity android:name=".BrowserPlaybackActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
+            android:supportsPictureInPicture="true" />
         <activity android:name=".PdfWorkbookActivity" android:exported="false" />
         <service android:name=".PdfTableIsolatedService" android:exported="false"
             android:isolatedProcess="true" android:process=":pdf_table_private" />

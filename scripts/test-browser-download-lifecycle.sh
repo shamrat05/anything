@@ -14,7 +14,8 @@ mkdir -p "$tmp/stub/android/content" "$tmp/build"
 printf 'package android.content; public abstract class Context {}\n' > "$tmp/stub/android/content/Context.java"
 "${compiler[@]}" -d "$tmp/stub" "$tmp/stub/android/content/Context.java"
 "${compiler[@]}" -source 8 -target 8 -Xlint:-options -cp "$sdk_jar" -d "$tmp/build" \
-  app/src/main/java/dev/fastsearch/android/Browser{Rules,DirectDownload,DownloadProtocol,DownloadDestination,PublicTls}.java \
+  app/src/main/java/dev/fastsearch/android/Browser{Rules,DirectDownload,DownloadProtocol,DownloadDestination,DownloadCheckpoint,PublicTls,HlsMuxer,TransferRate,TransferConditions}.java \
+  app/src/main/java/dev/fastsearch/android/AacAdts.java \
   app/src/test/java/dev/fastsearch/android/Browser{DownloadLifecycle,DownloadProtocol}Test.java
 java -cp "$tmp/stub:$tmp/build:$sdk_jar" dev.fastsearch.android.BrowserDownloadLifecycleTest
-java -cp "$tmp/build:$sdk_jar" dev.fastsearch.android.BrowserDownloadProtocolTest
+java -cp "$tmp/build" dev.fastsearch.android.BrowserDownloadProtocolTest

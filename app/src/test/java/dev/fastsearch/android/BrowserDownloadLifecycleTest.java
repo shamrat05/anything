@@ -54,7 +54,48 @@ final class BrowserDownloadLifecycleTest {
             check(replacement.download.state()==BrowserDirectDownload.State.PAUSED
                     &&replacement.file.length()==99,"a mismatched replacement preserves the original partial");
         }finally{replacement.dispose();}
-        System.out.println("PASS "+checks+" direct download finalization assertions with no network");
+        BrowserTransferRate.Budget budget=new BrowserTransferRate.Budget();
+        check(budget.reserve(32*1024,512,0)==62_500_000L,"a 32 KiB range uses the correct interval");
+        check(budget.reserve(32*1024,512,0)==125_000_000L,"another range shares the first range's rate budget");
+        check(budget.reserve(32*1024,512,1_000_000_000L)==1_062_500_000L,"an idle budget resumes from the current clock");
+        testScopedRoute();
+        System.out.println("PASS "+checks+" direct lifecycle, transfer rate and route assertions with no network");
+    }
+
+    private static void testScopedRoute()throws Exception{
+        java.net.ProxySelector previous=java.net.ProxySelector.getDefault();
+        java.net.ProxySelector.setDefault(null);
+        final URI test=URI.create("https://example.com/test");
+        try{
+            BrowserPublicTls.Route privateAnswer=new BrowserPublicTls.Route(){
+                @Override public java.net.InetAddress[] resolve(String host){
+                    return new java.net.InetAddress[]{java.net.InetAddress.getLoopbackAddress()};
+                }
+                @Override public void bind(Socket raw){throw new AssertionError("Private DNS answer reached a socket");}
+            };
+            try{
+                BrowserPublicTls.open(test,()->{},socket->{throw new AssertionError("Private DNS answer got a socket");},privateAnswer);
+                throw new AssertionError("Private resolver answer accepted");
+            }catch(BrowserDownloadProtocol.Rejected expected){checks++;}
+
+            final int[] selection={0};
+            BrowserPublicTls.Route publicAnswer=new BrowserPublicTls.Route(){
+                @Override public java.net.InetAddress[] resolve(String host)throws IOException{
+                    check(host.equals("example.com"),"the scoped resolver receives the original HTTPS host");
+                    return new java.net.InetAddress[]{java.net.InetAddress.getByAddress(new byte[]{1,1,1,1})};
+                }
+                @Override public void bind(Socket raw)throws IOException{
+                    check(selection[0]==1&&!raw.isConnected(),"route binds the leased socket before connecting");
+                    throw new SocketException("fixture stops before connect");
+                }
+            };
+            try{
+                BrowserPublicTls.open(test,()->{},socket->selection[0]++,publicAnswer);
+                throw new AssertionError("Binding failure was ignored");
+            }catch(SocketException expected){
+                check("fixture stops before connect".equals(expected.getMessage()),"route failure stops without default fallback");
+            }
+        }finally{java.net.ProxySelector.setDefault(previous);}
     }
     private static final class Fixture {
         final BrowserDirectDownload download=new BrowserDirectDownload(null,URI.create("https://example.com/fixture"),"fixture");

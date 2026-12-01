@@ -1,0 +1,213 @@
+# Anything release checklist
+
+Checked items record an observed Realme pass. The December 1 update was built while the Realme was disconnected, so its changes still need device verification. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
+
+The December 1 APK and Android test sources compiled. Host checks passed for direct transfer integrity, pause and resume, HLS planning and transfer, shared speed limits, scoped routing, backup round trips and malformed input, media capture, tab recovery, and browser controls. The new nested-folder publication and backup instrumentation checks still need an Android run.
+
+## Continue development
+
+Check out the `anything-browser-downloads` branch to continue from this snapshot. The branch contains the implementation and the complete checklist. Keep the device verification statuses open until the corresponding acceptance checks pass.
+
+The Android build uses JDK 17 or newer, Android SDK Platform 36, Build Tools 36.0.0, and NDK 28.2.13676358. Set `ANDROID_HOME` to the SDK folder. From the repository root on Windows, build an isolated test APK with the Gradle wrapper.
+
+```powershell
+.\gradlew.bat :app:assembleGithubDebug '-PfastsearchApplicationId=com.callcraftstudio.anything.captureqa.fresh'
+```
+
+The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`. The test package uses its own application ID so it can be installed alongside the release app. Use the same signing key for updates to an existing test install.
+## Release gates
+
+| Requirement | Result |
+| --- | --- |
+| [x] Build and install the isolated test APK | Debug variant compiled and installed as a separate app. |
+| [ ] Find the request that supplies HLS on the comparison page | Frida observed successful sockets and refusals to loopback. The socket trace does not identify the playlist request. |
+| [x] Match the capture count on the exact page | Realme showed 42 unique media choices and played the episode. |
+| [x] Complete a transfer and reopen the saved video on the Realme | The full episode saved and rendered in Anything’s native preview. |
+| [x] Diagnose silent playback of the completed exact-page MP4 | The saved AAC samples contained several ADTS-framed access units apiece. Anything’s preview did not sustain mixer output on the original 720p file. After repacking the existing 720p file, the Realme mixer reported an active, unmuted stereo track. |
+| [x] Use native hardware playback for the 720p browser stream | Realme opened the selected 720p HLS variant in Play in Anything and used the MediaTek AVC decoder with active stereo AAC playback. |
+| [x] Verify the completed 720p MP4 | The verified Realme build saved all 712 segments as a 197,957,741-byte MP4 at 1280 × 720. Its entire decoded stereo waveform matched the original audio. The Realme preview consumed stereo frames on the built-in speaker without a repair pass. |
+| [ ] Merge into main for release | The continuation branch is available for development. The latest Realme download and audio retest remain open. |
+
+## Browser and Page actions
+
+| Function | Status | Acceptance check |
+| --- | --- | --- |
+| [x] Three-dot Page actions | Realme pass | Opened from the toolbar in Anything’s compact bottom sheet. |
+| [x] Submenu Back button | Realme pass | Returned from Page tools to Page actions using its header button. |
+| [x] Android Back in nested menus | Realme pass | Returned from Browser settings to Page actions using Android Back. |
+| [x] Address bar | Realme pass | Typed an HTTPS address and verified the requested page loaded in the browser. |
+| [ ] Google search | In build | Submit a phrase and check the request is a Google search. |
+| [x] Back | Realme pass | Returned from the second public test page to the first in the same tab. |
+| [x] Forward | Realme pass | Returned to the second public test page through the same tab’s history. |
+| [ ] Reload and stop | Partial | Reload passed on Realme. Stopping an in-progress load remains to be exercised. |
+| [ ] Pull to refresh | In build | Drag down from the top of a loaded page. A normal scroll or horizontal swipe must stay in the page. |
+| [x] New tab | Realme pass | Added a blank tab and the count changed to two. |
+| [ ] Tab list and selection | In build | Open the tab list and switch to the intended page. |
+| [ ] Tab search | In build | Search by domain or page title. |
+| [x] Close any tab | Realme pass | Closed the background test page with its own button. The blank tab stayed active. |
+| [ ] Close current tab | In build | Close the active tab and switch to its neighbor. |
+| [ ] Duplicate current tab | Partial | Open a second instance of the page. Some query-bearing URLs are ineligible. |
+| [ ] Reopen closed tab | Partial | Recent supported closures can be reopened during the session. |
+| [x] Persist open tabs | Realme pass | Restarted the process and recovered two tabs, including the test page and the selected blank tab. |
+| [x] Remember tabs and exit | Realme pass | Exited through the tab sheet, force-stopped the app, and verified the saved tabs were restored on reopen. |
+| [ ] Exit browser | In build | Return from the browser to Anything. |
+| [x] Persistent browsing history | Realme pass | The visited test page remained in History after process restart. |
+| [x] Search browsing history | Realme pass | A visited domain matched, and an unrelated query showed the empty state. |
+| [ ] Clear browsing history | In build | Confirm deletion, restart and verify the history list stays empty. |
+| [ ] Pages in this tab | In build | Open the tab’s own back-and-forward list. |
+| [ ] Clear browsing data | In build | Confirm closing browser tabs and clearing history, cookies, site storage and cache. |
+| [ ] Private browsing | Open | Verify cookies, history, tabs and downloads metadata are isolated and clean up correctly. |
+| [ ] Browser shortcut to Downloads | In build | Open Downloads and return to the original tab. |
+| [x] Add bookmark | Realme pass | Saved the public test page from the bookmark sheet and reopened it. |
+| [x] Bookmarks list | Realme pass | Selected the intended bookmark and confirmed the destination loaded. |
+| [ ] Bookmark all tabs | In build | Save all eligible open pages and avoid duplicate records. |
+| [ ] Add home shortcut | Partial | Confirmed that the Realme launcher pinned the shortcut with the intended HTTPS address. Opening it from the launcher tile still needs verification. |
+| [ ] Add browser shortcut | In build | Pin a site and find it from the address field. Remove the pin from Pinned sites. |
+| [ ] Address-bar suggestions | In build | Focus the address bar to show pins and recent visits. Enter partial text to filter suggestions. |
+| [ ] Capture audio and video | In build | Toggle capture and exercise it with a supported clip. |
+| [x] Captured media popup | Realme pass | The exact page showed 42 in the toolbar. The button opened the picker with HLS and subtitle choices. |
+| [ ] Picker file sizes | In build | Confirm direct file sizes via response metadata, HLS estimates when bitrate and duration are available, and an unavailable label otherwise. |
+| [ ] HLS variants and subtitles | Partial | Supported HLS variants and subtitle entries have code paths. Exact-page comparison is open. |
+| [ ] Page resources | In build | Show resources from the active tab and review eligible links. |
+| [ ] Link grabber | In build | Collect eligible page links and review them before queueing. |
+| [ ] Block ads | Partial | Reproduced the full-screen fake notification-permission prompt on Realme and verified its matching overlay became hidden. The installed build hid the fake fixture while keeping the verification fixture visible. Broader device coverage for host and slot rules is open. |
+| [ ] Manage ad filters | Partial | Edit or import host, hosts-file and basic domain exception rules. Full filter-list syntax and matching another product’s rule set are open. |
+| [ ] Pop-up blocking | In build | Reject unsolicited new windows and preserve intentional supported links. |
+| [ ] External app blocker | In build | Reject page-initiated app launches by default. Test an explicit action through the confirmation flow. |
+| [ ] Scripted redirect review | In build | Review a gestureless cross-site scripted navigation and allow legitimate web redirects and user gestures. |
+| [ ] Per-site ad exception | Partial | Added and removed a site exception on Realme. The effect on network and cosmetic rules after reload still needs a device fixture. |
+| [x] Site settings list | Realme pass | Added a test-site exception, found it after process restart, removed it, and saw the default action return. |
+| [ ] Find in page | In build | Find text and navigate next and previous matches. |
+| [ ] Desktop site | In build | Toggle the current page between desktop and mobile. |
+| [ ] JavaScript setting | In build | Change the global browser switch and test the result after reloading pages. |
+| [ ] Browser dark mode | Partial | Chrome follows Anything’s theme. Independent page dark mode is open. |
+| [ ] Fullscreen assistance | In build | Enter fullscreen on a compatible page and exit cleanly. |
+| [x] Picture-in-picture | Realme pass | Android put the native HLS player in a pinned window, continued delivering stereo frames, and expanded back to full playback from the system control. |
+| [ ] Background playback | Open | Continue approved audio with the background media controls. |
+| [ ] Translate page | Open | Translate a page and switch back to its original language. |
+| [ ] Reader mode | In build | Extract document text into a native reading panel and return to the page. |
+| [ ] View page source | Partial | Show current document markup. Original response bytes are open. |
+| [ ] View source in another app | In build | Share current markup explicitly through Android’s chooser. |
+| [ ] Print page | In build | Open Android Print for the selected page. |
+| [ ] Save page | Partial | The Realme saved a readable text snapshot and reopened it after restart. Offline layout and page resources are open. |
+| [x] Saved pages | Realme pass | Saved a test snapshot, reopened its original text from the native list after process restart, and verified removal. |
+| [ ] Open in another app | Partial | Browser handoff exists. General site-app selection is open. |
+| [ ] Copy link | In build | Copy the current page URL on demand. |
+| [ ] Copy all tab links | In build | Copy the open URLs in tab order. |
+| [ ] Open clipboard links in tabs | In build | Review the clipboard URLs and open only the confirmed set. |
+| [ ] Share link | In build | Share the current URL through Android’s share sheet. |
+| [ ] Share link to browser | Partial | External browser handoff exists. Dedicated share-to-browser control is open. |
+| [ ] QR scan | Open | Read a QR code and confirm the destination before navigating. |
+| [ ] Custom DNS | Open | Validate the resolver setting and its behavior across both browser and downloads. |
+| [ ] Password manager | Open | Integrate an appropriate credential provider and verify origin separation. |
+| [ ] Import cookies | Open | Verify intentional, site-scoped import and removal. |
+| [ ] External sign-in | Open | Use an authorized browser handoff that returns to the appropriate app. |
+| [ ] Userscripts | Open | Install, scope, enable and remove scripts with explicit user control. |
+| [ ] Browser settings | In build | Toggle media capture, persistent toolbar and ad filtering. |
+| [ ] Browser About | In build | Display Anything build and engine information. |
+
+## Download manager and native files
+
+| Function | Status | Acceptance check |
+| --- | --- | --- |
+| [ ] Download status tabs and counts | In build | Confirm All, Active, Finished and Errors agree with actual jobs. A refused link appears in Errors. |
+| [x] Dedicated Downloads header | Realme pass | Opened Downloads with its own header, without losing the browser tab. |
+| [ ] Per-download three-dot menu | Partial | Completed-file actions were checked after restart. Pause, Resume and Refresh still need a final-build exercise on a live transfer. |
+| [ ] Copy download link | Partial | Finished download source actions survived restart. Active transfer and clipboard round-trip checks remain open. Older files can lack source metadata. |
+| [ ] Open download link | In build | Open the original request address from the item menu. |
+| [ ] Share file | In build | Confirm the Android share sheet receives the correct completed file. |
+| [ ] Original filenames | In build | Preserve safe server names for direct files, use the page title for HLS when available, and handle collisions. |
+| [ ] Download search | In build | Filter by part of a filename and clear the filter. |
+| [ ] Download sorting | In build | Check newest, filename and largest orders against multiple files. |
+| [ ] Download type filters | In build | Filter video, audio, subtitles, photos, documents, archives, apps, torrents and other. Torrent entries in this filter do not start torrents. |
+| [ ] Download details | In build | Inspect state and size for the correct job. |
+| [x] Add link | Realme pass | Entered and approved a public archive URL. The finished file matched the server’s SHA-256. |
+| [ ] Paste links | In build | Review multiple clipboard links before queueing. |
+| [ ] Import links from a text file | In build | Use Android’s file picker and review the valid items. |
+| [ ] Download progress notification | In build | Check status and progress with the app backgrounded. |
+| [ ] Pause from notification | In build | Pause a supported transfer and confirm progress stops. |
+| [ ] Resume from notification | In build | Resume from the validated offset or segment. |
+| [ ] Refresh link | In build | Refresh a paused job and retain progress when safe. |
+| [ ] Cancel transfer | In build | Cancel the selected job and handle its partial file. |
+| [x] Open finished file | Realme pass | Reopened the complete HLS file in Anything’s native preview and saw rendered frames. |
+| [ ] Preview audio tracks | Partial | Realme displayed the selected AAC track in the 1080p preview. Switching between multiple audio tracks still needs a device test. |
+| [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
+| [ ] Rename finished file | In build | Rename an Anything-owned published file and verify it still opens and points to the same source. |
+| [ ] Visible Pause, Resume and Preview | In build | Check the direct row control for a runnable job or completed file. |
+| [ ] Download location | In build | Set a named subfolder under Downloads, download a direct file and an HLS video, then open Browse saved files. Change the location while a job is paused and verify that the resumed job still uses its original destination. |
+| [ ] Folder permissions | Partial | The Android picker has scoped import access. Persistent output-folder selection is open. |
+| [ ] Concurrent download count | Open | Limit simultaneous jobs and queue the rest. |
+| [ ] Parallel direct download parts | Partial | Realme saved a 35,137,600-byte range-capable file matching the reference SHA-256. Local checks validate exact ranges and file validators. Actual socket overlap on the Realme has not been measured. |
+| [x] Parallel HLS segments and ordered assembly | Realme and fixture pass | Three segment requests overlapped in the fixture and the bytes matched in playlist order. The app completed the real episode transfer. |
+| [ ] Fast mode | In build | Turn the setting on and off, confirm it survives restart, and verify the chosen resolution stays the same. |
+| [ ] Automatic MP4 where supported | Partial | A split HLS file remuxed to MP4 with AAC stereo. The embedded-audio route and the 5 GB boundary need a full device test. |
+| [x] Wait and retry HTTP 429 | Realme and fixture pass | The Realme download stayed visible at 107/712 segments and 56 MB, then retried automatically and reached 712/712. The fixture also validated a 120-second Retry-After value. |
+| [ ] Windows download manager | Open | The current checkout has an Android app. A Windows client is a separate deliverable. |
+| [ ] Speed limit | In build | A new Anything job records the selected limit in its checkpoint. Measure a large direct file and an HLS job at an enabled limit, then repeat with the limit off. The host test verifies the rate calculation. |
+| [ ] Apply speed limit to all | Partial | Parallel range and segment sockets share the configured budget. The host test verifies the budget is shared between requests. Concurrent Anything jobs and device throughput measurement remain open. |
+| [ ] Smart download | Open | Define and test scheduling behavior visible to the user. |
+| [ ] Wi-Fi only | Partial | New Anything direct and HLS transfers wait for validated Wi-Fi and bind the download sockets to it. The host test verifies scope and no unrestricted fallback. Test a cellular-only start, Wi-Fi loss and reconnection, and restart recovery on the Realme. Android DownloadManager transfers use the system path. |
+| [ ] Battery threshold | In build | Start an Anything job below the chosen minimum and confirm it waits. Cross the minimum to start, drop below it during the transfer, then charge and verify it completes with the original hash. Test pause and cancel while waiting. |
+| [ ] Advanced download method | Partial | Specialized direct and HLS methods exist. A compatibility mode is open. |
+| [ ] Retry setting | In build | Toggle bounded retries for transport interruptions and compare with manual resume when the switch is off. Verify HTTP 429 still honors the server delay in both modes. |
+| [ ] Auto-restart nonresumable links | In build | Use a fixed-length server fixture without a strong validator. Force a disconnect, verify restart only when enabled, and confirm the resulting filename and SHA-256. |
+| [ ] Create empty file | Open | Verify file preallocation and report storage failures before transfer. |
+| [ ] Wake lock control | In build | With the preference enabled, verify a timed CPU wake lock during an Anything transfer or merge and its release on pause, wait, completion and cancellation. |
+| [ ] Wi-Fi lock control | In build | Verify acquisition during active Wi-Fi transfers and release on pause or completion. Android 14+ limits the effective low-latency lock to an eligible foreground app with the screen on. [Android Wi-Fi lock modes](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY) |
+| [ ] Turn off Wi-Fi after all finish | Open | Android restricts direct Wi-Fi toggling by ordinary modern apps. |
+| [ ] Turn off Wi-Fi after finish or error | Open | Same Android restriction. |
+| [ ] Remove completed entries | In build | Remove one file from the list and enable automatic removal for a new download. Restart, confirm both rows stay hidden, then verify the files still open from Anything Files. |
+| [ ] Catalog files by type | In build | Enable file type organization and verify an archive, video and subtitle land in the assigned subfolders. Verify disabled mode uses the base folder. |
+| [ ] Proxy | Open | Validate supported connection types and credential storage. |
+| [ ] Data usage limit | Open | Count transferred bytes and enforce the selected scope. |
+| [ ] Notification switch | Partial | The results switch persisted both values on Realme. Suppression of a live completion notification and continued paused notifications need a joint test. |
+| [ ] Completion sound | Partial | Opened the Download results channel controls on Realme. A completed transfer with the channel sound enabled still needs verification. |
+| [ ] Completion vibration | Partial | Opened the Download results channel controls on Realme. A completed transfer with vibration enabled still needs verification. |
+| [ ] Notification window | In build | Enable the browser completion pop-up, finish a transfer with the browser open, and use Open Downloads. Test with the option off and with the app backgrounded. |
+| [ ] Torrent and magnet intake | Open | Start a user-authorized torrent or magnet job. |
+| [ ] Disable torrent support | Open | Hide and disable torrent intake when switched off. |
+| [ ] Seed finished torrents | Open | Seed only when explicitly enabled. |
+| [ ] Sequential torrent mode | Open | Change piece scheduling and verify playback-style ordering. |
+| [ ] Torrent folder view | Open | Review file tree and select files within the torrent. |
+| [ ] Bulk download actions | Partial | The finished-entry picker removes only the selected queue rows and preserves files. Bulk pause and resume remain open. |
+| [ ] Battery optimization shortcut | In build | Open the relevant Android system control. |
+| [ ] Settings search | In build | Filter actual controls in Browser settings and Download settings. Open a matching control and verify its real effect. |
+| [ ] Follow system theme | In build | Choose Follow system from Download settings. Change Android’s appearance and verify the Browser and Anything Files follow. |
+| [ ] App theme | In build | Choose Light and Dark from Download settings and verify the selection survives restart and applies in Anything Files. |
+| [ ] Download theme | Open | Verify selection from an authorized package and apply it. |
+| [ ] Language | Open | Switch locale and verify that all new labels are translated. |
+| [ ] App icon | Open | Switch a supported launcher icon and preserve shortcuts where possible. |
+| [ ] Share Anything | In build | Open the Android share sheet and check the text contains the official Anything releases URL. |
+| [ ] Backup and restore | In build | Export bookmarks, pinned sites and download settings through Android’s document picker. Restore into a populated workspace, confirm the merge preview and optional settings restore, then verify a malformed file changes nothing. |
+| [ ] Save tokens | Open | Define the eligible applications and platform credential storage. |
+| [ ] Help | In build | Open Help from Page actions and Download settings, then verify Back returns to the parent sheet. |
+| [ ] Tips | In build | Open the in-app tips and follow a tip to the relevant control. |
+| [ ] Tutorial | In build | Open the Browser and downloads guide and follow it through to previewing a finished download. |
+| [ ] Feedback and issue reporting | In build | Create a draft and verify the Android share sheet receives only entered text and the displayed app, Android and WebView versions. |
+| [ ] Community link | Open | Open an official Anything community destination when available. |
+| [ ] About | In build | Display installed build and provider versions. |
+
+## Capture and transfer coverage
+
+| Function | Status | Acceptance check |
+| --- | --- | --- |
+| [ ] Review observed HLS before playback starts | In build | Validate an observed manifest when the player never posts its playback signal. |
+| [ ] TLS address fallback | In build | Retry another public DNS answer after a connection refusal and verify the certificate. |
+| [x] HLS full file integrity | Realme and fixture pass | Completed and reopened the selected 720p episode. The interrupted run matched the uninterrupted reference SHA-256 for each encoded track. Local fixtures also exercise rollback. |
+| [ ] Signed and extensionless media | Partial | Supported observed HLS paths and MIME-identified responses have code paths. Test each supported form on device. |
+| [ ] DASH | Open | Enumerate variants and save a supported complete presentation. |
+| [x] Adaptive audio/video remuxing | Realme pass | The fresh 720p MP4 combined separate H.264 and AAC streams and saved AAC as individual MP4 access units. Android’s mixer remained active in the native preview. |
+| [x] Play older MP4 files with packed AAC | Realme pass | The preview repaired the 720p file in private storage and obtained a sustained speaker track. The original file was preserved. |
+| [x] One-pass MP4 publication | Realme pass | The muxer wrote directly into a pending Downloads file and verified it before publication. The merge took about 20 seconds for the complete 23:40 episode. |
+| [ ] Browser native decoder fallback under failure | In build | The verified HLS player enables Media3 decoder fallback. A controlled failure of the first decoder on Realme is still needed to exercise fallback. |
+| [x] Transfer resume after process restart | Realme pass | Direct recovery retained 8.4 MB and matched the upstream file SHA-256. The HLS download reopened paused at 397 of 712 segments after force-stop and resumed to a byte-for-byte match for both encoded tracks. |
+| [ ] Streaming-site coverage | Open | Verify representative direct, iframe, service-worker and adaptive-media fixtures and list unsupported cases. |
+
+## Anything home
+
+| Function | Status | Acceptance check |
+| --- | --- | --- |
+| [ ] Compact website action for an explicit URL | In build | Enter a URL and open it using the compact action. |
+| [ ] Compact website action for a bare or embedded domain | In build | Recognize one likely domain and use the right destination after a tap. |
+| [ ] Compact Google action for a search phrase | In build | Show a Google action and submit only when tapped. |
+| [ ] Local file search | In build | Ordinary file search and navigation still work with the web action shown. |

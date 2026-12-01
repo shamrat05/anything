@@ -92,6 +92,8 @@ Search and Cleaner run locally. Offline OCR does not upload scan pages. Browser 
 
 [User guide](GUIDE.md) · [Search syntax](core/README.md) · [Support](SUPPORT.md) · [Privacy](https://callcraftstudio.com/anything/privacy/) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
+The [browser and downloads checklist](docs/BROWSER-RELEASE-CHECKLIST.md) tracks implementation, device verification, and the Windows test build setup.
+
 Build on x86-64 Linux or WSL with JDK 17, Android SDK Platform 36, Build Tools 36.0.0, and NDK 28.2.13676358. Set `ANDROID_HOME` and run:
 
 ```sh

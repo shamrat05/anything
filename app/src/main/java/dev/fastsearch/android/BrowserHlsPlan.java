@@ -39,9 +39,17 @@ final class BrowserHlsPlan {
         final URI uri;
         final long bandwidth;
         final int width,height;
-        private Variant(URI uri,long bandwidth,int width,int height) {
+        final String audioGroup;
+        private Variant(URI uri,long bandwidth,int width,int height,String audioGroup) {
             this.uri=uri;this.bandwidth=bandwidth;this.width=width;this.height=height;
+            this.audioGroup=audioGroup;
         }
+    }
+
+    private static final class AudioRendition {
+        final URI address;
+        final boolean preferred;
+        AudioRendition(URI address,boolean preferred){this.address=address;this.preferred=preferred;}
     }
 
     static final class Segment {
@@ -56,14 +64,30 @@ final class BrowserHlsPlan {
         final List<Segment> segments;
         final long durationUs;
         final boolean captured;
-        private Playlist(URI uri,List<Variant> variants,List<Segment> segments,long durationUs,boolean captured) {
+        private final Map<String,AudioRendition> audioGroups;
+        final byte[] manifest;
+        final Playlist audio;
+        private Playlist(URI uri,List<Variant> variants,List<Segment> segments,long durationUs,boolean captured,
+                Map<String,AudioRendition> audioGroups,Playlist audio,byte[] manifest) {
             this.uri=uri;
             this.variants=Collections.unmodifiableList(new ArrayList<>(variants));
             this.segments=Collections.unmodifiableList(new ArrayList<>(segments));
             this.durationUs=durationUs;
             this.captured=captured;
+            this.audioGroups=Collections.unmodifiableMap(new HashMap<>(audioGroups));
+            this.audio=audio;
+            this.manifest=manifest.clone();
         }
         boolean isMaster(){return !variants.isEmpty();}
+        URI audioAddress(Variant chosen){
+            AudioRendition selected=audioGroups.get(chosen.audioGroup);
+            return selected==null?null:selected.address;
+        }
+        Playlist withAudio(Playlist audio)throws Rejected{
+            if(audio==null||audio.isMaster()||Math.abs(durationUs-audio.durationUs)>5*SECOND)
+                throw new Rejected(Why.UNSUPPORTED,"The separate audio duration did not match the video.");
+            return new Playlist(uri,variants,segments,durationUs,captured,audioGroups,audio,manifest);
+        }
     }
 
     private BrowserHlsPlan(){}
@@ -118,6 +142,7 @@ final class BrowserHlsPlan {
 
         List<Variant> variants=new ArrayList<>();
         List<Segment> segments=new ArrayList<>();
+        Map<String,AudioRendition> audioGroups=new HashMap<>();
         Set<URI> locations=new HashSet<>();
         Map<String,String> nextVariant=null;
         long duration=0,total=0;
@@ -165,6 +190,22 @@ final class BrowserHlsPlan {
                 continue;
             }
             if(!line.startsWith("#"))throw new Rejected(Why.FORMAT);
+            if(captured&&masterAllowed&&target==0&&line.startsWith("#EXT-X-MEDIA:")){
+                Map<String,String> rendition=attributes(line.substring("#EXT-X-MEDIA:".length()));
+                String type=rendition.get("TYPE");
+                if("AUDIO".equals(type)){
+                    String group=quoted(rendition.get("GROUP-ID"));
+                    if(group==null||group.length()>120||audioGroups.size()>=32&&!audioGroups.containsKey(group))
+                        throw new Rejected(Why.FORMAT);
+                    String location=quoted(rendition.get("URI"));
+                    URI uri=location==null?null:resolve(playlist,location,".m3u8",true);
+                    boolean preferred="YES".equals(rendition.get("DEFAULT"));
+                    AudioRendition existing=audioGroups.get(group);
+                    if(existing==null||preferred&&!existing.preferred)
+                        audioGroups.put(group,new AudioRendition(uri,preferred));
+                }else if(!"SUBTITLES".equals(type)&&!"CLOSED-CAPTIONS".equals(type))throw unsupportedTag(line);
+                continue;
+            }
             if(line.startsWith("#EXT-X-KEY:")||line.startsWith("#EXT-X-SESSION-KEY:")){
                 if(line.equals("#EXT-X-KEY:METHOD=NONE")&&variants.isEmpty()){
                     mediaKeyTag=true;
@@ -208,10 +249,15 @@ final class BrowserHlsPlan {
             }
         }
         if(nextVariant!=null||duration!=0)throw new Rejected(Why.FORMAT);
-        if(!variants.isEmpty())return new Playlist(playlist,variants,segments,0,captured);
+        if(!variants.isEmpty()){
+            for(Variant selected:variants)
+                if(selected.audioGroup!=null&&!audioGroups.containsKey(selected.audioGroup))
+                    throw new Rejected(Why.FORMAT,"The quality refers to an undeclared audio track.");
+            return new Playlist(playlist,variants,segments,0,captured,audioGroups,null,content);
+        }
         if(segments.isEmpty()||target==0)throw new Rejected(Why.FORMAT);
         if(!end)throw new Rejected(Why.LIVE);
-        return new Playlist(playlist,variants,segments,total,captured);
+        return new Playlist(playlist,variants,segments,total,captured,Collections.emptyMap(),null,content);
     }
 
     private static Rejected unsupportedTag(String line){
@@ -241,12 +287,14 @@ final class BrowserHlsPlan {
             case "CODECS":case "FRAME-RATE":case "CLOSED-CAPTIONS":break;
             case "NAME":if(captured)break;
                 throw new Rejected(Why.UNSUPPORTED,"The quality list uses unsupported variant metadata.");
-            case "AUDIO":case "VIDEO":case "SUBTITLES":
+            case "AUDIO":case "SUBTITLES":if(captured)break;
+                throw new Rejected(Why.UNSUPPORTED,"This video quality references separate tracks.");
+            case "VIDEO":
                 throw new Rejected(Why.UNSUPPORTED,"This video quality references separate tracks. The current downloader requires a self-contained quality.");
             default:throw new Rejected(Why.UNSUPPORTED,"The quality list uses unsupported variant metadata.");
         }
         String captions=attrs.get("CLOSED-CAPTIONS");
-        if(captions!=null&&!"NONE".equals(captions))throw new Rejected(Why.UNSUPPORTED);
+        if(captions!=null&&!"NONE".equals(captions)&&!captured)throw new Rejected(Why.UNSUPPORTED);
         long band=positive(attrs.get("BANDWIDTH"),1_000_000_000L);
         if(attrs.containsKey("AVERAGE-BANDWIDTH"))positive(attrs.get("AVERAGE-BANDWIDTH"),1_000_000_000L);
         if(attrs.containsKey("CODECS")&&!attrs.get("CODECS").matches("\"[A-Za-z0-9.,_-]{1,200}\""))
@@ -254,10 +302,17 @@ final class BrowserHlsPlan {
         if(attrs.containsKey("FRAME-RATE")&&!attrs.get("FRAME-RATE").matches("[1-9][0-9]{0,2}(\\.[0-9]{1,3})?"))
             throw new Rejected(Why.FORMAT);
         String size=attrs.get("RESOLUTION");
-        if(size==null)return new Variant(uri,band,0,0);
+        String audioGroup=quoted(attrs.get("AUDIO"));
+        if(attrs.containsKey("AUDIO")&&audioGroup==null)throw new Rejected(Why.FORMAT);
+        if(size==null)return new Variant(uri,band,0,0,audioGroup);
         if(!size.matches("[0-9]{1,4}x[0-9]{1,4}"))throw new Rejected(Why.FORMAT);
         int x=size.indexOf('x');
-        return new Variant(uri,band,(int)positive(size.substring(0,x),8192),(int)positive(size.substring(x+1),8192));
+        return new Variant(uri,band,(int)positive(size.substring(0,x),8192),(int)positive(size.substring(x+1),8192),audioGroup);
+    }
+
+    private static String quoted(String value){
+        return value!=null&&value.length()>2&&value.charAt(0)=='"'&&value.charAt(value.length()-1)=='"'
+                ?value.substring(1,value.length()-1):null;
     }
 
     private static Map<String,String> attributes(String list)throws Rejected {
