@@ -26,7 +26,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Diagnose silent playback of the completed exact-page MP4 | The saved AAC samples contained several ADTS-framed access units apiece. Anything’s preview did not sustain mixer output on the original 720p file. After repacking the existing 720p file, the Realme mixer reported an active, unmuted stereo track. |
 | [x] Use native hardware playback for the 720p browser stream | Realme opened the selected 720p HLS variant in Play in Anything and used the MediaTek AVC decoder with active stereo AAC playback. |
 | [x] Verify the completed 720p MP4 | The verified Realme build saved all 712 segments as a 197,957,741-byte MP4 at 1280 × 720. Its entire decoded stereo waveform matched the original audio. The Realme preview consumed stereo frames on the built-in speaker without a repair pass. |
-| [ ] Merge into main for release | The continuation branch is available for development. The latest Realme download and audio retest remain open. |
+| [ ] Merge into main for release | The continuation branch is available for development. The latest Realme download and audio retest remain open. The release manifest verifier still expects the previous permission set. Review the three new download permissions in the manifest and run the release checks before merging. |
 
 ## Browser and Page actions
 
