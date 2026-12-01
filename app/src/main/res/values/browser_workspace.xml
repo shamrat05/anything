@@ -15,6 +15,17 @@
     <string name="browser_workspace_share_report">Share report</string>
     <string name="browser_workspace_share_failed">No sharing app is available.</string>
     <string name="browser_workspace_diagnostics">Anything %1$s · Android %2$s · WebView %3$s</string>
+    <string name="browser_workspace_about">About Anything</string>
+    <string name="browser_workspace_about_app">Anything %1$s · build %2$d</string>
+    <string name="browser_workspace_about_webview">Android System WebView · %1$s</string>
+    <string name="browser_qr_scan">Scan QR code</string>
+    <string name="browser_qr_camera">Take a photo</string>
+    <string name="browser_qr_image">Choose an image</string>
+    <string name="browser_qr_input_unavailable">This device could not open the camera or image picker.</string>
+    <string name="browser_qr_unreadable">No QR code was found. Try a closer photo or choose a clearer image.</string>
+    <string name="browser_qr_unsupported">This QR code does not contain a supported HTTPS address.</string>
+    <string name="browser_qr_review">Open this QR link?</string>
+    <string name="browser_qr_open">Open link</string>
     <string name="browser_workspace_backup">Backup and restore</string>
     <string name="browser_workspace_backup_scope">Back up bookmarks, pinned sites and download settings to a file.</string>
     <string name="browser_workspace_backup_export">Export backup</string>

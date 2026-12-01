@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
@@ -181,6 +182,7 @@ public final class BrowserActivity extends Activity {
     private static final int IMPORT_LINKS=72;
     private static final int IMPORT_AD_RULES=73;
     private static final int EXPORT_WORKSPACE=74, IMPORT_WORKSPACE=75;
+    private static final int SCAN_QR_CAMERA=76, SCAN_QR_IMAGE=77;
     private static final String[] DOWNLOAD_STATUS={"All","Active","Finished","Errors"};
     private EditText address;
     private boolean updatingAddress;
@@ -1326,6 +1328,10 @@ public final class BrowserActivity extends Activity {
                 }
             }
             titles.add("Page tools");glyphs.add(R.drawable.ic_chevron_right);actions.add(()->showPageActions(true));
+            if(!showingQueue){
+                titles.add(getString(R.string.browser_qr_scan));glyphs.add(R.drawable.ic_preview_focus);
+                actions.add(this::showQrScan);
+            }
             if(page!=null&&page.tab.blockedRedirect!=null){
                 URI destination=page.tab.blockedRedirect;
                 titles.add("Review blocked redirect");glyphs.add(R.drawable.ic_browser_external);
@@ -1562,7 +1568,7 @@ public final class BrowserActivity extends Activity {
                 ()->{sheet.dismiss();clearBrowsingData();});
         sheetRow(sheet,getString(R.string.browser_workspace_backup),R.drawable.ic_document,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showWorkspaceBackup(this::showBrowserSettings);});
-        sheetRow(sheet,"About Anything",R.drawable.ic_document,GroupedSurface.SINGLE,false,
+        sheetRow(sheet,getString(R.string.browser_workspace_about),R.drawable.ic_document,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showBrowserAbout(this::showBrowserSettings);});
         filterSettings(sheet,search);
         sheet.action("Done",false,false,null);sheet.show();
@@ -1691,7 +1697,7 @@ public final class BrowserActivity extends Activity {
                 ()->{sheet.dismiss();showWorkspaceBackup(this::showDownloadSettings);});
         sheetRow(sheet,getString(R.string.browser_workspace_help),R.drawable.ic_document,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showWorkspaceHelp(this::showDownloadSettings);});
-        sheetRow(sheet,"About Anything",R.drawable.ic_document,GroupedSurface.END,false,
+        sheetRow(sheet,getString(R.string.browser_workspace_about),R.drawable.ic_document,GroupedSurface.END,false,
                 ()->{sheet.dismiss();showBrowserAbout(this::showDownloadSettings);});
         filterSettings(sheet,search);
         sheet.action("Done",false,false,null);sheet.show();
@@ -2020,12 +2026,14 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showBrowserAbout(Runnable parent){
-        AppSheet sheet=new AppSheet(this,"About Anything");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_about));
         addMenuBack(sheet,parent);
-        sheet.content.addView(sheet.text("Anything "+BuildConfig.VERSION_NAME,16,theme.ink));
+        sheet.content.addView(sheet.text(getString(R.string.browser_workspace_about_app,
+                BuildConfig.VERSION_NAME,BuildConfig.VERSION_CODE),16,theme.ink));
         if(Build.VERSION.SDK_INT>=26){
             android.content.pm.PackageInfo provider=WebView.getCurrentWebViewPackage();
-            if(provider!=null)sheet.content.addView(sheet.text("Android System WebView · "+provider.versionName,13,theme.muted));
+            if(provider!=null)sheet.content.addView(sheet.text(getString(R.string.browser_workspace_about_webview,
+                    provider.versionName),13,theme.muted));
         }
         sheet.action("Done",false,false,null);sheet.show();
     }
@@ -3246,8 +3254,64 @@ public final class BrowserActivity extends Activity {
         showApproval(sheet);
     }
 
+    private void showQrScan(){
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_qr_scan));
+        addMenuBack(sheet,this::showPageActions);
+        Intent camera=ScanDocuments.camera(this);
+        sheetRow(sheet,getString(R.string.browser_qr_camera),R.drawable.ic_preview_focus,GroupedSurface.START,false,()->{
+            if(camera!=null){sheet.dismiss();openQrInput(camera,SCAN_QR_CAMERA);}
+        }).setEnabled(camera!=null);
+        sheetRow(sheet,getString(R.string.browser_qr_image),R.drawable.ic_file,GroupedSurface.END,false,()->{
+            sheet.dismiss();
+            openQrInput(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("image/*"),SCAN_QR_IMAGE);
+        });
+        sheet.action("Cancel",false,false,null);sheet.show();
+    }
+
+    private void openQrInput(Intent input,int request){
+        try{startActivityForResult(input,request);}
+        catch(android.content.ActivityNotFoundException|SecurityException unavailable){
+            hlsNotice(getString(R.string.browser_qr_input_unavailable));
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void readQrResult(int request,Intent data){
+        worker.execute(()->{
+            String text=null;
+            try{
+                if(request==SCAN_QR_CAMERA&&data!=null){
+                    Bitmap photo=Build.VERSION.SDK_INT>=33?data.getParcelableExtra("data",Bitmap.class)
+                            :data.getParcelableExtra("data");
+                    text=BrowserQrCode.read(photo);
+                }else if(data!=null&&data.getData()!=null){
+                    text=BrowserQrCode.read(getContentResolver(),data.getData());
+                }
+            }catch(IOException|RuntimeException unreadable){/* The selected image could not be decoded. */}
+            String decoded=text;
+            main.post(()->{
+                if(isFinishing()||isDestroyed()||approval!=null)return;
+                if(decoded==null){hlsNotice(getString(R.string.browser_qr_unreadable));return;}
+                URI destination=decoded.length()<=4096?BrowserRules.browsingHttps(decoded):null;
+                if(destination==null){hlsNotice(getString(R.string.browser_qr_unsupported));return;}
+                AppSheet review=new AppSheet(this,getString(R.string.browser_qr_review));
+                TextView address=review.text(destination.toASCIIString(),14,theme.ink);
+                address.setTextIsSelectable(true);
+                review.content.addView(address);
+                review.action("Cancel",false,false,null);
+                review.action(getString(R.string.browser_qr_open),true,false,()->navigate(destination));
+                showApproval(review);
+            });
+        });
+    }
+
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==SCAN_QR_CAMERA||request==SCAN_QR_IMAGE){
+            if(result==RESULT_OK)readQrResult(request,data);
+            return;
+        }
         if(request==EXPORT_WORKSPACE||request==IMPORT_WORKSPACE){
             if(result==RESULT_OK&&data!=null&&data.getData()!=null)handleWorkspaceBackup(request,data.getData());
             return;

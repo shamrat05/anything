@@ -32,6 +32,8 @@ CommonMark Java 0.24.0 and its GFM tables extension are unmodified Maven artifac
 
 AndroidSVG 1.4 is an unmodified Maven artifact under the Apache License 2.0. Original sources: https://github.com/BigBadaboom/androidsvg and https://repo.maven.apache.org/maven2/com/caverock/androidsvg/1.4/. The original license is retained in `third_party/androidsvg/LICENSE.txt` and packaged under `assets/licenses/androidsvg-LICENSE.txt`. Vector rendering is bounded and disables external resource loading.
 
+The browser QR reader uses the unmodified [ZXing Core 3.5.4](https://github.com/zxing/zxing/releases/tag/zxing-3.5.4) Maven artifact. The library is distributed under the Apache License 2.0, packaged in `assets/licenses/zxing-LICENSE.txt`.
+
 Retrieved 28 October 2026. Exact JAR digests are in `third_party/preview-sha256.txt`, checked by `scripts/check.sh`.
 
 ## Read-only DEX inspection

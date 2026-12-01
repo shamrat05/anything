@@ -4,15 +4,28 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.MediaStore;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.TextView;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.reflect.Field;
@@ -28,6 +41,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
     private static final String TEST_PACKAGE = "com.callcraftstudio.anything.browserchecklist.fresh";
     private static final String FIRST = "https://example.com/checklist-alpha";
     private static final String SECOND = "https://example.org/checklist-beta";
+    private static final String QR_TARGET = "https://example.net/checklist-qr";
 
     private boolean fixtureAllowed;
     private Activity home;
@@ -58,6 +72,8 @@ public final class BrowserChecklistProbe extends Instrumentation {
                 click(tabs(1), "New tab");
             });
             loadFixture(SECOND, "Checklist Beta");
+            checkSuggestionsAndFind();
+            checkAbout();
             onUi(() -> {
                 WebView secondView = web();
                 click(browser.getWindow().getDecorView(), "Downloads");
@@ -96,14 +112,18 @@ public final class BrowserChecklistProbe extends Instrumentation {
                 click(tabs(2), "Close current");
                 require(web() == secondView && firstView.get().getParent() == null && SECOND.equals(web().getUrl()),
                         "close current removes the selected tab and restores its neighbor");
-
+            });
+            checkQr();
+            onUi(() -> {
+                click(tabs(1), "New tab");
+                web().getSettings().setBlockNetworkLoads(true);
                 EditText address = (EditText) field("address");
                 require(address.requestFocus(), "the address field accepts a search phrase");
                 address.setText("Anything Browser Checklist");
                 address.onEditorAction(EditorInfo.IME_ACTION_GO);
                 require("https://www.google.com/search?q=Anything+Browser+Checklist".contentEquals(address.getText()),
                         "the WebView was given a Google search URL for the typed phrase");
-                click(tabs(1), "Exit and keep tabs");
+                click(tabs(2), "Exit and keep tabs");
             });
             await(() -> browser.isDestroyed() && home.hasWindowFocus(), "browser exits to Anything home");
         } catch (Throwable error) {
@@ -116,7 +136,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
         }
 
         if (failure == null) {
-            result.putString("stream", "PASS " + checks + " browser checklist assertions across seven items.\n");
+            result.putString("stream", "PASS " + checks + " browser checklist assertions across thirteen items.\n");
         } else {
             StringWriter trace = new StringWriter();
             failure.printStackTrace(new PrintWriter(trace));
@@ -129,11 +149,161 @@ public final class BrowserChecklistProbe extends Instrumentation {
         onUi(() -> {
             WebView view = web();
             view.getSettings().setBlockNetworkLoads(true);
-            view.loadDataWithBaseURL(url, "<!doctype html><title>" + title + "</title><p>Offline fixture</p>",
+            view.loadDataWithBaseURL(url, "<!doctype html><title>" + title + "</title>"
+                            + "<p>Fixture needle one</p><p>Fixture needle two</p>",
                     "text/html", "UTF-8", url);
         });
         await(() -> url.equals(web().getUrl()) && title.equals(web().getTitle()) && web().getProgress() == 100,
                 "synthetic page loaded: " + title);
+    }
+
+    private void checkSuggestionsAndFind() {
+        onUi(() -> {
+            pageAction("Pin this site");
+            EditText address = (EditText) field("address");
+            require(address.requestFocus(), "tap the address bar to see site suggestions");
+            View suggestions = (View) field("addressSuggestions");
+            require(labeled(suggestions, "example.org · Pinned") != null
+                    && labeled(suggestions, "example.com/checklist-alpha · History") != null,
+                    "address suggestions list both pins and recent visits");
+            address.setText("checklist-alpha");
+            require(labeled(suggestions, "example.org · Pinned") == null
+                    && labeled(suggestions, "example.com/checklist-alpha · History") != null,
+                    "address suggestions filter as the user types");
+            pageAction("Pinned sites");
+        });
+        clickActive("Unpin example.org");
+        waitForNode("Pin a site from Page actions to find it here.", false);
+        clickActive("Done");
+
+        onUi(() -> {
+            pageAction("Page tools");
+            click(sheet("pagePicker"), "Find in page");
+            ((EditText) field("findText")).setText("fixture needle");
+        });
+        await(() -> "1/2".contentEquals(((TextView) field("matchStatus")).getText()), "find shows the first match");
+        onUi(() -> click(browser.getWindow().getDecorView(), "Next match"));
+        await(() -> "2/2".contentEquals(((TextView) field("matchStatus")).getText()), "find moves to the next match");
+        onUi(() -> click(browser.getWindow().getDecorView(), "Previous match"));
+        await(() -> "1/2".contentEquals(((TextView) field("matchStatus")).getText()), "find moves to the previous match");
+        onUi(() -> click(browser.getWindow().getDecorView(), "Close find"));
+    }
+
+    private void checkAbout() {
+        PackageInfo provider = WebView.getCurrentWebViewPackage();
+        require(provider != null, "device has a WebView provider");
+        String title = browser.getString(R.string.browser_workspace_about);
+        String version = browser.getString(R.string.browser_workspace_about_app,
+                BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE);
+        String webView = browser.getString(R.string.browser_workspace_about_webview, provider.versionName);
+
+        onUi(() -> pageAction("Browser settings"));
+        openAbout(title, version, webView);
+
+        onUi(() -> {
+            click(browser.getWindow().getDecorView(), "Downloads");
+            click(browser.getWindow().getDecorView(), "Download menu");
+        });
+        openAbout(title, version, webView);
+        onUi(() -> click(browser.getWindow().getDecorView(), "Back to browser"));
+    }
+
+    private void openAbout(String title, String version, String webView) {
+        AccessibilityNodeInfo search = waitForNode(browser.getString(R.string.browser_workspace_settings_search), false);
+        Bundle input = new Bundle();
+        input.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, title);
+        require(search.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, input), "filter settings for the About entry");
+        clickActive(title);
+        waitForNode(version, false);
+        waitForNode(webView, false);
+        clickActive("Done");
+    }
+
+    private void checkQr() throws Exception {
+        int side = 360;
+        BitMatrix qr = new QRCodeWriter().encode(QR_TARGET, BarcodeFormat.QR_CODE, side, side);
+        int[] pixels = new int[side * side];
+        for (int y = 0; y < side; y++) {
+            for (int x = 0; x < side; x++) pixels[y * side + x] = qr.get(x, y) ? Color.BLACK : Color.WHITE;
+        }
+        Bitmap bitmap = Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888);
+        Uri uri = ScanCaptureProvider.create(browser);
+        File fixture = ScanCaptureProvider.slot(browser, uri);
+        try {
+            try (FileOutputStream file = new FileOutputStream(fixture)) {
+                require(bitmap.compress(Bitmap.CompressFormat.PNG, 100, file), "write the synthetic QR image");
+            }
+            IntentFilter picker = new IntentFilter(Intent.ACTION_OPEN_DOCUMENT);
+            picker.addDataType("image/*");
+            picker.addCategory(Intent.CATEGORY_OPENABLE);
+            confirmQr(picker, new Intent().setData(uri), R.string.browser_qr_image, false);
+
+            if (ScanDocuments.camera(browser) != null) {
+                confirmQr(new IntentFilter(MediaStore.ACTION_IMAGE_CAPTURE),
+                        new Intent().putExtra("data", bitmap), R.string.browser_qr_camera, true);
+            } else {
+                confirmQr(picker, new Intent().setData(uri), R.string.browser_qr_image, true);
+            }
+        } finally {
+            bitmap.recycle();
+            require(fixture.delete(), "remove the synthetic QR image");
+        }
+    }
+
+    private void confirmQr(IntentFilter filter, Intent result, int choice, boolean open) {
+        ActivityMonitor monitor = addMonitor(filter, new ActivityResult(Activity.RESULT_OK, result), true);
+        try {
+            onUi(() -> pageAction(browser.getString(R.string.browser_qr_scan)));
+            clickActive(browser.getString(choice));
+            waitForNode(browser.getString(R.string.browser_qr_review), false);
+            waitForNode(QR_TARGET, false);
+            require(monitor.getHits() == 1, "the selected QR source returned one result");
+            onUi(() -> require(SECOND.equals(web().getUrl()), "decoding the QR image leaves the current page open"));
+            clickActive(open ? browser.getString(R.string.browser_qr_open) : "Cancel");
+            onUi(() -> {
+                EditText address = (EditText) field("address");
+                require(open ? QR_TARGET.contentEquals(address.getText()) : SECOND.equals(web().getUrl()),
+                        open ? "opening the link submits the decoded address" : "cancel preserves the open page");
+            });
+        } finally {
+            removeMonitor(monitor);
+        }
+    }
+
+    private void pageAction(String label) {
+        click(browser.getWindow().getDecorView(), "Page actions");
+        click(sheet("pagePicker"), label);
+    }
+
+    private void clickActive(String label) {
+        AccessibilityNodeInfo entry = waitForNode(label, true);
+        require(entry.performAction(AccessibilityNodeInfo.ACTION_CLICK), "click " + label);
+    }
+
+    private AccessibilityNodeInfo waitForNode(String label, boolean clickable) {
+        long end = SystemClock.uptimeMillis() + 5000;
+        do {
+            AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
+            AccessibilityNodeInfo match = findAccessibility(root, label, clickable);
+            if (match != null) {
+                require(true, "visible " + label);
+                return match;
+            }
+            SystemClock.sleep(100);
+        } while (SystemClock.uptimeMillis() < end);
+        throw new AssertionError("Missing visible node: " + label);
+    }
+
+    private static AccessibilityNodeInfo findAccessibility(AccessibilityNodeInfo node, String label, boolean clickable) {
+        if (node == null || !TEST_PACKAGE.equals(String.valueOf(node.getPackageName()))) return null;
+        if (node.isVisibleToUser() && (!clickable || node.isClickable() && !node.isEditable())
+                && (label.equals(String.valueOf(node.getText())) || label.equals(String.valueOf(node.getContentDescription()))
+                || label.equals(String.valueOf(node.getHintText())))) return node;
+        for (int index = 0; index < node.getChildCount(); index++) {
+            AccessibilityNodeInfo child = findAccessibility(node.getChild(index), label, clickable);
+            if (child != null) return child;
+        }
+        return null;
     }
 
     private View tabs(int count) {

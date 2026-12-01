@@ -15,6 +15,17 @@
     <string name="browser_workspace_share_report">প্রতিবেদন শেয়ার করুন</string>
     <string name="browser_workspace_share_failed">শেয়ার করার জন্য কোনো অ্যাপ নেই।</string>
     <string name="browser_workspace_diagnostics">Anything %1$s · Android %2$s · WebView %3$s</string>
+    <string name="browser_workspace_about">Anything সম্পর্কে</string>
+    <string name="browser_workspace_about_app">Anything %1$s · বিল্ড %2$d</string>
+    <string name="browser_workspace_about_webview">Android System WebView · %1$s</string>
+    <string name="browser_qr_scan">QR কোড স্ক্যান করুন</string>
+    <string name="browser_qr_camera">ছবি তুলুন</string>
+    <string name="browser_qr_image">ছবি বেছে নিন</string>
+    <string name="browser_qr_input_unavailable">এই ডিভাইসে ক্যামেরা বা ছবি বেছে নেওয়ার টুলটি খোলা যায়নি।</string>
+    <string name="browser_qr_unreadable">কোনো QR কোড পাওয়া যায়নি। আরও কাছ থেকে ছবি তুলুন বা স্পষ্ট ছবি বেছে নিন।</string>
+    <string name="browser_qr_unsupported">এই QR কোডে সমর্থিত কোনো HTTPS ঠিকানা নেই।</string>
+    <string name="browser_qr_review">এই QR লিংকটি খুলবেন?</string>
+    <string name="browser_qr_open">লিংক খুলুন</string>
     <string name="browser_workspace_backup">ব্যাকআপ ও পুনরুদ্ধার</string>
     <string name="browser_workspace_backup_scope">বুকমার্ক, পিন করা সাইট ও ডাউনলোডের সেটিংস একটি ফাইলে ব্যাকআপ রাখুন।</string>
     <string name="browser_workspace_backup_export">ব্যাকআপ রপ্তানি করুন</string>
