@@ -72,6 +72,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
                 click(tabs(1), "New tab");
             });
             loadFixture(SECOND, "Checklist Beta");
+            checkHelpAndSharing();
             checkSuggestionsAndFind();
             checkAbout();
             onUi(() -> {
@@ -136,7 +137,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
         }
 
         if (failure == null) {
-            result.putString("stream", "PASS " + checks + " browser checklist assertions across thirteen items.\n");
+            result.putString("stream", "PASS " + checks + " browser checklist assertions across seventeen items.\n");
         } else {
             StringWriter trace = new StringWriter();
             failure.printStackTrace(new PrintWriter(trace));
@@ -208,15 +209,86 @@ public final class BrowserChecklistProbe extends Instrumentation {
         onUi(() -> click(browser.getWindow().getDecorView(), "Back to browser"));
     }
 
+    private void checkHelpAndSharing() {
+        String help = browser.getString(R.string.browser_workspace_help);
+        String tips = browser.getString(R.string.browser_workspace_tips);
+        String feedback = browser.getString(R.string.browser_workspace_feedback);
+        String share = browser.getString(R.string.browser_workspace_share);
+        String shareReport = browser.getString(R.string.browser_workspace_share_report);
+
+        onUi(() -> pageAction(help));
+        clickActive(tips);
+        waitForNode(browser.getResources().getStringArray(R.array.browser_workspace_tips)[0], false);
+        clickActive("Back to menu");
+        waitForNode(feedback, true);
+        clickActive("Back to menu");
+        onUi(() -> click(sheet("pagePicker"), "Close"));
+
+        onUi(() -> {
+            click(browser.getWindow().getDecorView(), "Downloads");
+            click(browser.getWindow().getDecorView(), "Download menu");
+        });
+        filterSettings(help);
+        clickActive(help);
+        waitForNode(feedback, true);
+        assertShare(share, "https://github.com/shamrat05/anything/releases/latest");
+
+        clickActive(feedback);
+        String draft = "Synthetic report from Anything QA";
+        setNodeText(browser.getString(R.string.browser_workspace_feedback_hint), draft);
+        PackageInfo engine = WebView.getCurrentWebViewPackage();
+        String versions = browser.getString(R.string.browser_workspace_diagnostics,
+                BuildConfig.VERSION_NAME, android.os.Build.VERSION.RELEASE, engine.versionName);
+        waitForNode(versions, false);
+        assertShare(shareReport, draft + "\n\n" + versions);
+        clickActive("Back to menu");
+        waitForNode(feedback, true);
+        clickActive("Back to menu");
+        waitForNode("Download settings", false);
+        clickActive("Done");
+        onUi(() -> click(browser.getWindow().getDecorView(), "Back to browser"));
+    }
+
+    private void assertShare(String action, String expected) {
+        AtomicReference<Intent> chooser = new AtomicReference<>();
+        ActivityMonitor monitor = new ActivityMonitor() {
+            @Override public ActivityResult onStartActivity(Intent intent) {
+                if (!Intent.ACTION_CHOOSER.equals(intent.getAction())) return null;
+                chooser.set(intent);
+                return new ActivityResult(Activity.RESULT_CANCELED, null);
+            }
+        };
+        addMonitor(monitor);
+        try {
+            clickActive(action);
+            await(() -> chooser.get() != null, "the Android share sheet was requested");
+            Intent payload = chooser.get().getParcelableExtra(Intent.EXTRA_INTENT);
+            require(payload != null && Intent.ACTION_SEND.equals(payload.getAction())
+                    && "text/plain".equals(payload.getType()) && expected.equals(payload.getStringExtra(Intent.EXTRA_TEXT)),
+                    "the chooser contains the exact expected text");
+        } finally {
+            removeMonitor(monitor);
+        }
+    }
+
     private void openAbout(String title, String version, String webView) {
-        AccessibilityNodeInfo search = waitForNode(browser.getString(R.string.browser_workspace_settings_search), false);
-        Bundle input = new Bundle();
-        input.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, title);
-        require(search.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, input), "filter settings for the About entry");
+        filterSettings(title);
         clickActive(title);
         waitForNode(version, false);
         waitForNode(webView, false);
         clickActive("Done");
+    }
+
+    private void filterSettings(String query) {
+        setNodeText(browser.getString(R.string.browser_workspace_settings_search), query);
+    }
+
+    private void setNodeText(String hint, String value) {
+        AccessibilityNodeInfo entry = waitForNode(hint, false);
+        Bundle input = new Bundle();
+        input.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value);
+        require(entry.isEditable() && entry.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, input),
+                "enter text in " + hint);
     }
 
     private void checkQr() throws Exception {

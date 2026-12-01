@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 48 of 172 items complete. 124 remain. The latest Realme browser run passed 115 assertions across 13 items, including six newly completed items.
+**Progress on December 2:** 52 of 172 items complete. 120 remain. The latest Realme browser run passed 157 assertions across 17 items, including four newly completed items.
 
 Checked items record an observed Realme pass. The December 1 update was built while the Realme was disconnected, so its changes still need device verification. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -30,7 +30,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Diagnose silent playback of the completed exact-page MP4 | The saved AAC samples contained several ADTS-framed access units apiece. Anything’s preview did not sustain mixer output on the original 720p file. After repacking the existing 720p file, the Realme mixer reported an active, unmuted stereo track. |
 | [x] Use native hardware playback for the 720p browser stream | Realme opened the selected 720p HLS variant in Play in Anything and used the MediaTek AVC decoder with active stereo AAC playback. |
 | [x] Verify the completed 720p MP4 | The verified Realme build saved all 712 segments as a 197,957,741-byte MP4 at 1280 × 720. Its entire decoded stereo waveform matched the original audio. The Realme preview consumed stereo frames on the built-in speaker without a repair pass. |
-| [ ] Merge into main for release | Build 8's APKs and Play bundle passed manifest checks and release lint. Both Standard and SMS passed the build 7-to-8 preflight with the published signing certificate. Verify in-place upgrades on a disposable Android device and rerun the original HLS page and audio check. |
+| [ ] Merge into main for release | Build 8's APKs and Play bundle passed manifest checks and release lint. Standard and SMS passed preflight with the published signing certificate, then installed over their respective published build 7 APKs in a disposable Android 15 emulator. Each kept and reopened a bookmark saved before the upgrade. The original HLS page and audio retest remains open. |
 
 ## Browser and Page actions
 
@@ -181,13 +181,13 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Download theme | Open | Verify selection from an authorized package and apply it. |
 | [ ] Language | Open | Switch locale and verify that all new labels are translated. |
 | [ ] App icon | Open | Switch a supported launcher icon and preserve shortcuts where possible. |
-| [ ] Share Anything | In build | Open the Android share sheet and check the text contains the official Anything releases URL. |
+| [x] Share Anything | Realme fixture pass | The Android share sheet received the official Anything releases URL. |
 | [ ] Backup and restore | Partial | On Realme, the document picker exported the test download settings. The merge preview opened and restore recovered the original folder when settings were selected. Leaving the option off preserved the alternate folder. A backup with an invalid folder was rejected before confirmation, and the saved download settings were identical afterward. Verify bookmark and pinned-site merges into a populated workspace. |
 | [ ] Save tokens | Open | Define the eligible applications and platform credential storage. |
-| [ ] Help | In build | Open Help from Page actions and Download settings, then verify Back returns to the parent sheet. |
-| [ ] Tips | In build | Open the in-app tips and follow a tip to the relevant control. |
+| [x] Help | Realme fixture pass | Opened Help from Page actions and Download settings. Back returned to each parent sheet. |
+| [x] Tips | Realme fixture pass | Opened Tips and followed the address-bar tip to find a pinned site and a recent visit. |
 | [ ] Tutorial | In build | Open the Browser and downloads guide and follow it through to previewing a finished download. |
-| [ ] Feedback and issue reporting | In build | Create a draft and verify the Android share sheet receives only entered text and the displayed app, Android and WebView versions. |
+| [x] Feedback and issue reporting | Realme fixture pass | A synthetic draft reached the Android share sheet with exactly the text entered and the displayed app, Android and WebView versions. |
 | [ ] Community link | Open | Open an official Anything community destination when available. |
 | [x] About | Realme fixture pass | Download settings opened About with the app version, build number and installed WebView version. |
 
