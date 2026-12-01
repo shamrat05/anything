@@ -1,10 +1,10 @@
 # Anything release checklist
 
-**Progress on December 2:** 52 of 172 items complete. 120 remain. The latest Realme browser run passed 157 assertions across 17 items, including four newly completed items.
+**Progress on December 2:** 54 of 172 items complete. 118 remain. The Realme browser run passed 157 assertions across 17 items. The Android 15 emulator cleared browsing history across restart and passed 26 Downloads assertions.
 
-Checked items record an observed Realme pass. The December 1 update was built while the Realme was disconnected, so its changes still need device verification. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
+Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
-The December 1 APK and Android test sources compiled. Host checks passed for direct transfer integrity, pause and resume, HLS planning and transfer, shared speed limits, scoped routing, backup round trips and malformed input, media capture, tab recovery, and browser controls. The stock-Android publication and backup probe still needs its pinned emulator.
+The December 1 APK and Android test sources compiled. Host checks passed for direct transfer integrity, pause and resume, HLS planning and transfer, shared speed limits, scoped routing, backup round trips and malformed input, media capture, tab recovery, and browser controls. The pinned stock Android Downloads and backup probe subsequently passed 26 assertions, including publishing both files when Android assigns a filename suffix.
 
 On December 2, build 8 downloaded two public MP4 fixtures on the Android 15 Realme into the configured `Downloads/Anything-QA-Dec02/Videos/` folder. Both SHA-256 hashes matched the source files. The native preview played the AAC sample while Android reported active stereo output on the speaker. The guarded Android HLS probes passed 16 publication and rollback checks and 13 discovery and cancellation checks with synthetic fixtures.
 
@@ -57,7 +57,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Exit browser | Realme fixture pass | The exit action closed the browser activity and returned focus to Anything home. |
 | [x] Persistent browsing history | Realme pass | The visited test page remained in History after process restart. |
 | [x] Search browsing history | Realme pass | A visited domain matched, and an unrelated query showed the empty state. |
-| [ ] Clear browsing history | In build | Confirm deletion, restart and verify the history list stays empty. |
+| [x] Clear browsing history | Android 15 emulator pass | Cleared an observed history entry through the confirmation sheet and verified the list was still empty after restarting the signed app. |
 | [ ] Pages in this tab | In build | Open the tab’s own back-and-forward list. |
 | [ ] Clear browsing data | In build | Confirm closing browser tabs and clearing history, cookies, site storage and cache. |
 | [ ] Private browsing | Open | Verify cookies, history, tabs and downloads metadata are isolated and clean up correctly. |
@@ -136,7 +136,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Open finished file | Realme pass | Reopened the complete HLS file in Anything’s native preview and saw rendered frames. |
 | [ ] Preview audio tracks | Partial | Realme displayed the selected AAC track in the 1080p preview. Switching between multiple audio tracks still needs a device test. |
 | [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
-| [ ] Rename finished file | In build | Rename an Anything-owned published file and verify it still opens and points to the same source. |
+| [x] Rename finished file | Android 15 emulator pass | Renamed an Anything-owned published fixture with the app's download action backend. The file retained its source URL and opened with identical bytes. |
 | [ ] Visible Pause, Resume and Preview | In build | Check the direct row control for a runnable job or completed file. |
 | [ ] Download location | Partial | The Realme saved both direct MP4 files in the configured Videos subfolder with matching SHA-256 hashes. The synthetic HLS publication also used that subfolder and passed exact readback. Verify Browse saved files, a live HLS download, and the destination of a job resumed after changing the setting. |
 | [ ] Folder permissions | Partial | The Android picker has scoped import access. Persistent output-folder selection is open. |

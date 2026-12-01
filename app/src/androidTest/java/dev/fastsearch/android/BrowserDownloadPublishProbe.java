@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor;
 
 import java.io.File;
 import java.io.OutputStream;
+import java.net.URI;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,9 +46,10 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
             Files.write(input.toPath(),alternate);
             try(BrowserDownloadDestination two=reserve(context,label)){
                 other=two.uri();
-                require(!other.equals(original)&&!first.equals(two.displayName()),"stock Android gives a distinct collision name/row");
+                require(!other.equals(original),"stock Android gives a distinct collision row");
                 two.verifyCopy(input,alternate.length,()->{});
                 require(two.publish(),"second verified copy also publishes");
+                require(!first.equals(two.displayName()),"stock Android gives the published collision a distinct name");
             }
             require(Arrays.equals(bytes,read(context,original,bytes.length))&&Arrays.equals(alternate,read(context,other,alternate.length)),
                     "publication collision did not overwrite original bytes");
@@ -63,7 +65,15 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
                 Uri target=nested.uri();owned.add(target);
                 nested.verifyCopy(input,alternate.length,()->{});
                 require(nested.publish(),"nested file has a verified publication receipt");
+                URI source=URI.create("https://example.org/anything-download-fixture.bin");
+                nested.storeSource(context,source);
+                String newName=label.replace(".bin","-renamed.bin");
+                require(newName.equals(BrowserDownloadDestination.renamePublishedDownload(context,target,newName)),
+                        "Android confirms the new finished download name");
+                require(source.equals(BrowserDownloadDestination.sourceFor(context,target)),
+                        "renaming preserves the original source link");
                 require(BrowserDownloadDestination.canPreview(context,target),"nested file is available for preview");
+                require(Arrays.equals(alternate,read(context,target,alternate.length)),"renamed file opens with the same bytes");
                 require(BrowserDownloadDestination.hideFromQueue(context,target.toString())
                                 &&BrowserDownloadDestination.hiddenFromQueue(context,target.toString()),"nested row is hidden");
                 require(Arrays.equals(alternate,read(context,target,alternate.length)),"hiding the row preserves the nested file");

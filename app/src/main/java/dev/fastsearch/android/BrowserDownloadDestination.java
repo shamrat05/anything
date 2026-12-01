@@ -89,7 +89,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
     private final ContentResolver resolver;
     private final Uri item;
     private final String owner;
-    private final String display;
+    private String display;
     private final String relativePath;
     private final long id;
     private ParcelFileDescriptor pinned;
@@ -330,7 +330,17 @@ final class BrowserDownloadDestination implements AutoCloseable {
             Row row=query(resolver,item,id,owner);
             if(row!=null&&!row.pending){
                 committed=true;
-                return display.equals(row.display)&&relativePath.equals(row.path);
+                if(!relativePath.equals(row.path))return false;
+                // MediaStore can assign a collision suffix when the pending item becomes public.
+                // Confirm that the renamed row still points to the exact file we verified.
+                try(ParcelFileDescriptor published=resolver.openFileDescriptor(item,"r")){
+                    if(published==null)return false;
+                    StructStat actual=Os.fstat(published.getFileDescriptor());
+                    if(!regular(actual)||!sameInode(writtenStamp,actual)||actual.st_size!=writtenStamp.st_size
+                            ||!actual.st_mtim.equals(writtenStamp.st_mtim))return false;
+                    display=row.display;
+                    return true;
+                }
             }
         }catch(IOException|android.system.ErrnoException|RuntimeException unknown){
             // Android may have accepted it before a provider/connection failure. Never infer a success.
