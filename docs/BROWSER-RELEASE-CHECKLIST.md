@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 85 of 172 items complete. 87 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, verified notification controls during live transfers, and confirmed Anything home actions and app theme behavior.
+**Progress on December 2:** 88 of 172 items complete. 84 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified notification controls, Anything home actions, app themes, and tab history.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -50,15 +50,15 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Tab search | Realme fixture pass | Separate queries matched a domain and a page title. An unrelated query showed the empty state. |
 | [x] Close any tab | Realme pass | Closed the background test page with its own button. The blank tab stayed active. |
 | [x] Close current tab | Realme fixture pass | Closing the selected tab removed its view and restored the adjacent page. |
-| [ ] Duplicate current tab | Partial | Open a second instance of the page. Some query-bearing URLs are ineligible. |
-| [ ] Reopen closed tab | Partial | Recent supported closures can be reopened during the session. |
+| [x] Duplicate current tab | Android 15 emulator pass | Duplicated an eligible public page into a second tab, pressed Go to confirm, and saw the same HTTPS page render there. |
+| [x] Reopen closed tab | Android 15 emulator pass | Closed the active test tab, reviewed its exact HTTPS address, and reopened it as a fresh page in the same browser session. |
 | [x] Persist open tabs | Realme pass | Restarted the process and recovered two tabs, including the test page and the selected blank tab. |
 | [x] Remember tabs and exit | Realme pass | Exited through the tab sheet, force-stopped the app, and verified the saved tabs were restored on reopen. |
 | [x] Exit browser | Realme fixture pass | The exit action closed the browser activity and returned focus to Anything home. |
 | [x] Persistent browsing history | Realme pass | The visited test page remained in History after process restart. |
 | [x] Search browsing history | Realme pass | A visited domain matched, and an unrelated query showed the empty state. |
 | [x] Clear browsing history | Android 15 emulator pass | Cleared an observed history entry through the confirmation sheet and verified the list was still empty after restarting the signed app. |
-| [ ] Pages in this tab | In build | Open the tab’s own back-and-forward list. |
+| [x] Pages in this tab | Android 15 emulator pass | In the same tab, Earlier returned to the previous HTTPS page and Later returned to the following page. The browser kept both tabs open. |
 | [ ] Clear browsing data | Partial | The Realme confirmation closed the tabs and cleared history, the fixture cookie, and site storage. Cache eviction still needs a cached-resource fixture. |
 | [ ] Private browsing | Open | Verify cookies, history, tabs and downloads metadata are isolated and clean up correctly. |
 | [x] Browser shortcut to Downloads | Realme fixture pass | The browser toolbar opened Downloads, and Back to browser returned to the same page and tab. |
