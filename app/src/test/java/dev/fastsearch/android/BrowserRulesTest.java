@@ -66,6 +66,16 @@ public final class BrowserRulesTest {
         check(!BrowserRules.preferredDownloadName("../report.pdf",collisionToken).contains("/")
                 &&!BrowserRules.preferredDownloadName("NUL.txt",collisionToken).equals("NUL.txt"),
                 "Invalid and reserved names are sanitized");
+        String[] typeExamples={"clip.MP4","song.mp3","captions.vtt","photo.jpg","report.pdf","archive.tar.xz",
+                "app.apk","download.torrent","file.bin"};
+        for(int index=0;index<typeExamples.length;index++){
+            String example=typeExamples[index];
+            check(BrowserRules.downloadFileType(example)==index+1&&BrowserRules.downloadFileType(example+" (12)")==index+1,
+                    "Android's collision suffix preserves download category: "+example);
+        }
+        check("Untitled (2)".equals(BrowserRules.downloadTypeName("Untitled (2)"))
+                &&"clip.mp4 (draft)".equals(BrowserRules.downloadTypeName("clip.mp4 (draft)")),
+                "Only the numeric suffix following an extension is normalized");
         submitted("example.com/a%20b?token=one#part","https://example.com/a%20b?token=one#part");
         submitted("example.com/?return=https://other.com/","https://example.com/?return=https://other.com/");
         submitted("example.com:443/page","https://example.com:443/page");

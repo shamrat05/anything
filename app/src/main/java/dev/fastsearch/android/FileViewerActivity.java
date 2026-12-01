@@ -3008,10 +3008,8 @@ public final class FileViewerActivity extends Activity {
 
     private String previewFormatName() {
         if(!getIntent().hasExtra(EXTRA_BROWSER_DOWNLOAD))return name;
-        // On stock Android, some collision names end in ".mp4 (1)" instead of " (1).mp4".
-        int suffix=name.lastIndexOf(" (");
-        if(suffix<0||!name.substring(suffix).matches(" \\([1-9][0-9]{0,8}\\)"))return name;
-        String candidate=name.substring(0,suffix);
+        String candidate=BrowserRules.downloadTypeName(name);
+        if(candidate.equals(name))return name;
         Kind candidateKind=kindFor(candidate,mimeFor(candidate));
         return candidateKind==Kind.VIDEO||candidateKind==Kind.AUDIO||VideoFormats.ambiguousTransport(extension(candidate))
                 ?candidate:name;

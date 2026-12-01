@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 58 of 172 items complete. 114 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 26 Downloads assertions and verified filename search, settings search, status tabs, and the Pause, Resume and Preview actions.
+**Progress on December 2:** 61 of 172 items complete. 111 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 26 Downloads assertions and verified filename search, settings search, status tabs, sorting, details, video and torrent filters, and the Pause, Resume and Preview actions.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -122,9 +122,9 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Share file | In build | Confirm the Android share sheet receives the correct completed file. |
 | [ ] Original filenames | In build | Preserve safe server names for direct files, use the page title for HLS when available, and handle collisions. |
 | [x] Download search | Android 15 emulator pass | A partial filename matched only the intended download, and Reset restored the other entries. |
-| [ ] Download sorting | In build | Check newest, filename and largest orders against multiple files. |
-| [ ] Download type filters | In build | Filter video, audio, subtitles, photos, documents, archives, apps, torrents and other. Torrent entries in this filter do not start torrents. |
-| [ ] Download details | In build | Inspect state and size for the correct job. |
+| [x] Download sorting | Android 15 emulator pass | Verified newest-first, filename and largest-first order with three completed downloads, including two copies with the same source name. |
+| [x] Download type filters | Android 15 emulator pass | Videos showed the three MP4s, including the Android-renamed copy, and excluded the failed binary download. Torrents showed no matching downloads and zero active jobs. Host checks passed for classification of all nine types. |
+| [x] Download details | Android 15 emulator pass | The details sheet identified the collision copy by name and displayed Complete and its 21.66 MB size. |
 | [x] Add link | Realme pass | Entered and approved a public archive URL. The finished file matched the server’s SHA-256. |
 | [ ] Paste links | In build | Review multiple clipboard links before queueing. |
 | [ ] Import links from a text file | In build | Use Android’s file picker and review the valid items. |

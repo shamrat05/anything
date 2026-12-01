@@ -176,8 +176,16 @@ final class BrowserRules {
     static final String[] DOWNLOAD_TYPES={"All types","Videos","Music","Subtitles","Photos",
             "Documents","Archives","Apps","Torrents","Other"};
 
+    /** MediaStore sometimes appends a collision number after the extension. */
+    static String downloadTypeName(String filename){
+        int suffix=filename.lastIndexOf(" (");
+        int dot=filename.lastIndexOf('.');
+        return dot>0&&suffix>dot+1
+                &&filename.substring(suffix).matches(" \\([1-9][0-9]{0,8}\\)")?filename.substring(0,suffix):filename;
+    }
+
     static int downloadFileType(String filename){
-        String name=filename.toLowerCase(Locale.ROOT);
+        String name=downloadTypeName(filename).toLowerCase(Locale.ROOT);
         if(name.matches(".*\\.(mp4|m4v|webm|mkv|mov|ts|avi|3gp)$"))return 1;
         if(name.matches(".*\\.(mp3|aac|m4a|ogg|opus|flac|wav)$"))return 2;
         if(name.matches(".*\\.(vtt|srt|ass|ssa|ttml)$"))return 3;
