@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 75 of 172 items complete. 97 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 246 browser assertions and 31 Downloads assertions, and verified notification controls during live transfers.
+**Progress on December 2:** 78 of 172 items complete. 94 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified notification controls during live transfers.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -96,9 +96,9 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Save page | Partial | The Realme saved a readable text snapshot and reopened it after restart. Offline layout and page resources are open. |
 | [x] Saved pages | Realme pass | Saved a test snapshot, reopened its original text from the native list after process restart, and verified removal. |
 | [ ] Open in another app | Partial | Browser handoff exists. General site-app selection is open. |
-| [ ] Copy link | In build | Copy the current page URL on demand. |
-| [ ] Copy all tab links | In build | Copy the open URLs in tab order. |
-| [ ] Open clipboard links in tabs | In build | Review the clipboard URLs and open only the confirmed set. |
+| [x] Copy link | Android 15 emulator pass | The confirmation showed the current fixture address, and the clipboard received the exact URL. |
+| [x] Copy all tab links | Android 15 emulator pass | The clipboard held both fixture addresses exactly once in their tab order. |
+| [x] Open clipboard links in tabs | Android 15 emulator pass | Cancel left the existing tabs alone. Confirm added both unique reviewed HTTPS destinations, with no duplicate tab or tab for the unsupported address. |
 | [x] Share link | Android 15 emulator pass | The review showed the selected tab’s HTTPS address and Android’s share chooser received that exact address as plain text. |
 | [ ] Share link to browser | Partial | External browser handoff exists. Dedicated share-to-browser control is open. |
 | [x] QR scan | Realme fixture pass | Decoded a synthetic HTTPS QR from an image, displayed the destination for confirmation, preserved the open page on Cancel and submitted the address on Open link. |

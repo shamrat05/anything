@@ -2,6 +2,8 @@ package dev.fastsearch.android;
 
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -9,6 +11,7 @@ import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.MediaStore;
@@ -45,6 +48,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
     private static final String QR_TARGET = "https://example.net/checklist-qr";
 
     private boolean fixtureAllowed;
+    private boolean clipboardAllowed;
     private Activity home;
     private Activity browser;
     private int checks;
@@ -52,6 +56,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
     @Override public void onCreate(Bundle options) {
         super.onCreate(options);
         fixtureAllowed = options != null && "synthetic-browser-checklist".equals(options.getString("guard"));
+        clipboardAllowed = options != null && "true".equals(options.getString("disposableClipboard"));
         start();
     }
 
@@ -77,6 +82,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
             checkSuggestionsAndFind();
             checkAbout();
             checkPageTools();
+            if (clipboardAllowed && "ranchu".equals(Build.HARDWARE)) checkClipboard();
             onUi(() -> {
                 WebView secondView = web();
                 click(browser.getWindow().getDecorView(), "Downloads");
@@ -337,6 +343,56 @@ public final class BrowserChecklistProbe extends Instrumentation {
         clickActive("Done");
         loadFixture(SECOND, html, "Fixture script ran");
         loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void checkClipboard() {
+        ClipboardManager clipboard = browser.getSystemService(ClipboardManager.class);
+        require(clipboard != null, "disposable emulator's clipboard is available");
+        try {
+            onUi(() -> pageTool("Copy link"));
+            waitForNode("Copy this link?", false);
+            waitForNode(SECOND, false);
+            clickActive("Copy link");
+            await(() -> clipboardText(clipboard).equals(SECOND), "copied the exact selected tab address");
+
+            onUi(() -> pageTool("Copy tab links"));
+            await(() -> clipboardText(clipboard).equals(FIRST + "\n" + SECOND),
+                    "copied open tab addresses once in tab order");
+
+            String input = "https://example.net/fixture-one\nhttps://example.edu/fixture-two\n"
+                    + "https://example.net/fixture-one\nftp://example.com/fixture-excluded";
+            onUi(() -> {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Synthetic tab links", input));
+                pageTool("Open clipboard links");
+            });
+            waitForNode("Open links in tabs", false);
+            waitForNode("example.net · /fixture-one", false);
+            waitForNode("example.edu · /fixture-two", false);
+            clickActive("Cancel");
+            await(() -> labeled(browser.getWindow().getDecorView(), "Browser tabs, 2 open") != null,
+                    "cancelling review leaves the existing tabs alone");
+
+            onUi(() -> pageTool("Open clipboard links"));
+            clickActive("Open tabs");
+            onUi(() -> {
+                View picker = sheet("tabPicker");
+                require(labeled(picker, "example.net") != null && labeled(picker, "example.edu") != null,
+                        "both reviewed destinations are added");
+                require(labeled(browser.getWindow().getDecorView(), "Browser tabs, 4 open") != null,
+                        "duplicate and unsupported links did not add tabs");
+                click(picker, "Close tab example.net");
+                click(sheet("tabPicker"), "Close tab example.edu");
+                click(sheet("tabPicker"), "Back to menu");
+                click(sheet("pagePicker"), "Close");
+            });
+        } finally {
+            onUi(clipboard::clearPrimaryClip);
+        }
+    }
+
+    private String clipboardText(ClipboardManager clipboard) {
+        ClipData data = clipboard.getPrimaryClip();
+        return data == null ? "" : String.valueOf(data.getItemAt(0).getText());
     }
 
     private void assertShare(String action, String expected) {
