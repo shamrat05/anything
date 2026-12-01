@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 82 of 172 items complete. 90 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, verified notification controls during live transfers, and confirmed local and web actions on Anything home.
+**Progress on December 2:** 85 of 172 items complete. 87 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, verified notification controls during live transfers, and confirmed Anything home actions and app theme behavior.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -174,10 +174,10 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Sequential torrent mode | Open | Change piece scheduling and verify playback-style ordering. |
 | [ ] Torrent folder view | Open | Review file tree and select files within the torrent. |
 | [ ] Bulk download actions | Partial | The finished-entry picker removes only the selected queue rows and preserves files. Bulk pause and resume remain open. |
-| [ ] Battery optimization shortcut | In build | Open the relevant Android system control. |
+| [x] Battery optimization shortcut | Android 15 emulator pass | The shortcut in Download settings opened Android Settings on the App battery usage screen. |
 | [x] Settings search | Realme and Android 15 emulator pass | Browser settings search opened a working Clear browsing data confirmation. Download settings search found Download location, and the new folder persisted. |
-| [ ] Follow system theme | In build | Choose Follow system from Download settings. Change Android’s appearance and verify the Browser and Anything Files follow. |
-| [ ] App theme | In build | Choose Light and Dark from Download settings and verify the selection survives restart and applies in Anything Files. |
+| [x] Follow system theme | Android 15 emulator pass | In Follow system, Downloads and Anything Files both used the light and dark backgrounds when Android’s appearance changed. Changing Android back to light also updated the open Downloads screen. |
+| [x] App theme | Android 15 emulator pass | Explicit Light and Dark selections each survived an app restart and were present in both Browser Downloads and Anything Files. |
 | [ ] Download theme | Open | Verify selection from an authorized package and apply it. |
 | [ ] Language | Open | Switch locale and verify that all new labels are translated. |
 | [ ] App icon | Open | Switch a supported launcher icon and preserve shortcuts where possible. |
