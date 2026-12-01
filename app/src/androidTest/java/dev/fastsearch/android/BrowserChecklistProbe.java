@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
+import android.webkit.CookieManager;
 import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -127,6 +128,8 @@ public final class BrowserChecklistProbe extends Instrumentation {
                 click(tabs(2), "Exit and keep tabs");
             });
             await(() -> browser.isDestroyed() && home.hasWindowFocus(), "browser exits to Anything home");
+            browser = startActivitySync(new Intent(app, BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            checkClearBrowsingData();
         } catch (Throwable error) {
             failure = error;
         } finally {
@@ -137,7 +140,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
         }
 
         if (failure == null) {
-            result.putString("stream", "PASS " + checks + " browser checklist assertions across seventeen items.\n");
+            result.putString("stream", "PASS " + checks + " browser checklist assertions across eighteen items.\n");
         } else {
             StringWriter trace = new StringWriter();
             failure.printStackTrace(new PrintWriter(trace));
@@ -247,6 +250,35 @@ public final class BrowserChecklistProbe extends Instrumentation {
         waitForNode("Download settings", false);
         clickActive("Done");
         onUi(() -> click(browser.getWindow().getDecorView(), "Back to browser"));
+    }
+
+    private void checkClearBrowsingData() {
+        loadFixture(FIRST, "Checklist Alpha");
+        CookieManager cookies = CookieManager.getInstance();
+        AtomicBoolean stored = new AtomicBoolean();
+        AtomicReference<String> storage = new AtomicReference<>();
+        onUi(() -> {
+            cookies.setCookie(FIRST, "anything_fixture=clear-data; Secure", stored::set);
+            web().evaluateJavascript("localStorage.setItem('anything_fixture','clear-data');"
+                    + "localStorage.getItem('anything_fixture')", storage::set);
+        });
+        await(() -> stored.get() && "\"clear-data\"".equals(storage.get()), "fixture has a cookie and site storage");
+        onUi(() -> pageAction("Browser settings"));
+        filterSettings("Clear browsing data");
+        clickActive("Clear browsing data");
+        waitForNode("Clear browsing data?", false);
+        clickActive("Clear data");
+        await(() -> web().getUrl() == null && labeled(browser.getWindow().getDecorView(), "Browser tabs, 1 open") != null,
+                "clearing browsing data closes the open pages and leaves one blank tab");
+        await(() -> cookies.getCookie(FIRST) == null, "the fixture cookie was removed");
+        onUi(() -> pageAction("History"));
+        waitForNode("No browsing history yet.", false);
+        clickActive("Close");
+
+        loadFixture(FIRST, "Checklist Alpha");
+        storage.set(null);
+        onUi(() -> web().evaluateJavascript("localStorage.getItem('anything_fixture')", storage::set));
+        await(() -> "null".equals(storage.get()), "the fixture site storage was cleared");
     }
 
     private void assertShare(String action, String expected) {

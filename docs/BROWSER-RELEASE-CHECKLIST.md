@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 54 of 172 items complete. 118 remain. The Realme browser run passed 157 assertions across 17 items. The Android 15 emulator cleared browsing history across restart and passed 26 Downloads assertions.
+**Progress on December 2:** 56 of 172 items complete. 116 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 26 Downloads assertions and verified filename search, settings search and download resume.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -59,7 +59,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Search browsing history | Realme pass | A visited domain matched, and an unrelated query showed the empty state. |
 | [x] Clear browsing history | Android 15 emulator pass | Cleared an observed history entry through the confirmation sheet and verified the list was still empty after restarting the signed app. |
 | [ ] Pages in this tab | In build | Open the tab’s own back-and-forward list. |
-| [ ] Clear browsing data | In build | Confirm closing browser tabs and clearing history, cookies, site storage and cache. |
+| [ ] Clear browsing data | Partial | The Realme confirmation closed the tabs and cleared history, the fixture cookie, and site storage. Cache eviction still needs a cached-resource fixture. |
 | [ ] Private browsing | Open | Verify cookies, history, tabs and downloads metadata are isolated and clean up correctly. |
 | [x] Browser shortcut to Downloads | Realme fixture pass | The browser toolbar opened Downloads, and Back to browser returned to the same page and tab. |
 | [x] Add bookmark | Realme pass | Saved the public test page from the bookmark sheet and reopened it. |
@@ -121,7 +121,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Open download link | In build | Open the original request address from the item menu. |
 | [ ] Share file | In build | Confirm the Android share sheet receives the correct completed file. |
 | [ ] Original filenames | In build | Preserve safe server names for direct files, use the page title for HLS when available, and handle collisions. |
-| [ ] Download search | In build | Filter by part of a filename and clear the filter. |
+| [x] Download search | Android 15 emulator pass | A partial filename matched only the intended download, and Reset restored the other entries. |
 | [ ] Download sorting | In build | Check newest, filename and largest orders against multiple files. |
 | [ ] Download type filters | In build | Filter video, audio, subtitles, photos, documents, archives, apps, torrents and other. Torrent entries in this filter do not start torrents. |
 | [ ] Download details | In build | Inspect state and size for the correct job. |
@@ -138,7 +138,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
 | [x] Rename finished file | Android 15 emulator pass | Renamed an Anything-owned published fixture with the app's download action backend. The file retained its source URL and opened with identical bytes. |
 | [ ] Visible Pause, Resume and Preview | In build | Check the direct row control for a runnable job or completed file. |
-| [ ] Download location | Partial | The Realme saved both direct MP4 files in the configured Videos subfolder with matching SHA-256 hashes. The synthetic HLS publication also used that subfolder and passed exact readback. Verify Browse saved files, a live HLS download, and the destination of a job resumed after changing the setting. |
+| [ ] Download location | Partial | The Realme saved both direct MP4 files in the configured Videos subfolder with matching SHA-256 hashes. The synthetic HLS publication also used that subfolder and passed exact readback. On the emulator, a paused transfer resumed at the original destination after changing the folder, and its SHA-256 matched. Verify Browse saved files and a live HLS download. |
 | [ ] Folder permissions | Partial | The Android picker has scoped import access. Persistent output-folder selection is open. |
 | [ ] Concurrent download count | Open | Limit simultaneous jobs and queue the rest. |
 | [ ] Parallel direct download parts | Partial | Realme saved a 35,137,600-byte range-capable file matching the reference SHA-256. Local checks validate exact ranges and file validators. Actual socket overlap on the Realme has not been measured. |
@@ -175,7 +175,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Torrent folder view | Open | Review file tree and select files within the torrent. |
 | [ ] Bulk download actions | Partial | The finished-entry picker removes only the selected queue rows and preserves files. Bulk pause and resume remain open. |
 | [ ] Battery optimization shortcut | In build | Open the relevant Android system control. |
-| [ ] Settings search | In build | Filter actual controls in Browser settings and Download settings. Open a matching control and verify its real effect. |
+| [x] Settings search | Realme and Android 15 emulator pass | Browser settings search opened a working Clear browsing data confirmation. Download settings search found Download location, and the new folder persisted. |
 | [ ] Follow system theme | In build | Choose Follow system from Download settings. Change Android’s appearance and verify the Browser and Anything Files follow. |
 | [ ] App theme | In build | Choose Light and Dark from Download settings and verify the selection survives restart and applies in Anything Files. |
 | [ ] Download theme | Open | Verify selection from an authorized package and apply it. |
