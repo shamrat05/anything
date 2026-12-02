@@ -2449,6 +2449,13 @@ public final class BrowserActivity extends Activity {
         dialog.content.addView(dialog.text("The full address may include account or tracking details. Review it before continuing.",14,theme.muted));
         TextView link=dialog.text(page.url,14,theme.ink);
         dialog.content.addView(link);
+        if(share&&reviewablePage(page)){
+            sheetRow(dialog,getString(R.string.browser_share_open_in_browser),R.drawable.ic_browser_external,
+                    GroupedSurface.SINGLE,false,()->{
+                        dialog.dismiss();
+                        if(reviewablePage(page))openReviewedAddress(page.url);
+                    });
+        }
         dialog.action("Cancel",false,false,null);
         dialog.action(share?"Choose app":"Copy link",true,false,()->{
             if(!page.stillCurrent())return;

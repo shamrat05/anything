@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 109 of 172 items complete. 63 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 316 browser assertions and 37 Downloads assertions. It also verified Fast mode, storage reservation, file organization, server filenames, and completed download cleanup.
+**Progress on December 2:** 113 of 172 items complete. 59 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 337 browser assertions and 37 Downloads assertions. It also verified file organization, server filenames, completion pop-ups, and the guide's direct download flow.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -44,7 +44,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Back | Realme pass | Returned from the second public test page to the first in the same tab. |
 | [x] Forward | Realme pass | Returned to the second public test page through the same tab’s history. |
 | [ ] Reload and stop | Partial | Reload passed on Realme. Stopping an in-progress load remains to be exercised. |
-| [ ] Pull to refresh | In build | Drag down from the top of a loaded page. A normal scroll or horizontal swipe must stay in the page. |
+| [x] Pull to refresh | Android 15 emulator pass | A downward swipe from the top reloaded the same URL. An upward scroll moved the page without reloading, and a horizontal swipe at the top preserved the current page. |
 | [x] New tab | Realme pass | Added a blank tab and the count changed to two. |
 | [x] Tab list and selection | Realme fixture pass | The picker listed both fixture pages. Selecting the other tab restored its original page and WebView. |
 | [x] Tab search | Realme fixture pass | Separate queries matched a domain and a page title. An unrelated query showed the empty state. |
@@ -100,7 +100,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Copy all tab links | Android 15 emulator pass | The clipboard held both fixture addresses exactly once in their tab order. |
 | [x] Open clipboard links in tabs | Android 15 emulator pass | Cancel left the existing tabs alone. Confirm added both unique reviewed HTTPS destinations, with no duplicate tab or tab for the unsupported address. |
 | [x] Share link | Android 15 emulator pass | The review showed the selected tab’s HTTPS address and Android’s share chooser received that exact address as plain text. |
-| [ ] Share link to browser | Partial | External browser handoff exists. Dedicated share-to-browser control is open. |
+| [x] Share link to browser | Android 15 emulator pass | The Share link review offers Open in browser. The Android chooser received the reviewed HTTPS address with no extra data or grants. The current tab remained open. |
 | [x] QR scan | Realme fixture pass | Decoded a synthetic HTTPS QR from an image, displayed the destination for confirmation, preserved the open page on Cancel and submitted the address on Open link. |
 | [ ] Custom DNS | Open | Validate the resolver setting and its behavior across both browser and downloads. |
 | [ ] Password manager | Open | Integrate an appropriate credential provider and verify origin separation. |
@@ -167,7 +167,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Notification switch | Realme and Android 15 emulator pass | Both settings persisted on Realme. With results off on the emulator, the running and paused notifications stayed available, and the successful download posted no final notification. |
 | [ ] Completion sound | Partial | Opened the Download results channel controls on Realme. A completed transfer with the channel sound enabled still needs verification. |
 | [ ] Completion vibration | Partial | Opened the Download results channel controls on Realme. A completed transfer with vibration enabled still needs verification. |
-| [ ] Notification window | In build | Enable the browser completion pop-up, finish a transfer with the browser open, and use Open Downloads. Test with the option off and with the app backgrounded. |
+| [x] Notification window | Android 15 emulator pass | A completed download showed the browser result pop-up and Open Downloads opened the queue. Fresh transfers still published with the option off and with Anything in the background, without a result pop-up. |
 | [ ] Torrent and magnet intake | Open | Start a user-authorized torrent or magnet job. |
 | [ ] Disable torrent support | Open | Hide and disable torrent intake when switched off. |
 | [ ] Seed finished torrents | Open | Seed only when explicitly enabled. |
@@ -186,7 +186,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Save tokens | Open | Define the eligible applications and platform credential storage. |
 | [x] Help | Realme fixture pass | Opened Help from Page actions and Download settings. Back returned to each parent sheet. |
 | [x] Tips | Realme fixture pass | Opened Tips and followed the address-bar tip to find a pinned site and a recent visit. |
-| [ ] Tutorial | In build | Open the Browser and downloads guide and follow it through to previewing a finished download. |
+| [x] Tutorial | Android 15 emulator pass | Opened the Browser and downloads guide and followed its direct file steps through review, download, and native preview of the finished MP4. The saved video matched the source SHA-256. |
 | [x] Feedback and issue reporting | Realme fixture pass | A synthetic draft reached the Android share sheet with exactly the text entered and the displayed app, Android and WebView versions. |
 | [x] Community link | Android 15 emulator pass | Help opened the public Anything GitHub repository in a new tab. Closing that tab restored the page already open. The repository is the official destination. |
 | [x] About | Realme fixture pass | Download settings opened About with the app version, build number and installed WebView version. |

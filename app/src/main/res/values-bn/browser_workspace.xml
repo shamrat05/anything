@@ -13,6 +13,7 @@
     <string name="browser_workspace_community">গিটহাবে Anything</string>
     <string name="browser_workspace_feedback_hint">কী ঘটেছে লিখুন</string>
     <string name="browser_workspace_share">Anything শেয়ার করুন</string>
+    <string name="browser_share_open_in_browser">ব্রাউজারে খুলুন</string>
     <string name="browser_workspace_share_report">প্রতিবেদন শেয়ার করুন</string>
     <string name="browser_workspace_share_failed">শেয়ার করার জন্য কোনো অ্যাপ নেই।</string>
     <string name="browser_workspace_diagnostics">Anything %1$s · Android %2$s · WebView %3$s</string>

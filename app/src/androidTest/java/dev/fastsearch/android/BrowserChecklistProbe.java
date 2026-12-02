@@ -16,6 +16,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.MediaStore;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -87,6 +89,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
             checkSuggestionsAndFind();
             checkAbout();
             checkPageTools();
+            checkPullToRefresh();
             if (clipboardAllowed && "ranchu".equals(Build.HARDWARE)) checkClipboard();
             onUi(() -> {
                 WebView secondView = web();
@@ -170,12 +173,14 @@ public final class BrowserChecklistProbe extends Instrumentation {
     }
 
     private void loadFixture(String url, String html, String title) {
+        URI site = URI.create(url);
         onUi(() -> {
             WebView view = web();
             view.getSettings().setBlockNetworkLoads(true);
             view.loadDataWithBaseURL(url, html, "text/html", "UTF-8", url);
         });
-        await(() -> url.equals(web().getUrl()) && title.equals(web().getTitle()) && web().getProgress() == 100,
+        await(() -> url.equals(web().getUrl()) && title.equals(web().getTitle()) && web().getProgress() == 100
+                        && site.equals(field(field("active"), "site")),
                 "synthetic page loaded: " + title);
     }
 
@@ -334,6 +339,16 @@ public final class BrowserChecklistProbe extends Instrumentation {
         waitForNode(SECOND, false);
         assertShare("Choose app", SECOND);
 
+        onUi(() -> pageTool("Share link"));
+        waitForNode(SECOND, false);
+        Intent browserLink = clickChooser(browser.getString(R.string.browser_share_open_in_browser));
+        require(Intent.ACTION_VIEW.equals(browserLink.getAction()) && browserLink.hasCategory(Intent.CATEGORY_BROWSABLE)
+                && SECOND.equals(browserLink.getDataString()) && browserLink.getExtras() == null
+                && browserLink.getClipData() == null && browserLink.getFlags() == 0,
+                "browser handoff contains only the reviewed HTTPS link");
+        await(() -> SECOND.equals(web().getUrl()) && browser.hasWindowFocus(),
+                "returning from browser handoff preserves the current tab");
+
         onUi(() -> pageTool("Collect page links"));
         waitForNode("Review download links", false);
         waitForNode("example.com · /anything-archive.zip", false);
@@ -396,6 +411,55 @@ public final class BrowserChecklistProbe extends Instrumentation {
         });
     }
 
+    private void checkPullToRefresh() {
+        loadFixture(SECOND, "<!doctype html><title>Scrollable fixture</title>"
+                + "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+                + "<main style='min-height:400vh'>Scroll fixture</main>", "Scrollable fixture");
+        AtomicReference<Long> initial = new AtomicReference<>();
+        onUi(() -> {
+            web().scrollTo(0, 0);
+            initial.set((Long) field(field("active"), "navigationGeneration"));
+        });
+
+        swipePage(.25f, .35f, .8f, .35f);
+        await(() -> web().getScrollY() == 0 && initial.get().equals(field(field("active"), "navigationGeneration")),
+                "a horizontal gesture at the top leaves the current page in place");
+        swipePage(.5f, .75f, .5f, .3f);
+        await(() -> web().getScrollY() > 0 && initial.get().equals(field(field("active"), "navigationGeneration")),
+                "an upward scroll moves the page without reloading");
+        onUi(() -> {
+            web().flingScroll(0, 0);
+            web().scrollTo(0, 0);
+        });
+        swipePage(.5f, .27f, .5f, .75f);
+        await(() -> (Long) field(field("active"), "navigationGeneration") > initial.get()
+                        && SECOND.equals(web().getUrl()) && web().getProgress() == 100,
+                "pulling down from the top reloads the same URL");
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void swipePage(float fromX, float fromY, float toX, float toY) {
+        int[] bounds = new int[4];
+        onUi(() -> {
+            web().getLocationOnScreen(bounds);
+            bounds[2] = web().getWidth();
+            bounds[3] = web().getHeight();
+        });
+        long start = SystemClock.uptimeMillis();
+        for (int index = 0; index <= 12; index++) {
+            int action = index == 0 ? MotionEvent.ACTION_DOWN : index == 12 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+            float fraction = index / 12f;
+            float x = bounds[0] + bounds[2] * (fromX + fraction * (toX - fromX));
+            float y = bounds[1] + bounds[3] * (fromY + fraction * (toY - fromY));
+            MotionEvent event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0);
+            event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            boolean delivered = getUiAutomation().injectInputEvent(event, true);
+            event.recycle();
+            if (!delivered) throw new AssertionError("WebView gesture could not be delivered");
+            SystemClock.sleep(24);
+        }
+    }
+
     private void checkClipboard() {
         ClipboardManager clipboard = browser.getSystemService(ClipboardManager.class);
         require(clipboard != null, "disposable emulator's clipboard is available");
@@ -447,6 +511,12 @@ public final class BrowserChecklistProbe extends Instrumentation {
     }
 
     private void assertShare(String action, String expected) {
+        Intent payload = clickChooser(action);
+        require(Intent.ACTION_SEND.equals(payload.getAction()) && "text/plain".equals(payload.getType())
+                && expected.equals(payload.getStringExtra(Intent.EXTRA_TEXT)), "the chooser contains the exact expected text");
+    }
+
+    private Intent clickChooser(String action) {
         AtomicReference<Intent> chooser = new AtomicReference<>();
         ActivityMonitor monitor = new ActivityMonitor() {
             @Override public ActivityResult onStartActivity(Intent intent) {
@@ -458,11 +528,10 @@ public final class BrowserChecklistProbe extends Instrumentation {
         addMonitor(monitor);
         try {
             clickActive(action);
-            await(() -> chooser.get() != null, "the Android share sheet was requested");
+            await(() -> chooser.get() != null, "an Android chooser was requested");
             Intent payload = chooser.get().getParcelableExtra(Intent.EXTRA_INTENT);
-            require(payload != null && Intent.ACTION_SEND.equals(payload.getAction())
-                    && "text/plain".equals(payload.getType()) && expected.equals(payload.getStringExtra(Intent.EXTRA_TEXT)),
-                    "the chooser contains the exact expected text");
+            require(payload != null, "the chooser contains a target intent");
+            return payload;
         } finally {
             removeMonitor(monitor);
         }
@@ -596,10 +665,14 @@ public final class BrowserChecklistProbe extends Instrumentation {
     }
 
     private Object field(String name) {
+        return field(browser, name);
+    }
+
+    private Object field(Object object, String name) {
         try {
-            Field field = BrowserActivity.class.getDeclaredField(name);
+            Field field = object.getClass().getDeclaredField(name);
             field.setAccessible(true);
-            return field.get(browser);
+            return field.get(object);
         } catch (ReflectiveOperationException error) {
             throw new AssertionError(error);
         }
