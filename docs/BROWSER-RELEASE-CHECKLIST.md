@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 100 of 172 items complete. 72 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified public HLS quality review, link refresh, download location, battery recovery, wake locks, clipboard intake, and text-file import.
+**Progress on December 2:** 102 of 172 items complete. 70 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified browser settings, media capture, link refresh, download location, battery recovery, and wake locks.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -68,7 +68,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Add home shortcut | Partial | Confirmed that the Realme launcher pinned the shortcut with the intended HTTPS address. Opening it from the launcher tile still needs verification. |
 | [x] Add browser shortcut | Realme fixture pass | Pinned a site from Page actions, found it in the address field and removed it from Pinned sites. |
 | [x] Address-bar suggestions | Realme fixture pass | The focused address field showed a pinned site and a recent visit. Partial text narrowed the list. |
-| [ ] Capture audio and video | In build | Toggle capture and exercise it with a supported clip. |
+| [x] Capture audio and video | Android 15 emulator pass | Turning capture off hid the controls on a public HLS page. Turning it on reloaded the page and restored six media choices. The selected 480p rendition saved with an AAC stereo track. |
 | [x] Captured media popup | Realme pass | The exact page showed 42 in the toolbar. The button opened the picker with HLS and subtitle choices. |
 | [ ] Picker file sizes | In build | Confirm direct file sizes via response metadata, HLS estimates when bitrate and duration are available, and an unavailable label otherwise. |
 | [ ] HLS variants and subtitles | Partial | Supported HLS variants and subtitle entries have code paths. Exact-page comparison is open. |
@@ -107,7 +107,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Import cookies | Open | Verify intentional, site-scoped import and removal. |
 | [ ] External sign-in | Open | Use an authorized browser handoff that returns to the appropriate app. |
 | [ ] Userscripts | Open | Install, scope, enable and remove scripts with explicit user control. |
-| [ ] Browser settings | In build | Toggle media capture, persistent toolbar and ad filtering. |
+| [x] Browser settings | Android 15 emulator pass | Toggled media capture, Keep toolbar visible, and Block ads off and back on. The saved values matched the controls. The toolbar remained visible after scrolling with its setting enabled. |
 | [x] Browser About | Realme fixture pass | Browser settings opened About with the app version, build number and installed WebView version. |
 
 ## Download manager and native files
