@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 90 of 172 items complete. 82 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified notification controls, Anything home actions, app themes, tab history, site modes, and the Android print preview.
+**Progress on December 2:** 95 of 172 items complete. 77 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified public HLS quality review, the Wi-Fi lock, clipboard intake, and text-file import.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -117,7 +117,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Download status tabs and counts | Android 15 emulator pass | During a live transfer, Active reported one job. After three files finished and another link was refused, All showed four, Active zero, Finished three and Errors one. Finished and Errors showed their matching entries. |
 | [x] Dedicated Downloads header | Realme pass | Opened Downloads with its own header, without losing the browser tab. |
 | [ ] Per-download three-dot menu | Partial | Completed-file actions were checked after restart. Pause, Resume and Refresh still need a final-build exercise on a live transfer. |
-| [ ] Copy download link | Partial | Finished download source actions survived restart. Active transfer and clipboard round-trip checks remain open. Older files can lack source metadata. |
+| [x] Copy download link | Android 15 emulator pass | Finished download source actions survived restart. Copied the live HLS job’s link and pasted it back into download review, which showed the exact selected rendition address. Older files can lack source metadata. |
 | [x] Open download link | Android 15 emulator pass | The completed sample’s menu opened the browser to its exact original HTTPS address. |
 | [x] Share file | Android 15 emulator pass | The action opened Android’s chooser. The guarded Downloads test verified the chooser’s read grant targeted the selected completed file and its original bytes after a same-name collision. |
 | [ ] Original filenames | In build | Preserve safe server names for direct files, use the page title for HLS when available, and handle collisions. |
@@ -126,8 +126,8 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Download type filters | Android 15 emulator pass | Videos showed the three MP4s, including the Android-renamed copy, and excluded the failed binary download. Torrents showed no matching downloads and zero active jobs. Host checks passed for classification of all nine types. |
 | [x] Download details | Android 15 emulator pass | The details sheet identified the collision copy by name and displayed Complete and its 21.66 MB size. |
 | [x] Add link | Realme pass | Entered and approved a public archive URL. The finished file matched the server’s SHA-256. |
-| [ ] Paste links | In build | Review multiple clipboard links before queueing. |
-| [ ] Import links from a text file | In build | Use Android’s file picker and review the valid items. |
+| [x] Paste links | Android 15 emulator pass | Pasted two HTTPS destinations plus a duplicate. The review listed each destination once. Cancel left the queue counts intact. |
+| [x] Import links from a text file | Android 15 emulator pass | Selected an actual text file in Android’s Downloads picker. Review showed its two unique HTTPS addresses, excluded the unsupported URL and kept the queue intact on Cancel. |
 | [x] Download progress notification | Android 15 emulator pass | While Anything was backgrounded, the ongoing notification reported an active transfer and progressed from 38% to 77%. The final notification reported the saved file. |
 | [x] Pause from notification | Android 15 emulator pass | Paused an active MP4 at 38% (8.4 MB) from Android’s notification shade. The percentage stayed fixed and Resume remained available. |
 | [x] Resume from notification | Android 15 emulator pass | Resumed the same paused file from the notification, saw progress reach 77%, and verified the completed file matched the source SHA-256. |
@@ -156,8 +156,8 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Retry setting | In build | Toggle bounded retries for transport interruptions and compare with manual resume when the switch is off. Verify HTTP 429 still honors the server delay in both modes. |
 | [ ] Auto-restart nonresumable links | In build | Use a fixed-length server fixture without a strong validator. Force a disconnect, verify restart only when enabled, and confirm the resulting filename and SHA-256. |
 | [ ] Create empty file | Open | Verify file preallocation and report storage failures before transfer. |
-| [ ] Wake lock control | In build | With the preference enabled, verify a timed CPU wake lock during an Anything transfer or merge and its release on pause, wait, completion and cancellation. |
-| [ ] Wi-Fi lock control | In build | Verify acquisition during active Wi-Fi transfers and release on pause or completion. Android 14+ limits the effective low-latency lock to an eligible foreground app with the screen on. [Android Wi-Fi lock modes](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY) |
+| [ ] Wake lock control | Partial | On the Android 15 emulator, the CPU wake lock was held during a public HLS transfer, released on Pause, and acquired again on Resume. Still verify release on wait, completion and cancellation. |
+| [x] Wi-Fi lock control | Android 15 emulator pass | Android reported an Anything low-latency lock during a foreground HLS download over Wi-Fi. Pause released it. Android 14+ limits the effective low-latency lock to an eligible foreground app with the screen on. [Android Wi-Fi lock modes](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY) |
 | [x] Wi-Fi shortcut after successful downloads | Android 15 emulator pass | Selected the success-only mode, finished an Anything-managed direct download, and opened Android’s Wi-Fi settings from the result notification. A rejected redirect and a cancelled transfer showed no shortcut in this mode. |
 | [x] Wi-Fi shortcut after a download succeeds or fails | Android 15 emulator pass | Selected the success-or-failure mode, tested a download rejected by the direct engine, and opened Android’s Wi-Fi settings from the failure notification. The user controls Wi-Fi from the system screen. |
 | [ ] Remove completed entries | In build | Remove one file from the list and enable automatic removal for a new download. Restart, confirm both rows stay hidden, then verify the files still open from Anything Files. |
@@ -195,7 +195,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 
 | Function | Status | Acceptance check |
 | --- | --- | --- |
-| [ ] Review observed HLS before playback starts | In build | Validate an observed manifest when the player never posts its playback signal. |
+| [x] Review observed HLS before playback starts | Android 15 emulator pass | The public hls.js demo reported a loaded manifest with no current playing level. Anything opened the five-quality selector and validated its 480p, 64-segment rendition before any playback. |
 | [ ] TLS address fallback | In build | Retry another public DNS answer after a connection refusal and verify the certificate. |
 | [x] HLS full file integrity | Realme and fixture pass | Completed and reopened the selected 720p episode. The interrupted run matched the uninterrupted reference SHA-256 for each encoded track. Local fixtures also exercise rollback. |
 | [ ] Signed and extensionless media | Partial | Supported observed HLS paths and MIME-identified responses have code paths. Test each supported form on device. |
