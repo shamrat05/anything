@@ -285,6 +285,10 @@ final class BrowserHlsPlan {
         for(String key:attrs.keySet())switch(key){
             case "BANDWIDTH":case "AVERAGE-BANDWIDTH":case "RESOLUTION":
             case "CODECS":case "FRAME-RATE":case "CLOSED-CAPTIONS":break;
+            case "PROGRAM-ID":
+                // Legacy HLS quality lists may still carry this numeric identifier.
+                number(attrs.get(key),Long.MAX_VALUE);
+                break;
             case "NAME":if(captured)break;
                 throw new Rejected(Why.UNSUPPORTED,"The quality list uses unsupported variant metadata.");
             case "AUDIO":case "SUBTITLES":if(captured)break;

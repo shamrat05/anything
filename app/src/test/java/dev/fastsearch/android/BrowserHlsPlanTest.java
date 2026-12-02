@@ -33,6 +33,15 @@ public final class BrowserHlsPlanTest {
         BrowserHlsPlan.Variant hd=master.variants.get(0);
         require(hd.bandwidth==1800000&&hd.width==1280&&hd.height==720
                 &&"https://media.example.com/demo/720/index.m3u8".equals(hd.uri.toString()),"declared quality");
+        String legacy=MASTER.replace("BANDWIDTH=1800000","PROGRAM-ID=1,BANDWIDTH=1800000");
+        BrowserHlsPlan.Variant legacyHd=parse(legacy).variants.get(0);
+        require(legacyHd.uri.equals(hd.uri)&&legacyHd.bandwidth==hd.bandwidth&&legacyHd.height==hd.height,
+                "a legacy program identifier does not change the selected quality");
+        String capturedLegacy=legacy.replace("RESOLUTION=1280x720","RESOLUTION=1280x720,NAME=\"720\"");
+        require(BrowserHlsPlan.parseEntry(ENTRY,bytes(capturedLegacy),true).variants.size()==2,
+                "captured legacy quality lists can include a name and program identifier");
+        reject(BrowserHlsPlan.Why.FORMAT,()->parse(legacy.replace("PROGRAM-ID=1","PROGRAM-ID=old")));
+        reject(BrowserHlsPlan.Why.UNSUPPORTED,()->parse(legacy.replace("PROGRAM-ID=1","PROGRAM-ID=1,UNKNOWN=1")));
         BrowserHlsPlan.Playlist movie=BrowserHlsPlan.parseVariant(master,hd,bytes(MEDIA
                 +"#EXTINF:7.9,첫 부분\none.ts\n#EXTINF:1.000001,\n/next/two.TS\n"+END));
         require(!movie.isMaster()&&movie.variants.isEmpty()&&movie.segments.size()==2
