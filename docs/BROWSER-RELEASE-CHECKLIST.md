@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 102 of 172 items complete. 70 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified browser settings, media capture, link refresh, download location, battery recovery, and wake locks.
+**Progress on December 2:** 103 of 172 items complete. 69 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified browser settings, media capture, download location, battery recovery, wake locks, and completed download cleanup.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -160,7 +160,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Wi-Fi lock control | Android 15 emulator pass | Android reported an Anything low-latency lock during a foreground HLS download over Wi-Fi. Pause released it. Android 14+ limits the effective low-latency lock to an eligible foreground app with the screen on. [Android Wi-Fi lock modes](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY) |
 | [x] Wi-Fi shortcut after successful downloads | Android 15 emulator pass | Selected the success-only mode, finished an Anything-managed direct download, and opened Android’s Wi-Fi settings from the result notification. A rejected redirect and a cancelled transfer showed no shortcut in this mode. |
 | [x] Wi-Fi shortcut after a download succeeds or fails | Android 15 emulator pass | Selected the success-or-failure mode, tested a download rejected by the direct engine, and opened Android’s Wi-Fi settings from the failure notification. The user controls Wi-Fi from the system screen. |
-| [ ] Remove completed entries | In build | Remove one file from the list and enable automatic removal for a new download. Restart, confirm both rows stay hidden, then verify the files still open from Anything Files. |
+| [x] Remove completed entries | Android 15 emulator pass | Manually removed the completed HLS row and enabled automatic removal before a new MP4 download. Both rows stayed hidden after restarting. Anything Files still opened both originals, and their checksums matched the files verified before removal. |
 | [ ] Catalog files by type | In build | Enable file type organization and verify an archive, video and subtitle land in the assigned subfolders. Verify disabled mode uses the base folder. |
 | [ ] Proxy | Open | Validate supported connection types and credential storage. |
 | [ ] Data usage limit | Open | Count transferred bytes and enforce the selected scope. |
