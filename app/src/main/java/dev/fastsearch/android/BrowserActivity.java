@@ -1295,7 +1295,8 @@ public final class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,tools?"Page tools":"Page actions");
         if(tools)addMenuBack(sheet,this::showPageActions);
         PageContext page=currentPage();
-        if(!tools&&!showingQueue&&web!=null&&BrowserRules.browsingHttps(web.getUrl())!=null)
+        if(!tools&&!showingQueue&&web!=null
+                &&(progress.getVisibility()==View.VISIBLE||BrowserRules.browsingHttps(web.getUrl())!=null))
             addPageNavigation(sheet);
         if(page!=null){
             TextView host=sheet.text(page.page.getHost(),13,theme.muted);
@@ -1407,9 +1408,9 @@ public final class BrowserActivity extends Activity {
         buttons.addView(iconButton(loading?"Stop loading":"Reload",loading?R.drawable.ic_close:R.drawable.ic_refresh,
                 false,v->{
                     sheet.dismiss();
-                    if(web==null||BrowserRules.browsingHttps(web.getUrl())==null)return;
+                    if(web==null)return;
                     if(loading){web.stopLoading();progress.setVisibility(View.GONE);}
-                    else{beginNavigation(active);web.reload();}
+                    else if(BrowserRules.browsingHttps(web.getUrl())!=null){beginNavigation(active);web.reload();}
                 }),new LinearLayout.LayoutParams(dp(48),dp(48)));
         sheet.content.addView(buttons);
     }
@@ -2731,7 +2732,12 @@ public final class BrowserActivity extends Activity {
     }
 
     private void beginNavigation(BrowserTab tab){
-        if(active==tab){closeHlsReview();leaveWebFullscreen(true,false);closeFind();showControls();}
+        if(active==tab){
+            closeHlsReview();leaveWebFullscreen(true,false);closeFind();showControls();
+            // A WebView may wait for response headers before reporting any progress.
+            progress.setProgress(0);
+            progress.setVisibility(View.VISIBLE);
+        }
         tab.navigationGeneration++;
         tab.site=null;tab.draft=null;tab.pendingLink=null;tab.handoffBlocked=false;tab.submittedGoogleSearch=null;tab.blockedRedirect=null;
         resetMediaCapture(tab);

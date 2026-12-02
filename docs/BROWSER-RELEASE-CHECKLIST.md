@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 113 of 172 items complete. 59 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 337 browser assertions and 37 Downloads assertions. It also verified file organization, server filenames, completion pop-ups, and the guide's direct download flow.
+**Progress on December 2:** 114 of 172 items complete. 58 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 337 browser assertions and 37 Downloads assertions. It also verified stopping a slow navigation, file organization, server filenames, completion pop-ups, and the guide's direct download flow.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -43,7 +43,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Google search | Realme fixture pass | Submitting a phrase from the address bar passed the expected Google search URL to the WebView. |
 | [x] Back | Realme pass | Returned from the second public test page to the first in the same tab. |
 | [x] Forward | Realme pass | Returned to the second public test page through the same tab’s history. |
-| [ ] Reload and stop | Partial | Reload passed on Realme. Stopping an in-progress load remains to be exercised. |
+| [x] Reload and stop | Realme and Android 15 emulator pass | Reload passed on Realme. The emulator stopped a delayed public HTTPS response before its headers arrived, kept the previous document, and rendered a subsequent page normally. |
 | [x] Pull to refresh | Android 15 emulator pass | A downward swipe from the top reloaded the same URL. An upward scroll moved the page without reloading, and a horizontal swipe at the top preserved the current page. |
 | [x] New tab | Realme pass | Added a blank tab and the count changed to two. |
 | [x] Tab list and selection | Realme fixture pass | The picker listed both fixture pages. Selecting the other tab restored its original page and WebView. |
