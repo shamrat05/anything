@@ -189,6 +189,10 @@ final class BrowserDirectDownload implements AutoCloseable {
                 try{
                     download(!useSingleConnection&&BrowserDownloadDestination.fastMode(app));
                     break;
+                }catch(BatteryWait lowBattery){
+                    useSingleConnection=true;
+                    saveCheckpoint(null,false);
+                    continue;
                 }catch(RangeFallback parallelUnavailable){
                     useSingleConnection=true;
                     check();
@@ -348,6 +352,7 @@ final class BrowserDirectDownload implements AutoCloseable {
             throw new InterruptedIOException();
         }catch(ExecutionException failedPart){
             check();
+            if(failedPart.getCause() instanceof BatteryWait)throw (BatteryWait)failedPart.getCause();
             throw new RangeFallback(failedPart.getCause());
         }finally{
             pool.shutdownNow();
@@ -396,6 +401,10 @@ final class BrowserDirectDownload implements AutoCloseable {
 
     private static final class RangeFallback extends IOException{
         RangeFallback(Throwable cause){super(cause);}
+    }
+
+    private static final class BatteryWait extends IOException{
+        private static final long serialVersionUID=1L;
     }
 
     private static final class DirectRateLimit extends IOException{
@@ -502,6 +511,11 @@ final class BrowserDirectDownload implements AutoCloseable {
 
     private void checkPayload()throws IOException{
         check();
+        // Release resumable sockets before waiting. The next request verifies the saved offset.
+        if(identity!=null&&identity.canPause()){
+            if(conditions.belowBatteryMinimum())throw new BatteryWait();
+            return;
+        }
         if(conditions.awaitBattery(this::check,this::waitingOnCondition)){
             synchronized(this){
                 check();

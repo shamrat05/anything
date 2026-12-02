@@ -77,7 +77,8 @@ final class BrowserTransferConditions {
         return waited;
     }
 
-    private synchronized boolean belowBatteryMinimum(){
+    synchronized boolean belowBatteryMinimum(){
+        if(battery==null)return false;
         long now=SystemClock.elapsedRealtime();
         if(now>=nextBatteryRead){
             int value=battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
