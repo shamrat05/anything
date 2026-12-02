@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 99 of 172 items complete. 73 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified public HLS quality review, link refresh, download location, wake locks, clipboard intake, and text-file import.
+**Progress on December 2:** 100 of 172 items complete. 72 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified public HLS quality review, link refresh, download location, battery recovery, wake locks, clipboard intake, and text-file import.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -147,11 +147,11 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Automatic MP4 where supported | Partial | A split HLS file remuxed to MP4 with AAC stereo. A public HLS file with audio carried in the same rendition also produced a 65,971,583-byte MP4 at 848 × 480 with a 10:34 AAC stereo track on the Android 15 emulator. The 5 GB boundary still needs a full device test. |
 | [x] Wait and retry HTTP 429 | Realme and fixture pass | The Realme download stayed visible at 107/712 segments and 56 MB, then retried automatically and reached 712/712. The fixture also validated a 120-second Retry-After value. |
 | [ ] Windows download manager | Open | The current checkout has an Android app. A Windows client is a separate deliverable. |
-| [ ] Speed limit | In build | A new Anything job records the selected limit in its checkpoint. Measure a large direct file and an HLS job at an enabled limit, then repeat with the limit off. The host test verifies the rate calculation. |
+| [ ] Speed limit | In build | A new Anything job records the selected limit in its checkpoint. The host test verifies the rate calculation. Live direct-download throughput varied substantially after battery waits. Controlled direct and HLS comparisons with the limit on and off remain open. |
 | [ ] Apply speed limit to all | Partial | Parallel range and segment sockets share the configured budget. The host test verifies the budget is shared between requests. Concurrent Anything jobs and device throughput measurement remain open. |
 | [ ] Smart download | Open | Define and test scheduling behavior visible to the user. |
 | [ ] Wi-Fi only | Partial | New Anything direct and HLS transfers wait for validated Wi-Fi and bind the download sockets to it. The host test verifies scope and no unrestricted fallback. Test a cellular-only start, Wi-Fi loss and reconnection, and restart recovery on the Realme. Android DownloadManager transfers use the system path. |
-| [ ] Battery threshold | In build | Start an Anything job below the chosen minimum and confirm it waits. Cross the minimum to start, drop below it during the transfer, then charge and verify it completes with the original hash. Test pause and cancel while waiting. |
+| [x] Battery threshold | Android 15 emulator pass | With a 30% minimum, a transfer waited at 25%, supported Pause and Resume, and started at 60%. Dropping back to 25% held the saved 70% progress. Charging to 60% reconnected and published a file whose SHA-256 matched the source. A separate waiting download cancelled without publishing a partial. |
 | [ ] Advanced download method | Partial | Specialized direct and HLS methods exist. A compatibility mode is open. |
 | [ ] Retry setting | In build | Toggle bounded retries for transport interruptions and compare with manual resume when the switch is off. Verify HTTP 429 still honors the server delay in both modes. |
 | [ ] Auto-restart nonresumable links | In build | Use a fixed-length server fixture without a strong validator. Force a disconnect, verify restart only when enabled, and confirm the resulting filename and SHA-256. |
