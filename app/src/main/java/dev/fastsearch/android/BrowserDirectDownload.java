@@ -190,7 +190,6 @@ final class BrowserDirectDownload implements AutoCloseable {
                     download(!useSingleConnection&&BrowserDownloadDestination.fastMode(app));
                     break;
                 }catch(BatteryWait lowBattery){
-                    useSingleConnection=true;
                     saveCheckpoint(null,false);
                     continue;
                 }catch(RangeFallback parallelUnavailable){
@@ -512,7 +511,8 @@ final class BrowserDirectDownload implements AutoCloseable {
     private void checkPayload()throws IOException{
         check();
         // Release resumable sockets before waiting. The next request verifies the saved offset.
-        if(identity!=null&&identity.canPause()){
+        BrowserDownloadProtocol.Identity current=identity;
+        if(current!=null&&current.canPause()){
             if(conditions.belowBatteryMinimum())throw new BatteryWait();
             return;
         }
