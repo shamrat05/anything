@@ -97,7 +97,7 @@ final class BrowserDirectDownload implements AutoCloseable {
         download.checkpoint=store;
         download.destination=saved.destination;
         download.transferRate=new BrowserTransferRate(app,saved.rate);
-        download.conditions=new BrowserTransferConditions(app,saved.wifiOnly,saved.minimumBattery);
+        download.conditions=new BrowserTransferConditions(app,saved.wifiOnly,saved.minimumBattery,saved.startOnCharger);
         download.checkpointId=saved.id;
         download.sourcePage=saved.page;
         if(saved.publishing){
@@ -147,6 +147,7 @@ final class BrowserDirectDownload implements AutoCloseable {
             owner=this;
         }
         pause=false;running=true;deadline=System.nanoTime()+TimeUnit.HOURS.toNanos(5);
+        conditions.beginRun();
         needsLink=false;
         state=State.CONNECTING;message=received>0?"Checking the saved bytes…":"Connecting over HTTPS…";
         try{WORK.execute(this::transfer);}

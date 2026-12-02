@@ -26,6 +26,8 @@
     <string name="browser_download_keep_awake">Keep CPU awake during downloads</string>
     <string name="browser_download_wifi_lock">Wi-Fi performance lock</string>
     <string name="browser_download_wifi_only">Wi-Fi only for new Anything transfers</string>
+    <string name="browser_download_start_on_charger">Start new Anything transfers when plugged in</string>
+    <string name="browser_download_waiting_charger">Waiting for charger</string>
     <string name="browser_download_battery_floor">Minimum battery for new Anything transfers</string>
     <string name="browser_download_battery_percent">%1$d%%</string>
     <string name="browser_download_retry">Retry interrupted connections</string>

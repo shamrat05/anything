@@ -14,7 +14,7 @@ final class BrowserWorkspaceBackup {
     static final int MAX_BYTES=2*1024*1024;
     private static final String[] OPTIONS={"fastMode","catalog","removeCompleted","showDownloadResults","downloadResultWindow",
             "keepDownloadsAwake","downloadWifiLock","wifiOnlyTransfers","retryTransferConnections","restartNonResumable",
-            "sharedSpeedLimit",BrowserDownloadDestination.RESERVE_SPACE};
+            "sharedSpeedLimit",BrowserDownloadDestination.RESERVE_SPACE,BrowserTransferConditions.CHARGER_OPTION};
     final List<URI> bookmarks,pinned;
     private final JSONObject transferOptions;
 

@@ -1669,6 +1669,8 @@ public final class BrowserActivity extends Activity {
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_keep_awake,"keepDownloadsAwake"));
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_wifi_lock,"downloadWifiLock"));
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_wifi_only,BrowserTransferConditions.WIFI_OPTION));
+        sheet.content.addView(downloadOptionSwitch(R.string.browser_download_start_on_charger,
+                BrowserTransferConditions.CHARGER_OPTION));
         sheetRow(sheet,getString(R.string.browser_download_battery_floor),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showBatteryLevel();});
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_retry,"retryTransferConnections"));
@@ -3504,11 +3506,11 @@ public final class BrowserActivity extends Activity {
         return addDownloadHeading(container,job.name(),action,()->showActiveDownloadActions(job));
     }
 
-    private static String transferStatus(BrowserDownloadService.Job job){
+    private String transferStatus(BrowserDownloadService.Job job){
         if(job.needsLink())return "Link needs attention";
         if(job.paused())return "Paused";
         if(job.finished())return jobGroup(job)==2?"Finished":"Download stopped";
-        if(BrowserTransferConditions.waiting(job.message()))return job.message();
+        if(BrowserTransferConditions.waiting(job.message()))return job.displayMessage(this);
         if(job.direct!=null&&job.direct.state()==BrowserDirectDownload.State.DOWNLOADING
                 ||job.hls!=null&&job.hls.state()==BrowserHlsJob.State.DOWNLOADING&&job.progress()>0)return "Downloading";
         return job.message();
@@ -3553,7 +3555,7 @@ public final class BrowserActivity extends Activity {
         if(BrowserDownloadService.current()!=job)return;
         AppSheet sheet=new AppSheet(this,"Download actions");
         sheet.content.addView(sheet.text(job.name(),15,theme.ink));
-        sheet.content.addView(sheet.text(job.message()+" · "+Formatter.formatShortFileSize(this,job.bytes()),13,theme.muted));
+        sheet.content.addView(sheet.text(job.displayMessage(this)+" · "+Formatter.formatShortFileSize(this,job.bytes()),13,theme.muted));
         if(job.pausable())sheetRow(sheet,"Pause",R.drawable.ic_pause,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();BrowserDownloadService.pause(this,job);});
         if(job.paused())sheetRow(sheet,"Resume",R.drawable.ic_play,GroupedSurface.SINGLE,false,

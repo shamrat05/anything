@@ -1,6 +1,8 @@
 package dev.fastsearch.android;
 
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -17,39 +19,59 @@ import java.util.function.Consumer;
 /** Constraints saved with an Anything transfer, independent of WebView routing. */
 final class BrowserTransferConditions {
     static final String WIFI_OPTION="wifiOnlyTransfers", BATTERY_OPTION="downloadMinimumBattery";
+    static final String CHARGER_OPTION="downloadStartOnCharger";
     static final String WAIT_WIFI="Waiting for Wi-Fi", WAIT_BATTERY="Waiting for battery";
+    static final String WAIT_CHARGER="Waiting for charger";
     private final ConnectivityManager connectivity;
     private final BatteryManager battery;
-    final boolean wifiOnly;
+    private final Context powerContext;
+    private final IntentFilter batteryStatus=new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+    final boolean wifiOnly,startOnCharger;
     final int minimumBattery;
+    private boolean startPowerReady;
     private long nextBatteryRead;
     private int level=100;
 
-    BrowserTransferConditions(Context context,boolean wifiOnly,int minimumBattery){
+    BrowserTransferConditions(Context context,boolean wifiOnly,int minimumBattery,boolean startOnCharger){
         this.wifiOnly=wifiOnly;
+        this.startOnCharger=startOnCharger;
         this.minimumBattery=Math.max(0,Math.min(100,minimumBattery));
         connectivity=wifiOnly?context.getSystemService(ConnectivityManager.class):null;
         battery=minimumBattery>0?context.getSystemService(BatteryManager.class):null;
+        powerContext=startOnCharger?context.getApplicationContext():null;
     }
 
     static BrowserTransferConditions current(Context context){
         android.content.SharedPreferences settings=context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE);
-        return new BrowserTransferConditions(context,settings.getBoolean(WIFI_OPTION,false),settings.getInt(BATTERY_OPTION,0));
+        return new BrowserTransferConditions(context,settings.getBoolean(WIFI_OPTION,false),
+                settings.getInt(BATTERY_OPTION,0),settings.getBoolean(CHARGER_OPTION,false));
     }
 
     static boolean waiting(String message){
-        return WAIT_WIFI.equals(message)||WAIT_BATTERY.equals(message)||"Waiting for server".equals(message);
+        return WAIT_WIFI.equals(message)||WAIT_BATTERY.equals(message)||WAIT_CHARGER.equals(message)
+                ||"Waiting for server".equals(message);
+    }
+
+    synchronized void beginRun(){startPowerReady=false;}
+
+    private synchronized boolean powerAllowsStart(){
+        if(powerContext==null||startPowerReady)return true;
+        Intent current=powerContext.registerReceiver(null,batteryStatus);
+        startPowerReady=current!=null&&current.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)>0;
+        return startPowerReady;
     }
 
     boolean canRetryWhenInterrupted(){return wifiOnly||minimumBattery>0;}
 
     BrowserPublicTls.Route awaitRoute(BrowserDownloadProtocol.Gate gate,Consumer<String> waiting)throws IOException{
-        awaitBattery(gate,waiting);
-        if(!wifiOnly)return null;
         for(;;){
+            awaitBattery(gate,waiting);
             gate.check();
-            Network network=activeWifi();
-            if(network!=null)return new BrowserPublicTls.Route(){
+            Network network=wifiOnly?activeWifi():null;
+            if(wifiOnly&&network==null)waiting.accept(WAIT_WIFI);
+            else if(!powerAllowsStart())waiting.accept(WAIT_CHARGER);
+            else if(!wifiOnly)return null;
+            else return new BrowserPublicTls.Route(){
                 @Override public InetAddress[] resolve(String host)throws IOException{
                     verify(network);
                     return network.getAllByName(host);
@@ -59,9 +81,7 @@ final class BrowserTransferConditions {
                     network.bindSocket(raw);
                 }
             };
-            waiting.accept(WAIT_WIFI);
             sleep();
-            awaitBattery(gate,waiting);
         }
     }
 

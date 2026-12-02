@@ -26,6 +26,8 @@
     <string name="browser_download_keep_awake">ডাউনলোডের সময় CPU সক্রিয় রাখুন</string>
     <string name="browser_download_wifi_lock">Wi-Fi পারফরম্যান্স লক</string>
     <string name="browser_download_wifi_only">Anything-এর নতুন ডাউনলোড শুধু Wi-Fi দিয়ে করুন</string>
+    <string name="browser_download_start_on_charger">চার্জারে লাগালে Anything-এর নতুন ডাউনলোড শুরু করুন</string>
+    <string name="browser_download_waiting_charger">চার্জারের জন্য অপেক্ষা করছে</string>
     <string name="browser_download_battery_floor">Anything-এর নতুন ডাউনলোডের জন্য সর্বনিম্ন চার্জ</string>
     <string name="browser_download_battery_percent">%1$d%%</string>
     <string name="browser_download_retry">সংযোগ বিচ্ছিন্ন হলে আবার চেষ্টা করুন</string>

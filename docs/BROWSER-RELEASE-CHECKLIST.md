@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 117 of 172 items complete. 55 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 375 browser assertions and 37 Downloads assertions. It also verified HTTP cache eviction, stopping a slow navigation, file organization, server filenames, completion pop-ups, and the guide's direct download flow.
+**Progress on December 2:** 118 of 172 items complete. 54 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 375 browser assertions and 39 Downloads assertions. It also verified scheduling on charger connection, HTTP cache eviction, stopping a slow navigation, file organization, server filenames, completion pop-ups, and the guide's direct download flow.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -149,7 +149,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Windows download manager | Open | The current checkout has an Android app. A Windows client is a separate deliverable. |
 | [ ] Speed limit | In build | A new Anything job records the selected limit in its checkpoint. The host test verifies the rate calculation. Live direct-download throughput varied substantially after battery waits. Controlled direct and HLS comparisons with the limit on and off remain open. |
 | [ ] Apply speed limit to all | Partial | Parallel range and segment sockets share the configured budget. The host test verifies the budget is shared between requests. Concurrent Anything jobs and device throughput measurement remain open. |
-| [ ] Smart download | Open | Define and test scheduling behavior visible to the user. |
+| [x] Smart download | Android 15 emulator pass | Download settings can defer a newly approved Anything transfer until power is connected. Direct and HLS jobs showed Waiting for charger at zero progress and started when plugged in. The direct job respected manual Pause and finished with the source SHA-256. The HLS job continued transferring after unplugging. The charger option survived backup and restore. |
 | [ ] Wi-Fi only | Partial | New Anything direct and HLS transfers wait for validated Wi-Fi and bind the download sockets to it. The host test verifies scope and no unrestricted fallback. Test a cellular-only start, Wi-Fi loss and reconnection, and restart recovery on the Realme. Android DownloadManager transfers use the system path. |
 | [x] Battery threshold | Android 15 emulator pass | With a 30% minimum, a transfer waited at 25%, supported Pause and Resume, and started at 60%. Dropping back to 25% held the saved 70% progress. Charging to 60% reconnected and published a file whose SHA-256 matched the source. A separate waiting download cancelled without publishing a partial. |
 | [ ] Advanced download method | Partial | Specialized direct and HLS methods exist. A compatibility mode is open. |

@@ -58,7 +58,8 @@ final class BrowserDownloadCheckpoint {
                     .put("page",page==null?null:page.toASCIIString()).put("captured",context!=null)
                     .put("subtitle",subtitle).put("offset",offset).put("retry",retry)
                     .put("needsLink",needsLink).put("publishing",publishing).put("rateKiB",rate)
-                    .put("wifiOnly",conditions.wifiOnly).put("minimumBattery",conditions.minimumBattery);
+                    .put("wifiOnly",conditions.wifiOnly).put("minimumBattery",conditions.minimumBattery)
+                    .put("startOnCharger",conditions.startOnCharger);
             if(context!=null){
                 fields.put("origin",context.origin).put("agent",context.userAgent);
             }
@@ -144,7 +145,7 @@ final class BrowserDownloadCheckpoint {
         final BrowserDownloadProtocol.PlaybackContext playback;
         final BrowserDownloadDestination.Location destination;
         final int rate,minimumBattery;
-        final boolean subtitle,needsLink,publishing,wifiOnly;
+        final boolean subtitle,needsLink,publishing,wifiOnly,startOnCharger;
         final long offset,length,retry;
 
         Saved(String id,URI url,URI page,BrowserDownloadProtocol.PlaybackContext playback,JSONObject fields)throws JSONException{
@@ -153,6 +154,7 @@ final class BrowserDownloadCheckpoint {
             destination=BrowserDownloadDestination.Location.read(fields);
             rate=fields.optInt("rateKiB",0);
             wifiOnly=fields.optBoolean("wifiOnly");
+            startOnCharger=fields.optBoolean("startOnCharger");
             minimumBattery=fields.optInt("minimumBattery",0);
             subtitle=fields.getBoolean("subtitle");
             offset=fields.getLong("offset");

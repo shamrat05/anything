@@ -87,6 +87,11 @@ public final class BrowserDownloadService extends Service {
         String name(){return direct!=null?direct.name:hls.name;}
         URI downloadLink(){return direct!=null?direct.downloadLink():hls.downloadLink();}
         String message(){return direct!=null?direct.message():hls.message();}
+        String displayMessage(Context context){
+            String status=message();
+            return BrowserTransferConditions.WAIT_CHARGER.equals(status)
+                    ?context.getString(R.string.browser_download_waiting_charger):status;
+        }
         boolean finished(){return direct!=null?direct.finished():hls.finished();}
         boolean cancelled(){
             return direct!=null?direct.state()==BrowserDirectDownload.State.CANCELLED:hls.state()==BrowserHlsJob.State.CANCELLED;
@@ -336,7 +341,7 @@ public final class BrowserDownloadService extends Service {
 
     private Notification notification(Job job){
         int key=job.id.hashCode();
-        Notification.Builder note=base(job.finished()).setContentTitle(job.name()).setContentText(job.message())
+        Notification.Builder note=base(job.finished()).setContentTitle(job.name()).setContentText(job.displayMessage(this))
                 .setContentIntent(PendingIntent.getActivity(this,key,browserIntent(this,job,OPEN),IMMUTABLE))
                 .setOngoing(!job.finished()&&!job.paused()).setAutoCancel(job.finished());
         if(!job.finished()){

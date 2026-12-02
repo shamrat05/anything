@@ -151,7 +151,8 @@ final class BrowserHlsJob {
             job.store=store;job.checkpointId=id;job.sourcePage=BrowserRules.browsingHttps(fields.optString("page",null));
             job.destination=BrowserDownloadDestination.Location.read(fields);
             job.transferRate=new BrowserTransferRate(app,fields.optInt("rateKiB",0));
-            job.conditions=new BrowserTransferConditions(app,fields.optBoolean("wifiOnly"),fields.optInt("minimumBattery",0));
+            job.conditions=new BrowserTransferConditions(app,fields.optBoolean("wifiOnly"),fields.optInt("minimumBattery",0),
+                    fields.optBoolean("startOnCharger"));
             job.state=State.PAUSED;
             if(fields.optBoolean("publishing")){
                 job.finishTerminal(State.REVIEW_DOWNLOADS,"Check Downloads for the saved file.");
@@ -194,7 +195,8 @@ final class BrowserHlsJob {
             store.write(destination.write(BrowserHlsResume.record(checkpointId,name,sourcePage,plan,playback,checkpoint,
                     audioCheckpoint,retryNotBefore,needsLink,publishing))
                     .put("rateKiB",transferRate.kibPerSecond)
-                    .put("wifiOnly",conditions.wifiOnly).put("minimumBattery",conditions.minimumBattery));
+                    .put("wifiOnly",conditions.wifiOnly).put("minimumBattery",conditions.minimumBattery)
+                    .put("startOnCharger",conditions.startOnCharger));
         }catch(org.json.JSONException invalid){throw new IOException("Could not encode the HLS checkpoint.",invalid);}
         durableVideo=checkpoint.bytes;durableAudio=audioCheckpoint.bytes;
     }
@@ -237,6 +239,7 @@ final class BrowserHlsJob {
     synchronized void start(){
         if(running||finished()||(state!=State.DOWNLOADING&&state!=State.PAUSED))return;
         pause=false;running=true;
+        conditions.beginRun();
         state=State.DOWNLOADING;
         message=replacement==null?"Connecting over HTTPS…":"Checking saved segments against the refreshed link…";
         try{WORK.execute(this::run);}
