@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 122 of 172 items complete. 50 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 375 browser assertions and 39 Downloads assertions. It also identified the live comparison player's HLS responses and verified capped and uncapped transfer speeds, launcher shortcuts, charger scheduling, and audio track switching.
+**Progress on December 2:** 123 of 172 items complete. 49 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 418 browser assertions and 39 Downloads assertions, saved the comparison player's English subtitle, and verified capped and uncapped transfer speeds.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -30,7 +30,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Diagnose silent playback of the completed exact-page MP4 | The saved AAC samples contained several ADTS-framed access units apiece. Anything’s preview did not sustain mixer output on the original 720p file. After repacking the existing 720p file, the Realme mixer reported an active, unmuted stereo track. |
 | [x] Use native hardware playback for the 720p browser stream | Realme opened the selected 720p HLS variant in Play in Anything and used the MediaTek AVC decoder with active stereo AAC playback. |
 | [x] Verify the completed 720p MP4 | The verified Realme build saved all 712 segments as a 197,957,741-byte MP4 at 1280 × 720. Its entire decoded stereo waveform matched the original audio. The Realme preview consumed stereo frames on the built-in speaker without a repair pass. |
-| [ ] Merge into main for release | Build 8's APKs and Play bundle passed manifest checks and release lint. Standard and SMS passed preflight with the published signing certificate, then installed over their respective published build 7 APKs in a disposable Android 15 emulator. Each kept and reopened a bookmark saved before the upgrade. The original HLS page and audio retest remains open. |
+| [ ] Merge into main for release | Earlier build 8 APKs and Play bundle passed manifest checks and release lint. Standard and SMS installed over their respective published build 7 APKs with the original signing certificate and kept their bookmarks. The Realme retest on the supplied comparison page opened 720p in the native player and reported active stereo AAC audio. The final candidate still needs a production build, upgrade check, and release. |
 
 ## Browser and Page actions
 
@@ -71,7 +71,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Capture audio and video | Android 15 emulator pass | Turning capture off hid the controls on a public HLS page. Turning it on reloaded the page and restored six media choices. The selected 480p rendition saved with an AAC stereo track. |
 | [x] Captured media popup | Realme pass | The exact page showed 42 in the toolbar. The button opened the picker with HLS and subtitle choices. |
 | [ ] Picker file sizes | In build | Confirm direct file sizes via response metadata, HLS estimates when bitrate and duration are available, and an unavailable label otherwise. |
-| [ ] HLS variants and subtitles | Partial | The supplied episode currently exposed Adaptive, 1080p, 720p and 360p choices with two VTT entries. The 360p variant opened in the native player. Caption download and a fresh Realme comparison are open. |
+| [x] HLS variants and subtitles | Realme and Android 15 emulator pass | The supplied episode exposed Adaptive, 1080p, 720p and 360p with two VTT entries on both devices. Native 360p played on the emulator and native 720p delivered AAC audio on Realme. The emulator saved the English captions as a 11,122-byte WebVTT file containing 173 cue timing lines. |
 | [x] Page resources | Android 15 emulator pass | The hls.js demo listed its observed Mux resources. The device probe distinguished two resources with the same filename, reviewed the selected URL, kept the other tab's resources out of the list, and displayed signed resources without their query strings. |
 | [x] Link grabber | Android 15 emulator pass | The page tools collected an archive and a subtitle into the download review. Cancel returned to the original page with no new transfers. |
 | [ ] Block ads | Partial | Reproduced the full-screen fake notification-permission prompt on Realme and verified its matching overlay became hidden. The installed build hid the fake fixture while keeping the verification fixture visible. Broader device coverage for host and slot rules is open. |
