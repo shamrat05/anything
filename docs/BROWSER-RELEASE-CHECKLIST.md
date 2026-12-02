@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 115 of 172 items complete. 57 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 337 browser assertions and 37 Downloads assertions. It also verified HTTP cache eviction, stopping a slow navigation, file organization, server filenames, completion pop-ups, and the guide's direct download flow.
+**Progress on December 2:** 117 of 172 items complete. 55 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 375 browser assertions and 37 Downloads assertions. It also verified HTTP cache eviction, stopping a slow navigation, file organization, server filenames, completion pop-ups, and the guide's direct download flow.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -76,8 +76,8 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Link grabber | Android 15 emulator pass | The page tools collected an archive and a subtitle into the download review. Cancel returned to the original page with no new transfers. |
 | [ ] Block ads | Partial | Reproduced the full-screen fake notification-permission prompt on Realme and verified its matching overlay became hidden. The installed build hid the fake fixture while keeping the verification fixture visible. Broader device coverage for host and slot rules is open. |
 | [ ] Manage ad filters | Partial | Edit or import host, hosts-file and basic domain exception rules. Full filter-list syntax and matching another product’s rule set are open. |
-| [ ] Pop-up blocking | In build | Reject unsolicited new windows and preserve intentional supported links. |
-| [ ] External app blocker | In build | Reject page-initiated app launches by default. Test an explicit action through the confirmation flow. |
+| [x] Pop-up blocking | Android 15 emulator pass | A scripted pop-up attempt left the original page and tab count unchanged. Touching a supported link that requested a new window opened its destination in a new Anything tab. |
+| [x] External app blocker | Android 15 emulator pass | With the default setting enabled, touching a page's mail link did not open an app or show a review. After disabling the blocker, the same touch opened a review, and explicit confirmation delivered the exact link to Android's chooser. |
 | [ ] Scripted redirect review | In build | Review a gestureless cross-site scripted navigation and allow legitimate web redirects and user gestures. |
 | [ ] Per-site ad exception | Partial | Added and removed a site exception on Realme. The effect on network and cosmetic rules after reload still needs a device fixture. |
 | [x] Site settings list | Realme pass | Added a test-site exception, found it after process restart, removed it, and saw the default action return. |

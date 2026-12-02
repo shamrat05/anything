@@ -11,6 +11,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -90,6 +91,8 @@ public final class BrowserChecklistProbe extends Instrumentation {
             checkAbout();
             checkPageTools();
             checkPullToRefresh();
+            checkExternalAppLaunch();
+            checkPopups();
             if (clipboardAllowed && "ranchu".equals(Build.HARDWARE)) checkClipboard();
             onUi(() -> {
                 WebView secondView = web();
@@ -451,13 +454,86 @@ public final class BrowserChecklistProbe extends Instrumentation {
             float fraction = index / 12f;
             float x = bounds[0] + bounds[2] * (fromX + fraction * (toX - fromX));
             float y = bounds[1] + bounds[3] * (fromY + fraction * (toY - fromY));
-            MotionEvent event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0);
-            event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            boolean delivered = getUiAutomation().injectInputEvent(event, true);
-            event.recycle();
-            if (!delivered) throw new AssertionError("WebView gesture could not be delivered");
+            injectTouch(start, action, x, y);
             SystemClock.sleep(24);
         }
+    }
+
+    private void checkExternalAppLaunch() {
+        String address = "mailto:browser-fixture@example.com";
+        String label = "Open the mail fixture";
+        loadFixture(SECOND, "<!doctype html><title>App link fixture</title>"
+                + "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+                + "<a href='" + address + "'>" + label + "</a>", "App link fixture");
+        AtomicBoolean opened = new AtomicBoolean();
+        ActivityMonitor guard = new ActivityMonitor() {
+            @Override public ActivityResult onStartActivity(Intent intent) {
+                opened.set(true);
+                return new ActivityResult(Activity.RESULT_CANCELED, null);
+            }
+        };
+        addMonitor(guard);
+        try {
+            tapPageLink(label);
+            SystemClock.sleep(400);
+            onUi(() -> require(!opened.get() && field("approval") == null && SECOND.equals(web().getUrl()),
+                    "the default browser policy blocks opening an external app"));
+        } finally {
+            removeMonitor(guard);
+        }
+
+        onUi(() -> pageAction("Browser settings"));
+        filterSettings("Block app launches");
+        clickActive("Block app launches");
+        clickActive("Done");
+        tapPageLink(label);
+        waitForNode("Open an external app?", false);
+        Intent target = clickChooser("Choose app");
+        require(Intent.ACTION_VIEW.equals(target.getAction()) && address.equals(target.getDataString()),
+                "the confirmed link is delivered to the Android chooser");
+        await(() -> SECOND.equals(web().getUrl()) && browser.hasWindowFocus(),
+                "the external app chooser preserves the original tab");
+        onUi(() -> pageAction("Browser settings"));
+        filterSettings("Block app launches");
+        clickActive("Block app launches");
+        clickActive("Done");
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void checkPopups() {
+        String label = "Open the intentional tab";
+        String destination = "https://example.net/";
+        loadFixture(SECOND, "<!doctype html><title>Popup fixture</title>"
+                + "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+                + "<a target='_blank' href='" + destination + "'>" + label + "</a>"
+                + "<script>setTimeout(() => { window.open('" + destination + "');"
+                + "document.title = 'Popup attempted'; }, 700);</script>", "Popup fixture");
+        await(() -> "Popup attempted".equals(web().getTitle()) && SECOND.equals(web().getUrl())
+                && labeled(browser.getWindow().getDecorView(), "Browser tabs, 2 open") != null,
+                "the unsolicited popup leaves the current page and tab count unchanged");
+        tapPageLink(label);
+        await(() -> labeled(browser.getWindow().getDecorView(), "Browser tabs, 3 open") != null
+                        && destination.contentEquals(((EditText) field("address")).getText()),
+                "an intentional target-blank link opens its destination in a new Anything tab");
+        onUi(() -> click(tabs(3), "Close current"));
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void tapPageLink(String label) {
+        Rect bounds = new Rect();
+        waitForNode(label, false).getBoundsInScreen(bounds);
+        long start = SystemClock.uptimeMillis();
+        injectTouch(start, MotionEvent.ACTION_DOWN, bounds.exactCenterX(), bounds.exactCenterY());
+        SystemClock.sleep(35);
+        injectTouch(start, MotionEvent.ACTION_UP, bounds.exactCenterX(), bounds.exactCenterY());
+    }
+
+    private void injectTouch(long start, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0);
+        event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        boolean delivered = getUiAutomation().injectInputEvent(event, true);
+        event.recycle();
+        if (!delivered) throw new AssertionError("WebView gesture could not be delivered");
     }
 
     private void checkClipboard() {
