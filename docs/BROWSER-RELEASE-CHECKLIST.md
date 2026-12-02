@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 119 of 172 items complete. 53 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 375 browser assertions and 39 Downloads assertions. It also verified scheduling on charger connection, switching audio tracks, HTTP cache eviction, stopping a slow navigation, file organization, and completion pop-ups.
+**Progress on December 2:** 120 of 172 items complete. 52 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 375 browser assertions and 39 Downloads assertions. It also verified opening a pinned website, scheduling on charger connection, switching audio tracks, HTTP cache eviction, stopping a slow navigation, and file organization.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -65,7 +65,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Add bookmark | Realme pass | Saved the public test page from the bookmark sheet and reopened it. |
 | [x] Bookmarks list | Realme pass | Selected the intended bookmark and confirmed the destination loaded. |
 | [x] Bookmark all tabs | Realme fixture pass | Repeating the bulk action stored exactly two eligible open pages without duplicates. |
-| [ ] Add home shortcut | Partial | Confirmed that the Realme launcher pinned the shortcut with the intended HTTPS address. Opening it from the launcher tile still needs verification. |
+| [x] Add home shortcut | Realme and Android 15 emulator pass | The Realme launcher pinned the shortcut with the intended HTTPS address. Tapping a pinned website tile on the emulator opened Anything from a cold process and rendered the exact saved HTTPS page. |
 | [x] Add browser shortcut | Realme fixture pass | Pinned a site from Page actions, found it in the address field and removed it from Pinned sites. |
 | [x] Address-bar suggestions | Realme fixture pass | The focused address field showed a pinned site and a recent visit. Partial text narrowed the list. |
 | [x] Capture audio and video | Android 15 emulator pass | Turning capture off hid the controls on a public HLS page. Turning it on reloaded the page and restored six media choices. The selected 480p rendition saved with an AAC stereo track. |
