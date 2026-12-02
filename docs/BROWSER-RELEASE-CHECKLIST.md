@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 114 of 172 items complete. 58 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 337 browser assertions and 37 Downloads assertions. It also verified stopping a slow navigation, file organization, server filenames, completion pop-ups, and the guide's direct download flow.
+**Progress on December 2:** 115 of 172 items complete. 57 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 337 browser assertions and 37 Downloads assertions. It also verified HTTP cache eviction, stopping a slow navigation, file organization, server filenames, completion pop-ups, and the guide's direct download flow.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -59,7 +59,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Search browsing history | Realme pass | A visited domain matched, and an unrelated query showed the empty state. |
 | [x] Clear browsing history | Android 15 emulator pass | Cleared an observed history entry through the confirmation sheet and verified the list was still empty after restarting the signed app. |
 | [x] Pages in this tab | Android 15 emulator pass | In the same tab, Earlier returned to the previous HTTPS page and Later returned to the following page. The browser kept both tabs open. |
-| [ ] Clear browsing data | Partial | The Realme confirmation closed the tabs and cleared history, the fixture cookie, and site storage. Cache eviction still needs a cached-resource fixture. |
+| [x] Clear browsing data | Realme and Android 15 emulator pass | The Realme confirmation closed tabs and cleared history, the fixture cookie, and site storage. An Android 15 emulator check found a unique HTTPS response in WebView's HTTP disk cache before the confirmation and verified its eviction afterward. |
 | [ ] Private browsing | Open | Verify cookies, history, tabs and downloads metadata are isolated and clean up correctly. |
 | [x] Browser shortcut to Downloads | Realme fixture pass | The browser toolbar opened Downloads, and Back to browser returned to the same page and tab. |
 | [x] Add bookmark | Realme pass | Saved the public test page from the bookmark sheet and reopened it. |
