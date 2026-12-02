@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 105 of 172 items complete. 67 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 301 browser assertions and 37 Downloads assertions, and verified live storage reservation, the community link, and completed download cleanup.
+**Progress on December 2:** 106 of 172 items complete. 66 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 301 browser assertions and 37 Downloads assertions, and verified Fast mode, live storage reservation, the community link, and completed download cleanup.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -143,7 +143,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Concurrent download count | Open | Limit simultaneous jobs and queue the rest. |
 | [ ] Parallel direct download parts | Partial | Realme saved a 35,137,600-byte range-capable file matching the reference SHA-256. Local checks validate exact ranges and file validators. Actual socket overlap on the Realme has not been measured. |
 | [x] Parallel HLS segments and ordered assembly | Realme and fixture pass | Three segment requests overlapped in the fixture and the bytes matched in playlist order. The app completed the real episode transfer. |
-| [ ] Fast mode | In build | Turn the setting on and off, confirm it survives restart, and verify the chosen resolution stays the same. |
+| [x] Fast mode | Android 15 emulator pass | Both switch positions survived a cold app restart. The same 480p HLS variant showed 848 × 480, 64 segments and 634 seconds with the setting on and off. |
 | [ ] Automatic MP4 where supported | Partial | A split HLS file remuxed to MP4 with AAC stereo. A public HLS file with audio carried in the same rendition also produced a 65,971,583-byte MP4 at 848 × 480 with a 10:34 AAC stereo track on the Android 15 emulator. The 5 GB boundary still needs a full device test. |
 | [x] Wait and retry HTTP 429 | Realme and fixture pass | The Realme download stayed visible at 107/712 segments and 56 MB, then retried automatically and reached 712/712. The fixture also validated a 120-second Retry-After value. |
 | [ ] Windows download manager | Open | The current checkout has an Android app. A Windows client is a separate deliverable. |
