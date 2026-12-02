@@ -10,6 +10,7 @@
     <string name="browser_workspace_tips">Tips</string>
     <string name="browser_workspace_tutorial">Browser and downloads guide</string>
     <string name="browser_workspace_feedback">Report an issue</string>
+    <string name="browser_workspace_community">Anything on GitHub</string>
     <string name="browser_workspace_feedback_hint">Describe what happened</string>
     <string name="browser_workspace_share">Share Anything</string>
     <string name="browser_workspace_share_report">Share report</string>

@@ -6,7 +6,8 @@ import java.util.regex.Pattern;
 /** Edition, not the installer package reported by Android, selects the update channel. */
 final class UpdateRoute {
     static final String PRODUCTION_ID = "com.callcraftstudio.anything";
-    private static final String RELEASES = "https://github.com/shamrat05/anything/releases";
+    static final String GITHUB_PROJECT = "https://github.com/shamrat05/anything";
+    private static final String RELEASES = GITHUB_PROJECT + "/releases";
     static final String GITHUB_RELEASE = RELEASES + "/latest";
     static final String GITHUB_API = "https://api.github.com/repos/shamrat05/anything/releases/latest";
     static final String PLAY_LISTING = "https://play.google.com/store/apps/details?id=" + PRODUCTION_ID;

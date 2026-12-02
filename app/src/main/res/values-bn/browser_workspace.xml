@@ -10,6 +10,7 @@
     <string name="browser_workspace_tips">পরামর্শ</string>
     <string name="browser_workspace_tutorial">ব্রাউজার ও ডাউনলোডের নির্দেশিকা</string>
     <string name="browser_workspace_feedback">সমস্যা জানান</string>
+    <string name="browser_workspace_community">গিটহাবে Anything</string>
     <string name="browser_workspace_feedback_hint">কী ঘটেছে লিখুন</string>
     <string name="browser_workspace_share">Anything শেয়ার করুন</string>
     <string name="browser_workspace_share_report">প্রতিবেদন শেয়ার করুন</string>

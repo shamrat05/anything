@@ -263,6 +263,13 @@ public final class BrowserChecklistProbe extends Instrumentation {
         waitForNode("Download settings", false);
         clickActive("Done");
         onUi(() -> click(browser.getWindow().getDecorView(), "Back to browser"));
+
+        onUi(() -> pageAction(help));
+        clickActive(browser.getString(R.string.browser_workspace_community));
+        await(() -> "https://github.com/shamrat05/anything".contentEquals(((EditText) field("address")).getText()),
+                "the community action opens the official Anything repository");
+        onUi(() -> click(tabs(3), "Close current"));
+        await(() -> SECOND.equals(web().getUrl()), "closing the community tab restores the original page");
     }
 
     private void checkClearBrowsingData() {

@@ -1798,8 +1798,14 @@ public final class BrowserActivity extends Activity {
                 ()->{sheet.dismiss();showWorkspaceInstructions(back,R.string.browser_workspace_tutorial,R.array.browser_workspace_tutorial);});
         sheetRow(sheet,getString(R.string.browser_workspace_feedback),R.drawable.ic_document,GroupedSurface.END,false,
                 ()->{sheet.dismiss();showWorkspaceFeedback(back);});
+        sheetRow(sheet,getString(R.string.browser_workspace_community),R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,()->{
+            sheet.dismiss();
+            if(sessions.size()>=MAX_TABS){openReviewedAddress(UpdateRoute.GITHUB_PROJECT);return;}
+            newTab();
+            navigate(URI.create(UpdateRoute.GITHUB_PROJECT));
+        });
         sheetRow(sheet,getString(R.string.browser_workspace_share),R.drawable.ic_share,GroupedSurface.SINGLE,false,
-                ()->shareWorkspaceText(R.string.browser_workspace_share,"https://github.com/shamrat05/anything/releases/latest"));
+                ()->shareWorkspaceText(R.string.browser_workspace_share,UpdateRoute.GITHUB_RELEASE));
         sheet.action("Done",false,false,null);sheet.show();
     }
 

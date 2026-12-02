@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 103 of 172 items complete. 69 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified browser settings, media capture, download location, battery recovery, wake locks, and completed download cleanup.
+**Progress on December 2:** 104 of 172 items complete. 68 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 301 browser assertions and 31 Downloads assertions, including the Anything community link and completed download cleanup.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -188,7 +188,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Tips | Realme fixture pass | Opened Tips and followed the address-bar tip to find a pinned site and a recent visit. |
 | [ ] Tutorial | In build | Open the Browser and downloads guide and follow it through to previewing a finished download. |
 | [x] Feedback and issue reporting | Realme fixture pass | A synthetic draft reached the Android share sheet with exactly the text entered and the displayed app, Android and WebView versions. |
-| [ ] Community link | Open | Open an official Anything community destination when available. |
+| [x] Community link | Android 15 emulator pass | Help opened the public Anything GitHub repository in a new tab. Closing that tab restored the page already open. The repository is the official destination. |
 | [x] About | Realme fixture pass | Download settings opened About with the app version, build number and installed WebView version. |
 
 ## Capture and transfer coverage
