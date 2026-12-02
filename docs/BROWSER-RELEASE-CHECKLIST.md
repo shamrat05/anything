@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 106 of 172 items complete. 66 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 301 browser assertions and 37 Downloads assertions, and verified Fast mode, live storage reservation, the community link, and completed download cleanup.
+**Progress on December 2:** 109 of 172 items complete. 63 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 316 browser assertions and 37 Downloads assertions. It also verified Fast mode, storage reservation, file organization, server filenames, and completed download cleanup.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -72,7 +72,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Captured media popup | Realme pass | The exact page showed 42 in the toolbar. The button opened the picker with HLS and subtitle choices. |
 | [ ] Picker file sizes | In build | Confirm direct file sizes via response metadata, HLS estimates when bitrate and duration are available, and an unavailable label otherwise. |
 | [ ] HLS variants and subtitles | Partial | Supported HLS variants and subtitle entries have code paths. Exact-page comparison is open. |
-| [ ] Page resources | In build | Show resources from the active tab and review eligible links. |
+| [x] Page resources | Android 15 emulator pass | The hls.js demo listed its observed Mux resources. The device probe distinguished two resources with the same filename, reviewed the selected URL, kept the other tab's resources out of the list, and displayed signed resources without their query strings. |
 | [x] Link grabber | Android 15 emulator pass | The page tools collected an archive and a subtitle into the download review. Cancel returned to the original page with no new transfers. |
 | [ ] Block ads | Partial | Reproduced the full-screen fake notification-permission prompt on Realme and verified its matching overlay became hidden. The installed build hid the fake fixture while keeping the verification fixture visible. Broader device coverage for host and slot rules is open. |
 | [ ] Manage ad filters | Partial | Edit or import host, hosts-file and basic domain exception rules. Full filter-list syntax and matching another product’s rule set are open. |
@@ -120,7 +120,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Copy download link | Android 15 emulator pass | Finished download source actions survived restart. Copied the live HLS job’s link and pasted it back into download review, which showed the exact selected rendition address. Older files can lack source metadata. |
 | [x] Open download link | Android 15 emulator pass | The completed sample’s menu opened the browser to its exact original HTTPS address. |
 | [x] Share file | Android 15 emulator pass | The action opened Android’s chooser. The guarded Downloads test verified the chooser’s read grant targeted the selected completed file and its original bytes after a same-name collision. |
-| [ ] Original filenames | In build | Preserve safe server names for direct files, use the page title for HLS when available, and handle collisions. |
+| [x] Original filenames | Android 15 emulator pass | A GitHub archive with a server-provided name saved as `Hello-World-master.zip` and matched the source SHA-256. The public HLS transfer used the page title in `hls.js demo - 480p.mp4`. The publication probe also verified duplicate names keep both files. |
 | [x] Download search | Android 15 emulator pass | A partial filename matched only the intended download, and Reset restored the other entries. |
 | [x] Download sorting | Android 15 emulator pass | Verified newest-first, filename and largest-first order with three completed downloads, including two copies with the same source name. |
 | [x] Download type filters | Android 15 emulator pass | Videos showed the three MP4s, including the Android-renamed copy, and excluded the failed binary download. Torrents showed no matching downloads and zero active jobs. Host checks passed for classification of all nine types. |
@@ -161,7 +161,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Wi-Fi shortcut after successful downloads | Android 15 emulator pass | Selected the success-only mode, finished an Anything-managed direct download, and opened Android’s Wi-Fi settings from the result notification. A rejected redirect and a cancelled transfer showed no shortcut in this mode. |
 | [x] Wi-Fi shortcut after a download succeeds or fails | Android 15 emulator pass | Selected the success-or-failure mode, tested a download rejected by the direct engine, and opened Android’s Wi-Fi settings from the failure notification. The user controls Wi-Fi from the system screen. |
 | [x] Remove completed entries | Android 15 emulator pass | Manually removed the completed HLS row and enabled automatic removal before a new MP4 download. Both rows stayed hidden after restarting. Anything Files still opened both originals, and their checksums matched the files verified before removal. |
-| [ ] Catalog files by type | In build | Enable file type organization and verify an archive, video and subtitle land in the assigned subfolders. Verify disabled mode uses the base folder. |
+| [x] Catalog files by type | Android 15 emulator pass | Archive, video, and subtitle fixtures saved under `HLS-QA/Archives`, `HLS-QA/Videos`, and `HLS-QA/Subtitles` with source SHA-256 matches. With organization off, the same subtitle saved directly under `HLS-QA` and matched again. |
 | [ ] Proxy | Open | Validate supported connection types and credential storage. |
 | [ ] Data usage limit | Open | Count transferred bytes and enforce the selected scope. |
 | [x] Notification switch | Realme and Android 15 emulator pass | Both settings persisted on Realme. With results off on the emulator, the running and paused notifications stayed available, and the successful download posted no final notification. |

@@ -2102,19 +2102,26 @@ public final class BrowserActivity extends Activity {
         addMenuBack(sheet,()->showPageActions(true));
         List<URI> requests=page.tab.mediaEvidence.observedResources(page.tab.mediaGeneration);
         if(requests.isEmpty())sheet.content.addView(sheet.text("No page resources have been observed.",14,theme.muted));
+        java.util.Set<String> informationalPaths=new java.util.HashSet<>();
         for(URI uri:requests){
-            String path=uri.getPath();
-            String name=path==null?"":path.substring(path.lastIndexOf('/')+1);
-            if(name.length()>96)name=name.substring(0,96);
-            String title=uri.getHost()+(name.isEmpty()?"":" · "+name);
+            String path=uri.getRawPath();
+            String title=uri.getRawAuthority()+(path==null||path.isEmpty()?"/":path);
+            TextView row;
             if(BrowserRules.publicFileLink(uri.toASCIIString())!=null){
-                sheetRow(sheet,title,R.drawable.ic_document,GroupedSurface.SINGLE,false,
+                row=sheetRow(sheet,title,R.drawable.ic_document,GroupedSurface.SINGLE,false,
                         ()->{sheet.dismiss();if(page.stillCurrent())reviewLongLink(page,uri);});
+                row.getLayoutParams().height=ViewGroup.LayoutParams.WRAP_CONTENT;
             }else{
-                TextView resource=sheet.text(title,14,theme.muted);
-                resource.setMinHeight(dp(44));
-                sheet.content.addView(resource);
+                if(!informationalPaths.add(title))continue;
+                row=sheet.text(title,14,theme.muted);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinHeight(dp(44));
+                row.setPaddingRelative(dp(12),0,dp(12),0);
+                sheet.content.addView(row);
             }
+            row.setSingleLine(false);
+            row.setMaxLines(3);
+            row.setEllipsize(TextUtils.TruncateAt.END);
         }
         sheet.action("Done",false,false,null);sheet.show();
     }

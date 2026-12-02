@@ -1,5 +1,6 @@
 package dev.fastsearch.android;
 
+import android.accessibilityservice.AccessibilityService;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ClipData;
@@ -20,6 +21,7 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -34,7 +36,9 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.reflect.Field;
 import java.net.URI;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
@@ -75,6 +79,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
             AtomicReference<WebView> firstView = new AtomicReference<>();
             onUi(() -> {
                 firstView.set(web());
+                if (Build.VERSION.SDK_INT >= 29) observePageResource(FIRST + "/first-only.zip");
                 click(tabs(1), "New tab");
             });
             loadFixture(SECOND, "Checklist Beta");
@@ -302,6 +307,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
     }
 
     private void checkPageTools() {
+        if (Build.VERSION.SDK_INT >= 29) checkPageResources();
         onUi(() -> pageTool("Reader mode"));
         waitForNode("Reader mode", false);
         await(() -> find(sheet("approval"), view -> view instanceof TextView
@@ -350,6 +356,44 @@ public final class BrowserChecklistProbe extends Instrumentation {
         clickActive("Done");
         loadFixture(SECOND, html, "Fixture script ran");
         loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void checkPageResources() {
+        String first = "example.org/checklist-beta/first/video.ts";
+        String second = "example.org/checklist-beta/second/video.ts";
+        String signed = "example.org/checklist-beta/signed/video.ts";
+        onUi(() -> {
+            observePageResource("https://" + first);
+            observePageResource("https://" + second);
+            observePageResource("https://" + signed + "?session=fixture-one");
+            observePageResource("https://" + signed + "?session=fixture-two");
+            pageTool("Page resources");
+        });
+        AccessibilityNodeInfo signedRow = waitForNode(signed, false);
+        require(!signedRow.isClickable(), "a signed resource is displayed without its query and cannot be replayed");
+        require(findAccessibility(getUiAutomation().getRootInActiveWindow(),
+                "example.com/checklist-alpha/first-only.zip", false) == null,
+                "resources from the other tab are absent");
+        waitForNode(first, true);
+        clickActive(second);
+        waitForNode("Link actions", false);
+        waitForNode("https://" + second, false);
+        require(getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK),
+                "dismiss the resource link review");
+        await(() -> field("linkPicker") == null && browser.hasWindowFocus(),
+                "link review closes to the browser");
+    }
+
+    private void observePageResource(String url) {
+        WebView view = web();
+        view.getWebViewClient().shouldInterceptRequest(view, new WebResourceRequest() {
+            @Override public Uri getUrl() { return Uri.parse(url); }
+            @Override public boolean isForMainFrame() { return false; }
+            @Override public boolean isRedirect() { return false; }
+            @Override public boolean hasGesture() { return false; }
+            @Override public String getMethod() { return "GET"; }
+            @Override public Map<String, String> getRequestHeaders() { return Collections.emptyMap(); }
+        });
     }
 
     private void checkClipboard() {
