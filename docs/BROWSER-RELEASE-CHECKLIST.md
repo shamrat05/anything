@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 95 of 172 items complete. 77 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified public HLS quality review, the Wi-Fi lock, clipboard intake, and text-file import.
+**Progress on December 2:** 98 of 172 items complete. 74 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 291 browser assertions and 31 Downloads assertions, and verified public HLS quality review, link refresh, download location, the Wi-Fi lock, clipboard intake, and text-file import.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -116,7 +116,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | --- | --- | --- |
 | [x] Download status tabs and counts | Android 15 emulator pass | During a live transfer, Active reported one job. After three files finished and another link was refused, All showed four, Active zero, Finished three and Errors one. Finished and Errors showed their matching entries. |
 | [x] Dedicated Downloads header | Realme pass | Opened Downloads with its own header, without losing the browser tab. |
-| [ ] Per-download three-dot menu | Partial | Completed-file actions were checked after restart. Pause, Resume and Refresh still need a final-build exercise on a live transfer. |
+| [x] Per-download three-dot menu | Android 15 emulator pass | The item menu paused, resumed and refreshed a live public HLS transfer. Completed-file actions were also checked after restart. |
 | [x] Copy download link | Android 15 emulator pass | Finished download source actions survived restart. Copied the live HLS job’s link and pasted it back into download review, which showed the exact selected rendition address. Older files can lack source metadata. |
 | [x] Open download link | Android 15 emulator pass | The completed sample’s menu opened the browser to its exact original HTTPS address. |
 | [x] Share file | Android 15 emulator pass | The action opened Android’s chooser. The guarded Downloads test verified the chooser’s read grant targeted the selected completed file and its original bytes after a same-name collision. |
@@ -131,20 +131,20 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Download progress notification | Android 15 emulator pass | While Anything was backgrounded, the ongoing notification reported an active transfer and progressed from 38% to 77%. The final notification reported the saved file. |
 | [x] Pause from notification | Android 15 emulator pass | Paused an active MP4 at 38% (8.4 MB) from Android’s notification shade. The percentage stayed fixed and Resume remained available. |
 | [x] Resume from notification | Android 15 emulator pass | Resumed the same paused file from the notification, saw progress reach 77%, and verified the completed file matched the source SHA-256. |
-| [ ] Refresh link | In build | Refresh a paused job and retain progress when safe. |
+| [x] Refresh link | Android 15 emulator pass | Paused at 44 of 64 segments, reopened the source via Refresh link, and approved the same 480p rendition from the fresh page. Anything verified the saved prefix, continued from segment 44, and published the complete MP4. |
 | [x] Cancel transfer | Android 15 emulator pass | Cancelled a separate live MP4 at 8.4 MB from the notification. The staged partial and checkpoint disappeared, and no additional published file appeared. |
 | [x] Open finished file | Realme pass | Reopened the complete HLS file in Anything’s native preview and saw rendered frames. |
 | [ ] Preview audio tracks | Partial | Realme displayed the selected AAC track in the 1080p preview. Switching between multiple audio tracks still needs a device test. |
 | [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
 | [x] Rename finished file | Android 15 emulator pass | Renamed an Anything-owned published fixture with the app's download action backend. The file retained its source URL and opened with identical bytes. |
 | [x] Visible Pause, Resume and Preview | Android 15 emulator pass | Paused a live transfer at 8.4 MB using its row action. Resumed it from the same row, verified the finished file hash and opened the native MP4 preview even with Android's filename suffix. |
-| [ ] Download location | Partial | The Realme saved both direct MP4 files in the configured Videos subfolder with matching SHA-256 hashes. The synthetic HLS publication also used that subfolder and passed exact readback. On the emulator, a paused transfer resumed at the original destination after changing the folder, and its SHA-256 matched. Verify Browse saved files and a live HLS download. |
+| [x] Download location | Realme and Android 15 emulator pass | Realme direct MP4s matched their source hashes in the configured Videos subfolder. The emulator kept a paused job in its original folder after a settings change, then saved a separate live 480p HLS transfer in `Downloads/HLS-QA/Videos/`. Browse saved files opened `HLS-QA`, and Anything Files showed the completed MP4 in Videos after enabling file access. |
 | [ ] Folder permissions | Partial | The Android picker has scoped import access. Persistent output-folder selection is open. |
 | [ ] Concurrent download count | Open | Limit simultaneous jobs and queue the rest. |
 | [ ] Parallel direct download parts | Partial | Realme saved a 35,137,600-byte range-capable file matching the reference SHA-256. Local checks validate exact ranges and file validators. Actual socket overlap on the Realme has not been measured. |
 | [x] Parallel HLS segments and ordered assembly | Realme and fixture pass | Three segment requests overlapped in the fixture and the bytes matched in playlist order. The app completed the real episode transfer. |
 | [ ] Fast mode | In build | Turn the setting on and off, confirm it survives restart, and verify the chosen resolution stays the same. |
-| [ ] Automatic MP4 where supported | Partial | A split HLS file remuxed to MP4 with AAC stereo. The embedded-audio route and the 5 GB boundary need a full device test. |
+| [ ] Automatic MP4 where supported | Partial | A split HLS file remuxed to MP4 with AAC stereo. A public HLS file with audio carried in the same rendition also produced a 65,971,583-byte MP4 at 848 × 480 with a 10:34 AAC stereo track on the Android 15 emulator. The 5 GB boundary still needs a full device test. |
 | [x] Wait and retry HTTP 429 | Realme and fixture pass | The Realme download stayed visible at 107/712 segments and 56 MB, then retried automatically and reached 712/712. The fixture also validated a 120-second Retry-After value. |
 | [ ] Windows download manager | Open | The current checkout has an Android app. A Windows client is a separate deliverable. |
 | [ ] Speed limit | In build | A new Anything job records the selected limit in its checkpoint. Measure a large direct file and an HLS job at an enabled limit, then repeat with the limit off. The host test verifies the rate calculation. |
@@ -156,7 +156,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Retry setting | In build | Toggle bounded retries for transport interruptions and compare with manual resume when the switch is off. Verify HTTP 429 still honors the server delay in both modes. |
 | [ ] Auto-restart nonresumable links | In build | Use a fixed-length server fixture without a strong validator. Force a disconnect, verify restart only when enabled, and confirm the resulting filename and SHA-256. |
 | [ ] Create empty file | Open | Verify file preallocation and report storage failures before transfer. |
-| [ ] Wake lock control | Partial | On the Android 15 emulator, the CPU wake lock was held during a public HLS transfer, released on Pause, and acquired again on Resume. Still verify release on wait, completion and cancellation. |
+| [ ] Wake lock control | Partial | On the Android 15 emulator, the CPU wake lock was held during HLS transfer and finalization, released on Pause, acquired again on Resume, and released after publication. Still verify release on wait and cancellation. |
 | [x] Wi-Fi lock control | Android 15 emulator pass | Android reported an Anything low-latency lock during a foreground HLS download over Wi-Fi. Pause released it. Android 14+ limits the effective low-latency lock to an eligible foreground app with the screen on. [Android Wi-Fi lock modes](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY) |
 | [x] Wi-Fi shortcut after successful downloads | Android 15 emulator pass | Selected the success-only mode, finished an Anything-managed direct download, and opened Android’s Wi-Fi settings from the result notification. A rejected redirect and a cancelled transfer showed no shortcut in this mode. |
 | [x] Wi-Fi shortcut after a download succeeds or fails | Android 15 emulator pass | Selected the success-or-failure mode, tested a download rejected by the direct engine, and opened Android’s Wi-Fi settings from the failure notification. The user controls Wi-Fi from the system screen. |
