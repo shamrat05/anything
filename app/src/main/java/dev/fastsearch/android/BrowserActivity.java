@@ -1664,6 +1664,7 @@ public final class BrowserActivity extends Activity {
         sheet.content.addView(fast);
         sheetRow(sheet,getString(R.string.browser_download_speed_limit),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showSpeedLimit();});
+        sheet.content.addView(downloadOptionSwitch(R.string.browser_download_reserve_space,BrowserDownloadDestination.RESERVE_SPACE));
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_keep_awake,"keepDownloadsAwake"));
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_wifi_lock,"downloadWifiLock"));
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_wifi_only,BrowserTransferConditions.WIFI_OPTION));

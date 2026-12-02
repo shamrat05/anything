@@ -20,6 +20,9 @@
     <string name="browser_download_result_title">Download result</string>
     <string name="browser_downloads_open">Open Downloads</string>
     <string name="browser_download_speed_limit">Speed limit</string>
+    <string name="browser_download_reserve_space">Reserve space before direct downloads</string>
+    <string name="browser_download_reserve_no_space">There is not enough storage to reserve space for this download.</string>
+    <string name="browser_download_reserve_failed">Couldn’t reserve storage for this direct download.</string>
     <string name="browser_download_keep_awake">Keep CPU awake during downloads</string>
     <string name="browser_download_wifi_lock">Wi-Fi performance lock</string>
     <string name="browser_download_wifi_only">Wi-Fi only for new Anything transfers</string>

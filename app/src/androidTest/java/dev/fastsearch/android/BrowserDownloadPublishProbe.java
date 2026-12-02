@@ -108,6 +108,7 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
             }
             require(Arrays.equals(marker,read(context,occupied,marker.length)),"nonempty pending file never truncated or deleted by helper");
             require(Arrays.equals(alternate,Files.readAllBytes(input.toPath())),"stage was read only");
+            testSpaceReservation(context);
             testShareFile(context,original,first,bytes);
             testWorkspaceBackup(context);
         }catch(Throwable error){failure=error;}
@@ -125,6 +126,27 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
     }
     private BrowserDownloadDestination reserve(Context context,String name)throws Exception{
         BrowserDownloadDestination result=BrowserDownloadDestination.reserve(context,name);owned.add(result.uri());return result;
+    }
+
+    private void testSpaceReservation(Context context)throws Exception{
+        File staged=File.createTempFile("reserved-download-fixture", ".bin",context.getCacheDir());
+        byte[] prefix={17,42,94};
+        long expected=2*1024*1024;
+        try{
+            Files.write(staged.toPath(),prefix);
+            try(ParcelFileDescriptor descriptor=ParcelFileDescriptor.open(staged,ParcelFileDescriptor.MODE_READ_WRITE)){
+                require(NativeDiscovery.reserveFileSpace(descriptor.getFd(),expected)==0,"private staging storage is reserved");
+                android.system.StructStat stat=android.system.Os.fstat(descriptor.getFileDescriptor());
+                require(stat.st_blocks*512L>=expected&&stat.st_size==prefix.length,
+                        "disk allocation does not count as downloaded data");
+            }
+            require(Arrays.equals(prefix,Files.readAllBytes(staged.toPath())),"preallocation preserves the saved prefix");
+            try(ParcelFileDescriptor descriptor=ParcelFileDescriptor.open(staged,ParcelFileDescriptor.MODE_READ_ONLY)){
+                require(NativeDiscovery.reserveFileSpace(descriptor.getFd(),expected)!=0,
+                        "a failed allocation reports an error without changing bytes");
+            }
+            require(Arrays.equals(prefix,Files.readAllBytes(staged.toPath())),"allocation failure preserves staged bytes");
+        }finally{Files.deleteIfExists(staged.toPath());}
     }
 
     private void testShareFile(Context context,Uri item,String name,byte[] bytes)throws Exception{
@@ -187,6 +209,7 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
         try{
             String wifiMode=BrowserDownloadService.WifiShortcut.COMPLETE_OR_FAILURE.name();
             source.edit().putString("folder","Test exports").putBoolean("catalog",true)
+                    .putBoolean(BrowserDownloadDestination.RESERVE_SPACE,true)
                     .putString(BrowserDownloadService.WIFI_SHORTCUT,wifiMode).apply();
             String document=BrowserWorkspaceBackup.export(Arrays.asList(page),Arrays.asList(pin),source);
             BrowserWorkspaceBackup backup=BrowserWorkspaceBackup.parse(document);
@@ -197,6 +220,8 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
             backup.restoreOptions(restored);
             require(restored.getBoolean("catalog",false)&&"Test exports".equals(restored.getString("folder","")),
                     "validated options survive export and restore");
+            require(restored.getBoolean(BrowserDownloadDestination.RESERVE_SPACE,false),
+                    "the reservation preference survives export and restore");
             require(wifiMode.equals(restored.getString(BrowserDownloadService.WIFI_SHORTCUT,null)),
                     "the Wi-Fi shortcut mode survives export and restore");
             org.json.JSONObject legacy=new org.json.JSONObject(document);

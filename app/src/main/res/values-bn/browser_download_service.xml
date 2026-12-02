@@ -20,6 +20,9 @@
     <string name="browser_download_result_title">ডাউনলোডের ফলাফল</string>
     <string name="browser_downloads_open">ডাউনলোড খুলুন</string>
     <string name="browser_download_speed_limit">গতির সীমা</string>
+    <string name="browser_download_reserve_space">সরাসরি ডাউনলোডের আগে স্টোরেজ বরাদ্দ করুন</string>
+    <string name="browser_download_reserve_no_space">এই ডাউনলোডের জন্য বরাদ্দ করার মতো পর্যাপ্ত স্টোরেজ নেই।</string>
+    <string name="browser_download_reserve_failed">এই সরাসরি ডাউনলোডের জন্য স্টোরেজ বরাদ্দ করা যায়নি।</string>
     <string name="browser_download_keep_awake">ডাউনলোডের সময় CPU সক্রিয় রাখুন</string>
     <string name="browser_download_wifi_lock">Wi-Fi পারফরম্যান্স লক</string>
     <string name="browser_download_wifi_only">Anything-এর নতুন ডাউনলোড শুধু Wi-Fi দিয়ে করুন</string>

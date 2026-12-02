@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <linux/falloc.h>
 #include <sys/stat.h>
 #include <cerrno>
 #include <cstring>
@@ -38,6 +39,16 @@ Java_dev_fastsearch_android_NativeDiscovery_stamps(JNIEnv* env, jclass, jobjectA
 #include <fcntl.h>
 #include <limits.h>
 #include <unistd.h>
+
+extern "C" JNIEXPORT jint JNICALL
+Java_dev_fastsearch_android_NativeDiscovery_allocateKeepingSize(JNIEnv*, jclass, jint fd, jlong bytes) {
+    if (fd < 0 || bytes <= 0) return EINVAL;
+    int result;
+    do {
+        result = fallocate64(fd, FALLOC_FL_KEEP_SIZE, 0, bytes);
+    } while (result < 0 && errno == EINTR);
+    return result == 0 ? 0 : errno;
+}
 
 static bool utf8_path(JNIEnv* env, jbyteArray bytes, char (&value)[4096]) {
     if (!bytes) return false;

@@ -23,6 +23,9 @@ final class NativeDiscovery {
     /** Match the JNI stamp precision even on older libcore NIO implementations. */
     static long modified(android.system.StructStat stat){return android.os.Build.VERSION.SDK_INT>=27?stat.st_mtim.tv_sec*1000+stat.st_mtim.tv_nsec/1000000:stat.st_mtime*1000;}
     static boolean availableForProbe(){return available;}
+    static int reserveFileSpace(int descriptor,long bytes){
+        return available?allocateKeepingSize(descriptor,bytes):android.system.OsConstants.ENOSYS;
+    }
     static android.os.ParcelFileDescriptor pin(int directory,String path)throws java.io.IOException {
         if(!available)throw new java.io.IOException("Safe live Root metadata helper unavailable.");
         int fd=pinDirectory(directory,path.getBytes(StandardCharsets.UTF_8));
@@ -35,4 +38,5 @@ final class NativeDiscovery {
     private static native int pinDirectory(int directory,byte[] path);
     private static native long[] statRelative(int directory,byte[] path);
     private static native long[] stamps(byte[][] paths);
+    private static native int allocateKeepingSize(int descriptor,long bytes);
 }

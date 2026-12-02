@@ -32,6 +32,7 @@ import org.json.JSONException;
 /** Owns only the precise newly returned pending Downloads row. No raw writes to public paths. */
 @TargetApi(29)
 final class BrowserDownloadDestination implements AutoCloseable {
+    static final String RESERVE_SPACE="reserveDownloadSpace";
     static boolean hasVideoSample(Path file,BrowserDownloadProtocol.Gate gate)throws IOException{
         MediaExtractor media=new MediaExtractor();
         try{

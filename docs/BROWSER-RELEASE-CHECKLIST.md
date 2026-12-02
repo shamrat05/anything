@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 104 of 172 items complete. 68 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 301 browser assertions and 31 Downloads assertions, including the Anything community link and completed download cleanup.
+**Progress on December 2:** 105 of 172 items complete. 67 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 301 browser assertions and 37 Downloads assertions, and verified live storage reservation, the community link, and completed download cleanup.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -155,7 +155,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Advanced download method | Partial | Specialized direct and HLS methods exist. A compatibility mode is open. |
 | [ ] Retry setting | In build | Toggle bounded retries for transport interruptions and compare with manual resume when the switch is off. Verify HTTP 429 still honors the server delay in both modes. |
 | [ ] Auto-restart nonresumable links | In build | Use a fixed-length server fixture without a strong validator. Force a disconnect, verify restart only when enabled, and confirm the resulting filename and SHA-256. |
-| [ ] Create empty file | Open | Verify file preallocation and report storage failures before transfer. |
+| [x] Create empty file | Android 15 emulator pass | The opt-in Reserve space setting reserves private staging blocks before reading a known-size direct download. A 5,312,128-byte file had 5,316,608 bytes allocated while only 98,304 bytes were staged. The completed file matched the source SHA-256. The device probe also verified allocation failure and preservation of existing bytes. |
 | [x] Wake lock control | Android 15 emulator pass | Android reported Anything’s CPU wake lock during transfer and finalization. It released on Pause, on a mid-transfer battery wait, after publication and after cancelling a running transfer. Resume acquired the lock again. |
 | [x] Wi-Fi lock control | Android 15 emulator pass | Android reported an Anything low-latency lock during a foreground HLS download over Wi-Fi. Pause released it. Android 14+ limits the effective low-latency lock to an eligible foreground app with the screen on. [Android Wi-Fi lock modes](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY) |
 | [x] Wi-Fi shortcut after successful downloads | Android 15 emulator pass | Selected the success-only mode, finished an Anything-managed direct download, and opened Android’s Wi-Fi settings from the result notification. A rejected redirect and a cancelled transfer showed no shortcut in this mode. |

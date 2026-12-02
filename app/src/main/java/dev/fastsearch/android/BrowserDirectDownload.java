@@ -47,6 +47,7 @@ final class BrowserDirectDownload implements AutoCloseable {
     private URI uri,replacement;
     private volatile URI downloadLink;
     private File stage;
+    private boolean spaceReserved;
     private Socket active;
     private final Set<Socket> partSockets=new HashSet<>();
     private volatile BrowserDownloadProtocol.Identity identity;
@@ -231,6 +232,7 @@ final class BrowserDirectDownload implements AutoCloseable {
             if(!options.getBoolean("restartNonResumable",false))return false;
             try(RandomAccessFile partial=new RandomAccessFile(stage,"rw")){partial.setLength(0);partial.getFD().sync();}
             received=0;
+            spaceReserved=false;
         }else if(!conditions.canRetryWhenInterrupted()&&!options.getBoolean("retryTransferConnections",false))return false;
         useSingleConnection=true;
         return true;
@@ -304,6 +306,7 @@ final class BrowserDirectDownload implements AutoCloseable {
                         name=BrowserRules.preferredDownloadName(reported,token);
                     }
                 }else BrowserDownloadProtocol.resumed(head,identity,requested,requestContext!=null);
+                reserveStageSpace();
                 try(RandomAccessFile data=new RandomAccessFile(stage,"rw")){
                     java.io.InputStream body=transferRate.wrap(socket.input,this::checkPayload);
                     if(start>0)BrowserDownloadProtocol.verifySavedOverlap(body,data,start,requested,this::check,maxBytes);
@@ -446,7 +449,7 @@ final class BrowserDirectDownload implements AutoCloseable {
                 if(received==0&&stage!=null){
                     try{java.nio.file.Files.deleteIfExists(stage.toPath());}
                     catch(IOException cleanup){fail("The partial download could not be reset.");return;}
-                    stage=null;identity=null;
+                    stage=null;identity=null;spaceReserved=false;
                 }
                 replacement=null;replacementPlayback=null;
                 message=checkingReplacement?"The refreshed link could not be verified. Your download is still paused."
@@ -485,6 +488,20 @@ final class BrowserDirectDownload implements AutoCloseable {
             cleaned=true;
         }
         stage=File.createTempFile(TEMP_PREFIX,".part",dir);
+    }
+
+    private void reserveStageSpace()throws IOException{
+        if(spaceReserved||identity.length==0||!app.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
+                .getBoolean(BrowserDownloadDestination.RESERVE_SPACE,false))return;
+        try(android.os.ParcelFileDescriptor file=android.os.ParcelFileDescriptor.open(stage,android.os.ParcelFileDescriptor.MODE_READ_WRITE)){
+            int error=NativeDiscovery.reserveFileSpace(file.getFd(),identity.length);
+            if(error==android.system.OsConstants.ENOSPC||error==android.system.OsConstants.EDQUOT)
+                throw BrowserDownloadProtocol.reject(app.getString(R.string.browser_download_reserve_no_space));
+            if(error!=0)throw BrowserDownloadProtocol.reject(app.getString(R.string.browser_download_reserve_failed));
+        }catch(java.io.FileNotFoundException unavailable){
+            throw BrowserDownloadProtocol.reject(app.getString(R.string.browser_download_reserve_failed));
+        }
+        spaceReserved=true;
     }
     private synchronized void fail(String detail){end(State.FAILED,detail,true);}
     private void end(State result,String detail,boolean cleanup){
