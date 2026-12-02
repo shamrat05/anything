@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 121 of 172 items complete. 51 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 375 browser assertions and 39 Downloads assertions. It also verified capped and uncapped transfer speeds, opening a pinned website, scheduling on charger connection, switching audio tracks, HTTP cache eviction, and stopping a slow navigation.
+**Progress on December 2:** 122 of 172 items complete. 50 remain. The Realme browser run passed 179 assertions. The Android 15 emulator passed 375 browser assertions and 39 Downloads assertions. It also identified the live comparison player's HLS responses and verified capped and uncapped transfer speeds, launcher shortcuts, charger scheduling, and audio track switching.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -24,7 +24,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | Requirement | Result |
 | --- | --- |
 | [x] Build and install the isolated test APK | Debug variant compiled and installed as a separate app. |
-| [ ] Find the request that supplies HLS on the comparison page | Frida observed successful sockets and refusals to loopback. The socket trace does not identify the playlist request. |
+| [x] Find the request that supplies HLS on the comparison page | A debug WebView on Android 15 loaded the supplied episode on `gogoanimes.dk` and its nested player frames. The network trace identified three HTTP 200 playlist responses with `application/vnd.apple.mpegurl` from `fetch.nexabloom.top`. Anything listed six choices and its native player opened the 360p variant with AVC and AAC decoders. |
 | [x] Match the capture count on the exact page | Realme showed 42 unique media choices and played the episode. |
 | [x] Complete a transfer and reopen the saved video on the Realme | The full episode saved and rendered in Anything’s native preview. |
 | [x] Diagnose silent playback of the completed exact-page MP4 | The saved AAC samples contained several ADTS-framed access units apiece. Anything’s preview did not sustain mixer output on the original 720p file. After repacking the existing 720p file, the Realme mixer reported an active, unmuted stereo track. |
@@ -71,7 +71,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Capture audio and video | Android 15 emulator pass | Turning capture off hid the controls on a public HLS page. Turning it on reloaded the page and restored six media choices. The selected 480p rendition saved with an AAC stereo track. |
 | [x] Captured media popup | Realme pass | The exact page showed 42 in the toolbar. The button opened the picker with HLS and subtitle choices. |
 | [ ] Picker file sizes | In build | Confirm direct file sizes via response metadata, HLS estimates when bitrate and duration are available, and an unavailable label otherwise. |
-| [ ] HLS variants and subtitles | Partial | Supported HLS variants and subtitle entries have code paths. Exact-page comparison is open. |
+| [ ] HLS variants and subtitles | Partial | The supplied episode currently exposed Adaptive, 1080p, 720p and 360p choices with two VTT entries. The 360p variant opened in the native player. Caption download and a fresh Realme comparison are open. |
 | [x] Page resources | Android 15 emulator pass | The hls.js demo listed its observed Mux resources. The device probe distinguished two resources with the same filename, reviewed the selected URL, kept the other tab's resources out of the list, and displayed signed resources without their query strings. |
 | [x] Link grabber | Android 15 emulator pass | The page tools collected an archive and a subtitle into the download review. Cancel returned to the original page with no new transfers. |
 | [ ] Block ads | Partial | Reproduced the full-screen fake notification-permission prompt on Realme and verified its matching overlay became hidden. The installed build hid the fake fixture while keeping the verification fixture visible. Broader device coverage for host and slot rules is open. |
