@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -71,6 +72,8 @@ public final class BrowserHlsPublicationProbe extends Instrumentation {
             verifyPublication(plan,first,second,expected);
             verifyCancellation(plan,first,second);
             verifyScrambleRollback(plan,first,second);
+            verifyCapturedPublication(playlist,first,second,expected,"signed.m3u8?sig=a%2Bb&v=3");
+            verifyCapturedPublication(playlist,first,second,expected,"extensionless");
         }catch(Throwable error){failure=error;}
         finally{
             for(Owned item:exactFixtures){
@@ -84,6 +87,23 @@ public final class BrowserHlsPublicationProbe extends Instrumentation {
             result.putString("stream","FAIL after "+checks+" Android HLS synthetic publication checks\n"+out);
         }
         finish(failure==null?Activity.RESULT_OK:Activity.RESULT_CANCELED,result);
+    }
+
+    private void verifyCapturedPublication(byte[] playlist,byte[] first,byte[] second,byte[] expected,
+            String entry)throws Exception{
+        URI address=PLAYLIST.resolve(entry);
+        URI firstSegment=PLAYLIST.resolve("segment-zero?sig=fixture%2B0");
+        URI secondSegment=PLAYLIST.resolve("segment-one?sig=fixture%2B1");
+        byte[] manifest=new String(playlist,StandardCharsets.UTF_8)
+                .replace("clip00.ts","segment-zero?sig=fixture%2B0")
+                .replace("clip01.ts","segment-one?sig=fixture%2B1").getBytes(StandardCharsets.UTF_8);
+        BrowserHlsPlan.Playlist plan=BrowserHlsTransfer.inspect(address,
+                fixture(address,manifest,firstSegment,first,secondSegment,second),()->{},true);
+        require(address.equals(plan.uri)&&plan.captured&&plan.segments.size()==2,
+                "MIME-identified playlist retains its original signed or extensionless address");
+        require(firstSegment.equals(plan.segments.get(0).uri)&&secondSegment.equals(plan.segments.get(1).uri),
+                "both exact segment queries survive manifest resolution");
+        verifyPublication(plan,first,second,expected);
     }
 
     private void verifyPublication(BrowserHlsPlan.Playlist plan,byte[] first,byte[] second,byte[] expected)throws Exception{
@@ -134,7 +154,9 @@ public final class BrowserHlsPublicationProbe extends Instrumentation {
 
     private BrowserHlsJob start(BrowserHlsPlan.Playlist plan,Owned fixture,byte[] first,byte[] second,
             Consumer<Uri> observer) {
-        BrowserHlsJob job=BrowserHlsJob.syntheticFixture(app,plan,fixture.name,fixture(null,first,second),observer);
+        BrowserHlsTransfer.Client transport=fixture(plan.uri,null,plan.segments.get(0).uri,first,
+                plan.segments.get(1).uri,second);
+        BrowserHlsJob job=BrowserHlsJob.syntheticFixture(app,plan,fixture.name,transport,observer);
         job.start();
         return job;
     }
@@ -158,17 +180,22 @@ public final class BrowserHlsPublicationProbe extends Instrumentation {
     }
 
     private static BrowserHlsTransfer.Client fixture(byte[] playlist,byte[] first,byte[] second){
+        return fixture(PLAYLIST,playlist,PLAYLIST.resolve("clip00.ts"),first,PLAYLIST.resolve("clip01.ts"),second);
+    }
+
+    private static BrowserHlsTransfer.Client fixture(URI index,byte[] playlist,URI segmentOne,byte[] first,
+            URI segmentTwo,byte[] second){
         Map<URI,byte[]> allowed=new HashMap<>();
-        if(playlist!=null)allowed.put(PLAYLIST,playlist);
-        allowed.put(PLAYLIST.resolve("clip00.ts"),first);
-        allowed.put(PLAYLIST.resolve("clip01.ts"),second);
+        if(playlist!=null)allowed.put(index,playlist);
+        allowed.put(segmentOne,first);
+        allowed.put(segmentTwo,second);
         return (uri,gate)->{
             gate.check();
             byte[] bytes=allowed.get(uri);
             if(bytes==null)throw new IOException("Fixture refuses all other addresses");
             Map<String,String> headers=new HashMap<>();
             headers.put("content-length",Integer.toString(bytes.length));
-            headers.put("content-type",uri.equals(PLAYLIST)?"application/vnd.apple.mpegurl":"video/mp2t");
+            headers.put("content-type",uri.equals(index)?"application/vnd.apple.mpegurl":"video/mp2t");
             ByteArrayInputStream stream=new ByteArrayInputStream(bytes);
             return new BrowserHlsTransfer.Response(new BrowserDownloadProtocol.Head(200,headers),stream,stream);
         };
