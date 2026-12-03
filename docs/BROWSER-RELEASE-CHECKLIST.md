@@ -205,7 +205,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] One-pass MP4 publication | Realme pass | The muxer wrote directly into a pending Downloads file and verified it before publication. The merge took about 20 seconds for the complete 23:40 episode. |
 | [x] Browser native decoder fallback under failure | Realme Android 15 pass | The offscreen HLS fixture forced an unavailable first codec. With fallback disabled it reported that codec's initialization failure. The Browser player factory's usual fallback selected `c2.mtk.avc.decoder` and rendered a frame. |
 | [x] Transfer resume after process restart | Realme pass | Direct recovery retained 8.4 MB and matched the upstream file SHA-256. The HLS download reopened paused at 397 of 712 segments after force-stop and resumed to a byte-for-byte match for both encoded tracks. |
-| [ ] Streaming-site coverage | Open | Verify representative direct, iframe, service-worker and adaptive-media fixtures and list unsupported cases. |
+| [x] Streaming-site coverage | Realme and Android 15 emulator pass | Verified direct MP4/WebM, nested-iframe HLS, and adaptive HLS with separate audio and subtitles. A service worker served a synthetic playlist to the page, and Anything excluded it from the download picker because WebView had no independently observed GET. Worker-only responses, protected streams and DASH remain unsupported for download. |
 
 ## Anything home
 
