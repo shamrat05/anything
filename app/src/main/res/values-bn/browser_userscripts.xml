@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_userscripts_title">ইউজারস্ক্রিপ্ট</string>
+    <string name="browser_userscripts_empty">কোনো ইউজারস্ক্রিপ্ট ইনস্টল করা হয়নি।</string>
+    <string name="browser_userscripts_add">ইউজারস্ক্রিপ্ট যোগ করুন</string>
+    <string name="browser_userscripts_name">স্ক্রিপ্টের নাম</string>
+    <string name="browser_userscripts_origin">HTTPS অরিজিন, যেমন https://example.org</string>
+    <string name="browser_userscripts_source">জাভাস্ক্রিপ্ট সোর্স</string>
+    <string name="browser_userscripts_install">বন্ধ অবস্থায় ইনস্টল করুন</string>
+    <string name="browser_userscripts_invalid">স্ক্রিপ্টের নাম, HTTPS অরিজিন ও জাভাস্ক্রিপ্ট লিখুন। অরিজিনে শুধু হোস্টনেম ও প্রয়োজনে পোর্ট দিন।</string>
+    <string name="browser_userscripts_on">চালু</string>
+    <string name="browser_userscripts_off">বন্ধ</string>
+    <string name="browser_userscripts_list_entry">%1$s, %2$s, %3$s</string>
+    <string name="browser_userscripts_access">এই স্ক্রিপ্ট %1$s থেকে আসা পেজ পড়তে ও বদলাতে পারে। নিচের সোর্সে আস্থা থাকলে এটি চালু করুন।</string>
+    <string name="browser_userscripts_enable">ইউজারস্ক্রিপ্ট চালু করুন</string>
+    <string name="browser_userscripts_disable">ইউজারস্ক্রিপ্ট বন্ধ করুন</string>
+    <string name="browser_userscripts_remove">ইউজারস্ক্রিপ্ট সরান</string>
+    <string name="browser_userscripts_confirm_remove">%1$s সরাবেন?</string>
+    <string name="browser_userscripts_reload">ইউজারস্ক্রিপ্টের পরিবর্তন কার্যকর করতে পেজ আবার লোড করুন।</string>
+</resources>

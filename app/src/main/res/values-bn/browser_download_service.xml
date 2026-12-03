@@ -59,6 +59,10 @@
     <string name="browser_download_resume">আবার চালু করুন</string>
     <string name="browser_download_refresh">লিংক হালনাগাদ করুন</string>
     <string name="browser_download_cancel">বাতিল করুন</string>
+    <string name="browser_download_confirm_cancel">আপনি কি এই ডাউনলোডটি বাতিল করতে চান?</string>
+    <string name="browser_download_confirm_no">না</string>
+    <string name="browser_download_confirm_yes">হ্যাঁ</string>
+    <string name="browser_download_paused_restart">বিরতিতে আছে। আবার চালালে ডাউনলোডটি শুরু থেকে হবে।</string>
     <string name="browser_download_unavailable">এই ডাউনলোডটি আর সক্রিয় নেই।</string>
     <string name="browser_download_refresh_prompt">লিংক হালনাগাদ করতে মিডিয়াটি আবার চালিয়ে তার ডাউনলোডটি বেছে নিন।</string>
     <string name="browser_download_use_link">হালনাগাদ করা লিংক ব্যবহার করুন</string>

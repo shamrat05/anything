@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @android.annotation.TargetApi(29)
 final class BrowserDirectDownload implements AutoCloseable {
     enum State{CONNECTING,DOWNLOADING,PAUSING,PAUSED,SAVING,COMPLETE,CANCELLING,CANCELLED,FAILED,REVIEW_DOWNLOADS}
+    static final String PAUSED_RESTART="Paused; the connection must restart";
     private static final ThreadPoolExecutor WORK=new ThreadPoolExecutor(1,1,15,TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(1),task->{Thread t=new Thread(task,"browser-download");t.setDaemon(true);return t;},
             new ThreadPoolExecutor.AbortPolicy());
@@ -133,9 +134,9 @@ final class BrowserDirectDownload implements AutoCloseable {
     long received(){return received;}
     URI downloadLink(){return downloadLink;}
     boolean isSubtitle(){return subtitle;}
-    boolean pauseAvailable(){
-        return state==State.DOWNLOADING&&(waitingForServer
-                ||identity!=null&&identity.canPause()&&received>0&&received<identity.length);
+    synchronized boolean pauseAvailable(){
+        return running&&(state==State.CONNECTING||state==State.DOWNLOADING)
+                &&(identity==null||received<identity.length);
     }
     synchronized boolean acceptsManualRefresh(){return state==State.PAUSED&&playback==null;}
     boolean finished(){State now=state;return now==State.COMPLETE||now==State.CANCELLED||now==State.FAILED||now==State.REVIEW_DOWNLOADS;}
@@ -449,6 +450,21 @@ final class BrowserDirectDownload implements AutoCloseable {
                     &&((BrowserDownloadProtocol.Rejected)failure).canRefresh();
             boolean resumable=identity!=null&&identity.canPause()&&received>0&&received<identity.length
                     &&stage!=null&&stage.length()==received;
+            if(pause&&(identity==null||received<identity.length)){
+                boolean restart=received>0&&!resumable;
+                if(!resumable){
+                    try{if(stage!=null)java.nio.file.Files.deleteIfExists(stage.toPath());}
+                    catch(IOException cleanup){fail("The partial download could not be reset.");return;}
+                    stage=null;
+                    identity=null;
+                    received=durableBytes=0;
+                    spaceReserved=false;
+                }
+                replacement=null;replacementPlayback=null;needsLink=checkingReplacement;
+                message=needsLink?"Refresh the link to continue.":restart?PAUSED_RESTART:"Paused. Tap Resume to continue.";
+                if(persistPaused())state=State.PAUSED;
+                return;
+            }
             if((checkingReplacement||expired)&&(received==0||resumable)){
                 if(received==0&&stage!=null){
                     try{java.nio.file.Files.deleteIfExists(stage.toPath());}
@@ -461,9 +477,9 @@ final class BrowserDirectDownload implements AutoCloseable {
                 needsLink=true;
                 if(!persistPaused())return;
                 state=State.PAUSED;
-            }else if(pause&&waitingForServer||(pause||failure instanceof EOFException||failure instanceof SocketTimeoutException
+            }else if((failure instanceof EOFException||failure instanceof SocketTimeoutException
                     ||failure instanceof SocketException)&&resumable){
-                message=pause?"Paused. Tap Resume to verify and continue.":"Connection stopped. Tap Resume to verify and continue.";
+                message="Connection stopped. Tap Resume to verify and continue.";
                 if(!persistPaused())return;
                 state=State.PAUSED;
             }else fail(failure instanceof BrowserDownloadProtocol.Rejected?failure.getMessage()

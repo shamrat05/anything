@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_userscripts_title">Userscripts</string>
+    <string name="browser_userscripts_empty">No userscripts installed.</string>
+    <string name="browser_userscripts_add">Add userscript</string>
+    <string name="browser_userscripts_name">Script name</string>
+    <string name="browser_userscripts_origin">HTTPS origin, such as https://example.org</string>
+    <string name="browser_userscripts_source">JavaScript source</string>
+    <string name="browser_userscripts_install">Install disabled</string>
+    <string name="browser_userscripts_invalid">Enter a script name, an HTTPS origin, and JavaScript. Use only the hostname and optional port in the origin.</string>
+    <string name="browser_userscripts_on">Enabled</string>
+    <string name="browser_userscripts_off">Disabled</string>
+    <string name="browser_userscripts_list_entry">%1$s, %2$s, %3$s</string>
+    <string name="browser_userscripts_access">This script can read and change pages from %1$s. Enable it only if you trust the source below.</string>
+    <string name="browser_userscripts_enable">Enable userscript</string>
+    <string name="browser_userscripts_disable">Disable userscript</string>
+    <string name="browser_userscripts_remove">Remove userscript</string>
+    <string name="browser_userscripts_confirm_remove">Remove %1$s?</string>
+    <string name="browser_userscripts_reload">Reload the page to apply userscript changes.</string>
+</resources>

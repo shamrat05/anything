@@ -26,7 +26,9 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -34,6 +36,7 @@ import com.google.zxing.BarcodeFormat;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
@@ -96,6 +99,12 @@ public final class BrowserChecklistProbe extends Instrumentation {
             if (Build.VERSION.SDK_INT >= 29) checkPageAppearance();
             if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 checkAdFiltering();
+                checkUserscripts();
+                result.putString("userscripts", "PASS Android userscript installation, origin scope, disable and removal");
+            }
+            if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.WEB_MESSAGE_LISTENER)
+                    && androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                checkCapturedMediaTypes();
             }
             checkPullToRefresh();
             checkExternalAppLaunch();
@@ -428,6 +437,102 @@ public final class BrowserChecklistProbe extends Instrumentation {
         view.getWebViewClient().shouldInterceptRequest(view, fixtureRequest(url));
     }
 
+    private void checkCapturedMediaTypes() {
+        String page = SECOND + "/media-fixture";
+        URI signed = URI.create(page + "/signed?sig=fixture%2Bvalue&v=4");
+        URI playlist = URI.create(page + "/playlist");
+        URI subtitles = URI.create(page + "/subtitles?sig=fixture-captions");
+        String manifest = "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n";
+        String html = "<!doctype html><title>Captured MIME fixture</title><p>Owned fixture</p>";
+        java.util.Set<String> intercepted = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        AtomicReference<WebViewClient> original = new AtomicReference<>();
+        AtomicReference<String> browserResponse = new AtomicReference<>();
+        AtomicReference<String> rowDiagnostics = new AtomicReference<>();
+        onUi(() -> {
+            WebView view = web();
+            original.set(view.getWebViewClient());
+            view.setWebViewClient(new WebViewClient() {
+                @Override public void onPageStarted(WebView source, String address, Bitmap icon) {
+                    original.get().onPageStarted(source, address, icon);
+                }
+                @Override public void onPageCommitVisible(WebView source, String address) {
+                    original.get().onPageCommitVisible(source, address);
+                }
+                @Override public void onPageFinished(WebView source, String address) {
+                    original.get().onPageFinished(source, address);
+                }
+                @Override public WebResourceResponse shouldInterceptRequest(WebView source, WebResourceRequest request) {
+                    WebResourceResponse rejected = original.get().shouldInterceptRequest(source, request);
+                    if (rejected != null) return rejected;
+                    String address = request.getUrl().toString();
+                    intercepted.add(address);
+                    if (page.equals(address)) return mediaFixture("text/html", html);
+                    if (signed.toASCIIString().equals(address) || playlist.toASCIIString().equals(address)) {
+                        return mediaFixture("application/vnd.apple.mpegurl", manifest);
+                    }
+                    if (subtitles.toASCIIString().equals(address)) return mediaFixture("text/vtt", "WEBVTT\n\n");
+                    return new WebResourceResponse("text/plain", "UTF-8", 404, "Fixture only",
+                            Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+                }
+            });
+            view.getSettings().setBlockNetworkLoads(false);
+            EditText address = (EditText) field("address");
+            address.setText(page);
+            address.onEditorAction(EditorInfo.IME_ACTION_GO);
+        });
+        try {
+            await(() -> page.equals(web().getUrl()) && "Captured MIME fixture".equals(web().getTitle())
+                    && web().getProgress() == 100, "signed media fixture document commits");
+            String requests = "window.fixtureMedia = [typeof window.AnythingMediaCapture, "
+                    + "Boolean(window[Symbol.for('anything.media.capture.installed')])];"
+                    + "for (const uri of ['" + signed + "','" + playlist + "']) {"
+                    + "fetch(uri).then(async r => {fixtureMedia.push([r.url,r.status,r.headers.get('Content-Type'),"
+                    + "(await r.text()).length]);}).catch(e => fixtureMedia.push(e.message));}"
+                    + "const fixtureRequest = new XMLHttpRequest();"
+                    + "fixtureRequest.addEventListener('loadend', () => fixtureMedia.push([fixtureRequest.responseURL,"
+                    + "fixtureRequest.status,fixtureRequest.getResponseHeader('Content-Type')]));"
+                    + "fixtureRequest.open('GET', '" + subtitles + "');fixtureRequest.send();";
+            onUi(() -> web().evaluateJavascript(requests, null));
+            await(() -> intercepted.contains(signed.toASCIIString()) && intercepted.contains(playlist.toASCIIString())
+                    && intercepted.contains(subtitles.toASCIIString()), "WebView requested all fixture resources");
+            try {
+                await(() -> {
+                    Object active = field("active");
+                    BrowserMediaEvidence evidence = (BrowserMediaEvidence) field(active, "mediaEvidence");
+                    long generation = (long) field(active, "mediaGeneration");
+                    List<BrowserMediaEvidence.Row> rows = evidence.reviewRows(generation);
+                    rowDiagnostics.set(rows.stream().map(row -> row.kind + " " + row.address)
+                            .collect(java.util.stream.Collectors.joining(", ")));
+                    web().evaluateJavascript("window.fixtureMedia", browserResponse::set);
+                    return rows.size() == 3
+                            && hasCaptured(rows, signed, BrowserMediaEvidence.Kind.HLS)
+                            && hasCaptured(rows, playlist, BrowserMediaEvidence.Kind.HLS)
+                            && hasCaptured(rows, subtitles, BrowserMediaEvidence.Kind.SUBTITLE);
+                }, "WebView captures extensionless MIME responses and keeps the exact signed addresses");
+            } catch (AssertionError error) {
+                throw new AssertionError("Observed fixture responses " + browserResponse.get()
+                        + " with capture rows [" + rowDiagnostics.get() + "]", error);
+            }
+            await(() -> labeled(browser.getWindow().getDecorView(), "3 captured media items") != null,
+                    "the browser toolbar counts the media responses");
+        } finally {
+            onUi(() -> {
+                web().getSettings().setBlockNetworkLoads(true);
+                web().setWebViewClient(original.get());
+            });
+        }
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private static boolean hasCaptured(List<BrowserMediaEvidence.Row> rows, URI address, BrowserMediaEvidence.Kind kind) {
+        return rows.stream().anyMatch(row -> row.kind == kind && address.equals(row.address));
+    }
+
+    private static WebResourceResponse mediaFixture(String mime, String text) {
+        return new WebResourceResponse(mime, "UTF-8", 200, "OK", Collections.emptyMap(),
+                new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+    }
+
     private WebResourceRequest fixtureRequest(String url) {
         return new WebResourceRequest() {
             @Override public Uri getUrl() { return Uri.parse(url); }
@@ -467,6 +572,96 @@ public final class BrowserChecklistProbe extends Instrumentation {
         loadFixture(SECOND, fixture, "Ad filter fixture");
         assertAdFiltering(true);
         loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void checkUserscripts() {
+        String name = "Fixture userscript";
+        String origin = "https://example.org";
+        String source = "document.addEventListener('DOMContentLoaded', () => "
+                + "document.documentElement.setAttribute('data-fixture-userscript','ran'));";
+        require(BrowserUserscripts.create(name, "https://*.example.org", source, true) == null
+                && BrowserUserscripts.create(name, origin + "/a-page", source, true) == null
+                && BrowserUserscripts.create(name, "http://example.org", source, true) == null,
+                "script scope rejects wildcards, page paths, and HTTP");
+        openUserscripts();
+        clickActive(browser.getString(R.string.browser_userscripts_add));
+        onUi(() -> {
+            View root = sheet("approval");
+            fillUserscriptField(root, R.string.browser_userscripts_name, name);
+            fillUserscriptField(root, R.string.browser_userscripts_origin, "https://Example.org:443/");
+            fillUserscriptField(root, R.string.browser_userscripts_source, source);
+        });
+        clickActive(browser.getString(R.string.browser_userscripts_install));
+        String installed = browser.getString(R.string.browser_userscripts_list_entry, name,
+                browser.getString(R.string.browser_userscripts_off), origin);
+        String enabled = browser.getString(R.string.browser_userscripts_list_entry, name,
+                browser.getString(R.string.browser_userscripts_on), origin);
+        waitForNode(installed, true);
+        assertPersistedUserscripts(origin, false);
+        clickActive("Done");
+        assertUserscriptRun(SECOND, "Before userscript review", false);
+
+        openUserscripts();
+        clickActive(installed);
+        waitForNode(browser.getString(R.string.browser_userscripts_access, origin), false);
+        clickActive(browser.getString(R.string.browser_userscripts_enable));
+        assertPersistedUserscripts(origin, true);
+        clickActive("Done");
+        assertUserscriptRun(SECOND, "Enabled userscript", true);
+        assertUserscriptRun(FIRST, "Different origin", false);
+        assertUserscriptRun("https://example.org:8443/checklist-beta", "Different port", false);
+        assertUserscriptRun(SECOND, "Back to the chosen origin", true);
+
+        openUserscripts();
+        clickActive(enabled);
+        clickActive(browser.getString(R.string.browser_userscripts_disable));
+        assertPersistedUserscripts(origin, false);
+        clickActive("Done");
+        assertUserscriptRun(SECOND, "Disabled again", false);
+        openUserscripts();
+        clickActive(installed);
+        clickActive(browser.getString(R.string.browser_userscripts_remove));
+        waitForNode(browser.getString(R.string.browser_userscripts_confirm_remove, name), false);
+        clickActive(browser.getString(R.string.browser_userscripts_remove));
+        waitForNode(browser.getString(R.string.browser_userscripts_empty), false);
+        assertPersistedUserscripts(origin, null);
+        clickActive("Done");
+        assertUserscriptRun(SECOND, "Removed userscript", false);
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void openUserscripts() {
+        onUi(() -> pageAction("Browser settings"));
+        String label = browser.getString(R.string.browser_userscripts_title);
+        filterSettings(label);
+        clickActive(label);
+    }
+
+    private void fillUserscriptField(View root, int hint, String value) {
+        String label = browser.getString(hint);
+        EditText field = (EditText) find(root, view -> view instanceof EditText
+                && label.contentEquals(((EditText) view).getHint()));
+        require(field != null, "editable userscript field: " + label);
+        field.setText(value);
+    }
+
+    private void assertPersistedUserscripts(String origin, Boolean enabled) {
+        List<BrowserUserscripts.Entry> entries = BrowserUserscripts.decode(browser.getPreferences(Context.MODE_PRIVATE)
+                .getString(BrowserUserscripts.KEY, "[]"));
+        require(enabled == null ? entries.isEmpty()
+                : entries.size() == 1 && origin.equals(entries.get(0).origin) && enabled == entries.get(0).enabled,
+                "userscript origin and enabled state survive preference serialization");
+    }
+
+    private void assertUserscriptRun(String address, String title, boolean expected) {
+        loadFixture(address, title);
+        AtomicReference<String> flag = new AtomicReference<>();
+        String wanted = expected ? "\"ran\"" : "null";
+        await(() -> {
+            if (wanted.equals(flag.get())) return true;
+            web().evaluateJavascript("document.documentElement.getAttribute('data-fixture-userscript')", flag::set);
+            return false;
+        }, "expected userscript execution for " + title);
     }
 
     private void assertAdFiltering(boolean enabled) {

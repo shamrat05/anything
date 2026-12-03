@@ -32,9 +32,10 @@ public final class BrowserDownloadService extends Service {
     private static final int NOTIFICATION=7201;
     private static final int SETTLED_NOTIFICATION=7202;
     private static final String START="start-browser-download", PAUSE="pause-browser-download",
-            RESUME="resume-browser-download", CANCEL="cancel-browser-download", UPDATE="update-browser-download";
+            RESUME="resume-browser-download", CANCEL="cancel-approved-browser-download", UPDATE="update-browser-download";
     static final String OPEN="dev.fastsearch.android.browser.DOWNLOADS";
     static final String REFRESH="dev.fastsearch.android.browser.REFRESH_LINK";
+    static final String REVIEW_CANCEL="dev.fastsearch.android.browser.REVIEW_DOWNLOAD_CANCEL";
     static final String JOB_ID="browser_download_id";
     private static final int IMMUTABLE=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
     private static Job current;
@@ -89,8 +90,9 @@ public final class BrowserDownloadService extends Service {
         String message(){return direct!=null?direct.message():hls.message();}
         String displayMessage(Context context){
             String status=message();
-            return BrowserTransferConditions.WAIT_CHARGER.equals(status)
-                    ?context.getString(R.string.browser_download_waiting_charger):status;
+            if(BrowserTransferConditions.WAIT_CHARGER.equals(status))return context.getString(R.string.browser_download_waiting_charger);
+            if(BrowserDirectDownload.PAUSED_RESTART.equals(status))return context.getString(R.string.browser_download_paused_restart);
+            return status;
         }
         boolean finished(){return direct!=null?direct.finished():hls.finished();}
         boolean cancelled(){
@@ -355,7 +357,10 @@ public final class BrowserDownloadService extends Service {
                 PendingIntent refresh=PendingIntent.getActivity(this,key,browserIntent(this,job,REFRESH),IMMUTABLE);
                 note.addAction(new Notification.Action.Builder(null,getString(R.string.browser_download_refresh),refresh).build());
             }
-            if(job.cancellable())note.addAction(action(job,CANCEL,R.string.browser_download_cancel));
+            if(job.cancellable()){
+                PendingIntent review=PendingIntent.getActivity(this,key,browserIntent(this,job,REVIEW_CANCEL),IMMUTABLE);
+                note.addAction(new Notification.Action.Builder(null,getString(R.string.browser_download_cancel),review).build());
+            }
         }else if(showResults(this)&&wifiShortcut(this).includes(job)){
             Intent wifi=new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if(wifi.resolveActivity(getPackageManager())!=null){

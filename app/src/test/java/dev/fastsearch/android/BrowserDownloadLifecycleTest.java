@@ -48,6 +48,7 @@ final class BrowserDownloadLifecycleTest {
             check(atEnd.download.state()==BrowserDirectDownload.State.FAILED&&!atEnd.file.exists(),
                     "complete-but-unpublished stage does not falsely advertise resume");
         }finally{atEnd.dispose();}
+        testManualPauseBeforeVerifiedBytes();
         Fixture mismatch=new Fixture(99,100,false);
         try{
             mismatch.finish(BrowserDownloadProtocol.reject("validator changed"));
@@ -68,6 +69,34 @@ final class BrowserDownloadLifecycleTest {
         testRateLimitDelay();
         testScopedRoute();
         System.out.println("PASS "+checks+" direct lifecycle, transfer rate and route assertions with no network");
+    }
+
+    private static void testManualPauseBeforeVerifiedBytes()throws Exception{
+        Fixture connecting=new Fixture(0,100,false);
+        try{
+            set(connecting.download,"identity",null);
+            check(connecting.download.pauseAvailable(),"a connecting transfer exposes Pause immediately");
+            connecting.download.pause();
+            connecting.finish(new InterruptedIOException());
+            check(connecting.download.state()==BrowserDirectDownload.State.PAUSED&&connecting.socket.isClosed(),
+                    "pausing before headers stops the connection and leaves a resumable request");
+        }finally{connecting.dispose();}
+
+        Fixture nonresumable=new Fixture(40,100,false);
+        try{
+            set(nonresumable.download,"identity",new BrowserDownloadProtocol.Identity(100,null));
+            set(nonresumable.download,"state",BrowserDirectDownload.State.DOWNLOADING);
+            check(nonresumable.download.pauseAvailable(),"a download without a strong validator can be paused manually");
+            nonresumable.download.pause();
+            nonresumable.finish(new InterruptedIOException());
+            check(nonresumable.download.state()==BrowserDirectDownload.State.PAUSED
+                            &&BrowserDirectDownload.PAUSED_RESTART.equals(nonresumable.download.message()),
+                    "the pause explicitly reports that the next request starts at zero");
+            check(!nonresumable.file.exists()&&nonresumable.download.received()==0&&nonresumable.download.total()==-1,
+                    "unverified bytes are never sent as a range resume");
+            check(nonresumable.download.downloadLink()!=null&&"fixture".equals(nonresumable.download.name),
+                    "the fresh request keeps the approved link and file name");
+        }finally{nonresumable.dispose();}
     }
 
     private static void testInterruptedTransferOptions()throws Exception{

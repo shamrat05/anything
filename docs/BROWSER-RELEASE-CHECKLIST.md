@@ -106,7 +106,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Password manager | Open | Integrate an appropriate credential provider and verify origin separation. |
 | [ ] Import cookies | Open | Verify intentional, site-scoped import and removal. |
 | [ ] External sign-in | Open | Use an authorized browser handoff that returns to the appropriate app. |
-| [ ] Userscripts | Open | Install, scope, enable and remove scripts with explicit user control. |
+| [x] Userscripts | Android 15 emulator pass | Installed a local script disabled, reviewed its content and enabled it explicitly. It ran on the selected HTTPS origin and did not run on another host or port. Disabling and removing it prevented further execution. |
 | [x] Browser settings | Android 15 emulator pass | Toggled media capture, Keep toolbar visible, and Block ads off and back on. The saved values matched the controls. The toolbar remained visible after scrolling with its setting enabled. |
 | [x] Browser About | Realme fixture pass | Browser settings opened About with the app version, build number and installed WebView version. |
 
@@ -128,16 +128,16 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Add link | Realme pass | Entered and approved a public archive URL. The finished file matched the server’s SHA-256. |
 | [x] Paste links | Android 15 emulator pass | Pasted two HTTPS destinations plus a duplicate. The review listed each destination once. Cancel left the queue counts intact. |
 | [x] Import links from a text file | Android 15 emulator pass | Selected an actual text file in Android’s Downloads picker. Review showed its two unique HTTPS addresses, excluded the unsupported URL and kept the queue intact on Cancel. |
-| [x] Download progress notification | Android 15 emulator pass | While Anything was backgrounded, the ongoing notification reported an active transfer and progressed from 38% to 77%. The final notification reported the saved file. |
+| [x] Download progress notification | Android 15 emulator pass | Swiped Anything out of Recents and confirmed its task was gone. The same active notification advanced from 38% to 77%, then reported the saved 21,657,943-byte file. Its SHA-256 matched the source. |
 | [x] Pause from notification | Android 15 emulator pass | Paused an active MP4 at 38% (8.4 MB) from Android’s notification shade. The percentage stayed fixed and Resume remained available. |
 | [x] Resume from notification | Android 15 emulator pass | Resumed the same paused file from the notification, saw progress reach 77%, and verified the completed file matched the source SHA-256. |
 | [x] Refresh link | Android 15 emulator pass | Paused at 44 of 64 segments, reopened the source via Refresh link, and approved the same 480p rendition from the fresh page. Anything verified the saved prefix, continued from segment 44, and published the complete MP4. |
-| [x] Cancel transfer | Android 15 emulator pass | Cancelled a separate live MP4 at 8.4 MB from the notification. The staged partial and checkpoint disappeared, and no additional published file appeared. |
+| [x] Cancel transfer | Android 15 emulator pass | Cancel from the download row and the Android notification opened one Yes or No question. No kept the live transfer running. The notification kept the staged file and checkpoint until Yes, which removed them and preserved the finished files. |
 | [x] Open finished file | Realme pass | Reopened the complete HLS file in Anything’s native preview and saw rendered frames. |
 | [x] Preview audio tracks | Realme and Android 15 emulator pass | Realme displayed the selected AAC track in the 1080p preview. The emulator opened an MP4 containing English and Spanish AAC tracks, switched the active track to Spanish, and successfully switched back to English. |
 | [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
 | [x] Rename finished file | Android 15 emulator pass | Renamed an Anything-owned published fixture with the app's download action backend. The file retained its source URL and opened with identical bytes. |
-| [x] Visible Pause, Resume and Preview | Android 15 emulator pass | Paused a live transfer at 8.4 MB using its row action. Resumed it from the same row, verified the finished file hash and opened the native MP4 preview even with Android's filename suffix. |
+| [x] Visible Pause, Resume and Preview | Android 15 emulator and host fixture pass | One tap on the row paused a live transfer at 38% and one tap on Resume restarted from the retained progress. Host tests also verified a manual pause without a strong validator discards the unverified partial and explains that Resume starts again. Native preview previously opened a verified MP4 with Android's filename suffix. |
 | [x] Download location | Realme and Android 15 emulator pass | Realme direct MP4s matched their source hashes in the configured Videos subfolder. The emulator kept a paused job in its original folder after a settings change, then saved a separate live 480p HLS transfer in `Downloads/HLS-QA/Videos/`. Browse saved files opened `HLS-QA`, and Anything Files showed the completed MP4 in Videos after enabling file access. |
 | [ ] Folder permissions | Partial | The Android picker has scoped import access. Persistent output-folder selection is open. |
 | [ ] Concurrent download count | Open | Limit simultaneous jobs and queue the rest. |
@@ -198,7 +198,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Review observed HLS before playback starts | Android 15 emulator pass | The public hls.js demo reported a loaded manifest with no current playing level. Anything opened the five-quality selector and validated its 480p, 64-segment rendition before any playback. |
 | [x] TLS address fallback | Host fixture pass | The production connector tried the second checked address after an injected connection refusal and completed a real TLS handshake. It rejected a hostname mismatch, an untrusted certificate, and a mixed public/private DNS answer before dialing. |
 | [x] HLS full file integrity | Realme and fixture pass | Completed and reopened the selected 720p episode. The interrupted run matched the uninterrupted reference SHA-256 for each encoded track. Local fixtures also exercise rollback. |
-| [ ] Signed and extensionless media | Partial | The Android 15 HLS transport fixture published a signed playlist and an extensionless playlist with exact SHA-256 readback. Both kept the supplied segment query strings. WebView response capture still needs to pass on Android. |
+| [x] Signed and extensionless media | Android 15 emulator pass | WebView capture recognized MIME-identified HLS and WebVTT without filename extensions and preserved signed queries. The Android HLS publisher saved signed and extensionless playlists with exact SHA-256 readback and kept the supplied segment queries. |
 | [ ] DASH | Open | Enumerate variants and save a supported complete presentation. |
 | [x] Adaptive audio/video remuxing | Realme pass | The fresh 720p MP4 combined separate H.264 and AAC streams and saved AAC as individual MP4 access units. Android’s mixer remained active in the native preview. |
 | [x] Play older MP4 files with packed AAC | Realme pass | The preview repaired the 720p file in private storage and obtained a sustained speaker track. The original file was preserved. |
