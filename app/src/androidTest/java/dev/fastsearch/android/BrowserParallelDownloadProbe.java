@@ -81,7 +81,7 @@ public final class BrowserParallelDownloadProbe extends Instrumentation {
             singleConnection.setAccessible(true);
             require(!singleConnection.getBoolean(transfer), "the completed file did not fall back to a single connection");
             require(transfer.received() == LENGTH, "every expected source byte arrived");
-            require(SHA256.equals(digest(app, saved)), "the published file equals the public fixture SHA-256");
+            require(SHA256.equals(digest(app, saved, LENGTH)), "the published file equals the public fixture SHA-256");
             result.putString("stream", "PASS " + peak + " simultaneous HTTPS range sockets, " + LENGTH + " exact bytes\n");
             code = Activity.RESULT_OK;
         } catch (Throwable failure) {
@@ -107,7 +107,7 @@ public final class BrowserParallelDownloadProbe extends Instrumentation {
         finish(code, result);
     }
 
-    private static Uri findOwnedDownload(Context app, String name) {
+    static Uri findOwnedDownload(Context app, String name) {
         Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         String[] fields = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.OWNER_PACKAGE_NAME};
         try (Cursor row = app.getContentResolver().query(collection, fields,
@@ -120,7 +120,7 @@ public final class BrowserParallelDownloadProbe extends Instrumentation {
         }
     }
 
-    private static String digest(Context app, Uri file) throws Exception {
+    static String digest(Context app, Uri file, long length) throws Exception {
         MessageDigest sha = MessageDigest.getInstance("SHA-256");
         try (InputStream input = app.getContentResolver().openInputStream(file)) {
             require(input != null, "published fixture opens for readback");
@@ -128,10 +128,10 @@ public final class BrowserParallelDownloadProbe extends Instrumentation {
             long total = 0;
             for (int count; (count = input.read(buffer)) != -1;) {
                 total += count;
-                require(total <= LENGTH, "published fixture has no extra bytes");
+                require(total <= length, "published fixture has no extra bytes");
                 sha.update(buffer, 0, count);
             }
-            require(total == LENGTH, "readback contains the exact expected length");
+            require(total == length, "readback contains the exact expected length");
         }
         StringBuilder hex = new StringBuilder();
         for (byte value : sha.digest()) hex.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));
