@@ -165,8 +165,8 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Proxy | Open | Validate supported connection types and credential storage. |
 | [ ] Data usage limit | Open | Count transferred bytes and enforce the selected scope. |
 | [x] Notification switch | Realme and Android 15 emulator pass | Both settings persisted on Realme. With results off on the emulator, the running and paused notifications stayed available, and the successful download posted no final notification. |
-| [ ] Completion sound | Partial | Opened the Download results channel controls on Realme. A completed transfer with the channel sound enabled still needs verification. |
-| [ ] Completion vibration | Partial | Opened the Download results channel controls on Realme. A completed transfer with vibration enabled still needs verification. |
+| [x] Completion sound | Android 15 emulator pass | Picked Adara in Android's Download results channel. An Anything-managed MP4 finished and the Android `notification_alert` event recorded a sound alert for its saved-result notification. |
+| [x] Completion vibration | Android 15 emulator pass | Enabled vibration in the same channel. Android resolved the vibration pattern and recorded a vibration alert for the completed transfer. |
 | [x] Notification window | Android 15 emulator pass | A completed download showed the browser result pop-up and Open Downloads opened the queue. Fresh transfers still published with the option off and with Anything in the background, without a result pop-up. |
 | [ ] Torrent and magnet intake | Open | Start a user-authorized torrent or magnet job. |
 | [ ] Disable torrent support | Open | Hide and disable torrent intake when switched off. |
