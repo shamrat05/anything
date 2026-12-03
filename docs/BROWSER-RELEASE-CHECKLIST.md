@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 3:** 128 of 172 items complete. 44 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 465 browser assertions and 41 Downloads assertions. The standalone Windows download manager passed its desktop interface and transfer tests on Windows 11.
+**Progress on December 3:** 129 of 172 items complete. 43 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 465 browser assertions and 41 Downloads assertions, and verified media picker size labels. The standalone Windows download manager passed its desktop interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -70,7 +70,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Address-bar suggestions | Realme fixture pass | The focused address field showed a pinned site and a recent visit. Partial text narrowed the list. |
 | [x] Capture audio and video | Android 15 emulator pass | Turning capture off hid the controls on a public HLS page. Turning it on reloaded the page and restored six media choices. The selected 480p rendition saved with an AAC stereo track. |
 | [x] Captured media popup | Realme pass | The exact page showed 42 in the toolbar. The button opened the picker with HLS and subtitle choices. |
-| [ ] Picker file sizes | In build | Confirm direct file sizes via response metadata, HLS estimates when bitrate and duration are available, and an unavailable label otherwise. |
+| [x] Picker file sizes | Android 15 emulator pass | The MDN media picker displayed 835 kB for the 834,563-byte MP4 and 331 kB for the 330,618-byte WebM, matching HTTPS response lengths after rounding. The comparison player showed estimates for the 1080p, 720p, and 360p HLS variants and Size unavailable for the adaptive choice. |
 | [x] HLS variants and subtitles | Realme and Android 15 emulator pass | The supplied episode exposed Adaptive, 1080p, 720p and 360p with two VTT entries on both devices. Native 360p played on the emulator and native 720p delivered AAC audio on Realme. The emulator saved the English captions as a 11,122-byte WebVTT file containing 173 cue timing lines. |
 | [x] Page resources | Android 15 emulator pass | The hls.js demo listed its observed Mux resources. The device probe distinguished two resources with the same filename, reviewed the selected URL, kept the other tab's resources out of the list, and displayed signed resources without their query strings. |
 | [x] Link grabber | Android 15 emulator pass | The page tools collected an archive and a subtitle into the download review. Cancel returned to the original page with no new transfers. |
