@@ -62,6 +62,8 @@
     <string name="browser_download_confirm_cancel">Do you want to cancel this download?</string>
     <string name="browser_download_confirm_no">No</string>
     <string name="browser_download_confirm_yes">Yes</string>
+    <string name="browser_download_cancelled">Download cancelled.</string>
+    <string name="browser_download_cancel_failed">Android could not cancel this download.</string>
     <string name="browser_download_paused_restart">Paused. Resume will restart this download from the beginning.</string>
     <string name="browser_download_unavailable">This download is no longer active.</string>
     <string name="browser_download_refresh_prompt">Play the media again and choose its download entry to refresh the link.</string>

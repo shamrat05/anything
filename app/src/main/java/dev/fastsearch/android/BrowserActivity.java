@@ -3870,12 +3870,16 @@ public final class BrowserActivity extends Activity {
 
     private void confirmDownloadCancel(BrowserDownloadService.Job job){
         if(job!=BrowserDownloadService.current()||!job.cancellable())return;
-        AppSheet confirm=new AppSheet(this,getString(R.string.browser_download_confirm_cancel));
-        confirm.content.addView(confirm.text(job.name(),14,theme.ink));
-        confirm.action(getString(R.string.browser_download_confirm_no),false,false,null);
-        confirm.action(getString(R.string.browser_download_confirm_yes),true,true,()->{
+        confirmDownloadCancel(job.name(),()->{
             if(job.cancellable())BrowserDownloadService.cancel(this,job);
         });
+    }
+
+    private void confirmDownloadCancel(String name,Runnable cancel){
+        AppSheet confirm=new AppSheet(this,getString(R.string.browser_download_confirm_cancel));
+        confirm.content.addView(confirm.text(name,14,theme.ink));
+        confirm.action(getString(R.string.browser_download_confirm_no),false,false,null);
+        confirm.action(getString(R.string.browser_download_confirm_yes),true,true,cancel);
         showApproval(confirm);
     }
 
@@ -4103,7 +4107,9 @@ public final class BrowserActivity extends Activity {
             boolean finished=row.status==DownloadManager.STATUS_SUCCESSFUL;
             ImageButton preview=finished?iconButton("Preview "+row.name,R.drawable.ic_preview_focus,false,
                     v->openDownloadedFile(row,true)):null;
-            TextView state=addDownloadHeading(card,row.name,preview,null,()->showDownloadActions(row));
+            ImageButton cancel=platformDownloadActive(row)?iconButton(getString(R.string.browser_download_cancel),
+                    R.drawable.ic_close,false,v->confirmPlatformDownloadCancel(row)):null;
+            TextView state=addDownloadHeading(card,row.name,preview,cancel,()->showDownloadActions(row));
             String sized=row.done>=0?Formatter.formatShortFileSize(this,row.done):"";
             if(row.total>0&&row.status!=DownloadManager.STATUS_SUCCESSFUL)
                 sized+=(sized.isEmpty()?"":" / ")+Formatter.formatShortFileSize(this,row.total);
@@ -4258,10 +4264,39 @@ public final class BrowserActivity extends Activity {
             sheetRow(sheet,"Refresh link",R.drawable.ic_refresh,GroupedSurface.SINGLE,false,
                     ()->{sheet.dismiss();reviewPlatformRefresh(file);});
         }
+        if(platformDownloadActive(file))sheetRow(sheet,getString(R.string.browser_download_cancel),R.drawable.ic_close,
+                GroupedSurface.SINGLE,false,()->{sheet.dismiss();confirmPlatformDownloadCancel(file);});
         addDownloadLinkActions(sheet,downloadLink(file));
         sheetRow(sheet,"Browse downloaded files",R.drawable.ic_folder,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();startActivity(MainActivity.browseDownloads(this));});
         sheet.action("Done",false,false,null);sheet.show();
+    }
+
+    private static final int ACTIVE_PLATFORM_DOWNLOADS=DownloadManager.STATUS_PENDING
+            |DownloadManager.STATUS_RUNNING|DownloadManager.STATUS_PAUSED;
+
+    private static boolean platformDownloadActive(Download file){
+        return file.id>=0&&(file.status&ACTIVE_PLATFORM_DOWNLOADS)!=0;
+    }
+
+    private void confirmPlatformDownloadCancel(Download file){
+        if(!platformDownloadActive(file))return;
+        confirmDownloadCancel(file.name,()->worker.execute(()->{
+            int message=R.string.browser_download_unavailable;
+            DownloadManager manager=getSystemService(DownloadManager.class);
+            if(manager!=null)try(Cursor row=manager.query(new DownloadManager.Query().setFilterById(file.id)
+                    .setFilterByStatus(ACTIVE_PLATFORM_DOWNLOADS))){
+                if(row!=null&&row.moveToFirst()){
+                    message=manager.remove(file.id)==1?R.string.browser_download_cancelled:R.string.browser_download_unavailable;
+                }
+            }catch(RuntimeException unavailable){message=R.string.browser_download_cancel_failed;}
+            int result=message;
+            main.post(()->{
+                if(isDestroyed())return;
+                hlsNotice(getString(result));
+                refreshDownloads();
+            });
+        }));
     }
 
     private void renameDownload(Download file){

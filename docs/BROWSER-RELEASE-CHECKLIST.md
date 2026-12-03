@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 3:** 132 of 172 items complete. 40 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 485 browser assertions and 41 Downloads assertions. It also verified fullscreen assistance, media picker sizes, redirect review, and the English/Bangla language switch. The standalone Windows client passed its desktop interface and transfer tests on Windows 11.
+**Progress on December 4:** 145 of 172 items complete. 27 remain. The Android 15 emulator passed 633 browser assertions and 32 HLS publication checks. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -132,7 +132,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Pause from notification | Android 15 emulator pass | Paused an active MP4 at 38% (8.4 MB) from Android’s notification shade. The percentage stayed fixed and Resume remained available. |
 | [x] Resume from notification | Android 15 emulator pass | Resumed the same paused file from the notification, saw progress reach 77%, and verified the completed file matched the source SHA-256. |
 | [x] Refresh link | Android 15 emulator pass | Paused at 44 of 64 segments, reopened the source via Refresh link, and approved the same 480p rendition from the fresh page. Anything verified the saved prefix, continued from segment 44, and published the complete MP4. |
-| [x] Cancel transfer | Android 15 emulator pass | Cancel from the download row and the Android notification opened one Yes or No question. No kept the live transfer running. The notification kept the staged file and checkpoint until Yes, which removed them and preserved the finished files. |
+| [x] Cancel transfer | Android 15 emulator pass | Cancel from the Anything download row and notification opened one Yes or No question. No kept the transfer running. The notification kept the staged file and checkpoint until Yes, which removed them and preserved the finished files. An active Android Compatibility row used the same confirmation. No kept the queued job, and Yes removed it. |
 | [x] Open finished file | Realme pass | Reopened the complete HLS file in Anything’s native preview and saw rendered frames. |
 | [x] Preview audio tracks | Realme and Android 15 emulator pass | Realme displayed the selected AAC track in the 1080p preview. The emulator opened an MP4 containing English and Spanish AAC tracks, switched the active track to Spanish, and successfully switched back to English. |
 | [x] Native file browsing | Realme pass | The Downloads shortcut opened Anything Files at device Downloads. |
