@@ -1387,6 +1387,8 @@ public final class BrowserActivity extends Activity {
             if(canPinPageShortcut(page)){
                 titles.add("Add to Home screen");glyphs.add(R.drawable.ic_bookmark);actions.add(()->pinPageShortcut(page));
             }
+            titles.add(getString(R.string.browser_save_page_archive));glyphs.add(R.drawable.ic_download);
+            actions.add(()->savePageArchive(page));
             if(javaScriptEnabled){
                 titles.add("Reader mode");glyphs.add(R.drawable.ic_document);actions.add(()->readPage(page,false));
                 titles.add("Save offline text");glyphs.add(R.drawable.ic_download);
@@ -2363,9 +2365,7 @@ public final class BrowserActivity extends Activity {
 
     private void saveOfflinePage(PageContext page,String text){
         if(!page.stillCurrent())return;
-        String current=page.view.getTitle();
-        String display=current==null?"":current.replaceAll("[\\p{Cc}\\p{Cf}]"," ").trim();
-        String title=display.isEmpty()?page.page.getHost():display.substring(0,Math.min(180,display.length()));
+        String title=savedPageTitle(page);
         BrowserSavedPages saved=new BrowserSavedPages(getApplicationContext());
         worker.execute(()->{
             String result;
@@ -2374,6 +2374,56 @@ public final class BrowserActivity extends Activity {
             String message=result;
             main.post(()->{if(foreground&&!isFinishing())hlsNotice(message);});
         });
+    }
+
+    private String savedPageTitle(PageContext page){
+        String current=page.view.getTitle();
+        String display=current==null?"":current.replaceAll("[\\p{Cc}\\p{Cf}]"," ").trim();
+        return display.isEmpty()?page.page.getHost():display.substring(0,Math.min(180,display.length()));
+    }
+
+    private void savePageArchive(PageContext page){
+        if(!page.stillCurrent())return;
+        String title=savedPageTitle(page);
+        if(!javaScriptEnabled){capturePageArchive(page,title,title);return;}
+        String content="((document.querySelector('article') || document.querySelector('main') || document.body)?.innerText || '')"
+                +".slice(0,"+BrowserSavedPages.TEXT_LIMIT+")";
+        page.view.evaluateJavascript(content,value->{
+            String text=title;
+            if(value!=null)try{
+                Object result=new org.json.JSONTokener(value).nextValue();
+                if(result instanceof String&&!((String)result).trim().isEmpty())text=(String)result;
+            }catch(org.json.JSONException unreadable){/* The saved layout is still available. */}
+            capturePageArchive(page,title,text);
+        });
+    }
+
+    private void capturePageArchive(PageContext page,String title,String text){
+        if(!page.stillCurrent())return;
+        BrowserSavedPages saved=new BrowserSavedPages(getApplicationContext());
+        File draft;
+        try{draft=saved.archiveDraft();}
+        catch(IOException unavailable){hlsNotice(getString(R.string.browser_save_page_archive_failed));return;}
+        try{
+            page.view.saveWebArchive(draft.getAbsolutePath(),false,output->{
+                if(!page.stillCurrent()||isDestroyed()||worker.isShutdown()){
+                    draft.delete();
+                    return;
+                }
+                if(!draft.getAbsolutePath().equals(output)){
+                    draft.delete();
+                    hlsNotice(getString(R.string.browser_save_page_archive_failed));
+                    return;
+                }
+                worker.execute(()->{
+                    int message=R.string.browser_save_page_archive_success;
+                    try{saved.save(page.page,title,text,draft);}
+                    catch(IOException problem){draft.delete();message=R.string.browser_save_page_archive_failed;}
+                    int result=message;
+                    main.post(()->{if(foreground&&!isFinishing())hlsNotice(getString(result));});
+                });
+            });
+        }catch(RuntimeException unavailable){draft.delete();hlsNotice(getString(R.string.browser_save_page_archive_failed));}
     }
 
     private void showSavedPages(){
@@ -2408,6 +2458,7 @@ public final class BrowserActivity extends Activity {
         TextView body=sheet.text(page.text,16,theme.ink);
         body.setTextIsSelectable(true);
         sheet.content.addView(body);
+        if(page.archive!=null)sheet.action(getString(R.string.browser_open_saved_layout),true,false,()->showSavedArchive(saved,page));
         sheet.action("Remove",false,true,()->{
             AppSheet review=new AppSheet(this,"Remove saved page?");
             addMenuBack(review,()->showSavedPage(saved,page));
@@ -2424,6 +2475,55 @@ public final class BrowserActivity extends Activity {
         });
         sheet.action("Done",true,false,null);
         showApproval(sheet);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void showSavedArchive(BrowserSavedPages saved,BrowserSavedPages.Page page){
+        if(saved.archive(page.archive)==null){
+            showSavedPage(saved,page);
+            return;
+        }
+        AppSheet sheet=new AppSheet(this,page.title,true);
+        addMenuBack(sheet,()->showSavedPage(saved,page));
+        Uri allowed=BrowserSavedArchiveProvider.address(this,page.archive);
+        WebView archivedView;
+        try{archivedView=new WebView(this);}
+        catch(RuntimeException unavailable){showSavedPage(saved,page);return;}
+        archivedView.setContentDescription(getString(R.string.browser_saved_layout_description));
+        WebSettings settings=archivedView.getSettings();
+        settings.setJavaScriptEnabled(false);
+        settings.setDomStorageEnabled(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        archivedView.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){return true;}
+            @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return true;}
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
+                if(request.isForMainFrame()&&allowed.equals(request.getUrl())&&"GET".equals(request.getMethod())
+                        &&!request.isRedirect())return null;
+                return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
+            }
+            @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
+                if(request.isForMainFrame()&&sheet.isShowing()){
+                    sheet.content.removeView(view);
+                    sheet.content.addView(sheet.text(getString(R.string.browser_open_saved_layout_failed),14,theme.muted));
+                }
+            }
+        });
+        sheet.content.addView(archivedView,new LinearLayout.LayoutParams(-1,-1));
+        showApproval(sheet);
+        sheet.setOnDismissListener(dialog->{
+            if(approval==sheet)approval=null;
+            sheet.content.removeView(archivedView);
+            archivedView.stopLoading();
+            archivedView.destroy();
+        });
+        archivedView.loadUrl(allowed.toString());
     }
 
     private void collectPageLinks(PageContext page){

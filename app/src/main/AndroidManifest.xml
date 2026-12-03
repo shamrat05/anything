@@ -168,5 +168,6 @@
         <provider android:name=".ScanCaptureProvider" android:authorities="${applicationId}.scan-capture" android:exported="false" android:grantUriPermissions="true" />
         <activity android:name=".TextEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <provider android:name=".RootFileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true" />
+        <provider android:name=".BrowserSavedArchiveProvider" android:authorities="${applicationId}.saved-pages" android:exported="false" />
     </application>
 </manifest>

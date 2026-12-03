@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_save_page_archive">Save page offline</string>
+    <string name="browser_save_page_archive_success">Saved the page layout for offline reading.</string>
+    <string name="browser_save_page_archive_failed">Could not save this page layout within 8 MiB.</string>
+    <string name="browser_open_saved_layout">Open saved layout</string>
+    <string name="browser_open_saved_layout_failed">The saved layout could not be opened. Go back to read the offline text.</string>
+    <string name="browser_saved_layout_description">Saved page layout</string>
+</resources>

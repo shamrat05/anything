@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_save_page_archive">অফলাইনের জন্য পেজ সংরক্ষণ করুন</string>
+    <string name="browser_save_page_archive_success">অফলাইনে পড়ার জন্য পেজের বিন্যাস সংরক্ষণ করা হয়েছে।</string>
+    <string name="browser_save_page_archive_failed">৮ MiB-এর মধ্যে এই পেজের বিন্যাস সংরক্ষণ করা যায়নি।</string>
+    <string name="browser_open_saved_layout">সংরক্ষিত বিন্যাস খুলুন</string>
+    <string name="browser_open_saved_layout_failed">সংরক্ষিত বিন্যাস খোলা যায়নি। অফলাইন লেখা পড়তে ফিরে যান।</string>
+    <string name="browser_saved_layout_description">সংরক্ষিত পেজের বিন্যাস</string>
+</resources>

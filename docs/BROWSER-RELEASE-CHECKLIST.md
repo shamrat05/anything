@@ -93,7 +93,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] View page source | Partial | The emulator confirmed the view shows the current DOM markup. Original response bytes are open. |
 | [x] View source in another app | Android 15 emulator pass | Android’s share chooser received the exact markup displayed in the current page source view. |
 | [x] Print page | Android 15 emulator pass | The selected browser page opened Android Print with a one-page preview. Returned without submitting a print job. |
-| [ ] Save page | Partial | The Realme saved a readable text snapshot and reopened it after restart. Offline layout and page resources are open. |
+| [x] Save page | Realme and Android 15 emulator pass | The Realme reopened a readable text snapshot after restart. The Android 15 emulator saved and reopened the page layout, including a styled panel and its image, with scripts, network and file access disabled. Removing the saved page also removed its private archive. |
 | [x] Saved pages | Realme pass | Saved a test snapshot, reopened its original text from the native list after process restart, and verified removal. |
 | [x] Open in another app | Android 15 emulator pass | Page tools reviews the exact HTTPS address before requesting Android's chooser for any registered app that can handle it. The device probe confirmed the chooser received the address without a preset app or extra data. Cancel preserved the current tab. |
 | [x] Copy link | Android 15 emulator pass | The confirmation showed the current fixture address, and the clipboard received the exact URL. |

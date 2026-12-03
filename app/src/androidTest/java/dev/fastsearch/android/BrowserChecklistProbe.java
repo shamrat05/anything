@@ -37,6 +37,7 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
@@ -96,6 +97,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
             checkSuggestionsAndFind();
             checkAbout();
             checkPageTools();
+            checkSavedLayout();
             if (Build.VERSION.SDK_INT >= 29) checkPageAppearance();
             if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 checkAdFiltering();
@@ -435,6 +437,85 @@ public final class BrowserChecklistProbe extends Instrumentation {
     private void observePageResource(String url) {
         WebView view = web();
         view.getWebViewClient().shouldInterceptRequest(view, fixtureRequest(url));
+    }
+
+    private void checkSavedLayout() {
+        int pictureColor = Color.rgb(9, 77, 226);
+        int cssColor = Color.rgb(203, 92, 24);
+        Bitmap original = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        original.eraseColor(pictureColor);
+        require(original.compress(Bitmap.CompressFormat.PNG, 100, encoded), "created the fixture image");
+        original.recycle();
+        String image = android.util.Base64.encodeToString(encoded.toByteArray(), android.util.Base64.NO_WRAP);
+        String title = "Saved layout fixture";
+        String content = "<!doctype html><title>" + title + "</title>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                + "<style>body{margin:0}.fixture{width:200px;height:100px;background:rgb(203,92,24)}</style>"
+                + "<div class='fixture'><img src='data:image/png;base64," + image + "' width='64' height='64'></div>"
+                + "<p>A saved layout keeps this text.</p>";
+        loadFixture(SECOND, content, title);
+        onUi(() -> pageTool(browser.getString(R.string.browser_save_page_archive)));
+        BrowserSavedPages store = new BrowserSavedPages(getTargetContext());
+        AtomicReference<BrowserSavedPages.Page> snapshot = new AtomicReference<>();
+        await(() -> {
+            snapshot.set(store.list().stream().filter(item -> title.equals(item.title) && item.archive != null)
+                    .findFirst().orElse(null));
+            return snapshot.get() != null;
+        }, "saved page includes offline text and the captured layout");
+        BrowserSavedPages.Page page = snapshot.get();
+        require(page.text.contains("A saved layout keeps this text.") && store.archive(page.archive) != null,
+                "the private store retained the text and archive");
+        onUi(() -> pageAction("Saved pages"));
+        String entry = title + "\nexample.org";
+        await(() -> {
+            AppSheet dialog = (AppSheet) field("approval");
+            return dialog != null && labeled(dialog.content, entry) != null;
+        }, "the saved page is listed");
+        onUi(() -> click(sheet("approval"), entry));
+        clickActive(browser.getString(R.string.browser_open_saved_layout));
+        AtomicReference<WebView> preview = new AtomicReference<>();
+        await(() -> {
+            AppSheet dialog = (AppSheet) field("approval");
+            if (dialog == null) return false;
+            WebView view = (WebView) find(dialog.content, item -> item instanceof WebView);
+            preview.set(view);
+            return view != null && title.equals(view.getTitle()) && view.getProgress() == 100 && view.getWidth() > 0;
+        }, "the saved page opens in its isolated WebView");
+        int[] origin = new int[2];
+        int[] width = new int[1];
+        onUi(() -> {
+            WebView view = preview.get();
+            view.getLocationOnScreen(origin);
+            width[0] = view.getWidth();
+            require(!view.getSettings().getJavaScriptEnabled() && view.getSettings().getBlockNetworkLoads()
+                    && !view.getSettings().getAllowFileAccess(), "the archived page cannot run scripts, open files or use the network");
+        });
+        require(archivedColors(origin, width[0], pictureColor, cssColor), "the offline layout renders its saved image and CSS");
+        clickActive("Close");
+        require(store.remove(page) && store.archive(page.archive) == null, "removing the snapshot also removes its archive");
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private boolean archivedColors(int[] origin, int width, int pictureColor, int cssColor) {
+        long until = SystemClock.uptimeMillis() + 5000;
+        do {
+            Bitmap screenshot = getUiAutomation().takeScreenshot();
+            if (screenshot == null) continue;
+            try {
+                boolean picture = false, style = false;
+                for (int y = origin[1] + 8; y < Math.min(origin[1] + 280, screenshot.getHeight()); y += 7) {
+                    for (int x = origin[0] + 8; x < Math.min(origin[0] + width, screenshot.getWidth()); x += 7) {
+                        int color = screenshot.getPixel(x, y);
+                        picture |= color == pictureColor;
+                        style |= color == cssColor;
+                    }
+                }
+                if (picture && style) return true;
+            } finally { screenshot.recycle(); }
+            SystemClock.sleep(150);
+        } while (SystemClock.uptimeMillis() < until);
+        return false;
     }
 
     private void checkCapturedMediaTypes() {
