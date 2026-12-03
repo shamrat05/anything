@@ -203,7 +203,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Adaptive audio/video remuxing | Realme pass | The fresh 720p MP4 combined separate H.264 and AAC streams and saved AAC as individual MP4 access units. Android’s mixer remained active in the native preview. |
 | [x] Play older MP4 files with packed AAC | Realme pass | The preview repaired the 720p file in private storage and obtained a sustained speaker track. The original file was preserved. |
 | [x] One-pass MP4 publication | Realme pass | The muxer wrote directly into a pending Downloads file and verified it before publication. The merge took about 20 seconds for the complete 23:40 episode. |
-| [ ] Browser native decoder fallback under failure | In build | The verified HLS player enables Media3 decoder fallback. A controlled failure of the first decoder on Realme is still needed to exercise fallback. |
+| [x] Browser native decoder fallback under failure | Realme Android 15 pass | The offscreen HLS fixture forced an unavailable first codec. With fallback disabled it reported that codec's initialization failure. The Browser player factory's usual fallback selected `c2.mtk.avc.decoder` and rendered a frame. |
 | [x] Transfer resume after process restart | Realme pass | Direct recovery retained 8.4 MB and matched the upstream file SHA-256. The HLS download reopened paused at 397 of 712 segments after force-stop and resumed to a byte-for-byte match for both encoded tracks. |
 | [ ] Streaming-site coverage | Open | Verify representative direct, iframe, service-worker and adaptive-media fixtures and list unsupported cases. |
 

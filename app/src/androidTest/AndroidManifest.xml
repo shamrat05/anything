@@ -81,6 +81,7 @@
     <instrumentation android:name="dev.fastsearch.android.ToolInputPickerProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.DocumentScanProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserHlsPublicationProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserDecoderFallbackProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserHlsDiscoveryProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserOfflineProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserChecklistProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />

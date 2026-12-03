@@ -251,12 +251,16 @@ public final class BrowserPlaybackActivity extends Activity {
     }
 
     static ExoPlayer createHardwarePlayer(Context context, boolean manageFocus, boolean synchronousCodecs) {
-        DefaultRenderersFactory renderers = new DefaultRenderersFactory(context).setEnableDecoderFallback(true);
-        if (synchronousCodecs) renderers.forceDisableMediaCodecAsynchronousQueueing();
-        ExoPlayer player = new ExoPlayer.Builder(context, renderers).build();
+        ExoPlayer player = new ExoPlayer.Builder(context, hardwareRenderers(context, synchronousCodecs)).build();
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), manageFocus);
         return player;
+    }
+
+    static DefaultRenderersFactory hardwareRenderers(Context context, boolean synchronousCodecs) {
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(context).setEnableDecoderFallback(true);
+        if (synchronousCodecs) renderers.forceDisableMediaCodecAsynchronousQueueing();
+        return renderers;
     }
 
     private static URI entry(String raw) {
