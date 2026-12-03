@@ -302,9 +302,9 @@ public final class BrowserActivity extends Activity {
         capturedMedia.setCompoundDrawablesRelative(captureIcon,null,null,null);
         capturedMedia.setCompoundDrawablePadding(dp(2));
         addressChrome.addView(capturedMedia,new LinearLayout.LayoutParams(-2,dp(48)));
-        addressChrome.addView(iconButton("Downloads",R.drawable.ic_download,false,v->setQueue(!showingQueue)),
+        addressChrome.addView(iconButton(getString(R.string.browser_workspace_downloads),R.drawable.ic_download,false,v->setQueue(!showingQueue)),
                 new LinearLayout.LayoutParams(dp(44),dp(48)));
-        addressChrome.addView(iconButton("Page actions",R.drawable.ic_more,false,v->showPageActions()),
+        addressChrome.addView(iconButton(getString(R.string.browser_workspace_page_actions),R.drawable.ic_more,false,v->showPageActions()),
                 new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(addressChrome,new LinearLayout.LayoutParams(-1,dp(ADDRESS_CHROME_DP)));
         addressSuggestions=new LinearLayout(this);
@@ -366,18 +366,18 @@ public final class BrowserActivity extends Activity {
         downloadChrome.setGravity(Gravity.CENTER_VERTICAL);
         downloadChrome.setPaddingRelative(dp(4),0,dp(8),0);
         downloadChrome.setVisibility(View.GONE);
-        downloadChrome.addView(iconButton("Back to browser",R.drawable.ic_back,false,v->setQueue(false)),
+        downloadChrome.addView(iconButton(getString(R.string.browser_workspace_back_to_browser),R.drawable.ic_back,false,v->setQueue(false)),
                 new LinearLayout.LayoutParams(dp(44),dp(48)));
-        TextView title=label("Downloads",theme.ink,20);
+        TextView title=label(getString(R.string.browser_workspace_downloads),theme.ink,20);
         title.setTypeface(getResources().getFont(R.font.inter_medium));
         downloadChrome.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        downloadChrome.addView(iconButton("Search and filter downloads",R.drawable.ic_sort,false,v->downloadFilters()),
+        downloadChrome.addView(iconButton(getString(R.string.browser_workspace_filter_downloads),R.drawable.ic_sort,false,v->downloadFilters()),
                 new LinearLayout.LayoutParams(dp(44),dp(48)));
-        downloadChrome.addView(iconButton("Browse downloaded files",R.drawable.ic_folder,false,
+        downloadChrome.addView(iconButton(getString(R.string.browser_workspace_browse_downloads),R.drawable.ic_folder,false,
                 v->startActivity(MainActivity.browseDownloads(this))),new LinearLayout.LayoutParams(dp(44),dp(48)));
-        Button add=button("Add",v->showAddDownload());promote(add);
+        Button add=button(getString(R.string.browser_workspace_add_download),v->showAddDownload());promote(add);
         downloadChrome.addView(add,new LinearLayout.LayoutParams(-2,dp(40)));
-        downloadChrome.addView(iconButton("Download menu",R.drawable.ic_more,false,v->showDownloadSettings()),
+        downloadChrome.addView(iconButton(getString(R.string.browser_workspace_download_menu),R.drawable.ic_more,false,v->showDownloadSettings()),
                 new LinearLayout.LayoutParams(dp(44),dp(48)));
         root.addView(downloadChrome,new LinearLayout.LayoutParams(-1,dp(54)));
     }
@@ -485,8 +485,7 @@ public final class BrowserActivity extends Activity {
             };
             tab.view=web;
             WebView browserView=web;
-            web.setBackgroundColor(theme.surface);
-            appearance.configure(web);
+            appearance.configure(web,theme);
             WebSettings settings=web.getSettings();
             tab.mobileAgent=settings.getUserAgentString();
             tab.desktopAgent=BrowserDesktopSite.userAgent(tab.mobileAgent);
@@ -1294,7 +1293,7 @@ public final class BrowserActivity extends Activity {
         if(chromeSheetShowing())return;
         showControls();
         leaveAddress();
-        AppSheet sheet=new AppSheet(this,tools?"Page tools":"Page actions");
+        AppSheet sheet=new AppSheet(this,getString(tools?R.string.browser_workspace_page_tools:R.string.browser_workspace_page_actions));
         if(tools)addMenuBack(sheet,this::showPageActions);
         PageContext page=currentPage();
         if(!tools&&!showingQueue&&web!=null
@@ -1314,7 +1313,7 @@ public final class BrowserActivity extends Activity {
             titles.add("Bookmarks");glyphs.add(R.drawable.ic_bookmark);actions.add(this::showBookmarks);
             titles.add("Saved pages");glyphs.add(R.drawable.ic_document);actions.add(this::showSavedPages);
             titles.add("History");glyphs.add(R.drawable.ic_history);actions.add(this::showBrowsingHistory);
-            titles.add(showingQueue?"Back to browser":"Downloads");glyphs.add(R.drawable.ic_archive);
+            titles.add(getString(showingQueue?R.string.browser_workspace_back_to_browser:R.string.browser_workspace_downloads));glyphs.add(R.drawable.ic_archive);
             actions.add(()->setQueue(!showingQueue));
             if(page!=null&&captureMedia){
                 titles.add("Video downloads");glyphs.add(R.drawable.ic_video);actions.add(()->inspectMedia(page));
@@ -1330,7 +1329,7 @@ public final class BrowserActivity extends Activity {
                     });
                 }
             }
-            titles.add("Page tools");glyphs.add(R.drawable.ic_chevron_right);actions.add(()->showPageActions(true));
+            titles.add(getString(R.string.browser_workspace_page_tools));glyphs.add(R.drawable.ic_chevron_right);actions.add(()->showPageActions(true));
             if(!showingQueue){
                 titles.add(getString(R.string.browser_qr_scan));glyphs.add(R.drawable.ic_preview_focus);
                 actions.add(this::showQrScan);
@@ -1340,7 +1339,7 @@ public final class BrowserActivity extends Activity {
                 titles.add("Review blocked redirect");glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->{if(page.stillCurrent())reviewScriptedRedirect(page,destination);});
             }
-            titles.add(showingQueue?"Download settings":"Browser settings");glyphs.add(R.drawable.ic_options);
+            titles.add(getString(showingQueue?R.string.browser_workspace_download_settings:R.string.browser_workspace_browser_settings));glyphs.add(R.drawable.ic_options);
             actions.add(showingQueue?this::showDownloadSettings:this::showBrowserSettings);
             titles.add(getString(R.string.browser_workspace_help));glyphs.add(R.drawable.ic_document);
             actions.add(()->showWorkspaceHelp(this::showPageActions));
@@ -1419,7 +1418,7 @@ public final class BrowserActivity extends Activity {
 
     private void addMenuBack(AppSheet sheet,Runnable parent){
         Runnable back=()->{sheet.dismiss();parent.run();};
-        sheet.headerAction(iconButton("Back to menu",R.drawable.ic_back,false,v->back.run()));
+        sheet.headerAction(iconButton(getString(R.string.browser_workspace_back_to_menu),R.drawable.ic_back,false,v->back.run()));
         sheet.setBackNavigation(()->{back.run();return true;});
     }
 
@@ -1496,13 +1495,13 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showBrowserSettings(){
-        AppSheet sheet=new AppSheet(this,"Browser settings");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_browser_settings));
         addMenuBack(sheet,this::showPageActions);
         EditText search=addSettingsSearch(sheet);
         sheetRow(sheet,getString(R.string.browser_page_theme),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showBrowserPageAppearance();});
         android.widget.Switch capture=new android.widget.Switch(this);
-        capture.setText("Capture audio and video");capture.setTextColor(theme.ink);capture.setChecked(captureMedia);
+        capture.setText(R.string.browser_workspace_capture_media);capture.setTextColor(theme.ink);capture.setChecked(captureMedia);
         capture.setMinHeight(dp(48));
         capture.setOnCheckedChangeListener((view,enabled)->{
             captureMedia=enabled;
@@ -1515,7 +1514,7 @@ public final class BrowserActivity extends Activity {
         });
         sheet.content.addView(capture);
         android.widget.Switch toolbar=new android.widget.Switch(this);
-        toolbar.setText("Keep toolbar visible");toolbar.setTextColor(theme.ink);toolbar.setChecked(keepControlsVisible);
+        toolbar.setText(R.string.browser_workspace_keep_toolbar);toolbar.setTextColor(theme.ink);toolbar.setChecked(keepControlsVisible);
         toolbar.setMinHeight(dp(48));toolbar.setOnCheckedChangeListener((view,enabled)->{
             keepControlsVisible=enabled;
             getPreferences(MODE_PRIVATE).edit().putBoolean("keepBrowserToolbar",enabled).apply();
@@ -1523,16 +1522,16 @@ public final class BrowserActivity extends Activity {
         });
         sheet.content.addView(toolbar);
         android.widget.Switch ads=new android.widget.Switch(this);
-        ads.setText("Block ads");ads.setTextColor(theme.ink);ads.setChecked(blockAds);ads.setMinHeight(dp(48));
+        ads.setText(R.string.browser_workspace_block_ads);ads.setTextColor(theme.ink);ads.setChecked(blockAds);ads.setMinHeight(dp(48));
         ads.setOnCheckedChangeListener((view,enabled)->{
             blockAds=enabled;
             getPreferences(MODE_PRIVATE).edit().putBoolean("blockAds",enabled).apply();
             for(BrowserTab tab:sessions)applyAdStyles(tab);
-            hlsNotice("Reload the page to apply ad filtering.");
+            hlsNotice(getString(R.string.browser_workspace_ad_reload));
         });
         sheet.content.addView(ads);
         android.widget.Switch popups=new android.widget.Switch(this);
-        popups.setText("Block pop-ups");popups.setTextColor(theme.ink);
+        popups.setText(R.string.browser_workspace_block_popups);popups.setTextColor(theme.ink);
         popups.setChecked(blockPopups);popups.setMinHeight(dp(48));
         popups.setOnCheckedChangeListener((view,enabled)->{
             blockPopups=enabled;
@@ -1541,7 +1540,7 @@ public final class BrowserActivity extends Activity {
         });
         sheet.content.addView(popups);
         android.widget.Switch redirects=new android.widget.Switch(this);
-        redirects.setText("Review scripted redirects");redirects.setTextColor(theme.ink);
+        redirects.setText(R.string.browser_workspace_review_redirects);redirects.setTextColor(theme.ink);
         redirects.setChecked(reviewScriptedRedirects);redirects.setMinHeight(dp(48));
         redirects.setOnCheckedChangeListener((view,enabled)->{
             reviewScriptedRedirects=enabled;
@@ -1549,7 +1548,7 @@ public final class BrowserActivity extends Activity {
         });
         sheet.content.addView(redirects);
         android.widget.Switch appLaunches=new android.widget.Switch(this);
-        appLaunches.setText("Block app launches");appLaunches.setTextColor(theme.ink);
+        appLaunches.setText(R.string.browser_workspace_block_app_launches);appLaunches.setTextColor(theme.ink);
         appLaunches.setChecked(blockAppLaunches);appLaunches.setMinHeight(dp(48));
         appLaunches.setOnCheckedChangeListener((view,enabled)->{
             blockAppLaunches=enabled;
@@ -1557,26 +1556,27 @@ public final class BrowserActivity extends Activity {
         });
         sheet.content.addView(appLaunches);
         android.widget.Switch scripts=new android.widget.Switch(this);
-        scripts.setText("Enable JavaScript");scripts.setTextColor(theme.ink);scripts.setChecked(javaScriptEnabled);
+        scripts.setText(R.string.browser_workspace_enable_javascript);scripts.setTextColor(theme.ink);scripts.setChecked(javaScriptEnabled);
         scripts.setMinHeight(dp(48));scripts.setOnCheckedChangeListener((view,enabled)->{
             javaScriptEnabled=enabled;
             getPreferences(MODE_PRIVATE).edit().putBoolean("browserJavaScript",enabled).apply();
             for(BrowserTab tab:sessions)if(tab.view!=null)tab.view.getSettings().setJavaScriptEnabled(enabled);
-            hlsNotice("Reload open pages to apply the JavaScript setting.");
+            hlsNotice(getString(R.string.browser_workspace_javascript_reload));
         });
         sheet.content.addView(scripts);
-        sheetRow(sheet,"Ad filter rules",R.drawable.ic_options,GroupedSurface.SINGLE,false,
+        sheetRow(sheet,getString(R.string.browser_workspace_ad_rules),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();editAdRules();});
-        sheetRow(sheet,"Site settings",R.drawable.ic_options,GroupedSurface.SINGLE,false,
+        sheetRow(sheet,getString(R.string.browser_workspace_site_settings),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showSiteSettings();});
-        sheetRow(sheet,"Clear browsing data",R.drawable.ic_delete,GroupedSurface.SINGLE,false,
+        sheetRow(sheet,getString(R.string.browser_workspace_clear_browsing_data),R.drawable.ic_delete,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();clearBrowsingData();});
         sheetRow(sheet,getString(R.string.browser_workspace_backup),R.drawable.ic_document,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showWorkspaceBackup(this::showBrowserSettings);});
         sheetRow(sheet,getString(R.string.browser_workspace_about),R.drawable.ic_document,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showBrowserAbout(this::showBrowserSettings);});
+        addAppLanguageSetting(sheet);
         filterSettings(sheet,search);
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private BrowserPageAppearance browserPageAppearance(){
@@ -1607,35 +1607,35 @@ public final class BrowserActivity extends Activity {
             if(appearance==current)return;
             getPreferences(MODE_PRIVATE).edit().putString(BrowserPageAppearance.PREFERENCE,appearance.name()).apply();
             for(BrowserTab tab:sessions){
-                if(tab.view!=null)appearance.update(tab.view,theme.dark);
+                if(tab.view!=null)appearance.update(tab.view,theme);
             }
         });
         sheet.show();
     }
 
     private void showSiteSettings(){
-        AppSheet sheet=new AppSheet(this,"Site settings");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_site_settings));
         addMenuBack(sheet,this::showBrowserSettings);
         Set<String> exceptions=adFilter.exceptions();
         PageContext page=currentPage();
         if(page!=null&&!exceptions.contains(page.page.getHost())){
             String host=page.page.getHost();
-            sheetRow(sheet,"Allow ads on "+host,R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,()->{
+            sheetRow(sheet,getString(R.string.browser_workspace_allow_ads,host),R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,()->{
                 if(!page.stillCurrent())return;
                 String rules=getPreferences(MODE_PRIVATE).getString("adHostRules","");
                 String exception="@@||"+host+"^";
                 String next=rules.isEmpty()?exception:rules+"\n"+exception;
-                if(next.length()>BrowserAdFilter.MAX_RULE_TEXT){hlsNotice("The ad filter list is full.");return;}
+                if(next.length()>BrowserAdFilter.MAX_RULE_TEXT){hlsNotice(getString(R.string.browser_workspace_ad_rules_full));return;}
                 saveAdRules(next);
                 sheet.dismiss();
                 showSiteSettings();
             });
         }
-        if(exceptions.isEmpty())sheet.content.addView(sheet.text("No saved ad exceptions.",13,theme.muted));
+        if(exceptions.isEmpty())sheet.content.addView(sheet.text(getString(R.string.browser_workspace_ad_exceptions_empty),13,theme.muted));
         else{
             int index=0;
             for(String host:exceptions){
-                sheetRow(sheet,"Remove ad exception for "+host,R.drawable.ic_close,
+                sheetRow(sheet,getString(R.string.browser_workspace_remove_ad_exception,host),R.drawable.ic_close,
                         GroupedSurface.position(index++,exceptions.size()),false,()->{
                     String rules=getPreferences(MODE_PRIVATE).getString("adHostRules","");
                     saveAdRules(BrowserAdFilter.removeException(rules,host));
@@ -1644,7 +1644,7 @@ public final class BrowserActivity extends Activity {
                 });
             }
         }
-        sheet.action("Done",false,false,null);
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         sheet.show();
     }
 
@@ -1671,11 +1671,11 @@ public final class BrowserActivity extends Activity {
     }
 
     private void clearBrowsingData(){
-        AppSheet confirm=new AppSheet(this,"Clear browsing data?");
+        AppSheet confirm=new AppSheet(this,getString(R.string.browser_workspace_clear_browsing_prompt));
         addMenuBack(confirm,this::showBrowserSettings);
-        confirm.content.addView(confirm.text("Closes all browser tabs and clears browsing history, cookies, site storage and cached pages. Bookmarks and downloaded files are kept.",14,theme.muted));
-        confirm.action("Cancel",false,false,this::showBrowserSettings);
-        confirm.action("Clear data",true,true,()->{
+        confirm.content.addView(confirm.text(getString(R.string.browser_workspace_clear_browsing_detail),14,theme.muted));
+        confirm.action(getString(R.string.browser_workspace_cancel),false,false,this::showBrowserSettings);
+        confirm.action(getString(R.string.browser_workspace_clear_data),true,true,()->{
             if(web!=null)web.clearCache(true);
             for(BrowserTab tab:sessions)destroyWeb(tab);
             sessions.clear();closedTabs.clear();
@@ -1686,17 +1686,17 @@ public final class BrowserActivity extends Activity {
             android.webkit.CookieManager cookies=android.webkit.CookieManager.getInstance();
             cookies.removeAllCookies(removed->cookies.flush());
             switchTab(active);
-            hlsNotice("Browsing data cleared.");
+            hlsNotice(getString(R.string.browser_workspace_browsing_cleared));
         });
         confirm.show();
     }
 
     private void showDownloadSettings(){
-        AppSheet sheet=new AppSheet(this,"Download settings");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_download_settings));
         addMenuBack(sheet,this::showPageActions);
         EditText search=addSettingsSearch(sheet);
         android.widget.Switch fast=new android.widget.Switch(this);
-        fast.setText("Fast mode");fast.setTextColor(theme.ink);
+        fast.setText(R.string.browser_workspace_fast_mode);fast.setTextColor(theme.ink);
         fast.setChecked(BrowserDownloadDestination.fastMode(this));fast.setMinHeight(dp(48));
         fast.setOnCheckedChangeListener((view,enabled)->getSharedPreferences("browser-download-options",MODE_PRIVATE)
                 .edit().putBoolean("fastMode",enabled).apply());
@@ -1732,9 +1732,9 @@ public final class BrowserActivity extends Activity {
         if(showingQueue)
             sheetRow(sheet,getString(R.string.browser_download_remove_finished),R.drawable.ic_close,GroupedSurface.SINGLE,false,
                     ()->{sheet.dismiss();selectFinishedEntries();});
-        sheetRow(sheet,"Battery optimization",R.drawable.ic_options,GroupedSurface.SOFT,false,()->{
+        sheetRow(sheet,getString(R.string.browser_workspace_battery_optimization),R.drawable.ic_options,GroupedSurface.SOFT,false,()->{
             try{startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}
-            catch(android.content.ActivityNotFoundException unavailable){hlsNotice("Android battery settings are unavailable.");}
+            catch(android.content.ActivityNotFoundException unavailable){hlsNotice(getString(R.string.browser_workspace_battery_unavailable));}
         });
         sheetRow(sheet,getString(R.string.browser_workspace_theme),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showWorkspaceTheme();});
@@ -1744,8 +1744,15 @@ public final class BrowserActivity extends Activity {
                 ()->{sheet.dismiss();showWorkspaceHelp(this::showDownloadSettings);});
         sheetRow(sheet,getString(R.string.browser_workspace_about),R.drawable.ic_document,GroupedSurface.END,false,
                 ()->{sheet.dismiss();showBrowserAbout(this::showDownloadSettings);});
+        addAppLanguageSetting(sheet);
         filterSettings(sheet,search);
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
+    }
+
+    private void addAppLanguageSetting(AppSheet sheet){
+        if(Build.VERSION.SDK_INT>=33)
+            sheetRow(sheet,getString(R.string.app_language_title),R.drawable.ic_options,GroupedSurface.SINGLE,false,
+                    ()->{sheet.dismiss();AppLanguage.show(this);});
     }
 
     private android.widget.Switch downloadOptionSwitch(int title,String key){
@@ -1766,7 +1773,7 @@ public final class BrowserActivity extends Activity {
         sheetRow(sheet,getString(R.string.browser_download_method_android),R.drawable.ic_archive,GroupedSurface.END,
                 androidPreferred,()->saveDownloadMethod(sheet,true)).setSelected(androidPreferred);
         sheet.content.addView(sheet.text(getString(R.string.browser_download_method_scope),13,theme.muted));
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void saveDownloadMethod(AppSheet sheet,boolean androidPreferred){
@@ -1792,7 +1799,7 @@ public final class BrowserActivity extends Activity {
                     });
             row.setSelected(minimum==percentage);
         }
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private EditText addSettingsSearch(AppSheet sheet){
@@ -1848,7 +1855,7 @@ public final class BrowserActivity extends Activity {
                     });
             row.setSelected(current==i);
         }
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void showWorkspaceHelp(Runnable parent){
@@ -2014,7 +2021,7 @@ public final class BrowserActivity extends Activity {
         sheet.content.addView(catalog);
         sheetRow(sheet,getString(R.string.browser_download_browse_folder),R.drawable.ic_folder,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();startActivity(MainActivity.browseDownloadLocation(this));});
-        sheet.action("Save",true,false,null).setOnClickListener(v->{
+        sheet.action(getString(R.string.browser_workspace_save),true,false,null).setOnClickListener(v->{
             String name=folder.getText().toString().trim();
             if(!name.isEmpty()&&!BrowserRules.validDownloadName(name)){
                 folder.setError(getString(R.string.browser_download_invalid_folder));
@@ -2051,7 +2058,7 @@ public final class BrowserActivity extends Activity {
         all.setTextColor(theme.ink);all.setMinHeight(dp(48));
         all.setChecked(BrowserTransferRate.shared(this));sheet.content.addView(all);
         sheet.content.addView(sheet.text(getString(R.string.browser_download_speed_scope),13,theme.muted));
-        sheet.action("Save",true,false,()->{
+        sheet.action(getString(R.string.browser_workspace_save),true,false,()->{
             View selected=rates.findViewById(rates.getCheckedRadioButtonId());
             if(selected!=null)BrowserTransferRate.configure(this,(Integer)selected.getTag(),all.isChecked());
             showDownloadSettings();
@@ -2097,12 +2104,12 @@ public final class BrowserActivity extends Activity {
                 ()->openDownloadNotificationChannel(true));
         sheetRow(sheet,getString(R.string.browser_download_progress_alerts),R.drawable.ic_options,GroupedSurface.END,false,
                 ()->openDownloadNotificationChannel(false));
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void openDownloadNotificationChannel(boolean results){
         try{startActivity(BrowserDownloadService.notificationSettings(this,results));}
-        catch(android.content.ActivityNotFoundException unavailable){hlsNotice("Android notification settings are unavailable.");}
+        catch(android.content.ActivityNotFoundException unavailable){hlsNotice(getString(R.string.browser_workspace_notifications_unavailable));}
     }
 
     private void showDownloadResult(BrowserDownloadService.Job job){
@@ -2135,17 +2142,17 @@ public final class BrowserActivity extends Activity {
     }
 
     private void editAdRules(String rules){
-        AppSheet sheet=new AppSheet(this,"Ad filter rules");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_ad_rules));
         addMenuBack(sheet,this::showBrowserSettings);
-        sheet.content.addView(sheet.text("Enter one host per line. Hosts-file entries, ||host^ rules and @@||host^ exceptions are supported.",13,theme.muted));
+        sheet.content.addView(sheet.text(getString(R.string.browser_workspace_ad_rules_help),13,theme.muted));
         EditText input=new EditText(this);
         input.setGravity(Gravity.TOP);input.setMinLines(4);input.setMaxLines(8);input.setTextColor(theme.ink);
         input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(BrowserAdFilter.MAX_RULE_TEXT)});
         input.setText(rules);
         sheet.content.addView(input,new LinearLayout.LayoutParams(-1,-2));
-        sheet.action("Import",false,false,()->chooseTextFile(IMPORT_AD_RULES));
-        sheet.action("Save rules",true,false,()->{
+        sheet.action(getString(R.string.browser_workspace_import_ad_rules),false,false,()->chooseTextFile(IMPORT_AD_RULES));
+        sheet.action(getString(R.string.browser_workspace_save_ad_rules),true,false,()->{
             saveAdRules(input.getText().toString());
             showBrowserSettings();
         });

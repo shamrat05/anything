@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_appearance">চেহারা</string>
+    <string name="app_language_title">অ্যাপের ভাষা</string>
+    <string name="app_language_follow_system">সিস্টেমের ভাষা অনুসরণ করুন</string>
+    <string name="app_language_english">English</string>
+    <string name="app_language_bangla">বাংলা</string>
+    <string name="app_language_apply">প্রয়োগ করুন</string>
+</resources>

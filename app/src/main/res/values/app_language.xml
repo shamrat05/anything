@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_appearance">Appearance</string>
+    <string name="app_language_title">App language</string>
+    <string name="app_language_follow_system">Follow system</string>
+    <string name="app_language_english">English</string>
+    <string name="app_language_bangla">বাংলা</string>
+    <string name="app_language_apply">Apply</string>
+</resources>

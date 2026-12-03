@@ -1,6 +1,7 @@
 package dev.fastsearch.android;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.view.ContextThemeWrapper;
 import android.webkit.WebView;
 import androidx.webkit.WebSettingsCompat;
@@ -28,15 +29,16 @@ enum BrowserPageAppearance {
         return new ContextThemeWrapper(base,style(appIsDark));
     }
 
-    void configure(WebView page){
+    void configure(WebView page,UiTheme chrome){
+        page.setBackgroundColor(this==FOLLOW_APP?chrome.surface:this==DARK?UiTheme.AMOLED_BLACK:Color.WHITE);
         if(WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING))
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(page.getSettings(),this==DARK);
     }
 
-    void update(WebView page,boolean appIsDark){
+    void update(WebView page,UiTheme chrome){
         // WebView reads isLightTheme from the view's context when refreshing its web preferences.
-        page.getContext().getTheme().applyStyle(style(appIsDark),true);
-        configure(page);
+        page.getContext().getTheme().applyStyle(style(chrome.dark),true);
+        configure(page,chrome);
         page.dispatchConfigurationChanged(page.getResources().getConfiguration());
     }
 

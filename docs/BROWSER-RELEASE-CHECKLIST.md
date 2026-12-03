@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 3:** 129 of 172 items complete. 43 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 465 browser assertions and 41 Downloads assertions, and verified media picker size labels. The standalone Windows download manager passed its desktop interface and transfer tests on Windows 11.
+**Progress on December 3:** 130 of 172 items complete. 42 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 465 browser assertions and 41 Downloads assertions. It also verified media picker sizes, redirect review, and the English/Bangla language switch. The standalone Windows client passed its desktop interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -78,7 +78,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Manage ad filters | Partial | Edit or import host, hosts-file and basic domain exception rules. Full filter-list syntax and matching another product’s rule set are open. |
 | [x] Pop-up blocking | Android 15 emulator pass | A scripted pop-up attempt left the original page and tab count unchanged. Touching a supported link that requested a new window opened its destination in a new Anything tab. |
 | [x] External app blocker | Android 15 emulator pass | With the default setting enabled, touching a page's mail link did not open an app or show a review. After disabling the blocker, the same touch opened a review, and explicit confirmation delivered the exact link to Android's chooser. |
-| [ ] Scripted redirect review | In build | Review a gestureless cross-site scripted navigation and allow legitimate web redirects and user gestures. |
+| [x] Scripted redirect review | Android 15 emulator pass | A gestureless cross-site script left the committed page visible and exposed a review that identified the destination. Stay here preserved the page. A user-tapped cross-site link and an actual HTTP 302 both opened their destinations without a review prompt. |
 | [ ] Per-site ad exception | Partial | Added and removed a site exception on Realme. The effect on network and cosmetic rules after reload still needs a device fixture. |
 | [x] Site settings list | Realme pass | Added a test-site exception, found it after process restart, removed it, and saw the default action return. |
 | [x] Find in page | Realme fixture pass | Found both matching passages and navigated to the next and previous match. |
@@ -179,7 +179,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Follow system theme | Android 15 emulator pass | In Follow system, Downloads and Anything Files both used the light and dark backgrounds when Android’s appearance changed. Changing Android back to light also updated the open Downloads screen. |
 | [x] App theme | Android 15 emulator pass | Explicit Light and Dark selections each survived an app restart and were present in both Browser Downloads and Anything Files. |
 | [ ] Download theme | Open | Verify selection from an authorized package and apply it. |
-| [ ] Language | Open | Switch locale and verify that all new labels are translated. |
+| [ ] Language | Partial | Android 13 and later offer English, Bangla, and Follow system. The Android 15 emulator verified the saved language and translated Browser and Downloads toolbars in Bangla, then switched to English and back to the system locale. Remaining browser dialogs, playback labels, and transfer messages still need translation and verification. |
 | [x] App icon | Android 15 emulator pass | Both Original and Graphite resolved as the enabled launcher entry and cold-launched Anything. A website shortcut pinned with Graphite remained on the launcher after switching to Original and reopened its saved HTTPS page. |
 | [x] Share Anything | Realme fixture pass | The Android share sheet received the official Anything releases URL. |
 | [x] Backup and restore | Realme and Android 15 emulator pass | The Realme document picker exported and restored the selected download settings and rejected an invalid folder. In a populated emulator workspace, Cancel kept existing entries. Confirming the one-bookmark and one-pin merge preserved the existing entries, added each new entry once, and left the download folder untouched when its restore option was off. |

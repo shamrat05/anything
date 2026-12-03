@@ -1685,8 +1685,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         storage.add("File access");storage.add("Index statistics");
         storage.add("Cleaner").setIcon(R.drawable.ic_cleaner);
         storage.add("Duplicate finder").setIcon(R.drawable.ic_copy);
-        SubMenu appearance=m.addSubMenu("Appearance");appearance.add("Theme");appearance.add("Wallpaper tint").setCheckable(true).setChecked(prefs.getBoolean(AmbientPalette.PREFERENCE,true));appearance.add("Show status").setCheckable(true).setChecked(prefs.getBoolean("showStatus",true));appearance.add("Touch feedback").setCheckable(true).setChecked(prefs.getBoolean("haptics",true));
+        SubMenu appearance=m.addSubMenu(R.string.app_appearance);appearance.add("Theme");appearance.add("Wallpaper tint").setCheckable(true).setChecked(prefs.getBoolean(AmbientPalette.PREFERENCE,true));appearance.add("Show status").setCheckable(true).setChecked(prefs.getBoolean("showStatus",true));appearance.add("Touch feedback").setCheckable(true).setChecked(prefs.getBoolean("haptics",true));
         appearance.add(R.string.launcher_icon_title);
+        if(Build.VERSION.SDK_INT>=33)appearance.add(R.string.app_language_title);
         appearance.add(QuickPreviewCard.SETTING).setCheckable(true)
                 .setChecked(prefs.getBoolean(QuickPreviewCard.PREFERENCE,false));
         appearance.add(ViewerAutoHideSettings.TITLE);
@@ -1734,6 +1735,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         next.setOnDismissListener(dialog->{if(navigationMenu==next)navigationMenu=null;});next.show();}
     private void action(String value){
         if(getString(R.string.launcher_icon_title).equals(value)){showLauncherAppearance();return;}
+        if(getString(R.string.app_language_title).equals(value)){AppLanguage.show(this);return;}
         switch(value){
         case "Clear search":case "Clear search and folder":clearSearchAndFolder(true,true);break;
         case "Select all":selectAll();break;case "Paste":paste();break;
