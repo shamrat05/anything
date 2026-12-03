@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -39,6 +40,8 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.reflect.Field;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -134,6 +137,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
                 require(web() == secondView && firstView.get().getParent() == null && SECOND.equals(web().getUrl()),
                         "close current removes the selected tab and restores its neighbor");
             });
+            checkWorkspaceBackup();
             checkQr();
             onUi(() -> {
                 click(tabs(1), "New tab");
@@ -710,6 +714,80 @@ public final class BrowserChecklistProbe extends Instrumentation {
             bitmap.recycle();
             require(fixture.delete(), "remove the synthetic QR image");
         }
+    }
+
+    private void checkWorkspaceBackup() throws Exception {
+        URI existingPin = URI.create("https://example.org/");
+        URI addedBookmark = URI.create("https://example.net/checklist-restored");
+        URI addedPin = URI.create("https://example.edu/");
+        List<URI> originalBookmarks = Arrays.asList(URI.create(FIRST), URI.create(SECOND));
+        onUi(() -> pageAction("Pin this site"));
+        SharedPreferences destination = browser.getSharedPreferences("browser-download-options", Context.MODE_PRIVATE);
+        SharedPreferences fixture = browser.getSharedPreferences("checklist-backup-fixture", Context.MODE_PRIVATE);
+        String originalFolder = destination.getString("folder", "");
+        fixture.edit().putString("folder", "Imported QA folder").commit();
+        String document = BrowserWorkspaceBackup.export(Arrays.asList(URI.create(SECOND), addedBookmark),
+                Arrays.asList(existingPin, addedPin), fixture);
+        Uri uri = ScanCaptureProvider.create(browser);
+        File file = ScanCaptureProvider.slot(browser, uri);
+        try {
+            try (FileOutputStream output = new FileOutputStream(file)) {
+                output.write(document.getBytes(StandardCharsets.UTF_8));
+            }
+            openWorkspaceRestore(uri);
+            clickActive("Cancel");
+            require(originalBookmarks.size() == savedBookmarks().size()
+                    && savedBookmarks().containsAll(originalBookmarks) && savedPins().equals(Collections.singletonList(existingPin)),
+                    "cancelling an import preserves the populated workspace");
+
+            openWorkspaceRestore(uri);
+            clickActive(browser.getString(R.string.browser_workspace_backup_downloads));
+            clickActive("Restore");
+            await(() -> savedBookmarks().size() == 3 && savedBookmarks().containsAll(originalBookmarks)
+                        && savedBookmarks().contains(addedBookmark)
+                        && savedPins().size() == 2 && savedPins().containsAll(Arrays.asList(existingPin, addedPin)),
+                    "approved restore merges books and pins without duplicates");
+            require(originalFolder.equals(destination.getString("folder", "")),
+                    "unchecking download settings keeps the selected folder");
+            onUi(() -> pageAction("Bookmarks"));
+            waitForNode("example.net/checklist-restored", false);
+            clickActive("Done");
+            onUi(() -> pageAction("Pinned sites"));
+            waitForNode("example.edu", false);
+            clickActive("Done");
+        } finally {
+            require(file.delete(), "remove the synthetic workspace backup");
+            fixture.edit().clear().apply();
+        }
+    }
+
+    private void openWorkspaceRestore(Uri uri) throws Exception {
+        IntentFilter filter = new IntentFilter(Intent.ACTION_OPEN_DOCUMENT);
+        filter.addCategory(Intent.CATEGORY_OPENABLE);
+        filter.addDataType("application/json");
+        ActivityMonitor monitor = addMonitor(filter, new ActivityResult(Activity.RESULT_OK, new Intent().setData(uri)), true);
+        try {
+            onUi(() -> pageAction("Browser settings"));
+            String backup = browser.getString(R.string.browser_workspace_backup);
+            filterSettings(backup);
+            clickActive(backup);
+            clickActive(browser.getString(R.string.browser_workspace_backup_restore));
+            await(() -> monitor.getHits() == 1, "one document was selected for review");
+            String pages = browser.getResources().getQuantityString(R.plurals.browser_workspace_backup_pages, 1, 1);
+            String pins = browser.getResources().getQuantityString(R.plurals.browser_workspace_backup_pins, 1, 1);
+            waitForNode(pages + "\n" + pins, false);
+        } finally {
+            removeMonitor(monitor);
+        }
+    }
+
+    private List<URI> savedBookmarks() {
+        return BrowserBookmarks.decode(browser.getSharedPreferences("browser-bookmarks", Context.MODE_PRIVATE)
+                .getString("pages", ""));
+    }
+
+    private List<URI> savedPins() {
+        return BrowserBookmarks.decode(browser.getPreferences(Context.MODE_PRIVATE).getString("pinnedPages", ""));
     }
 
     private void confirmQr(IntentFilter filter, Intent result, int choice, boolean open) {

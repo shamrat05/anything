@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 3:** 127 of 172 items complete. 45 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 418 browser assertions and 41 Downloads assertions. The standalone Windows download manager passed its desktop interface and transfer tests on Windows 11.
+**Progress on December 3:** 128 of 172 items complete. 44 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 465 browser assertions and 41 Downloads assertions. The standalone Windows download manager passed its desktop interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -182,7 +182,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Language | Open | Switch locale and verify that all new labels are translated. |
 | [x] App icon | Android 15 emulator pass | Both Original and Graphite resolved as the enabled launcher entry and cold-launched Anything. A website shortcut pinned with Graphite remained on the launcher after switching to Original and reopened its saved HTTPS page. |
 | [x] Share Anything | Realme fixture pass | The Android share sheet received the official Anything releases URL. |
-| [ ] Backup and restore | Partial | On Realme, the document picker exported the test download settings. The merge preview opened and restore recovered the original folder when settings were selected. Leaving the option off preserved the alternate folder. A backup with an invalid folder was rejected before confirmation, and the saved download settings were identical afterward. Verify bookmark and pinned-site merges into a populated workspace. |
+| [x] Backup and restore | Realme and Android 15 emulator pass | The Realme document picker exported and restored the selected download settings and rejected an invalid folder. In a populated emulator workspace, Cancel kept existing entries. Confirming the one-bookmark and one-pin merge preserved the existing entries, added each new entry once, and left the download folder untouched when its restore option was off. |
 | [ ] Save tokens | Open | Define the eligible applications and platform credential storage. |
 | [x] Help | Realme fixture pass | Opened Help from Page actions and Download settings. Back returned to each parent sheet. |
 | [x] Tips | Realme fixture pass | Opened Tips and followed the address-bar tip to find a pinned site and a recent visit. |
