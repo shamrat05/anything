@@ -5,6 +5,7 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.security.KeyStore;
+import java.security.cert.CertificateException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -75,10 +76,13 @@ public final class BrowserDownloadTlsTest {
             Thread fixture=new Thread(()->{
                 try(SSLSocket peer=(SSLSocket)listener.accept()){
                     peer.setSoTimeout(8000);
-                    peer.startHandshake();
+                    try{peer.startHandshake();}
+                    catch(SSLException|SocketException canceled){
+                        if(accepted)throw canceled;
+                        return;
+                    }
                     peer.getOutputStream().write(73);
-                }catch(SSLException error){if(accepted)serverError.set(error);}
-                catch(IOException error){serverError.set(error);}
+                }catch(IOException error){serverError.set(error);}
             },"address fallback TLS fixture");
             fixture.setDaemon(true);
             fixture.start();
@@ -98,6 +102,7 @@ public final class BrowserDownloadTlsTest {
                 require(link.input.read()==73,"Read from the TLS server after falling back");
             }catch(SSLHandshakeException rejected){
                 if(accepted)throw rejected;
+                require(rejected.getCause() instanceof CertificateException,"certificate check rejected the identity");
             }
             require(attempts.equals(Arrays.asList(refused,reachable)),"tried both DNS answers in order");
             require(opened.size()==2&&opened.stream().allMatch(Socket::isClosed),"all candidate sockets closed");
