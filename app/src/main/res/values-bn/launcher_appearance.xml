@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_icon_title">অ্যাপের আইকন</string>
+    <string name="launcher_icon_original">আসল</string>
+    <string name="launcher_icon_graphite">গ্রাফাইট</string>
+    <string name="launcher_icon_apply">প্রয়োগ করুন</string>
+    <string name="launcher_icon_unavailable">লঞ্চারের আইকন বদলানো যায়নি।</string>
+</resources>

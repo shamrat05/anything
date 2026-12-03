@@ -6,6 +6,9 @@
     <string name="browser_workspace_theme_system">সিস্টেমের থিম অনুসরণ করুন</string>
     <string name="browser_workspace_theme_light">হালকা</string>
     <string name="browser_workspace_theme_dark">গাঢ়</string>
+    <string name="browser_page_theme">ওয়েবপেজের থিম</string>
+    <string name="browser_page_theme_follow_app">অ্যাপের থিম অনুসরণ করুন</string>
+    <string name="browser_page_theme_apply">প্রয়োগ করুন</string>
     <string name="browser_workspace_help">সহায়তা</string>
     <string name="browser_workspace_tips">পরামর্শ</string>
     <string name="browser_workspace_tutorial">ব্রাউজার ও ডাউনলোডের নির্দেশিকা</string>

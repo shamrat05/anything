@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_graphite">#292D36</color>
+    <string name="launcher_icon_title">App icon</string>
+    <string name="launcher_icon_original">Original</string>
+    <string name="launcher_icon_graphite">Graphite</string>
+    <string name="launcher_icon_apply">Apply</string>
+    <string name="launcher_icon_unavailable">Couldn’t change the launcher icon.</string>
+</resources>

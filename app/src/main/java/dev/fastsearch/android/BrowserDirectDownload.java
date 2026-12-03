@@ -203,7 +203,11 @@ final class BrowserDirectDownload implements AutoCloseable {
                 catch(EOFException|SocketTimeoutException|SocketException|java.net.UnknownHostException disconnected){
                     check();
                     if(disconnected instanceof java.net.UnknownHostException&&!conditions.wifiOnly)throw disconnected;
-                    if(networkRetries>=BrowserDownloadProtocol.NETWORK_RETRIES||!prepareNetworkRetry())throw disconnected;
+                    if(networkRetries>=BrowserDownloadProtocol.NETWORK_RETRIES)throw disconnected;
+                    android.content.SharedPreferences options=app.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE);
+                    if(!prepareNetworkRetry(conditions.canRetryWhenInterrupted()
+                                    ||options.getBoolean("retryTransferConnections",false),
+                            options.getBoolean("restartNonResumable",false)))throw disconnected;
                     retryNotBefore=System.currentTimeMillis()+(1000L<<networkRetries++);
                     saveCheckpoint(null,false);
                     waitForServer();
@@ -212,7 +216,7 @@ final class BrowserDirectDownload implements AutoCloseable {
                 useSingleConnection=true;
                 consecutive=received==savedBeforeLimit?Math.min(consecutive+1,3):0;
                 savedBeforeLimit=received;
-                retryNotBefore=System.currentTimeMillis()+Math.max(throttled.delay,Math.min(120_000L,20_000L<<consecutive));
+                retryNotBefore=System.currentTimeMillis()+BrowserDownloadProtocol.rateLimitDelayMillis(throttled.delay,consecutive);
                 saveCheckpoint(null,false);
                 waitForServer();
             }
@@ -225,16 +229,15 @@ final class BrowserDirectDownload implements AutoCloseable {
         }
     }
 
-    private boolean prepareNetworkRetry()throws IOException{
+    boolean prepareNetworkRetry(boolean retryConnections,boolean restartNonResumable)throws IOException{
         if(replacement!=null)return false;
-        android.content.SharedPreferences options=app.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE);
         boolean restart=received>0&&identity!=null&&!identity.canPause();
         if(restart){
-            if(!options.getBoolean("restartNonResumable",false))return false;
+            if(!restartNonResumable)return false;
             try(RandomAccessFile partial=new RandomAccessFile(stage,"rw")){partial.setLength(0);partial.getFD().sync();}
             received=0;
             spaceReserved=false;
-        }else if(!conditions.canRetryWhenInterrupted()&&!options.getBoolean("retryTransferConnections",false))return false;
+        }else if(!retryConnections)return false;
         useSingleConnection=true;
         return true;
     }

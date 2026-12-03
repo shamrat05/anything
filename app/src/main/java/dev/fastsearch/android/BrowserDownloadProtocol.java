@@ -218,6 +218,10 @@ final class BrowserDownloadProtocol {
         }catch(RuntimeException malformed){return 0;}
     }
 
+    static long rateLimitDelayMillis(long requestedDelay,int repeats){
+        return Math.max(requestedDelay,Math.min(120_000L,20_000L<<Math.min(repeats,3)));
+    }
+
     static Identity initialSubtitle(Head head)throws IOException{
         if(head.status!=200&&head.status!=206)throw status(head.status);
         String mime=head.get("content-type");

@@ -1686,6 +1686,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         storage.add("Cleaner").setIcon(R.drawable.ic_cleaner);
         storage.add("Duplicate finder").setIcon(R.drawable.ic_copy);
         SubMenu appearance=m.addSubMenu("Appearance");appearance.add("Theme");appearance.add("Wallpaper tint").setCheckable(true).setChecked(prefs.getBoolean(AmbientPalette.PREFERENCE,true));appearance.add("Show status").setCheckable(true).setChecked(prefs.getBoolean("showStatus",true));appearance.add("Touch feedback").setCheckable(true).setChecked(prefs.getBoolean("haptics",true));
+        appearance.add(R.string.launcher_icon_title);
         appearance.add(QuickPreviewCard.SETTING).setCheckable(true)
                 .setChecked(prefs.getBoolean(QuickPreviewCard.PREFERENCE,false));
         appearance.add(ViewerAutoHideSettings.TITLE);
@@ -1731,7 +1732,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         MenuDialog next=new MenuDialog(this,theme,anchor,model,title,columns,action);
         next.setLiveAction(this::applyLiveSearchOption);navigationMenu=next;
         next.setOnDismissListener(dialog->{if(navigationMenu==next)navigationMenu=null;});next.show();}
-    private void action(String value){switch(value){
+    private void action(String value){
+        if(getString(R.string.launcher_icon_title).equals(value)){showLauncherAppearance();return;}
+        switch(value){
         case "Clear search":case "Clear search and folder":clearSearchAndFolder(true,true);break;
         case "Select all":selectAll();break;case "Paste":paste();break;
         case "Root folders":switchStorage(true);break;case "Shared storage":switchStorage(false);break;
@@ -1784,6 +1787,44 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             if (funding != null) funding.run();
             break;
     }}
+
+    private void showLauncherAppearance(){
+        if(activeSheet!=null)activeSheet.dismiss();
+        AppSheet sheet=new AppSheet(this,getString(R.string.launcher_icon_title));
+        activeSheet=sheet;
+        RadioGroup choices=new RadioGroup(this);
+        LauncherAppearance current=LauncherAppearance.current(this);
+        for(LauncherAppearance appearance:LauncherAppearance.values()){
+            RadioButton choice=new RadioButton(this);
+            choice.setId(View.generateViewId());
+            choice.setTag(appearance);
+            choice.setText(appearance.label);
+            choice.setTextColor(theme.ink);
+            choice.setMinHeight(dp(56));
+            choice.setPaddingRelative(dp(6),0,dp(12),0);
+            android.graphics.drawable.Drawable icon=getDrawable(appearance.icon);
+            if(icon!=null){
+                int size=dp(40);
+                icon.setBounds(0,0,size,size);
+                choice.setCompoundDrawablesRelative(null,null,icon,null);
+            }
+            choices.addView(choice,new RadioGroup.LayoutParams(-1,-2));
+            if(appearance==current)choices.check(choice.getId());
+        }
+        sheet.content.addView(choices);
+        sheet.action(getString(R.string.launcher_icon_apply),true,false,()->{
+            View selected=choices.findViewById(choices.getCheckedRadioButtonId());
+            if(selected==null)return;
+            try{((LauncherAppearance)selected.getTag()).activate(this);}
+            catch(RuntimeException unavailable){
+                android.util.Log.w("LauncherAppearance","Could not set the launcher icon",unavailable);
+                toast(getString(R.string.launcher_icon_unavailable));
+            }
+        });
+        sheet.setOnDismissListener(closed->{if(activeSheet==sheet)activeSheet=null;});
+        sheet.show();
+    }
+
     private void showCleaner(CleanerSheet.Mode firstMode){
         if(isFinishing()||isDestroyed())return;
         if(activeSheet!=null)activeSheet.dismiss();

@@ -351,7 +351,7 @@ final class BrowserHlsJob {
                     int saved=checkpoint.segments+audioCheckpoint.segments;
                     consecutiveLimits=saved==lastLimitAt?Math.min(consecutiveLimits+1,3):0;
                     lastLimitAt=saved;
-                    long delay=Math.max(throttled.retryMillis,Math.min(120_000L,20_000L<<consecutiveLimits));
+                    long delay=BrowserDownloadProtocol.rateLimitDelayMillis(throttled.retryMillis,consecutiveLimits);
                     retryNotBefore=System.currentTimeMillis()+delay;
                     saveCheckpoint(false);
                     message="Waiting for server";

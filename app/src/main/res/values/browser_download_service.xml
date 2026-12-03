@@ -20,6 +20,15 @@
     <string name="browser_download_result_title">Download result</string>
     <string name="browser_downloads_open">Open Downloads</string>
     <string name="browser_download_speed_limit">Speed limit</string>
+    <string name="browser_download_method">Download method</string>
+    <string name="browser_download_method_anything">Anything (default)</string>
+    <string name="browser_download_method_android">Android compatibility</string>
+    <string name="browser_download_method_scope">Choose the default for a single public file. You can switch methods in its review. Android handles link lists. Anything handles captured media and HLS video.</string>
+    <string name="browser_download_method_link_list">Android manages these downloads.</string>
+    <string name="browser_download_method_use_anything">Direct download</string>
+    <string name="browser_download_method_use_android">Android download</string>
+    <string name="browser_download_method_anything_detail">Anything can pause downloads from compatible servers.</string>
+    <string name="browser_download_method_android_detail">Android uses its own connection, retry and notification settings.</string>
     <string name="browser_download_reserve_space">Reserve space before direct downloads</string>
     <string name="browser_download_reserve_no_space">There is not enough storage to reserve space for this download.</string>
     <string name="browser_download_reserve_failed">Couldn’t reserve storage for this direct download.</string>

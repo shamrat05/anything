@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- WebView reads this app attribute on Android releases before API 29. -->
+    <attr name="isLightTheme" format="boolean" />
+    <style name="BrowserPageLight">
+        <item name="isLightTheme">true</item>
+    </style>
+    <style name="BrowserPageDark">
+        <item name="isLightTheme">false</item>
+    </style>
+</resources>

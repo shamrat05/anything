@@ -90,6 +90,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
             checkSuggestionsAndFind();
             checkAbout();
             checkPageTools();
+            if (Build.VERSION.SDK_INT >= 29) checkPageAppearance();
             checkPullToRefresh();
             checkExternalAppLaunch();
             checkPopups();
@@ -412,6 +413,53 @@ public final class BrowserChecklistProbe extends Instrumentation {
             @Override public String getMethod() { return "GET"; }
             @Override public Map<String, String> getRequestHeaders() { return Collections.emptyMap(); }
         });
+    }
+
+    private void checkPageAppearance() {
+        loadFixture(SECOND, "<!doctype html><title>Page appearance fixture</title>"
+                + "<meta name='color-scheme' content='light dark'>"
+                + "<style>body{color:rgb(15,16,17)}"
+                + "@media(prefers-color-scheme:dark){body{color:rgb(218,219,220)}}</style>"
+                + "<body>Fixture appearance</body>", "Page appearance fixture");
+        AtomicReference<WebView> originalView = new AtomicReference<>();
+        AtomicReference<Boolean> originalChrome = new AtomicReference<>();
+        onUi(() -> {
+            originalView.set(web());
+            originalChrome.set(((UiTheme) field("theme")).dark);
+            web().evaluateJavascript("window.anythingAppearanceFixture = true", null);
+        });
+        assertPageAppearance(originalChrome.get());
+        setPageAppearance(BrowserPageAppearance.LIGHT);
+        assertPageAppearance(false);
+        setPageAppearance(BrowserPageAppearance.DARK);
+        assertPageAppearance(true);
+        onUi(() -> require(web() == originalView.get() && originalChrome.get() == ((UiTheme) field("theme")).dark
+                && SECOND.equals(web().getUrl()), "changing page appearance preserves native chrome and the web tab"));
+        setPageAppearance(BrowserPageAppearance.FOLLOW_APP);
+        assertPageAppearance(originalChrome.get());
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void setPageAppearance(BrowserPageAppearance appearance) {
+        String label = browser.getString(R.string.browser_page_theme);
+        onUi(() -> pageAction("Browser settings"));
+        filterSettings(label);
+        clickActive(label);
+        clickActive(browser.getString(appearance.label));
+        clickActive(browser.getString(R.string.browser_page_theme_apply));
+        await(() -> appearance.name().equals(browser.getPreferences(Context.MODE_PRIVATE)
+                .getString(BrowserPageAppearance.PREFERENCE, null)), "page appearance choice is saved");
+    }
+
+    private void assertPageAppearance(boolean dark) {
+        AtomicReference<String> actual = new AtomicReference<>();
+        String expected = dark ? "\"true:rgb(218, 219, 220):true\"" : "\"false:rgb(15, 16, 17):true\"";
+        await(() -> {
+            if (expected.equals(actual.get())) return true;
+            web().evaluateJavascript("matchMedia('(prefers-color-scheme: dark)').matches + ':' + "
+                    + "getComputedStyle(document.body).color + ':' + window.anythingAppearanceFixture", actual::set);
+            return false;
+        }, "the loaded page uses the selected color scheme and retains its live DOM");
     }
 
     private void checkPullToRefresh() {

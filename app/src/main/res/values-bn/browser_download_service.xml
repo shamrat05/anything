@@ -20,6 +20,15 @@
     <string name="browser_download_result_title">ডাউনলোডের ফলাফল</string>
     <string name="browser_downloads_open">ডাউনলোড খুলুন</string>
     <string name="browser_download_speed_limit">গতির সীমা</string>
+    <string name="browser_download_method">ডাউনলোড পদ্ধতি</string>
+    <string name="browser_download_method_anything">Anything (ডিফল্ট)</string>
+    <string name="browser_download_method_android">Android সামঞ্জস্য মোড</string>
+    <string name="browser_download_method_scope">একটি পাবলিক ফাইলের জন্য ডিফল্ট পদ্ধতি বেছে নিন। ডাউনলোড নিশ্চিত করার আগে পদ্ধতি বদলাতে পারবেন। লিংকের তালিকা Android পরিচালনা করে। ক্যাপচার করা মিডিয়া ও HLS ভিডিও Anything পরিচালনা করে।</string>
+    <string name="browser_download_method_link_list">এই ডাউনলোডগুলো Android পরিচালনা করে।</string>
+    <string name="browser_download_method_use_anything">সরাসরি ডাউনলোড</string>
+    <string name="browser_download_method_use_android">Android দিয়ে ডাউনলোড</string>
+    <string name="browser_download_method_anything_detail">সমর্থিত সার্ভার থেকে ডাউনলোড Anything বিরতি দিতে পারে।</string>
+    <string name="browser_download_method_android_detail">Android নিজের সংযোগ, পুনঃচেষ্টা ও বিজ্ঞপ্তির সেটিংস ব্যবহার করে।</string>
     <string name="browser_download_reserve_space">সরাসরি ডাউনলোডের আগে স্টোরেজ বরাদ্দ করুন</string>
     <string name="browser_download_reserve_no_space">এই ডাউনলোডের জন্য বরাদ্দ করার মতো পর্যাপ্ত স্টোরেজ নেই।</string>
     <string name="browser_download_reserve_failed">এই সরাসরি ডাউনলোডের জন্য স্টোরেজ বরাদ্দ করা যায়নি।</string>

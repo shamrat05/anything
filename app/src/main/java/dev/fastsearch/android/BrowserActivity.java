@@ -471,7 +471,8 @@ public final class BrowserActivity extends Activity {
     private void createWebView(){
         BrowserTab tab=active;
         try{
-            web=new WebView(this){
+            BrowserPageAppearance appearance=browserPageAppearance();
+            web=new WebView(appearance.webContext(this,theme.dark)){
                 @Override public boolean onTouchEvent(MotionEvent event){
                     fullscreenTouch(tab,this,event);
                     pageTouch(tab,this,event);
@@ -485,6 +486,7 @@ public final class BrowserActivity extends Activity {
             tab.view=web;
             WebView browserView=web;
             web.setBackgroundColor(theme.surface);
+            appearance.configure(web);
             WebSettings settings=web.getSettings();
             tab.mobileAgent=settings.getUserAgentString();
             tab.desktopAgent=BrowserDesktopSite.userAgent(tab.mobileAgent);
@@ -1497,6 +1499,8 @@ public final class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,"Browser settings");
         addMenuBack(sheet,this::showPageActions);
         EditText search=addSettingsSearch(sheet);
+        sheetRow(sheet,getString(R.string.browser_page_theme),R.drawable.ic_options,GroupedSurface.SINGLE,false,
+                ()->{sheet.dismiss();showBrowserPageAppearance();});
         android.widget.Switch capture=new android.widget.Switch(this);
         capture.setText("Capture audio and video");capture.setTextColor(theme.ink);capture.setChecked(captureMedia);
         capture.setMinHeight(dp(48));
@@ -1573,6 +1577,40 @@ public final class BrowserActivity extends Activity {
                 ()->{sheet.dismiss();showBrowserAbout(this::showBrowserSettings);});
         filterSettings(sheet,search);
         sheet.action("Done",false,false,null);sheet.show();
+    }
+
+    private BrowserPageAppearance browserPageAppearance(){
+        return BrowserPageAppearance.fromPreference(getPreferences(MODE_PRIVATE)
+                .getString(BrowserPageAppearance.PREFERENCE,null));
+    }
+
+    private void showBrowserPageAppearance(){
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_page_theme));
+        addMenuBack(sheet,this::showBrowserSettings);
+        BrowserPageAppearance current=browserPageAppearance();
+        android.widget.RadioGroup choices=new android.widget.RadioGroup(this);
+        for(BrowserPageAppearance appearance:BrowserPageAppearance.values()){
+            android.widget.RadioButton choice=new android.widget.RadioButton(this);
+            choice.setId(View.generateViewId());
+            choice.setTag(appearance);
+            choice.setText(appearance.label);
+            choice.setTextColor(theme.ink);
+            choice.setMinHeight(dp(48));
+            choices.addView(choice,new android.widget.RadioGroup.LayoutParams(-1,-2));
+            if(appearance==current)choices.check(choice.getId());
+        }
+        sheet.content.addView(choices);
+        sheet.action(getString(R.string.browser_page_theme_apply),true,false,()->{
+            View selected=choices.findViewById(choices.getCheckedRadioButtonId());
+            if(selected==null)return;
+            BrowserPageAppearance appearance=(BrowserPageAppearance)selected.getTag();
+            if(appearance==current)return;
+            getPreferences(MODE_PRIVATE).edit().putString(BrowserPageAppearance.PREFERENCE,appearance.name()).apply();
+            for(BrowserTab tab:sessions){
+                if(tab.view!=null)appearance.update(tab.view,theme.dark);
+            }
+        });
+        sheet.show();
     }
 
     private void showSiteSettings(){
@@ -1663,6 +1701,9 @@ public final class BrowserActivity extends Activity {
         fast.setOnCheckedChangeListener((view,enabled)->getSharedPreferences("browser-download-options",MODE_PRIVATE)
                 .edit().putBoolean("fastMode",enabled).apply());
         sheet.content.addView(fast);
+        if(Build.VERSION.SDK_INT>=29)
+            sheetRow(sheet,getString(R.string.browser_download_method),R.drawable.ic_archive,GroupedSurface.SINGLE,false,
+                    ()->{sheet.dismiss();showDownloadMethod();});
         sheetRow(sheet,getString(R.string.browser_download_speed_limit),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showSpeedLimit();});
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_reserve_space,BrowserDownloadDestination.RESERVE_SPACE));
@@ -1714,6 +1755,24 @@ public final class BrowserActivity extends Activity {
         option.setMinHeight(dp(48));option.setChecked(settings.getBoolean(key,false));
         option.setOnCheckedChangeListener((view,enabled)->settings.edit().putBoolean(key,enabled).apply());
         return option;
+    }
+
+    private void showDownloadMethod(){
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_download_method));
+        addMenuBack(sheet,this::showDownloadSettings);
+        boolean androidPreferred=BrowserDownloadDestination.preferAndroidDownloads(this);
+        sheetRow(sheet,getString(R.string.browser_download_method_anything),R.drawable.ic_download,GroupedSurface.START,
+                !androidPreferred,()->saveDownloadMethod(sheet,false)).setSelected(!androidPreferred);
+        sheetRow(sheet,getString(R.string.browser_download_method_android),R.drawable.ic_archive,GroupedSurface.END,
+                androidPreferred,()->saveDownloadMethod(sheet,true)).setSelected(androidPreferred);
+        sheet.content.addView(sheet.text(getString(R.string.browser_download_method_scope),13,theme.muted));
+        sheet.action("Done",false,false,null);sheet.show();
+    }
+
+    private void saveDownloadMethod(AppSheet sheet,boolean androidPreferred){
+        getSharedPreferences("browser-download-options",MODE_PRIVATE).edit()
+                .putBoolean(BrowserDownloadDestination.ANDROID_COMPATIBILITY,androidPreferred).apply();
+        sheet.dismiss();showDownloadSettings();
     }
 
     private void showBatteryLevel(){
@@ -3285,6 +3344,7 @@ public final class BrowserActivity extends Activity {
         }
         if(links.isEmpty()){hlsNotice("No public HTTPS links were found.");return;}
         AppSheet sheet=new AppSheet(this,openTabs?"Open links in tabs":"Review download links");
+        if(!openTabs)sheet.content.addView(sheet.text(getString(R.string.browser_download_method_link_list),13,theme.muted));
         for(URI uri:links){
             TextView title=sheet.text(uri.getHost()+" · "+uri.getPath(),13,theme.ink);
             title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
@@ -3423,6 +3483,10 @@ public final class BrowserActivity extends Activity {
         boolean eligible=Build.VERSION.SDK_INT>=29&&BrowserDownloadProtocol.direct(raw)!=null
                 &&length<=BrowserDownloadProtocol.MAX_BYTES;
         if(requiredPage!=null&&!eligible)return;
+        BrowserDownloadService.Job refresh=refreshJob(false);
+        if(refresh!=null&&!eligible){hlsNotice(getString(R.string.browser_download_refresh_failed));return;}
+        boolean canChoose=eligible&&requiredPage==null&&refresh==null;
+        boolean useAndroid=!eligible||canChoose&&BrowserDownloadDestination.preferAndroidDownloads(this);
         AppSheet sheet=new AppSheet(this,"Download file?");
         TextView file=sheet.text(name,15,theme.ink);
         file.setTypeface(getResources().getFont(R.font.inter_medium));
@@ -3430,21 +3494,23 @@ public final class BrowserActivity extends Activity {
         sheet.content.addView(file);
         String detail="From "+uri.getHost()+"\nSave to "+location
                 +(length>0?" · "+Formatter.formatShortFileSize(this,length):"")
-                +(eligible?"\nPause is available on compatible servers."
-                :"\nAndroid will manage this download.");
+                +"\n"+getString(useAndroid?R.string.browser_download_method_android_detail
+                :R.string.browser_download_method_anything_detail);
         TextView info=sheet.text(detail,13,theme.muted);info.setPadding(0,dp(8),0,dp(12));
         sheet.content.addView(info);
         sheet.action("Cancel",false,false,null);
-        if(eligible){
-            if(requiredPage==null)sheetRow(sheet,"Android download",R.drawable.ic_archive,GroupedSurface.SINGLE,false,()->{
-                sheet.dismiss();enqueue(uri,name);
-            });
-            sheet.action("Direct download",true,false,()->{
-                if(requiredPage==null||requiredPage.stillCurrent())startDirect(uri,name);
-                else android.widget.Toast.makeText(this,"Page changed. Reopen Video downloads.",
-                        android.widget.Toast.LENGTH_SHORT).show();
-            });
-        }else sheet.action("Android download",true,false,()->enqueue(uri,name));
+        Runnable direct=()->{
+            if(requiredPage==null||requiredPage.stillCurrent())startDirect(uri,name);
+            else hlsNotice("Page changed. Reopen Video downloads.");
+        };
+        Runnable platform=()->enqueue(uri,name);
+        String androidLabel=getString(R.string.browser_download_method_use_android);
+        String directLabel=getString(refresh==null?R.string.browser_download_method_use_anything:R.string.browser_download_use_link);
+        if(canChoose)sheetRow(sheet,useAndroid?directLabel:androidLabel,R.drawable.ic_archive,GroupedSurface.SINGLE,false,()->{
+            sheet.dismiss();
+            if(useAndroid)direct.run();else platform.run();
+        });
+        sheet.action(useAndroid?androidLabel:directLabel,true,false,useAndroid?platform:direct);
         showApproval(sheet);
     }
 

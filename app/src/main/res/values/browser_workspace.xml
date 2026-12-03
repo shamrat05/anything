@@ -6,6 +6,9 @@
     <string name="browser_workspace_theme_system">Follow system</string>
     <string name="browser_workspace_theme_light">Light</string>
     <string name="browser_workspace_theme_dark">Dark</string>
+    <string name="browser_page_theme">Page appearance</string>
+    <string name="browser_page_theme_follow_app">Follow app theme</string>
+    <string name="browser_page_theme_apply">Apply</string>
     <string name="browser_workspace_help">Help</string>
     <string name="browser_workspace_tips">Tips</string>
     <string name="browser_workspace_tutorial">Browser and downloads guide</string>

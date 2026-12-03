@@ -1,14 +1,20 @@
 package dev.fastsearch.android;
 
+import java.io.ByteArrayInputStream;
+import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.io.RandomAccessFile;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.Socket;
 import java.net.SocketException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.util.Arrays;
 
 /** Host-only checks on real finalization; no sockets are connected, no Android methods invoked. */
 final class BrowserDownloadLifecycleTest {
@@ -58,8 +64,83 @@ final class BrowserDownloadLifecycleTest {
         check(budget.reserve(32*1024,512,0)==62_500_000L,"a 32 KiB range uses the correct interval");
         check(budget.reserve(32*1024,512,0)==125_000_000L,"another range shares the first range's rate budget");
         check(budget.reserve(32*1024,512,1_000_000_000L)==1_062_500_000L,"an idle budget resumes from the current clock");
+        testInterruptedTransferOptions();
+        testRateLimitDelay();
         testScopedRoute();
         System.out.println("PASS "+checks+" direct lifecycle, transfer rate and route assertions with no network");
+    }
+
+    private static void testInterruptedTransferOptions()throws Exception{
+        for(boolean automatic:new boolean[]{false,true}){
+            Fixture resumable=new Fixture(99,100,false);
+            try{
+                check(resumable.download.prepareNetworkRetry(automatic,false)==automatic,
+                        "a resumable transfer retries only when automatic retry is enabled");
+                check(resumable.download.received()==99&&resumable.file.length()==99,
+                        "a resumable transfer retains its staged prefix in both modes");
+                if(!automatic){
+                    resumable.finish(new EOFException("Fixture transport closed."));
+                    check(resumable.download.state()==BrowserDirectDownload.State.PAUSED,
+                            "with automatic retry off, the interrupted transfer offers manual resume");
+                }else check(Boolean.TRUE.equals(get(resumable.download,"useSingleConnection")),
+                        "automatic recovery uses one connection");
+            }finally{resumable.dispose();}
+        }
+
+        byte[] payload="nonresumable download fixture".getBytes(StandardCharsets.UTF_8);
+        byte[] headers=("HTTP/1.1 200 OK\r\nContent-Length: "+payload.length
+                +"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
+        BrowserDownloadProtocol.Identity identity=BrowserDownloadProtocol.initial(
+                BrowserDownloadProtocol.readHead(new ByteArrayInputStream(headers)));
+        check(!identity.canPause(),"a fixed-length response without a strong validator cannot resume");
+        byte[] digest=MessageDigest.getInstance("SHA-256").digest(payload);
+        for(boolean restart:new boolean[]{false,true}){
+            Fixture interrupted=new Fixture(0,payload.length,false);
+            try{
+                set(interrupted.download,"identity",identity);
+                set(interrupted.download,"spaceReserved",true);
+                byte[] prefix=Arrays.copyOf(payload,8);
+                try(RandomAccessFile stage=new RandomAccessFile(interrupted.file,"rw")){
+                    BrowserDownloadProtocol.append(new ByteArrayInputStream(prefix),stage,identity,0,()->{},bytes->{});
+                    throw new AssertionError("The truncated fixture must cause an interruption");
+                }catch(EOFException expected){
+                    set(interrupted.download,"received",interrupted.file.length());
+                }
+                boolean retry=interrupted.download.prepareNetworkRetry(!restart,restart);
+                check(retry==restart,"only the restart option authorizes a nonresumable retry");
+                if(!restart){
+                    interrupted.finish(new EOFException("Fixture transport closed."));
+                    check(interrupted.download.state()==BrowserDirectDownload.State.FAILED&&!interrupted.file.exists(),
+                            "with restart off, a nonresumable failure removes the partial");
+                    continue;
+                }
+                check(interrupted.download.received()==0&&interrupted.file.length()==0
+                                &&Boolean.FALSE.equals(get(interrupted.download,"spaceReserved")),
+                        "restart clears the staged bytes and previous storage reservation");
+                String request=new String(BrowserDownloadProtocol.request(interrupted.download.downloadLink(),0,null),
+                        StandardCharsets.US_ASCII);
+                check(!request.contains("\r\nRange:")&&!request.contains("\r\nIf-Range:"),
+                        "restart requests the full response");
+                try(RandomAccessFile stage=new RandomAccessFile(interrupted.file,"rw")){
+                    BrowserDownloadProtocol.append(new ByteArrayInputStream(payload),stage,identity,0,()->{},bytes->{});
+                }
+                check("fixture".equals(interrupted.download.name)&&MessageDigest.isEqual(digest,
+                                MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(interrupted.file.toPath()))),
+                        "restart retains the name and reconstructs the exact file");
+            }finally{interrupted.dispose();}
+        }
+    }
+
+    private static void testRateLimitDelay(){
+        long requested=BrowserDownloadProtocol.retryAfterMillis("180");
+        check(requested==180_000L,"parse Retry-After in seconds");
+        check(BrowserDownloadProtocol.rateLimitDelayMillis(requested,0)==requested,
+                "the server delay wins even on the first HTTP 429");
+        check(BrowserDownloadProtocol.rateLimitDelayMillis(requested,3)==requested,
+                "the server delay takes precedence over the local cap");
+        check(BrowserDownloadProtocol.rateLimitDelayMillis(0,1)==40_000L
+                        &&BrowserDownloadProtocol.rateLimitDelayMillis(0,3)==120_000L,
+                "missing server delay uses bounded HTTP 429 backoff");
     }
 
     private static void testScopedRoute()throws Exception{

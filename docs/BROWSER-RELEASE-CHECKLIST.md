@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 2:** 123 of 172 items complete. 49 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 418 browser assertions and 39 Downloads assertions, saved the comparison player's English subtitle, and verified capped and uncapped transfer speeds.
+**Progress on December 3:** 126 of 172 items complete. 46 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 418 browser assertions and 39 Downloads assertions. It also verified independent page appearance, launcher icons, the download method selector, comparison subtitles, and transfer speed limits.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -84,7 +84,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Find in page | Realme fixture pass | Found both matching passages and navigated to the next and previous match. |
 | [x] Desktop site | Android 15 emulator pass | Confirmed Desktop site and Android reloaded the current HTTPS page. Page tools then offered Mobile site, and confirming it returned to the mobile mode on the same page. |
 | [x] JavaScript setting | Android 15 emulator pass | Reloaded identical fixture content after turning JavaScript off and on in Browser settings. The script changed the page title only when enabled. |
-| [ ] Browser dark mode | Partial | Chrome follows Anything’s theme. Independent page dark mode is open. |
+| [x] Browser dark mode | Android 15 emulator pass | Page appearance offers Follow app theme, Light and Dark. The browser probe verified the page's color preference and CSS updated in place while Anything's chrome, current tab, and document state stayed unchanged. |
 | [ ] Fullscreen assistance | In build | Enter fullscreen on a compatible page and exit cleanly. |
 | [x] Picture-in-picture | Realme pass | Android put the native HLS player in a pinned window, continued delivering stereo frames, and expanded back to full playback from the system control. |
 | [ ] Background playback | Open | Continue approved audio with the background media controls. |
@@ -152,9 +152,9 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Smart download | Android 15 emulator pass | Download settings can defer a newly approved Anything transfer until power is connected. Direct and HLS jobs showed Waiting for charger at zero progress and started when plugged in. The direct job respected manual Pause and matched the source SHA-256. The HLS job continued after unplugging and published a 65,971,583-byte MP4 with the same audio and video packet hashes as the earlier verified transfer. The charger option survived backup and restore. |
 | [ ] Wi-Fi only | Partial | New Anything direct and HLS transfers wait for validated Wi-Fi and bind the download sockets to it. The host test verifies scope and no unrestricted fallback. Test a cellular-only start, Wi-Fi loss and reconnection, and restart recovery on the Realme. Android DownloadManager transfers use the system path. |
 | [x] Battery threshold | Android 15 emulator pass | With a 30% minimum, a transfer waited at 25%, supported Pause and Resume, and started at 60%. Dropping back to 25% held the saved 70% progress. Charging to 60% reconnected and published a file whose SHA-256 matched the source. A separate waiting download cancelled without publishing a partial. |
-| [ ] Advanced download method | Partial | Specialized direct and HLS methods exist. A compatibility mode is open. |
-| [ ] Retry setting | In build | Toggle bounded retries for transport interruptions and compare with manual resume when the switch is off. Verify HTTP 429 still honors the server delay in both modes. |
-| [ ] Auto-restart nonresumable links | In build | Use a fixed-length server fixture without a strong validator. Force a disconnect, verify restart only when enabled, and confirm the resulting filename and SHA-256. |
+| [x] Advanced download method | Android 15 emulator pass | Android compatibility survived a cold restart and became the primary choice for public direct files. An Android-managed archive and a per-file Anything override both matched their source SHA-256. Returning to the default restored Anything as the preferred method. Captured media and HLS continue through Anything. |
+| [ ] Retry setting | Partial | Host checks exercised enabled and disabled recovery for resumable transfers, including unchanged staged bytes, and verified that HTTP 429 uses the server delay when it is longer. A live Android disconnect and server-delay run remains open. |
+| [ ] Auto-restart nonresumable links | Partial | Host checks verified the restart switch alone permits truncation and a fresh request. The repeated download kept its staging filename and matched the source SHA-256. A live Android disconnect run remains open. |
 | [x] Create empty file | Android 15 emulator pass | The opt-in Reserve space setting reserves private staging blocks before reading a known-size direct download. A 5,312,128-byte file had 5,316,608 bytes allocated while only 98,304 bytes were staged. The completed file matched the source SHA-256. The device probe also verified allocation failure and preservation of existing bytes. |
 | [x] Wake lock control | Android 15 emulator pass | Android reported Anything’s CPU wake lock during transfer and finalization. It released on Pause, on a mid-transfer battery wait, after publication and after cancelling a running transfer. Resume acquired the lock again. |
 | [x] Wi-Fi lock control | Android 15 emulator pass | Android reported an Anything low-latency lock during a foreground HLS download over Wi-Fi. Pause released it. Android 14+ limits the effective low-latency lock to an eligible foreground app with the screen on. [Android Wi-Fi lock modes](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY) |
@@ -180,7 +180,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] App theme | Android 15 emulator pass | Explicit Light and Dark selections each survived an app restart and were present in both Browser Downloads and Anything Files. |
 | [ ] Download theme | Open | Verify selection from an authorized package and apply it. |
 | [ ] Language | Open | Switch locale and verify that all new labels are translated. |
-| [ ] App icon | Open | Switch a supported launcher icon and preserve shortcuts where possible. |
+| [x] App icon | Android 15 emulator pass | Both Original and Graphite resolved as the enabled launcher entry and cold-launched Anything. A website shortcut pinned with Graphite remained on the launcher after switching to Original and reopened its saved HTTPS page. |
 | [x] Share Anything | Realme fixture pass | The Android share sheet received the official Anything releases URL. |
 | [ ] Backup and restore | Partial | On Realme, the document picker exported the test download settings. The merge preview opened and restore recovered the original folder when settings were selected. Leaving the option off preserved the alternate folder. A backup with an invalid folder was rejected before confirmation, and the saved download settings were identical afterward. Verify bookmark and pinned-site merges into a populated workspace. |
 | [ ] Save tokens | Open | Define the eligible applications and platform credential storage. |

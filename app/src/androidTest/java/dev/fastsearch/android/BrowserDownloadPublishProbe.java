@@ -211,6 +211,7 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
             source.edit().putString("folder","Test exports").putBoolean("catalog",true)
                     .putBoolean(BrowserDownloadDestination.RESERVE_SPACE,true)
                     .putBoolean(BrowserTransferConditions.CHARGER_OPTION,true)
+                    .putBoolean(BrowserDownloadDestination.ANDROID_COMPATIBILITY,true)
                     .putString(BrowserDownloadService.WIFI_SHORTCUT,wifiMode).apply();
             String document=BrowserWorkspaceBackup.export(Arrays.asList(page),Arrays.asList(pin),source);
             BrowserWorkspaceBackup backup=BrowserWorkspaceBackup.parse(document);
@@ -225,16 +226,21 @@ public final class BrowserDownloadPublishProbe extends Instrumentation {
                     "the reservation preference survives export and restore");
             require(restored.getBoolean(BrowserTransferConditions.CHARGER_OPTION,false),
                     "the charger schedule survives export and restore");
+            require(restored.getBoolean(BrowserDownloadDestination.ANDROID_COMPATIBILITY,false),
+                    "the Android compatibility preference survives export and restore");
             require(wifiMode.equals(restored.getString(BrowserDownloadService.WIFI_SHORTCUT,null)),
                     "the Wi-Fi shortcut mode survives export and restore");
             org.json.JSONObject legacy=new org.json.JSONObject(document);
             legacy.getJSONObject("transferOptions").remove(BrowserDownloadService.WIFI_SHORTCUT);
             legacy.getJSONObject("transferOptions").remove(BrowserTransferConditions.CHARGER_OPTION);
+            legacy.getJSONObject("transferOptions").remove(BrowserDownloadDestination.ANDROID_COMPATIBILITY);
             BrowserWorkspaceBackup.parse(legacy.toString()).restoreOptions(restored);
             require(wifiMode.equals(restored.getString(BrowserDownloadService.WIFI_SHORTCUT,null)),
                     "an older backup preserves the current Wi-Fi shortcut mode");
             require(restored.getBoolean(BrowserTransferConditions.CHARGER_OPTION,false),
                     "an older backup preserves the current charger schedule");
+            require(restored.getBoolean(BrowserDownloadDestination.ANDROID_COMPATIBILITY,false),
+                    "an older backup preserves the current download method");
             try{
                 BrowserWorkspaceBackup.parse(document.replace(wifiMode,"INVALID"));
                 throw new AssertionError("Unknown Wi-Fi shortcut mode accepted from backup");

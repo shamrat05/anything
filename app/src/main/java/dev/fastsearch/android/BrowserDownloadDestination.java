@@ -33,6 +33,7 @@ import org.json.JSONException;
 @TargetApi(29)
 final class BrowserDownloadDestination implements AutoCloseable {
     static final String RESERVE_SPACE="reserveDownloadSpace";
+    static final String ANDROID_COMPATIBILITY="preferAndroidDownloads";
     static boolean hasVideoSample(Path file,BrowserDownloadProtocol.Gate gate)throws IOException{
         MediaExtractor media=new MediaExtractor();
         try{
@@ -218,6 +219,11 @@ final class BrowserDownloadDestination implements AutoCloseable {
     static boolean fastMode(Context context){
         return context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
                 .getBoolean("fastMode",true);
+    }
+
+    static boolean preferAndroidDownloads(Context context){
+        return context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
+                .getBoolean(ANDROID_COMPATIBILITY,false);
     }
 
     static boolean canPreview(Context context,Uri item){
