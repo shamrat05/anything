@@ -46,6 +46,7 @@ jobs:
           bash scripts/test-browser-hls-plan.sh
           node scripts/test-browser-hls-discovery.js
           bash scripts/test-browser-download-lifecycle.sh
+          bash scripts/test-browser-direct-tls.sh
       - name: Build APKs and run lint
         run: scripts/build.sh :app:assembleFullDebug :app:assembleFullRelease :app:assembleGithubRelease :app:bundlePlayRelease :app:assembleFullDebugAndroidTest :app:lintFullDebug :app:lintGithubRelease :app:lintPlayRelease --console=plain
       - name: Package APKs, source and checksums

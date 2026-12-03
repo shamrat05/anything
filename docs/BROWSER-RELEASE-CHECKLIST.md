@@ -196,7 +196,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | Function | Status | Acceptance check |
 | --- | --- | --- |
 | [x] Review observed HLS before playback starts | Android 15 emulator pass | The public hls.js demo reported a loaded manifest with no current playing level. Anything opened the five-quality selector and validated its 480p, 64-segment rendition before any playback. |
-| [ ] TLS address fallback | In build | Retry another public DNS answer after a connection refusal and verify the certificate. |
+| [x] TLS address fallback | Host fixture pass | The production connector tried the second checked address after an injected connection refusal and completed a real TLS handshake. It rejected a hostname mismatch, an untrusted certificate, and a mixed public/private DNS answer before dialing. |
 | [x] HLS full file integrity | Realme and fixture pass | Completed and reopened the selected 720p episode. The interrupted run matched the uninterrupted reference SHA-256 for each encoded track. Local fixtures also exercise rollback. |
 | [ ] Signed and extensionless media | Partial | Supported observed HLS paths and MIME-identified responses have code paths. Test each supported form on device. |
 | [ ] DASH | Open | Enumerate variants and save a supported complete presentation. |

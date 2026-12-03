@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
@@ -40,6 +41,11 @@ final class BrowserPublicTls {
     }
 
     static Link open(URI supplied,BrowserDownloadProtocol.Gate gate,Lease lease,Route network)throws IOException {
+        return open(supplied,gate,lease,network,()->new Socket(Proxy.NO_PROXY));
+    }
+
+    static Link open(URI supplied,BrowserDownloadProtocol.Gate gate,Lease lease,Route network,
+            Supplier<Socket> sockets)throws IOException {
         URI target=BrowserDownloadProtocol.direct(supplied==null?null:supplied.toASCIIString());
         if(target==null)throw BrowserDownloadProtocol.reject("Unsafe download address.");
         gate.check();
@@ -54,7 +60,7 @@ final class BrowserPublicTls {
         for(InetAddress address:addresses)if(!BrowserDownloadProtocol.publicAddress(address))
             throw BrowserDownloadProtocol.reject("The address is not a public HTTPS server.");
         gate.check();
-        Socket raw=connect(target.getHost(),addresses,gate,lease,route);
+        Socket raw=connect(target.getHost(),addresses,gate,lease,route,sockets);
         SSLSocket tls=null;
         try {
             raw.setSoTimeout(CONNECT_TIMEOUT);
@@ -78,7 +84,7 @@ final class BrowserPublicTls {
     }
 
     private static Socket connect(String host,InetAddress[] addresses,BrowserDownloadProtocol.Gate gate,
-            Lease lease,Route route)throws IOException{
+            Lease lease,Route route,Supplier<Socket> sockets)throws IOException{
         List<InetAddress> ordered=new ArrayList<>(java.util.Arrays.asList(addresses));
         InetAddress previous;
         synchronized(LAST_CONNECTED){previous=LAST_CONNECTED.get(host);}
@@ -89,7 +95,7 @@ final class BrowserPublicTls {
             gate.check();
             long remaining=TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
             if(remaining<=0)break;
-            Socket socket=new Socket(Proxy.NO_PROXY);
+            Socket socket=sockets.get();
             try{
                 lease.attach(socket);
                 route.bind(socket);

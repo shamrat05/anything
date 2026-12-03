@@ -5,7 +5,9 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.security.KeyStore;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.net.ssl.*;
@@ -29,6 +31,80 @@ public final class BrowserDownloadTlsTest {
         for(String variant:Arrays.asList("match","same-tag-changed-overlap","changed-tag","full-new-representation"))
             exercise(server,client,variant);
         System.out.println("PASS 4 controlled loopback TLS pause/resume flows (exact wire bytes; no external host)");
+        exerciseAddressFallback(server,client);
+        System.out.println("PASS 4 production TLS checks (address fallback, hostname, trust and public address scope)");
+    }
+
+    private static void exerciseAddressFallback(SSLContext server,SSLContext trusted)throws Exception{
+        SSLContext original=SSLContext.getDefault();
+        InetAddress refused=InetAddress.getByAddress(new byte[]{1,1,1,1});
+        InetAddress reachable=InetAddress.getByAddress(new byte[]{8,8,8,8});
+        InetAddress loopback=InetAddress.getByName("127.0.0.1");
+        try{
+            SSLContext.setDefault(trusted);
+            addressAttempt(server,REQUEST,loopback,refused,reachable,true);
+            addressAttempt(server,URI.create("https://unrelated.example.com/owned.bin"),loopback,
+                    refused,reachable,false);
+            SSLContext.setDefault(original);
+            addressAttempt(server,REQUEST,loopback,refused,reachable,false);
+            try(BrowserPublicTls.Link ignored=BrowserPublicTls.open(REQUEST,()->{},socket->{},
+                    route(REQUEST,reachable,loopback),()->{throw new AssertionError("Connected before checking all DNS answers");})){
+                throw new AssertionError("Accepted a DNS answer containing a private address");
+            }catch(BrowserDownloadProtocol.Rejected expected){}
+        }finally{SSLContext.setDefault(original);}
+    }
+
+    private static BrowserPublicTls.Route route(URI expected,InetAddress... addresses){
+        return new BrowserPublicTls.Route(){
+            @Override public InetAddress[] resolve(String host){
+                require(expected.getHost().equals(host),"resolved original hostname");
+                return addresses;
+            }
+            @Override public void bind(Socket socket){}
+        };
+    }
+
+    private static void addressAttempt(SSLContext server,URI request,InetAddress loopback,
+            InetAddress refused,InetAddress reachable,boolean accepted)throws Exception{
+        AtomicReference<Throwable> serverError=new AtomicReference<>();
+        List<InetAddress> attempts=new ArrayList<>();
+        List<Socket> opened=new ArrayList<>();
+        try(SSLServerSocket listener=(SSLServerSocket)server.getServerSocketFactory()
+                .createServerSocket(0,1,loopback)){
+            listener.setSoTimeout(8000);
+            Thread fixture=new Thread(()->{
+                try(SSLSocket peer=(SSLSocket)listener.accept()){
+                    peer.setSoTimeout(8000);
+                    peer.startHandshake();
+                    peer.getOutputStream().write(73);
+                }catch(SSLException error){if(accepted)serverError.set(error);}
+                catch(IOException error){serverError.set(error);}
+            },"address fallback TLS fixture");
+            fixture.setDaemon(true);
+            fixture.start();
+            // Keep the checked DNS answers distinct while confining the successful wire connection to this process.
+            try(BrowserPublicTls.Link link=BrowserPublicTls.open(request,()->{},opened::add,
+                    route(request,refused,reachable),()->new Socket(Proxy.NO_PROXY){
+                        @Override public void connect(SocketAddress socketAddress,int timeout)throws IOException{
+                            InetSocketAddress endpoint=(InetSocketAddress)socketAddress;
+                            require(endpoint.getPort()==443,"HTTPS destination port");
+                            attempts.add(endpoint.getAddress());
+                            if(refused.equals(endpoint.getAddress()))throw new ConnectException("Fixture refused connection");
+                            require(reachable.equals(endpoint.getAddress()),"connected to a resolved candidate");
+                            super.connect(new InetSocketAddress(loopback,listener.getLocalPort()),timeout);
+                        }
+                    })){
+                require(accepted,"Accepted an invalid TLS identity");
+                require(link.input.read()==73,"Read from the TLS server after falling back");
+            }catch(SSLHandshakeException rejected){
+                if(accepted)throw rejected;
+            }
+            require(attempts.equals(Arrays.asList(refused,reachable)),"tried both DNS answers in order");
+            require(opened.size()==2&&opened.stream().allMatch(Socket::isClosed),"all candidate sockets closed");
+            fixture.join(8000);
+            if(serverError.get()!=null)throw new AssertionError("address TLS fixture failure",serverError.get());
+            require(!fixture.isAlive(),"address TLS fixture closed");
+        }
     }
 
     private static void exercise(SSLContext server,SSLContext client,String variant)throws Exception{
