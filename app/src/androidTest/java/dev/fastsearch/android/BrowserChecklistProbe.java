@@ -357,6 +357,19 @@ public final class BrowserChecklistProbe extends Instrumentation {
         await(() -> SECOND.equals(web().getUrl()) && browser.hasWindowFocus(),
                 "returning from browser handoff preserves the current tab");
 
+        String openInApp = browser.getString(R.string.browser_open_site_app);
+        onUi(() -> pageTool(openInApp));
+        waitForNode(browser.getString(R.string.browser_open_site_app_review), false);
+        waitForNode(SECOND, false);
+        clickActive("Cancel");
+        await(() -> SECOND.equals(web().getUrl()) && browser.hasWindowFocus(), "cancelling app handoff leaves the tab visible");
+        onUi(() -> pageTool(openInApp));
+        Intent siteLink = clickChooser(browser.getString(R.string.browser_open_site_app_choose));
+        require(Intent.ACTION_VIEW.equals(siteLink.getAction()) && SECOND.equals(siteLink.getDataString())
+                        && siteLink.hasCategory(Intent.CATEGORY_BROWSABLE) && siteLink.getPackage() == null && siteLink.getComponent() == null
+                        && siteLink.getExtras() == null && siteLink.getClipData() == null && siteLink.getFlags() == 0,
+                "Android can select an app for the exact reviewed address without attached data");
+
         onUi(() -> pageTool("Collect page links"));
         waitForNode("Review download links", false);
         waitForNode("example.com · /anything-archive.zip", false);

@@ -450,9 +450,10 @@ public final class BrowserOfflineProbe extends Instrumentation {
             require(BrowserExternalLink.chooser(rejected)==null,"non-public or non-HTTPS external target refused");
         require(button(decor,"Page actions").performClick(),"open external fallback from page menu");
         AppSheet menu=(AppSheet)field("pagePicker");
-        require(button(menu.getWindow().getDecorView(),"Open in browser…").performClick(),"open reviewed external fallback");
+        String action=browser.getString(R.string.browser_open_site_app);
+        require(button(menu.getWindow().getDecorView(),action).performClick(),"open reviewed external fallback");
         AppSheet review=(AppSheet)field("approval");
-        require(review!=null&&button(review.getWindow().getDecorView(),"Choose browser")!=null
+        require(review!=null&&button(review.getWindow().getDecorView(),browser.getString(R.string.browser_open_site_app_choose))!=null
                 &&button(review.getWindow().getDecorView(),"Cancel").performClick(),"cancel the reviewed handoff without launching Android");
 
         WebView old=(WebView)field("web");
@@ -467,7 +468,7 @@ public final class BrowserOfflineProbe extends Instrumentation {
         old.getWebViewClient().onPageCommitVisible(old,target); // synthetic, intentionally late display callback
         require(button(decor,"Page actions").performClick(),"open page menu after simulated failure");
         menu=(AppSheet)field("pagePicker");
-        require(button(menu.getWindow().getDecorView(),"Open in browser…")==null,
+        require(button(menu.getWindow().getDecorView(),action)==null,
                 "late commit cannot make a failed attempt eligible for the external fallback");
         menu.dismiss();
         // Model a new successful navigation, without giving the WebView network access.

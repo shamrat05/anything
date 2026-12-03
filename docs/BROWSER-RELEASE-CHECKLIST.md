@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 3:** 131 of 172 items complete. 41 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 465 browser assertions and 41 Downloads assertions. It also verified fullscreen assistance, media picker sizes, redirect review, and the English/Bangla language switch. The standalone Windows client passed its desktop interface and transfer tests on Windows 11.
+**Progress on December 3:** 132 of 172 items complete. 40 remain. The Realme browser run passed 179 assertions and the live 720p audio retest. The Android 15 emulator passed 485 browser assertions and 41 Downloads assertions. It also verified fullscreen assistance, media picker sizes, redirect review, and the English/Bangla language switch. The standalone Windows client passed its desktop interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -95,7 +95,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Print page | Android 15 emulator pass | The selected browser page opened Android Print with a one-page preview. Returned without submitting a print job. |
 | [ ] Save page | Partial | The Realme saved a readable text snapshot and reopened it after restart. Offline layout and page resources are open. |
 | [x] Saved pages | Realme pass | Saved a test snapshot, reopened its original text from the native list after process restart, and verified removal. |
-| [ ] Open in another app | Partial | Browser handoff exists. General site-app selection is open. |
+| [x] Open in another app | Android 15 emulator pass | Page tools reviews the exact HTTPS address before requesting Android's chooser for any registered app that can handle it. The device probe confirmed the chooser received the address without a preset app or extra data. Cancel preserved the current tab. |
 | [x] Copy link | Android 15 emulator pass | The confirmation showed the current fixture address, and the clipboard received the exact URL. |
 | [x] Copy all tab links | Android 15 emulator pass | The clipboard held both fixture addresses exactly once in their tab order. |
 | [x] Open clipboard links in tabs | Android 15 emulator pass | Cancel left the existing tabs alone. Confirm added both unique reviewed HTTPS destinations, with no duplicate tab or tab for the unsupported address. |

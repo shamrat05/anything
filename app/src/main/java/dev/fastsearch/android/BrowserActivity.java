@@ -1363,7 +1363,7 @@ public final class BrowserActivity extends Activity {
                 titles.add("Open search in browser");glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->reviewGoogleSearch(page));
             }else if(reviewablePage(page)){
-                titles.add("Open in browser…");glyphs.add(R.drawable.ic_browser_external);
+                titles.add(getString(R.string.browser_open_site_app));glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->reviewExternalPage(page));
             }
             if(Build.VERSION.SDK_INT>=29){
@@ -2575,11 +2575,11 @@ public final class BrowserActivity extends Activity {
     private void reviewExternalPage(PageContext page){
         if(!reviewablePage(page))return;
         closeFind();leaveAddress();
-        AppSheet dialog=new AppSheet(this,"Open in another browser?");
-        dialog.content.addView(dialog.text("Choose a browser in Android. Other apps that handle this link may also appear. Anything sends only the address. Review it for account or tracking details.",14,theme.muted));
+        AppSheet dialog=new AppSheet(this,getString(R.string.browser_open_site_app_review));
+        dialog.content.addView(dialog.text(getString(R.string.browser_open_site_app_scope),14,theme.muted));
         dialog.content.addView(dialog.text(page.url,14,theme.ink));
         dialog.action("Cancel",false,false,null);
-        dialog.action("Choose browser",true,false,()->{
+        dialog.action(getString(R.string.browser_open_site_app_choose),true,false,()->{
             if(!reviewablePage(page))return;
             openReviewedAddress(page.url);
         });
