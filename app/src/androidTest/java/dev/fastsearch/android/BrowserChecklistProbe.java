@@ -94,6 +94,9 @@ public final class BrowserChecklistProbe extends Instrumentation {
             checkAbout();
             checkPageTools();
             if (Build.VERSION.SDK_INT >= 29) checkPageAppearance();
+            if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                checkAdFiltering();
+            }
             checkPullToRefresh();
             checkExternalAppLaunch();
             checkPopups();
@@ -422,13 +425,67 @@ public final class BrowserChecklistProbe extends Instrumentation {
 
     private void observePageResource(String url) {
         WebView view = web();
-        view.getWebViewClient().shouldInterceptRequest(view, new WebResourceRequest() {
+        view.getWebViewClient().shouldInterceptRequest(view, fixtureRequest(url));
+    }
+
+    private WebResourceRequest fixtureRequest(String url) {
+        return new WebResourceRequest() {
             @Override public Uri getUrl() { return Uri.parse(url); }
             @Override public boolean isForMainFrame() { return false; }
             @Override public boolean isRedirect() { return false; }
             @Override public boolean hasGesture() { return false; }
             @Override public String getMethod() { return "GET"; }
             @Override public Map<String, String> getRequestHeaders() { return Collections.emptyMap(); }
+        };
+    }
+
+    private void checkAdFiltering() {
+        String fixture = "<!doctype html><title>Ad filter fixture</title>"
+                + "<main id='content'>Ordinary fixture content</main>"
+                + "<div id='slot' data-ad-slot='fixture'>Advertisement fixture</div>";
+        String siteSettings = browser.getString(R.string.browser_workspace_site_settings);
+        String allow = browser.getString(R.string.browser_workspace_allow_ads, "example.org");
+        String remove = browser.getString(R.string.browser_workspace_remove_ad_exception, "example.org");
+        loadFixture(SECOND, fixture, "Ad filter fixture");
+        assertAdFiltering(true);
+
+        onUi(() -> pageAction("Browser settings"));
+        filterSettings(siteSettings);
+        clickActive(siteSettings);
+        clickActive(allow);
+        waitForNode(remove, true);
+        clickActive("Done");
+        loadFixture(SECOND, fixture, "Ad filter fixture");
+        assertAdFiltering(false);
+
+        onUi(() -> pageAction("Browser settings"));
+        filterSettings(siteSettings);
+        clickActive(siteSettings);
+        clickActive(remove);
+        waitForNode(allow, true);
+        clickActive("Done");
+        loadFixture(SECOND, fixture, "Ad filter fixture");
+        assertAdFiltering(true);
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void assertAdFiltering(boolean enabled) {
+        AtomicReference<String> display = new AtomicReference<>();
+        String expected = enabled ? "\"none:block\"" : "\"block:block\"";
+        await(() -> {
+            if (expected.equals(display.get())) return true;
+            web().evaluateJavascript("getComputedStyle(document.querySelector('#slot')).display + ':' + "
+                    + "getComputedStyle(document.querySelector('#content')).display", display::set);
+            return false;
+        }, enabled ? "ad slot is hidden while ordinary content stays visible"
+                : "the page exception keeps both the ad slot and ordinary content visible");
+        onUi(() -> {
+            WebView view = web();
+            android.webkit.WebViewClient client = view.getWebViewClient();
+            require((client.shouldInterceptRequest(view, fixtureRequest("https://ads.example.net/banner.js")) != null) == enabled,
+                    "the page rule controls a third-party advertising host");
+            require(client.shouldInterceptRequest(view, fixtureRequest("https://example.net/ordinary.css")) == null,
+                    "an unrelated ordinary resource still follows the web request path");
         });
     }
 
