@@ -216,6 +216,11 @@ final class CloudDocuments {
         return confirmed;
     }
 
+    static boolean hasReadBookmark(Context context,Uri tree){
+        return context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
+                .getStringSet(BOOKMARKS,Collections.emptySet()).contains(tree.toString());
+    }
+
     private void showRoots(String prefix){
         cancel();tree=null;stack.clear();remembered=false;sessionWrite=false;uploadTarget=null;editTarget=null;
         setTools(false,false,false);
@@ -333,11 +338,11 @@ final class CloudDocuments {
     private void confirmDisconnect(){
         if(tree==null||!remembered||mutating)return;
         Uri target=tree;
-        AppSheet dialog=prompt("Disconnect this folder?","Remove Anything’s access to this folder. Your files won’t change.");
+        AppSheet dialog=prompt("Disconnect this folder?","Remove this folder from Connected folders.");
         addPromptAction(dialog,"Cancel",false,dialog::dismiss);
         addPromptAction(dialog,"Disconnect",true,()->{
             dialog.dismiss();
-            try{resolver.releasePersistableUriPermission(target,READ);}
+            try{if(!BrowserDownloadFolder.retainSharedReadGrant(activity,target))resolver.releasePersistableUriPermission(target,READ);}
             catch(SecurityException unavailable){/* Permission already revoked. */}
             SharedPreferences prefs=activity.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
             Set<String> all=new LinkedHashSet<>(prefs.getStringSet(BOOKMARKS,Collections.emptySet()));

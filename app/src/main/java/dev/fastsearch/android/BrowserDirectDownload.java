@@ -185,6 +185,7 @@ final class BrowserDirectDownload implements AutoCloseable {
         try{
             int consecutive=0,networkRetries=0;
             long savedBeforeLimit=-1;
+            destination.requireFolderPermission(app);
             saveCheckpoint(null,false);
             waitForServer();
             for(;;){
@@ -575,8 +576,9 @@ final class BrowserDirectDownload implements AutoCloseable {
         }else if(playback!=null&&!BrowserDownloadDestination.hasVideoSample(stage.toPath(),this::check))
             throw BrowserDownloadProtocol.reject("The received file could not be read as video.");
         String mime=playback==null?"application/octet-stream":subtitle?"text/vtt":"video/mp4";
-        try(BrowserDownloadDestination output=BrowserDownloadDestination.reserve(app,name,mime,destination.path(name))){
+        try(BrowserDownloadDestination output=BrowserDownloadDestination.reserve(app,name,mime,destination.path(app,name))){
             output.verifyCopy(stage,identity.length,this::check,maxBytes);
+            destination.requireFolderPermission(app);
             synchronized(this){
                 check();
                 saveCheckpoint(null,true);

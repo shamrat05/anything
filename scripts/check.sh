@@ -128,8 +128,9 @@ javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/
 java -cp app/build/preview-test-classes dev.fastsearch.android.AacAdtsTest
 javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/MediaAppendRules.java app/src/test/java/dev/fastsearch/android/MediaAppendRulesTest.java
 java -cp app/build/preview-test-classes dev.fastsearch.android.MediaAppendRulesTest
-javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/BrowserRules.java app/src/main/java/dev/fastsearch/android/BrowserAdFilter.java app/src/test/java/dev/fastsearch/android/BrowserRulesTest.java
-java -cp app/build/preview-test-classes dev.fastsearch.android.BrowserRulesTest
+javac --release 8 -Xlint:all,-options -cp "$re2j_jar" -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/BrowserRules.java app/src/main/java/dev/fastsearch/android/BrowserAdFilter.java app/src/test/java/dev/fastsearch/android/BrowserRulesTest.java
+java -cp "app/build/preview-test-classes:$re2j_jar" dev.fastsearch.android.BrowserRulesTest
+java -cp "app/build/preview-test-classes:$re2j_jar" dev.fastsearch.android.BrowserRulesTest --ad-styles | node scripts/test-browser-ad-filters.js
 javac --release 8 -Xlint:all,-options -d app/build/preview-test-classes app/src/main/java/dev/fastsearch/android/LocalSubtitleTrack.java app/src/test/java/dev/fastsearch/android/LocalSubtitleTrackTest.java
 java -cp app/build/preview-test-classes dev.fastsearch.android.LocalSubtitleTrackTest
 

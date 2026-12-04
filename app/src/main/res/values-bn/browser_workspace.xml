@@ -26,7 +26,7 @@
     <string name="browser_workspace_enable_javascript">JavaScript চালু করুন</string>
     <string name="browser_workspace_javascript_reload">JavaScript সেটিং প্রয়োগ করতে খোলা পৃষ্ঠাগুলো আবার লোড করুন।</string>
     <string name="browser_workspace_ad_rules">বিজ্ঞাপন ফিল্টারের নিয়ম</string>
-    <string name="browser_workspace_ad_rules_help">প্রতি লাইনে একটি হোস্ট লিখুন। Hosts ফাইলের এন্ট্রি, ||host^ নিয়ম ও @@||host^ ব্যতিক্রম ব্যবহার করা যায়।</string>
+    <string name="browser_workspace_ad_rules_help">প্রতি লাইনে একটি নিয়ম লিখুন বা সর্বোচ্চ ৬৪ KiB-এর টেক্সট ফাইল আমদানি করুন। Hosts এন্ট্রি, * বা ^ সহ URL প্যাটার্ন, @@ ব্যতিক্রম এবং সাইটভিত্তিক ## সিলেক্টর ব্যবহার করুন। স্ক্রিপ্টলেট, উন্নত মডিফায়ার ও সরাসরি রেগুলার এক্সপ্রেশন বাদ যায়।</string>
     <string name="browser_workspace_import_ad_rules">আমদানি করুন</string>
     <string name="browser_workspace_save_ad_rules">নিয়ম সংরক্ষণ করুন</string>
     <string name="browser_workspace_site_settings">সাইটের সেটিংস</string>

@@ -26,7 +26,7 @@
     <string name="browser_workspace_enable_javascript">Enable JavaScript</string>
     <string name="browser_workspace_javascript_reload">Reload open pages to apply the JavaScript setting.</string>
     <string name="browser_workspace_ad_rules">Ad filter rules</string>
-    <string name="browser_workspace_ad_rules_help">Enter one host per line. Hosts-file entries, ||host^ rules and @@||host^ exceptions are supported.</string>
+    <string name="browser_workspace_ad_rules_help">Enter one rule per line or import a text file up to 64 KiB. Use hosts entries, URL patterns with * or ^, @@ exceptions, and site-scoped ## selectors. Scriptlets, advanced modifiers, and raw regular expressions are skipped.</string>
     <string name="browser_workspace_import_ad_rules">Import</string>
     <string name="browser_workspace_save_ad_rules">Save rules</string>
     <string name="browser_workspace_site_settings">Site settings</string>

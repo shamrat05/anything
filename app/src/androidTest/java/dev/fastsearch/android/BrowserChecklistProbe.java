@@ -101,6 +101,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
             if (Build.VERSION.SDK_INT >= 29) checkPageAppearance();
             if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 checkAdFiltering();
+                checkImportedAdRules();
                 checkUserscripts();
                 result.putString("userscripts", "PASS Android userscript installation, origin scope, disable and removal");
             }
@@ -709,6 +710,70 @@ public final class BrowserChecklistProbe extends Instrumentation {
         clickActive("Done");
         assertUserscriptRun(SECOND, "Removed userscript", false);
         loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void checkImportedAdRules() throws Exception {
+        String blocks = "https://metrics.example.net/ad/slot.js";
+        String allowed = "https://metrics.example.net/ad/player.js";
+        String rules = "[Adblock Plus 2.0]\n||metrics.example.net/ad/*$domain=example.org\n"
+                + "@@||metrics.example.net/ad/player.js|$domain=example.org\nexample.org##.fixture-promoted\n";
+        String title = "Imported ad filter fixture";
+        String html = "<!doctype html><title>" + title + "</title>"
+                + "<main id='content'>Fixture content</main><div class='fixture-promoted'>Fixture placement</div>";
+        loadFixture(SECOND, html, title);
+        Uri uri = ScanCaptureProvider.create(browser);
+        File source = ScanCaptureProvider.slot(browser, uri);
+        IntentFilter open = new IntentFilter(Intent.ACTION_OPEN_DOCUMENT);
+        open.addCategory(Intent.CATEGORY_OPENABLE);
+        open.addDataType("text/plain");
+        ActivityMonitor monitor = addMonitor(open, new ActivityResult(Activity.RESULT_OK, new Intent().setData(uri)), true);
+        try {
+            try (FileOutputStream output = new FileOutputStream(source)) {
+                output.write(rules.getBytes(StandardCharsets.UTF_8));
+            }
+            openAdRules();
+            clickActive(browser.getString(R.string.browser_workspace_import_ad_rules));
+            await(() -> monitor.getHits() == 1, "read the selected rule file once");
+            waitForNode(rules, false);
+            onUi(() -> require(web().getWebViewClient().shouldInterceptRequest(web(), fixtureRequest(blocks)) == null,
+                    "showing imported rules does not activate them"));
+            clickActive(browser.getString(R.string.browser_workspace_save_ad_rules));
+            clickActive("Done");
+            loadFixture(SECOND, html, title);
+            assertImportedAdRules(blocks, allowed, true);
+            loadFixture(FIRST, html, title);
+            assertImportedAdRules(blocks, allowed, false);
+        } finally {
+            removeMonitor(monitor);
+            require(source.delete(), "remove the synthetic ad filter file");
+        }
+        loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void openAdRules() {
+        onUi(() -> pageAction("Browser settings"));
+        String label = browser.getString(R.string.browser_workspace_ad_rules);
+        filterSettings(label);
+        clickActive(label);
+    }
+
+    private void assertImportedAdRules(String blocked, String exception, boolean applies) {
+        onUi(() -> {
+            WebView view = web();
+            WebViewClient client = view.getWebViewClient();
+            require((client.shouldInterceptRequest(view, fixtureRequest(blocked)) != null) == applies,
+                    "the imported URL rule is confined to the selected site");
+            require(client.shouldInterceptRequest(view, fixtureRequest(exception)) == null,
+                    "the imported path exception preserves the player request");
+        });
+        AtomicReference<String> actual = new AtomicReference<>();
+        String expected = applies ? "\"none:block\"" : "\"block:block\"";
+        await(() -> {
+            if (expected.equals(actual.get())) return true;
+            web().evaluateJavascript("getComputedStyle(document.querySelector('.fixture-promoted')).display + ':' + "
+                    + "getComputedStyle(document.querySelector('#content')).display", actual::set);
+            return false;
+        }, "the imported CSS rule hides only the scoped placement");
     }
 
     private void openUserscripts() {

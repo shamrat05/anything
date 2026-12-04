@@ -283,6 +283,7 @@ final class BrowserHlsJob {
         boolean completed=false;
         Exception failure=null;
         try{
+            destination.requireFolderPermission(app);
             saveCheckpoint(false);
             long retryDelay=retryNotBefore-System.currentTimeMillis();
             if(retryDelay>0){
@@ -502,7 +503,7 @@ final class BrowserHlsJob {
             String extension=mp4?".mp4":".ts";
             String outputName=name.replaceFirst("(?i)\\.(?:mp4|ts)$","")+extension;
             try(BrowserDownloadDestination pending=BrowserDownloadDestination.reserve(app,outputName,
-                    mp4?"video/mp4":storageMime(),destination.path(outputName))){
+                    mp4?"video/mp4":storageMime(),destination.path(app,outputName))){
                 pending.prepareOwnedEmpty();
                 if(!pending.displayName().toLowerCase(java.util.Locale.ROOT).endsWith(extension))
                     throw new IOException("Android renamed the video to an unexpected file type.");
@@ -518,6 +519,7 @@ final class BrowserHlsJob {
                 }else pending.verifyCopy(scratch.toFile(),size,gate,limit);
                 // No UI monitor is held during ContentProvider I/O. This short transition
                 // makes cancellation stop at the last confirmed pre-publication boundary.
+                destination.requireFolderPermission(app);
                 synchronized(BrowserHlsJob.this){
                     gate.check();saveCheckpoint(true);state=State.PUBLISHING;message="Finishing in Downloads\u2026";
                 }

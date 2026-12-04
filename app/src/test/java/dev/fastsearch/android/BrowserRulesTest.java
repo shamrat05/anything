@@ -1,8 +1,18 @@
 package dev.fastsearch.android;
 
+import java.net.URI;
+
 public final class BrowserRulesTest {
     private static int count;
     public static void main(String[] args){
+        if (args.length == 1 && "--ad-styles".equals(args[0])) {
+            String fixture = "##.banner\nexample.com,~safe.example.com##.sponsored\n"
+                    + "example.com#@#.banner\n##[data-sample=\"Offer\"]\n##[invalid\n"
+                    + "##.after-invalid\n@@||quiet.example.com^$document\n"
+                    + "example.com##+js(no-fetch-if)\nexample.com##.bad{color:red}\n";
+            System.out.print(new BrowserAdFilter(fixture).concealAdSlots());
+            return;
+        }
         for(String url:new String[]{
                 "https://example.com", "https://example.com:443/a%20b", "HTTPS://EXAMPLE.COM",
                 "https://a.b.express.co.uk/folder/file.zip?file=archive%2Fsample",
@@ -59,6 +69,7 @@ public final class BrowserRulesTest {
         check(BrowserAdFilter.removeException(siteRules,"example.com").equals(
                 "# Fixture\n@@||example.net^\n||tracker.example.org^"),
                 "Removing a site exception preserves unrelated rules and comments");
+        testFilterLists();
         String collisionToken="0123456789ab";
         check(BrowserRules.preferredDownloadName("Episode 12 – 720p.ts",collisionToken).equals("Episode 12 – 720p.ts")
                 &&BrowserRules.preferredDownloadName("report.pdf",collisionToken).equals("report.pdf"),
@@ -140,6 +151,63 @@ public final class BrowserRulesTest {
         catch(IllegalArgumentException expected){count++;}
         System.out.println("PASS "+count+" Browser URL and download-name rules");
     }
+
+    private static void testFilterLists() {
+        String scoped = "||metrics.example.net/ad/*^$domain=example.com|example.org|~login.example.com";
+        String rules = "\ufeff! Fixture list\n[Adblock Plus 2.0]\n"
+                + "::1 alt-host.example.net\n" + scoped + "\n"
+                + "@@||metrics.example.net/ad/keep.js|$domain=example.com\n"
+                + "||example.com/local-ad.js|\n"
+                + "|https://exact.example.net/ad.gif|\n"
+                + "|https://cases.example.net/AdTag|$match-case\n"
+                + "generic-ad-token\n@@||exempt.example.net^$document\n"
+                + "||option.example.net^$script\n||option.example.org^$domain=example.com,redirect=fixture\n"
+                + "||option.example.com^$domain=bad\n/.*unsafe-filter.*/\n"
+                + "custom-css.example.net#$#.blocked{display:none}\n";
+        BrowserAdFilter list = new BrowserAdFilter(rules);
+        URI page = URI.create("https://example.com/article");
+        URI otherPage = URI.create("https://example.org/article");
+        URI outOfScope = URI.create("https://www.example.edu/article");
+        URI ad = URI.create("https://v2.metrics.example.net/ad/slot-10?ref=1");
+        URI kept = URI.create("https://v2.metrics.example.net/ad/keep.js");
+        check(list.blocks(URI.create("https://alt-host.example.net/path"), page), "supports IPv6 sink-host entries");
+        check(list.blocks(ad,page)&&list.blocks(ad,otherPage)&&!list.blocks(ad,outOfScope),
+                "an anchored URL glob obeys multiple source domains");
+        check(!list.blocks(ad,URI.create("https://a.login.example.com/article")),
+                "a negated source subdomain overrides an included parent domain");
+        check(!list.blocks(URI.create("https://metrics.example.net.unrelated.com/ad/slot"),page)
+                        &&!list.blocks(URI.create("https://metrics.example.net/article/ad/slot"), page),
+                "host-anchored and path-anchored matches do not widen to unrelated URLs");
+        check(!list.blocks(kept,page)&&list.blocks(kept,otherPage)
+                        &&list.blocks(URI.create(kept + "?v=1"),page),
+                "a URL exception is exact, scoped, and takes precedence over a match");
+        check(list.blocks(URI.create("https://example.com/local-ad.js"), page)
+                        && !list.blocks(URI.create("https://example.com/main-player.js"), page),
+                "explicit same-host URL rules still preserve unrelated first-party assets");
+        check(list.blocks(URI.create("https://exact.example.net/ad.gif"),page)
+                        && !list.blocks(URI.create("https://exact.example.net/ad.gif?extra=1"),page),
+                "full URL anchors distinguish an exact path from a URL with extra data");
+        check(list.blocks(URI.create("https://cases.example.net/AdTag"),page)
+                        && !list.blocks(URI.create("https://cases.example.net/adtag"),page),
+                "match-case applies to the literal path");
+        check(list.blocks(URI.create("https://unrelated.net/Generic-Ad-Token"),page),
+                "unanchored pattern defaults to case-insensitive matching");
+        check(!list.blocks(URI.create("https://doubleclick.net/ads"), URI.create("https://exempt.example.net/"))
+                        && list.blocks(URI.create("https://exempt.example.net/generic-ad-token"), page),
+                "a document exception exempts that page without globally exempting requests to its host");
+        check(list.exceptions().contains("exempt.example.net")
+                        && !BrowserAdFilter.removeException(rules,"exempt.example.net").contains("$document")
+                        && BrowserAdFilter.removeException(rules,"v2.metrics.example.net").contains("/ad/keep.js"),
+                "site settings remove only page exceptions and preserve URL-specific exceptions");
+        for (String host : new String[]{"option.example.net", "option.example.org", "option.example.com",
+                "custom-css.example.net"}) {
+            check(!list.blocks(URI.create("https://" + host + "/asset.js"), page),
+                    "unsupported options and active filters do not create broader network rules");
+        }
+        check(!list.blocks(URI.create("https://unrelated.net/unsafe-filter"),page),
+                "unrestricted regex filters stay outside the passive rule set");
+    }
+
     private static void submitted(String input,String expected){
         java.net.URI actual=BrowserRules.submittedAddress(input);
         check(actual!=null&&expected.equals(actual.toASCIIString()),"submitted target for "+input+": "+actual);

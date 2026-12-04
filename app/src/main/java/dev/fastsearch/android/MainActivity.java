@@ -94,9 +94,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         intent.removeExtra(USE_DOWNLOAD_LOCATION);
         File root=Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
         if(usePreference&&Build.VERSION.SDK_INT>=29){
-            String folder=BrowserDownloadDestination.Location.current(this).folder;
-            File location=new File(root,folder);
-            if(location.isDirectory())return location.getAbsolutePath();
+            BrowserDownloadDestination.Location selected=BrowserDownloadDestination.Location.current(this);
+            try{
+                String relative=selected.requireFolderPermission(this).substring(BrowserDownloadFolder.DOWNLOADS_PATH.length());
+                File location=new File(root,relative);
+                if(location.isDirectory())return location.getAbsolutePath();
+            }catch(java.io.IOException unavailable){
+                android.widget.Toast.makeText(this,unavailable.getMessage(),android.widget.Toast.LENGTH_LONG).show();
+            }
         }
         return root.getAbsolutePath();
     }

@@ -10,6 +10,12 @@
     <string name="browser_download_browse_folder">সংরক্ষিত ফাইল দেখুন</string>
     <string name="browser_download_invalid_folder">বৈধ ফোল্ডারের নাম দিন।</string>
     <string name="browser_download_folder_save_failed">ডাউনলোডের অবস্থান সংরক্ষণ করা যায়নি।</string>
+    <string name="browser_download_pick_folder">Downloads-এর একটি সাবফোল্ডার বেছে নিন</string>
+    <string name="browser_download_picked_folder">Anything-এর ট্রান্সফারের জন্য বেছে নেওয়া ফোল্ডার: %1$s</string>
+    <string name="browser_download_picker_scope">ইন্টারনাল স্টোরেজের Downloads-এর ভেতরে একটি সাবফোল্ডার বেছে নিন। এই অনুমতি শুধু Anything-এর ট্রান্সফারে প্রযোজ্য।</string>
+    <string name="browser_download_forget_folder">বেছে নেওয়া ফোল্ডার সরান</string>
+    <string name="browser_download_picker_failed">অনুমতি রাখা যায়নি। ইন্টারনাল স্টোরেজের Downloads-এর ভেতরে লেখার অনুমতি আছে এমন একটি ফোল্ডার বেছে নিন।</string>
+    <string name="browser_download_folder_busy">ফোল্ডার বদলানোর আগে চলতি Anything ট্রান্সফার শেষ বা বাতিল করুন।</string>
     <string name="browser_download_remove_automatically">শেষ হওয়া ডাউনলোড তালিকা থেকে নিজে থেকে সরান</string>
     <string name="browser_download_remove_entry">তালিকা থেকে সরান</string>
     <string name="browser_download_remove_entry_detail">ফাইলটি ডাউনলোড ফোল্ডারেই থাকবে।</string>

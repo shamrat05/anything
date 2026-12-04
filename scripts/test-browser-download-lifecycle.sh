@@ -23,10 +23,18 @@ final class R {
     }
 }
 EOF
+# The local folder path checks do not exercise shared Connected folders grants.
+cat > "$tmp/stub/dev/fastsearch/android/CloudDocuments.java" <<'EOF'
+package dev.fastsearch.android;
+final class CloudDocuments {
+    static boolean hasReadBookmark(android.content.Context context, android.net.Uri tree) { return false; }
+}
+EOF
 "${compiler[@]}" -source 8 -target 8 -Xlint:-options -cp "$sdk_jar" -d "$tmp/build" \
-  app/src/main/java/dev/fastsearch/android/Browser{Rules,DirectDownload,DownloadProtocol,DownloadDestination,DownloadCheckpoint,PublicTls,HlsMuxer,TransferRate,TransferConditions}.java \
+  app/src/main/java/dev/fastsearch/android/Browser{Rules,DirectDownload,DownloadProtocol,DownloadDestination,DownloadCheckpoint,DownloadFolder,PublicTls,HlsMuxer,TransferRate,TransferConditions}.java \
   app/src/main/java/dev/fastsearch/android/{AacAdts,NativeDiscovery}.java \
-  "$tmp/stub/dev/fastsearch/android/R.java" \
-  app/src/test/java/dev/fastsearch/android/Browser{DownloadLifecycle,DownloadProtocol}Test.java
+  "$tmp/stub/dev/fastsearch/android/"{R,CloudDocuments}.java \
+  app/src/test/java/dev/fastsearch/android/Browser{DownloadLifecycle,DownloadProtocol,DownloadFolder}Test.java
 java -cp "$tmp/stub:$tmp/build:$sdk_jar" dev.fastsearch.android.BrowserDownloadLifecycleTest
 java -cp "$tmp/build" dev.fastsearch.android.BrowserDownloadProtocolTest
+java -cp "$tmp/build:$sdk_jar" dev.fastsearch.android.BrowserDownloadFolderTest

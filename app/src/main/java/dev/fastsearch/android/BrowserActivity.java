@@ -185,6 +185,7 @@ public final class BrowserActivity extends Activity {
     private static final int IMPORT_AD_RULES=73;
     private static final int EXPORT_WORKSPACE=74, IMPORT_WORKSPACE=75;
     private static final int SCAN_QR_CAMERA=76, SCAN_QR_IMAGE=77;
+    private static final int PICK_DOWNLOAD_FOLDER=78;
     private static final String[] DOWNLOAD_STATUS={"All","Active","Finished","Errors"};
     private EditText address;
     private boolean updatingAddress;
@@ -198,6 +199,7 @@ public final class BrowserActivity extends Activity {
     private ProgressBar progress;
     private AppSheet approval;
     private boolean showingQueue, foreground, queryRunning;
+    private boolean updatingDownloadFolder;
     private OnBackInvokedCallback browserBack;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -260,7 +262,7 @@ public final class BrowserActivity extends Activity {
         address.setSingleLine();address.setTextSize(15);
         address.setTypeface(getResources().getFont(R.font.inter));
         address.setTextColor(theme.ink);address.setHintTextColor(theme.muted);
-        address.setHint("Search Google or enter a URL");
+        address.setHint(getString(R.string.browser_interface_search_address));
         address.setSelectAllOnFocus(true);
         address.setSaveEnabled(false);
         address.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -321,7 +323,7 @@ public final class BrowserActivity extends Activity {
         });
         revealChrome.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         revealChrome.setPaddingRelative(dp(16),0,dp(16),0);
-        revealChrome.setTooltipText("Show browser controls");
+        revealChrome.setTooltipText(getString(R.string.browser_interface_show_controls));
         android.graphics.drawable.Drawable revealIcon=getDrawable(R.drawable.ic_options).mutate();
         revealIcon.setTint(theme.muted);
         revealIcon.setBounds(0,0,dp(20),dp(20));
@@ -395,7 +397,7 @@ public final class BrowserActivity extends Activity {
         }
         int selected=preferences.getInt(SESSION_SELECTED,0);
         active=sessions.get(Math.max(0,Math.min(selected,sessions.size()-1)));
-        if(active.pendingLink!=null)tabMessage(active,"Tap Go to reopen this tab.");
+        if(active.pendingLink!=null)tabMessage(active,getString(R.string.browser_interface_reopen_go));
     }
 
     private void storeTabs(){
@@ -432,7 +434,7 @@ public final class BrowserActivity extends Activity {
             boolean pinned=pins.contains(url);
             String label=url.getHost();
             if(url.getPath().length()>1)label+=url.getPath();
-            String type=pinned?"Pinned":"History";
+            String type=pinned?getString(R.string.browser_interface_pinned_type):getString(R.string.browser_interface_history);
             Button row=button(label+" · "+type,v->navigate(url,BrowserRules.typedGoogleSearch(url)));
             row.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             row.setSingleLine();row.setEllipsize(TextUtils.TruncateAt.MIDDLE);
@@ -451,22 +453,22 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showPinnedSites(){
-        AppSheet sheet=new AppSheet(this,"Pinned sites");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_pinned_sites));
         addMenuBack(sheet,this::showPageActions);
         List<URI> pinned=browserPages(PINNED_PAGES);
-        if(pinned.isEmpty())sheet.content.addView(sheet.text("Pin a site from Page actions to find it here.",14,theme.muted));
+        if(pinned.isEmpty())sheet.content.addView(sheet.text(getString(R.string.browser_interface_pinned_empty),14,theme.muted));
         for(URI site:pinned){
             LinearLayout row=new LinearLayout(this);
             Button open=button(site.getHost(),v->{sheet.dismiss();navigate(site);});
             open.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             row.addView(open,new LinearLayout.LayoutParams(0,dp(48),1));
-            row.addView(iconButton("Unpin "+site.getHost(),R.drawable.ic_close,false,v->{
+            row.addView(iconButton(getString(R.string.browser_interface_unpin, site.getHost()),R.drawable.ic_close,false,v->{
                 storePinnedPages(BrowserBookmarks.remove(browserPages(PINNED_PAGES),site));
                 sheet.dismiss();showPinnedSites();
             }),new LinearLayout.LayoutParams(dp(48),dp(48)));
             sheet.content.addView(row);
         }
-        sheet.action("Done",false,false,null);
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         sheet.show();
     }
 
@@ -565,7 +567,7 @@ public final class BrowserActivity extends Activity {
             web.setVisibility(showingQueue?View.GONE:View.VISIBLE);
             body.addView(web,0,new FrameLayout.LayoutParams(-1,-1));
         }catch(RuntimeException unavailable){
-            destroyWeb(tab);tabMessage(tab,"Android System WebView is unavailable. Update or enable it to browse.");
+            destroyWeb(tab);tabMessage(tab,getString(R.string.browser_interface_webview_unavailable));
         }
     }
 
@@ -725,7 +727,7 @@ public final class BrowserActivity extends Activity {
     private void refreshCapturedMedia(){
         if(tabsButton!=null){
             tabsButton.setText(Integer.toString(sessions.size()));
-            tabsButton.setContentDescription("Browser tabs, "+sessions.size()+" open");
+            tabsButton.setContentDescription(getString(R.string.browser_interface_tabs_count, sessions.size()));
         }
         if(capturedMedia==null)return;
         int count=!captureMedia||active==null||active.site==null||showingQueue?0:
@@ -917,7 +919,7 @@ public final class BrowserActivity extends Activity {
         fullscreenConsent=request;
         request.sheet.content.addView(request.sheet.text(fullscreenOrigin(page),15,theme.ink));
         request.sheet.content.addView(request.sheet.text(getString(R.string.browser_fullscreen_review_text),14,theme.muted));
-        request.sheet.action("Cancel",false,false,null);
+        request.sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
         Button allow=request.sheet.action(getString(R.string.browser_fullscreen_review_allow),true,false,null);
         allow.setOnClickListener(v->{
             if(fullscreenConsent!=request||request.accepted)return;
@@ -1110,8 +1112,8 @@ public final class BrowserActivity extends Activity {
                     PageContext page=currentPage();
                     if(!blockAppLaunches&&request.hasGesture()&&page!=null&&!chromeSheetShowing())
                         reviewAppLaunch(page,request.getUrl());
-                    else if(request.hasGesture()&&!blockPopups)hlsNotice("App launch blocked.");
-                }else if(tab.site==null)blockHandoff(tab,"Only public HTTPS website addresses can open here.");
+                    else if(request.hasGesture()&&!blockPopups)hlsNotice(getString(R.string.browser_interface_app_launch_blocked));
+                }else if(tab.site==null)blockHandoff(tab,getString(R.string.browser_interface_public_https));
             }
             return true;
         }
@@ -1149,7 +1151,7 @@ public final class BrowserActivity extends Activity {
             if(!tab.mediaNavigationPrepared)resetMediaCapture(tab);
             tab.mediaNavigationPrepared=false;
             URI target=BrowserRules.browsingHttps(url);
-            if(target==null){view.stopLoading();blockHandoff(tab,"This address was blocked.");return;}
+            if(target==null){view.stopLoading();blockHandoff(tab,getString(R.string.browser_interface_address_blocked));return;}
             if(!url.equals(tab.loadedAddress))tab.handoffBlocked=false;
             if(!BrowserRules.typedGoogleSearch(target)&&!BrowserRules.googleVerification(target))tab.submittedGoogleSearch=null;
             tab.navigationOrigin=target;tab.site=null;tab.loadedAddress=url;
@@ -1164,21 +1166,21 @@ public final class BrowserActivity extends Activity {
             storeTabs();
             if(BrowserRules.googleVerification(current)){
                 boolean retry=!tab.handoffBlocked&&BrowserRules.typedGoogleSearch(tab.submittedGoogleSearch);
-                tabMessage(tab,retry?"Google is asking for verification. Complete it here, or open your search in another browser from Page actions."
-                        :"Google is asking for verification. Complete it on this page.");
+                tabMessage(tab,retry?getString(R.string.browser_interface_google_verify_browser)
+                        :getString(R.string.browser_interface_google_verify));
             }else tabMessage(tab,"");
             if(isActive(tab,view)){updateAddress(url);refreshBrowserBack();refreshCapturedMedia();}
         }
         @Override public void onReceivedSslError(WebView view,SslErrorHandler action,SslError error){
             action.cancel();
-            if(tab.view==view)blockHandoff(tab,"The site's secure connection could not be verified.");
+            if(tab.view==view)blockHandoff(tab,getString(R.string.browser_interface_tls_failed));
         }
         @Override public void onReceivedHttpAuthRequest(WebView view,HttpAuthHandler handler,String host,String realm){
             handler.cancel();
-            if(tab.view==view)blockHandoff(tab,"This site's network sign-in is not supported.");
+            if(tab.view==view)blockHandoff(tab,getString(R.string.browser_interface_network_signin));
         }
         @Override public void onReceivedError(WebView view,WebResourceRequest req,WebResourceError error){
-            if(req.isForMainFrame()&&tab.view==view)blockHandoff(tab,"Couldn't load this page. Check the address and your connection.");
+            if(req.isForMainFrame()&&tab.view==view)blockHandoff(tab,getString(R.string.browser_interface_page_load_failed));
         }
         @Override public void onReceivedHttpError(WebView view,WebResourceRequest req,WebResourceResponse response){
             if(req.isForMainFrame()&&tab.view==view){
@@ -1215,7 +1217,7 @@ public final class BrowserActivity extends Activity {
                 tab.site=null;
                 if(isActive(tab,view)){closeHlsReview();leaveWebFullscreen(true,false);closeFind();}
                 destroyWeb(tab);
-                tabMessage(tab,"The web renderer closed. Enter a URL or search to restart it.");
+                tabMessage(tab,getString(R.string.browser_interface_renderer_closed));
             }
             return true;
         }
@@ -1226,17 +1228,17 @@ public final class BrowserActivity extends Activity {
         SafeBrowsingClient(BrowserTab tab){super(tab);}
         @Override public void onSafeBrowsingHit(WebView view,WebResourceRequest req,int threat,SafeBrowsingResponse response){
             response.backToSafety(false);
-            if(tab.view==view)blockHandoff(tab,"Android Safe Browsing blocked this page.");
+            if(tab.view==view)blockHandoff(tab,getString(R.string.browser_interface_safe_browsing_blocked));
         }
     }
 
     private void showTabs(){
         if(chromeSheetShowing())return;
         showControls();
-        AppSheet sheet=new AppSheet(this,"Browser tabs");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_tabs));
         addMenuBack(sheet,this::showPageActions);
         EditText filter=new EditText(this);
-        filter.setSingleLine();filter.setHint("Search tabs");filter.setSaveEnabled(false);
+        filter.setSingleLine();filter.setHint(getString(R.string.browser_interface_search_tabs));filter.setSaveEnabled(false);
         sheet.content.addView(filter,new LinearLayout.LayoutParams(-1,dp(48)));
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
         sheet.content.addView(list);
@@ -1249,23 +1251,23 @@ public final class BrowserActivity extends Activity {
         redraw.run();
         PageContext page=currentPage();
         if(page!=null&&sessions.size()<MAX_TABS){
-            sheetRow(sheet,"Duplicate current tab",R.drawable.ic_copy,GroupedSurface.SINGLE,false,
+            sheetRow(sheet,getString(R.string.browser_interface_duplicate_tab),R.drawable.ic_copy,GroupedSurface.SINGLE,false,
                     ()->{sheet.dismiss();openLinkInTab(page,page.page,false);});
         }
         BrowserClosedTabs.Entry previous=closedTabs.latest();
         if(previous!=null){
-            sheetRow(sheet,"Reopen closed tab…",R.drawable.ic_history,GroupedSurface.START,false,
+            sheetRow(sheet,getString(R.string.browser_interface_reopen_tab),R.drawable.ic_history,GroupedSurface.START,false,
                     ()->{sheet.dismiss();reviewClosedTab(previous);}).setEnabled(canReopenTab());
-            sheetRow(sheet,"Clear closed tabs",R.drawable.ic_close,GroupedSurface.END,false,
+            sheetRow(sheet,getString(R.string.browser_interface_clear_closed_tabs),R.drawable.ic_close,GroupedSurface.END,false,
                     ()->{sheet.dismiss();closedTabs.clear();});
         }
-        sheetRow(sheet,"Exit and keep tabs",R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,()->{
+        sheetRow(sheet,getString(R.string.browser_interface_exit_keep_tabs),R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,()->{
             sheet.dismiss();
             storeTabs();
             finish();
         });
-        sheet.action("Close current",false,false,this::closeCurrentTab);
-        sheet.action("New tab",true,false,this::newTab).setEnabled(sessions.size()<MAX_TABS);
+        sheet.action(getString(R.string.browser_interface_close_current_tab),false,false,this::closeCurrentTab);
+        sheet.action(getString(R.string.browser_interface_new_tab),true,false,this::newTab).setEnabled(sessions.size()<MAX_TABS);
         tabPicker=sheet;
         sheet.setOnDismissListener(d->{if(tabPicker==sheet)tabPicker=null;});
         sheet.show();
@@ -1277,7 +1279,7 @@ public final class BrowserActivity extends Activity {
         for(BrowserTab tab:sessions){
             URI known=tab.pendingLink!=null?tab.pendingLink
                     :tab.site!=null?tab.site:BrowserRules.browsingHttps(tab.loadedAddress);
-            String host=known==null?"New tab":known.getHost();
+            String host=known==null?getString(R.string.browser_interface_new_tab):known.getHost();
             String title=tab.view==null?null:tab.view.getTitle();
             if(title==null||title.trim().isEmpty())title=host;
             if(!title.toLowerCase(java.util.Locale.ROOT).contains(filter)
@@ -1285,18 +1287,18 @@ public final class BrowserActivity extends Activity {
             Button row=button(title,v->{sheet.dismiss();selectTab(tab);});
             row.setSingleLine();row.setEllipsize(TextUtils.TruncateAt.END);
             row.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-            row.setContentDescription(title+(tab==active?", current tab":""));
+            row.setContentDescription(tab==active?getString(R.string.browser_interface_current_tab, title):title);
             GroupedSurface.bind(row,theme,GroupedSurface.SINGLE,tab==active);
             LinearLayout item=new LinearLayout(this);
             item.addView(row,new LinearLayout.LayoutParams(0,dp(48),1));
-            item.addView(iconButton("Close tab "+title,R.drawable.ic_close,false,v->{
+            item.addView(iconButton(getString(R.string.browser_interface_close_tab, title),R.drawable.ic_close,false,v->{
                 sheet.dismiss();
                 closeTab(tab);
                 showTabs();
             }),new LinearLayout.LayoutParams(dp(48),dp(48)));
             list.addView(item,new LinearLayout.LayoutParams(-1,dp(48)));
         }
-        if(list.getChildCount()==0)list.addView(sheet.text("No matching tabs.",13,theme.muted));
+        if(list.getChildCount()==0)list.addView(sheet.text(getString(R.string.browser_interface_no_matching_tabs),13,theme.muted));
     }
 
     private void showPageActions(){
@@ -1322,24 +1324,24 @@ public final class BrowserActivity extends Activity {
         List<String> titles=new ArrayList<>();
         List<Integer> glyphs=new ArrayList<>();
         if(!tools){
-            titles.add("New tab");glyphs.add(R.drawable.ic_windows);actions.add(this::newTab);
-            titles.add("Browser tabs, "+sessions.size()+" open");glyphs.add(R.drawable.ic_windows);actions.add(this::showTabs);
-            titles.add("Bookmarks");glyphs.add(R.drawable.ic_bookmark);actions.add(this::showBookmarks);
-            titles.add("Saved pages");glyphs.add(R.drawable.ic_document);actions.add(this::showSavedPages);
-            titles.add("History");glyphs.add(R.drawable.ic_history);actions.add(this::showBrowsingHistory);
+            titles.add(getString(R.string.browser_interface_new_tab));glyphs.add(R.drawable.ic_windows);actions.add(this::newTab);
+            titles.add(getString(R.string.browser_interface_tabs_count, sessions.size()));glyphs.add(R.drawable.ic_windows);actions.add(this::showTabs);
+            titles.add(getString(R.string.browser_interface_bookmarks));glyphs.add(R.drawable.ic_bookmark);actions.add(this::showBookmarks);
+            titles.add(getString(R.string.browser_interface_saved_pages));glyphs.add(R.drawable.ic_document);actions.add(this::showSavedPages);
+            titles.add(getString(R.string.browser_interface_history));glyphs.add(R.drawable.ic_history);actions.add(this::showBrowsingHistory);
             titles.add(getString(showingQueue?R.string.browser_workspace_back_to_browser:R.string.browser_workspace_downloads));glyphs.add(R.drawable.ic_archive);
             actions.add(()->setQueue(!showingQueue));
             if(page!=null&&captureMedia){
-                titles.add("Video downloads");glyphs.add(R.drawable.ic_video);actions.add(()->inspectMedia(page));
+                titles.add(getString(R.string.browser_interface_video_downloads));glyphs.add(R.drawable.ic_video);actions.add(()->inspectMedia(page));
             }
-            titles.add("Pinned sites");glyphs.add(R.drawable.ic_bookmark);actions.add(this::showPinnedSites);
+            titles.add(getString(R.string.browser_interface_pinned_sites));glyphs.add(R.drawable.ic_bookmark);actions.add(this::showPinnedSites);
             if(page!=null){
                 URI site=URI.create("https://"+page.page.getRawAuthority()+"/");
                 if(!browserPages(PINNED_PAGES).contains(site)){
-                    titles.add("Pin this site");glyphs.add(R.drawable.ic_bookmark);actions.add(()->{
+                    titles.add(getString(R.string.browser_interface_pin_site));glyphs.add(R.drawable.ic_bookmark);actions.add(()->{
                         if(!page.stillCurrent())return;
                         storePinnedPages(BrowserBookmarks.add(browserPages(PINNED_PAGES),site));
-                        hlsNotice("Site pinned.");
+                        hlsNotice(getString(R.string.browser_interface_site_pinned));
                     });
                 }
             }
@@ -1350,7 +1352,7 @@ public final class BrowserActivity extends Activity {
             }
             if(page!=null&&page.tab.blockedRedirect!=null){
                 URI destination=page.tab.blockedRedirect;
-                titles.add("Review blocked redirect");glyphs.add(R.drawable.ic_browser_external);
+                titles.add(getString(R.string.browser_interface_review_redirect));glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->{if(page.stillCurrent())reviewScriptedRedirect(page,destination);});
             }
             titles.add(getString(showingQueue?R.string.browser_workspace_download_settings:R.string.browser_workspace_browser_settings));glyphs.add(R.drawable.ic_options);
@@ -1360,45 +1362,45 @@ public final class BrowserActivity extends Activity {
         }else{
         if(page!=null){
             if(web.canGoBack()||web.canGoForward()){
-                titles.add("Pages in this tab");glyphs.add(R.drawable.ic_history);actions.add(this::showPageHistory);
+                titles.add(getString(R.string.browser_interface_tab_pages));glyphs.add(R.drawable.ic_history);actions.add(this::showPageHistory);
             }
             if(reviewablePage(page)){
                 titles.add(getString(R.string.browser_fullscreen_assist));glyphs.add(R.drawable.ic_preview_focus);
                 actions.add(()->armFullscreenAssistance(page));
             }
-            titles.add("Find in page");glyphs.add(R.drawable.ic_search);actions.add(()->openFind(page));
+            titles.add(getString(R.string.browser_interface_find_on_page));glyphs.add(R.drawable.ic_search);actions.add(()->openFind(page));
             if(page.tab.desktopAgent!=null&&page.view.getProgress()==100){
-                titles.add(page.tab.desktop?"Mobile site":"Desktop site");glyphs.add(R.drawable.ic_browser_desktop);
+                titles.add(page.tab.desktop?getString(R.string.browser_interface_mobile_site):getString(R.string.browser_interface_desktop_site));glyphs.add(R.drawable.ic_browser_desktop);
                 actions.add(()->reviewSiteMode(page));
             }
-            titles.add("Copy link");glyphs.add(R.drawable.ic_copy);actions.add(()->reviewPageLink(page,false));
-            titles.add("Share link");glyphs.add(R.drawable.ic_share);actions.add(()->reviewPageLink(page,true));
+            titles.add(getString(R.string.browser_interface_copy_link));glyphs.add(R.drawable.ic_copy);actions.add(()->reviewPageLink(page,false));
+            titles.add(getString(R.string.browser_interface_share_link));glyphs.add(R.drawable.ic_share);actions.add(()->reviewPageLink(page,true));
             if(canRetryGoogleSearch(page)){
-                titles.add("Open search in browser");glyphs.add(R.drawable.ic_browser_external);
+                titles.add(getString(R.string.browser_interface_search_in_another_browser));glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->reviewGoogleSearch(page));
             }else if(reviewablePage(page)){
                 titles.add(getString(R.string.browser_open_site_app));glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->reviewExternalPage(page));
             }
             if(Build.VERSION.SDK_INT>=29){
-                titles.add("Page resources");glyphs.add(R.drawable.ic_list);actions.add(()->showPageResources(page));
-                titles.add("Print page");glyphs.add(R.drawable.ic_document);actions.add(()->printPage(page));
+                titles.add(getString(R.string.browser_interface_page_resources));glyphs.add(R.drawable.ic_list);actions.add(()->showPageResources(page));
+                titles.add(getString(R.string.browser_interface_print_page));glyphs.add(R.drawable.ic_document);actions.add(()->printPage(page));
             }
             if(canPinPageShortcut(page)){
-                titles.add("Add to Home screen");glyphs.add(R.drawable.ic_bookmark);actions.add(()->pinPageShortcut(page));
+                titles.add(getString(R.string.browser_interface_home_shortcut));glyphs.add(R.drawable.ic_bookmark);actions.add(()->pinPageShortcut(page));
             }
             titles.add(getString(R.string.browser_save_page_archive));glyphs.add(R.drawable.ic_download);
             actions.add(()->savePageArchive(page));
             if(javaScriptEnabled){
-                titles.add("Reader mode");glyphs.add(R.drawable.ic_document);actions.add(()->readPage(page,false));
-                titles.add("Save offline text");glyphs.add(R.drawable.ic_download);
+                titles.add(getString(R.string.browser_interface_reader_mode));glyphs.add(R.drawable.ic_document);actions.add(()->readPage(page,false));
+                titles.add(getString(R.string.browser_interface_offline_text));glyphs.add(R.drawable.ic_download);
                 actions.add(()->extractPageText(page,false,text->saveOfflinePage(page,text)));
-                titles.add("View page source");glyphs.add(R.drawable.ic_document);actions.add(()->readPage(page,true));
-                titles.add("Collect page links");glyphs.add(R.drawable.ic_list);actions.add(()->collectPageLinks(page));
+                titles.add(getString(R.string.browser_interface_view_source));glyphs.add(R.drawable.ic_document);actions.add(()->readPage(page,true));
+                titles.add(getString(R.string.browser_interface_collect_links));glyphs.add(R.drawable.ic_list);actions.add(()->collectPageLinks(page));
             }
         }
-        titles.add("Open clipboard links");glyphs.add(R.drawable.ic_paste);actions.add(()->reviewLinks(readClipboard(),true));
-        titles.add("Copy tab links");glyphs.add(R.drawable.ic_copy);actions.add(this::copyOpenTabAddresses);
+        titles.add(getString(R.string.browser_interface_clipboard_links));glyphs.add(R.drawable.ic_paste);actions.add(()->reviewLinks(readClipboard(),true));
+        titles.add(getString(R.string.browser_interface_copy_tab_links));glyphs.add(R.drawable.ic_copy);actions.add(this::copyOpenTabAddresses);
         }
         for(int i=0;i<actions.size();i++){
             Runnable action=actions.get(i);
@@ -1412,17 +1414,17 @@ public final class BrowserActivity extends Activity {
 
     private void addPageNavigation(AppSheet sheet){
         LinearLayout buttons=new LinearLayout(this);
-        buttons.addView(iconButton("Back",R.drawable.ic_back,false,v->{
+        buttons.addView(iconButton(getString(R.string.browser_interface_back),R.drawable.ic_back,false,v->{
             sheet.dismiss();handleBrowserBack();
         }),new LinearLayout.LayoutParams(dp(48),dp(48)));
         buttons.getChildAt(0).setEnabled(web.canGoBack());
-        buttons.addView(iconButton("Forward",R.drawable.ic_chevron_right,false,v->{
+        buttons.addView(iconButton(getString(R.string.browser_interface_forward),R.drawable.ic_chevron_right,false,v->{
             sheet.dismiss();
             if(web!=null&&web.canGoForward()){beginNavigation(active);web.goForward();}
         }),new LinearLayout.LayoutParams(dp(48),dp(48)));
         buttons.getChildAt(1).setEnabled(web.canGoForward());
         boolean loading=progress.getVisibility()==View.VISIBLE;
-        buttons.addView(iconButton(loading?"Stop loading":"Reload",loading?R.drawable.ic_close:R.drawable.ic_refresh,
+        buttons.addView(iconButton(loading?getString(R.string.browser_interface_stop_loading):getString(R.string.browser_interface_reload),loading?R.drawable.ic_close:R.drawable.ic_refresh,
                 false,v->{
                     sheet.dismiss();
                     if(web==null)return;
@@ -1439,37 +1441,37 @@ public final class BrowserActivity extends Activity {
     }
 
     private void reviewScriptedRedirect(PageContext page,URI destination){
-        AppSheet sheet=new AppSheet(this,"Open another site?");
-        sheet.content.addView(sheet.text(page.page.getHost()+" wants to open "+destination.getHost()+".",14,theme.ink));
-        sheet.action("Stay here",false,false,null);
-        sheet.action("Open site",true,false,()->{if(page.stillCurrent())navigate(destination);});
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_redirect_title));
+        sheet.content.addView(sheet.text(getString(R.string.browser_interface_redirect_detail, page.page.getHost(), destination.getHost()),14,theme.ink));
+        sheet.action(getString(R.string.browser_interface_stay_here),false,false,null);
+        sheet.action(getString(R.string.browser_interface_open_site),true,false,()->{if(page.stillCurrent())navigate(destination);});
         showApproval(sheet);
     }
 
     private void reviewAppLaunch(PageContext page,Uri target){
-        AppSheet sheet=new AppSheet(this,"Open an external app?");
-        sheet.content.addView(sheet.text(page.page.getHost()+" requested an app link.",14,theme.ink));
-        sheet.action("Stay here",false,false,null);
-        sheet.action("Choose app",true,false,()->{
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_app_launch_title));
+        sheet.content.addView(sheet.text(getString(R.string.browser_interface_app_launch_detail, page.page.getHost()),14,theme.ink));
+        sheet.action(getString(R.string.browser_interface_stay_here),false,false,null);
+        sheet.action(getString(R.string.browser_open_site_app_choose),true,false,()->{
             if(!page.stillCurrent())return;
             try{
                 Intent open=new Intent(Intent.ACTION_VIEW,target).addCategory(Intent.CATEGORY_BROWSABLE);
-                startActivity(Intent.createChooser(open,"Open link"));
-            }catch(android.content.ActivityNotFoundException unavailable){hlsNotice("No app can open this link.");}
+                startActivity(Intent.createChooser(open,getString(R.string.browser_qr_open)));
+            }catch(android.content.ActivityNotFoundException unavailable){hlsNotice(getString(R.string.browser_interface_no_link_app));}
         });
         showApproval(sheet);
     }
 
     private void showBrowsingHistory(){
-        AppSheet sheet=new AppSheet(this,"History");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_history));
         addMenuBack(sheet,this::showPageActions);
         android.content.SharedPreferences preferences=getPreferences(MODE_PRIVATE);
         List<URI> visited=BrowserBookmarks.decode(preferences.getString(VISITED_PAGES,""));
         if(visited.isEmpty()){
-            sheet.content.addView(sheet.text("No browsing history yet.",14,theme.muted));
+            sheet.content.addView(sheet.text(getString(R.string.browser_interface_history_empty),14,theme.muted));
         }else{
             EditText search=new EditText(this);
-            search.setSingleLine();search.setHint("Search history");search.setSaveEnabled(false);
+            search.setSingleLine();search.setHint(getString(R.string.browser_interface_search_history));search.setSaveEnabled(false);
             sheet.content.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
             LinearLayout entries=new LinearLayout(this);entries.setOrientation(LinearLayout.VERTICAL);
             sheet.content.addView(entries);
@@ -1488,7 +1490,7 @@ public final class BrowserActivity extends Activity {
                     item.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
                     entries.addView(item,new LinearLayout.LayoutParams(-1,dp(48)));
                 }
-                if(entries.getChildCount()==0)entries.addView(sheet.text("No matching pages.",14,theme.muted));
+                if(entries.getChildCount()==0)entries.addView(sheet.text(getString(R.string.browser_interface_history_no_match),14,theme.muted));
             };
             search.addTextChangedListener(new TextWatcher(){
                 @Override public void beforeTextChanged(CharSequence value,int start,int count,int after){}
@@ -1496,11 +1498,11 @@ public final class BrowserActivity extends Activity {
                 @Override public void afterTextChanged(Editable value){}
             });
             render.run();
-            sheet.action("Clear history",false,false,()->{
-                AppSheet confirm=new AppSheet(this,"Clear browsing history?");
+            sheet.action(getString(R.string.browser_interface_clear_history),false,false,()->{
+                AppSheet confirm=new AppSheet(this,getString(R.string.browser_interface_clear_history_title));
                 addMenuBack(confirm,this::showBrowsingHistory);
-                confirm.action("Cancel",false,false,this::showBrowsingHistory);
-                confirm.action("Clear history",true,true,()->{
+                confirm.action(getString(R.string.browser_workspace_cancel),false,false,this::showBrowsingHistory);
+                confirm.action(getString(R.string.browser_interface_clear_history),true,true,()->{
                     preferences.edit().remove(VISITED_PAGES).apply();
                     showBrowsingHistory();
                 });
@@ -1788,9 +1790,9 @@ public final class BrowserActivity extends Activity {
                 .setIntent(openAddress(this,page.page).setAction(Intent.ACTION_VIEW))
                 .build();
         try{
-            if(!shortcuts.requestPinShortcut(shortcut,null))hlsNotice("The launcher couldn’t add this shortcut.");
+            if(!shortcuts.requestPinShortcut(shortcut,null))hlsNotice(getString(R.string.browser_interface_shortcut_failed));
         }catch(IllegalArgumentException|IllegalStateException unavailable){
-            hlsNotice("The launcher couldn’t add this shortcut.");
+            hlsNotice(getString(R.string.browser_interface_shortcut_failed));
         }
     }
 
@@ -2000,7 +2002,7 @@ public final class BrowserActivity extends Activity {
         });
         sheetRow(sheet,getString(R.string.browser_workspace_share),R.drawable.ic_share,GroupedSurface.SINGLE,false,
                 ()->shareWorkspaceText(R.string.browser_workspace_share,UpdateRoute.GITHUB_RELEASE));
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void showWorkspaceInstructions(Runnable parent,int title,int items){
@@ -2011,7 +2013,7 @@ public final class BrowserActivity extends Activity {
             paragraph.setPaddingRelative(dp(8),dp(8),dp(8),dp(8));
             sheet.content.addView(paragraph);
         }
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void showWorkspaceFeedback(Runnable parent){
@@ -2049,7 +2051,7 @@ public final class BrowserActivity extends Activity {
                 ()->{sheet.dismiss();chooseWorkspaceBackup(true);});
         sheetRow(sheet,getString(R.string.browser_workspace_backup_restore),R.drawable.ic_history,GroupedSurface.END,false,
                 ()->{sheet.dismiss();chooseWorkspaceBackup(false);});
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void chooseWorkspaceBackup(boolean export){
@@ -2118,8 +2120,8 @@ public final class BrowserActivity extends Activity {
         options.setText(R.string.browser_workspace_backup_downloads);
         options.setTextColor(theme.ink);options.setMinHeight(dp(48));options.setChecked(true);
         sheet.content.addView(options);
-        sheet.action("Cancel",false,false,null);
-        sheet.action("Restore",true,false,()->{
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        sheet.action(getString(R.string.browser_interface_restore),true,false,()->{
             try{
                 if(options.isChecked())backup.restoreOptions(getSharedPreferences("browser-download-options",MODE_PRIVATE));
                 storeBookmarks(mergedPages);storePinnedPages(mergedPins);
@@ -2143,6 +2145,16 @@ public final class BrowserActivity extends Activity {
         catalog.setText(R.string.browser_download_catalog);catalog.setTextColor(theme.ink);
         catalog.setMinHeight(dp(48));catalog.setChecked(location.catalog);
         sheet.content.addView(catalog);
+        String picked=location.pickedFolderLabel();
+        if(picked!=null)sheet.content.addView(sheet.text(getString(R.string.browser_download_picked_folder,picked),14,theme.ink));
+        sheet.content.addView(sheet.text(getString(R.string.browser_download_picker_scope),13,theme.muted));
+        sheetRow(sheet,getString(R.string.browser_download_pick_folder),R.drawable.ic_folder,GroupedSurface.SINGLE,false,()->{
+            if(!canChangeDownloadFolder())return;
+            try{startActivityForResult(BrowserDownloadFolder.picker(this),PICK_DOWNLOAD_FOLDER);sheet.dismiss();}
+            catch(android.content.ActivityNotFoundException unavailable){hlsNotice(getString(R.string.browser_interface_file_picker_unavailable));}
+        });
+        if(location.usesPickedFolder())sheetRow(sheet,getString(R.string.browser_download_forget_folder),R.drawable.ic_close,
+                GroupedSurface.SINGLE,false,()->{if(canChangeDownloadFolder()){sheet.dismiss();changeDownloadFolder(null);}});
         sheetRow(sheet,getString(R.string.browser_download_browse_folder),R.drawable.ic_folder,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();startActivity(MainActivity.browseDownloadLocation(this));});
         sheet.action(getString(R.string.browser_workspace_save),true,false,null).setOnClickListener(v->{
@@ -2158,6 +2170,31 @@ public final class BrowserActivity extends Activity {
             sheet.dismiss();showDownloadSettings();
         });
         sheet.show();
+    }
+
+    private boolean canChangeDownloadFolder(){
+        BrowserDownloadService.Job job=BrowserDownloadService.current();
+        if(!updatingDownloadFolder&&(job==null||job.finished()))return true;
+        hlsNotice(getString(R.string.browser_download_folder_busy));
+        return false;
+    }
+
+    private void changeDownloadFolder(Intent selection){
+        updatingDownloadFolder=true;
+        worker.execute(()->{
+            boolean saved;
+            try{
+                if(selection==null)saved=BrowserDownloadFolder.forget(getApplicationContext());
+                else{BrowserDownloadFolder.remember(getApplicationContext(),selection);saved=true;}
+            }catch(IOException denied){saved=false;}
+            boolean applied=saved;
+            main.post(()->{
+                updatingDownloadFolder=false;
+                if(isDestroyed()||isFinishing())return;
+                if(!applied)hlsNotice(getString(R.string.browser_download_picker_failed));
+                showDownloadLocation();
+            });
+        });
     }
 
     private void showSpeedLimit(){
@@ -2238,12 +2275,12 @@ public final class BrowserActivity extends Activity {
 
     private void showDownloadResult(BrowserDownloadService.Job job){
         if(!foreground||isDestroyed()||isFinishing())return;
-        if(!hasWindowFocus()){hlsNotice(job.message());return;}
+        if(!hasWindowFocus()){hlsNotice(job.displayMessage(this));return;}
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_download_result_title));
         sheet.content.addView(sheet.text(job.name(),15,theme.ink));
-        sheet.content.addView(sheet.text(job.message(),13,theme.muted));
+        sheet.content.addView(sheet.text(job.displayMessage(this),13,theme.muted));
         if(!showingQueue)sheet.action(getString(R.string.browser_downloads_open),true,false,this::showDownloadQueue);
-        sheet.action("Done",false,false,null);
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         try{showApproval(sheet);}
         catch(android.view.WindowManager.BadTokenException unavailable){/* The Activity was leaving. */}
     }
@@ -2258,7 +2295,7 @@ public final class BrowserActivity extends Activity {
             if(provider!=null)sheet.content.addView(sheet.text(getString(R.string.browser_workspace_about_webview,
                     provider.versionName),13,theme.muted));
         }
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void editAdRules(){
@@ -2291,10 +2328,10 @@ public final class BrowserActivity extends Activity {
 
     private void showPageResources(PageContext page){
         if(!page.stillCurrent())return;
-        AppSheet sheet=new AppSheet(this,"Page resources");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_page_resources));
         addMenuBack(sheet,()->showPageActions(true));
         List<URI> requests=page.tab.mediaEvidence.observedResources(page.tab.mediaGeneration);
-        if(requests.isEmpty())sheet.content.addView(sheet.text("No page resources have been observed.",14,theme.muted));
+        if(requests.isEmpty())sheet.content.addView(sheet.text(getString(R.string.browser_interface_no_observed_resources),14,theme.muted));
         java.util.Set<String> informationalPaths=new java.util.HashSet<>();
         for(URI uri:requests){
             String path=uri.getRawPath();
@@ -2316,25 +2353,25 @@ public final class BrowserActivity extends Activity {
             row.setMaxLines(3);
             row.setEllipsize(TextUtils.TruncateAt.END);
         }
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void readPage(PageContext page,boolean source){
         extractPageText(page,source,text->{
-            AppSheet sheet=new AppSheet(this,source?"Page source":"Reader mode");
+            AppSheet sheet=new AppSheet(this,source?getString(R.string.browser_interface_page_source):getString(R.string.browser_interface_reader_mode));
             addMenuBack(sheet,()->showPageActions(true));
-            if(source)sheet.content.addView(sheet.text("Current page markup",12,theme.muted));
+            if(source)sheet.content.addView(sheet.text(getString(R.string.browser_interface_current_markup),12,theme.muted));
             TextView body=sheet.text(text,source?12:16,theme.ink);
             body.setTextIsSelectable(true);
             if(source)body.setTypeface(android.graphics.Typeface.MONOSPACE);
             sheet.content.addView(body);
-            if(text.length()==BrowserSavedPages.TEXT_LIMIT)sheet.content.addView(sheet.text("Showing the first 80,000 characters.",12,theme.muted));
-            if(source)sheet.action("Share source",false,false,()->{
+            if(text.length()==BrowserSavedPages.TEXT_LIMIT)sheet.content.addView(sheet.text(getString(R.string.browser_interface_source_preview_limit),12,theme.muted));
+            if(source)sheet.action(getString(R.string.browser_interface_share_source),false,false,()->{
                 Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text);
-                startActivity(Intent.createChooser(send,"Share page source"));
+                startActivity(Intent.createChooser(send,getString(R.string.browser_interface_share_page_source)));
             });
-            else sheet.action("Save offline text",false,false,()->saveOfflinePage(page,text));
-            sheet.action("Done",true,false,null);
+            else sheet.action(getString(R.string.browser_interface_offline_text),false,false,()->saveOfflinePage(page,text));
+            sheet.action(getString(R.string.browser_workspace_done),true,false,null);
             showApproval(sheet);
         });
     }
@@ -2351,12 +2388,12 @@ public final class BrowserActivity extends Activity {
             try{
                 Object decoded=new org.json.JSONTokener(value).nextValue();
                 if(!(decoded instanceof String)||((String)decoded).trim().isEmpty()){
-                    hlsNotice("This page has no readable text.");
+                    hlsNotice(getString(R.string.browser_interface_page_no_text));
                     return;
                 }
                 text=(String)decoded;
             }catch(org.json.JSONException|NullPointerException unavailable){
-                hlsNotice("Could not read this page.");
+                hlsNotice(getString(R.string.browser_interface_page_read_failed));
                 return;
             }
             result.accept(text);
@@ -2369,7 +2406,7 @@ public final class BrowserActivity extends Activity {
         BrowserSavedPages saved=new BrowserSavedPages(getApplicationContext());
         worker.execute(()->{
             String result;
-            try{saved.save(page.page,title,text);result="Saved for offline reading.";}
+            try{saved.save(page.page,title,text);result=getString(R.string.browser_interface_offline_text_saved);}
             catch(IOException problem){result=problem.getMessage();}
             String message=result;
             main.post(()->{if(foreground&&!isFinishing())hlsNotice(message);});
@@ -2427,10 +2464,10 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showSavedPages(){
-        AppSheet sheet=new AppSheet(this,"Saved pages");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_saved_pages));
         addMenuBack(sheet,this::showPageActions);
-        sheet.content.addView(sheet.text("Loading saved pages…",13,theme.muted));
-        sheet.action("Done",false,false,null);
+        sheet.content.addView(sheet.text(getString(R.string.browser_interface_saved_loading),13,theme.muted));
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         showApproval(sheet);
         BrowserSavedPages saved=new BrowserSavedPages(getApplicationContext());
         worker.execute(()->{
@@ -2438,7 +2475,7 @@ public final class BrowserActivity extends Activity {
             main.post(()->{
                 if(!sheet.isShowing()||isFinishing())return;
                 sheet.content.removeAllViews();
-                if(pages.isEmpty())sheet.content.addView(sheet.text("No saved pages.",14,theme.muted));
+                if(pages.isEmpty())sheet.content.addView(sheet.text(getString(R.string.browser_interface_saved_empty),14,theme.muted));
                 for(int i=0;i<pages.size();i++){
                     BrowserSavedPages.Page page=pages.get(i);
                     sheetRow(sheet,page.title+"\n"+page.address.getHost(),R.drawable.ic_document,
@@ -2454,26 +2491,26 @@ public final class BrowserActivity extends Activity {
     private void showSavedPage(BrowserSavedPages saved,BrowserSavedPages.Page page){
         AppSheet sheet=new AppSheet(this,page.title);
         addMenuBack(sheet,this::showSavedPages);
-        sheet.content.addView(sheet.text(page.address.getHost()+" · Saved offline",13,theme.muted));
+        sheet.content.addView(sheet.text(getString(R.string.browser_interface_saved_site, page.address.getHost()),13,theme.muted));
         TextView body=sheet.text(page.text,16,theme.ink);
         body.setTextIsSelectable(true);
         sheet.content.addView(body);
         if(page.archive!=null)sheet.action(getString(R.string.browser_open_saved_layout),true,false,()->showSavedArchive(saved,page));
-        sheet.action("Remove",false,true,()->{
-            AppSheet review=new AppSheet(this,"Remove saved page?");
+        sheet.action(getString(R.string.browser_interface_remove),false,true,()->{
+            AppSheet review=new AppSheet(this,getString(R.string.browser_interface_remove_saved_title));
             addMenuBack(review,()->showSavedPage(saved,page));
-            review.action("Cancel",false,false,()->showSavedPage(saved,page));
-            review.action("Remove",true,true,()->worker.execute(()->{
+            review.action(getString(R.string.browser_workspace_cancel),false,false,()->showSavedPage(saved,page));
+            review.action(getString(R.string.browser_interface_remove),true,true,()->worker.execute(()->{
                 boolean removed=saved.remove(page);
                 main.post(()->{
                     if(!foreground||isFinishing())return;
-                    if(!removed)hlsNotice("The saved page changed. Open it again.");
+                    if(!removed)hlsNotice(getString(R.string.browser_interface_saved_changed));
                     showSavedPages();
                 });
             }));
             showApproval(review);
         });
-        sheet.action("Done",true,false,null);
+        sheet.action(getString(R.string.browser_workspace_done),true,false,null);
         showApproval(sheet);
     }
 
@@ -2533,9 +2570,9 @@ public final class BrowserActivity extends Activity {
             try{
                 Object decoded=new org.json.JSONTokener(value).nextValue();
                 if(decoded instanceof String)reviewLinks((String)decoded,false);
-                else hlsNotice("No links could be read from this page.");
+                else hlsNotice(getString(R.string.browser_interface_no_links_read));
             }catch(org.json.JSONException|NullPointerException invalid){
-                hlsNotice("No links could be read from this page.");
+                hlsNotice(getString(R.string.browser_interface_no_links_read));
             }
         });
     }
@@ -2545,7 +2582,7 @@ public final class BrowserActivity extends Activity {
         android.print.PrintManager print=getSystemService(android.print.PrintManager.class);
         if(print==null)return;
         try{print.print(page.page.getHost(),page.view.createPrintDocumentAdapter(page.page.getHost()),null);}
-        catch(RuntimeException unavailable){hlsNotice("Printing is unavailable for this page.");}
+        catch(RuntimeException unavailable){hlsNotice(getString(R.string.browser_interface_printing_unavailable));}
     }
 
     private void copyOpenTabAddresses(){
@@ -2576,14 +2613,14 @@ public final class BrowserActivity extends Activity {
         List<BrowserTabHistory.Entry> entries=BrowserTabHistory.snapshot(stack.getCurrentIndex(),stack.getSize(),i->historyUrl(stack,i));
         if(entries.isEmpty())return false;
         showControls();leaveAddress();
-        AppSheet sheet=new AppSheet(this,"Pages in this tab");
-        TextView note=sheet.text("Jump to an earlier or later page. This list only uses this tab’s current navigation.",13,theme.muted);
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_tab_pages));
+        TextView note=sheet.text(getString(R.string.browser_interface_tab_navigation_help),13,theme.muted);
         note.setPaddingRelative(dp(8),0,dp(8),dp(8));sheet.content.addView(note);
         for(boolean back:new boolean[]{true,false}){
             List<BrowserTabHistory.Entry> section=new ArrayList<>();
             for(BrowserTabHistory.Entry entry:entries)if((entry.to<entry.from)==back)section.add(entry);
             if(section.isEmpty())continue;
-            TextView heading=sheet.text(back?"Earlier":"Later",13,theme.muted);
+            TextView heading=sheet.text(back?getString(R.string.browser_interface_earlier):getString(R.string.browser_interface_later),13,theme.muted);
             heading.setPaddingRelative(dp(8),dp(8),dp(8),dp(8));sheet.content.addView(heading);
             for(int i=0;i<section.size();i++){
                 BrowserTabHistory.Entry entry=section.get(i);
@@ -2601,7 +2638,7 @@ public final class BrowserActivity extends Activity {
                 row.setEllipsize(TextUtils.TruncateAt.END);
             }
         }
-        sheet.action("Done",false,false,null);
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         historyPicker=sheet;
         sheet.setOnDismissListener(d->{if(historyPicker==sheet)historyPicker=null;});
         sheet.show();
@@ -2614,7 +2651,7 @@ public final class BrowserActivity extends Activity {
         findText=new EditText(this);
         findText.setTextSize(14);findText.setSingleLine();findText.setTextColor(theme.ink);
         findText.setTypeface(getResources().getFont(R.font.inter));findText.setHintTextColor(theme.muted);
-        findText.setHint("Find on page");findText.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        findText.setHint(getString(R.string.browser_interface_find_hint));findText.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         findText.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         findText.setSaveEnabled(false);findText.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         if(Build.VERSION.SDK_INT>=30)findText.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
@@ -2640,13 +2677,13 @@ public final class BrowserActivity extends Activity {
         matchStatus.setGravity(Gravity.CENTER);matchStatus.setSingleLine();matchStatus.setEllipsize(TextUtils.TruncateAt.END);
         matchStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         findBar.addView(matchStatus,new LinearLayout.LayoutParams(dp(56),dp(48)));
-        findPrevious=iconButton("Previous match",R.drawable.ic_chevron_right,false,v->moveFind(false));
+        findPrevious=iconButton(getString(R.string.browser_interface_previous_match),R.drawable.ic_chevron_right,false,v->moveFind(false));
         // Mirror a square glyph while keeping the same 48 dp touch bounds.
         findPrevious.setScaleX(-1f);
-        findNext=iconButton("Next match",R.drawable.ic_chevron_right,false,v->moveFind(true));
+        findNext=iconButton(getString(R.string.browser_interface_next_match),R.drawable.ic_chevron_right,false,v->moveFind(true));
         findBar.addView(findPrevious,new LinearLayout.LayoutParams(dp(48),dp(48)));
         findBar.addView(findNext,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        findBar.addView(iconButton("Close find",R.drawable.ic_close,false,v->closeFind()),
+        findBar.addView(iconButton(getString(R.string.browser_interface_close_find),R.drawable.ic_close,false,v->closeFind()),
                 new LinearLayout.LayoutParams(dp(48),dp(48)));
         resetMatches("");findBar.setVisibility(View.GONE);
         root.addView(findBar,new LinearLayout.LayoutParams(-1,dp(48)));
@@ -2677,7 +2714,7 @@ public final class BrowserActivity extends Activity {
         page.view.setFindListener((index,total,done)->{
             if(done&&findPage==page&&token==findGeneration&&page.stillCurrent()){
                 matchStatus.setText(total>0?(index+1)+"/"+total:"0");
-                matchStatus.setContentDescription(total>0?"Match "+(index+1)+" of "+total:"No matches");
+                matchStatus.setContentDescription(total>0?getString(R.string.browser_interface_match_count, index+1, total):getString(R.string.browser_interface_no_matches));
                 findPrevious.setEnabled(total>1);findNext.setEnabled(total>1);
             }
         });
@@ -2710,11 +2747,11 @@ public final class BrowserActivity extends Activity {
         if(!page.stillCurrent()||page.tab.desktopAgent==null||page.view.getProgress()!=100)return;
         closeFind();
         boolean desktop=!page.tab.desktop;
-        AppSheet dialog=new AppSheet(this,desktop?"Request desktop site?":"Return to mobile site?");
-        dialog.content.addView(dialog.text("This tab requests the "+(desktop?"desktop":"mobile")
-                +" layout. The site decides what it shows. Reopening the page can discard unsent form changes.",14,theme.ink));
-        dialog.action("Cancel",false,false,null);
-        dialog.action(desktop?"Request desktop site":"Use mobile site",true,false,()->{
+        AppSheet dialog=new AppSheet(this,desktop?getString(R.string.browser_interface_desktop_site_review):getString(R.string.browser_interface_mobile_site_review));
+        dialog.content.addView(dialog.text(getString(desktop?R.string.browser_interface_desktop_site_detail
+                :R.string.browser_interface_mobile_site_detail),14,theme.ink));
+        dialog.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        dialog.action(desktop?getString(R.string.browser_interface_desktop_site_action):getString(R.string.browser_interface_mobile_site_action),true,false,()->{
             if(!page.stillCurrent()||page.view.getProgress()!=100)return;
             // WebView may restart an in-progress load from setUserAgentString; never change it while loading.
             page.view.stopLoading();
@@ -2736,8 +2773,8 @@ public final class BrowserActivity extends Activity {
     private void reviewPageLink(PageContext page,boolean share){
         if(!page.stillCurrent())return;
         closeFind();
-        AppSheet dialog=new AppSheet(this,share?"Share this link?":"Copy this link?");
-        dialog.content.addView(dialog.text("The full address may include account or tracking details. Review it before continuing.",14,theme.muted));
+        AppSheet dialog=new AppSheet(this,share?getString(R.string.browser_interface_share_link_review):getString(R.string.browser_interface_copy_link_review));
+        dialog.content.addView(dialog.text(getString(R.string.browser_interface_link_privacy),14,theme.muted));
         TextView link=dialog.text(page.url,14,theme.ink);
         dialog.content.addView(link);
         if(share&&reviewablePage(page)){
@@ -2747,13 +2784,13 @@ public final class BrowserActivity extends Activity {
                         if(reviewablePage(page))openReviewedAddress(page.url);
                     });
         }
-        dialog.action("Cancel",false,false,null);
-        dialog.action(share?"Choose app":"Copy link",true,false,()->{
+        dialog.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        dialog.action(share?getString(R.string.browser_open_site_app_choose):getString(R.string.browser_interface_copy_link),true,false,()->{
             if(!page.stillCurrent())return;
             if(share){
                 Intent text=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,page.url);
-                try{startActivity(Intent.createChooser(text,"Share page link"));}
-                catch(RuntimeException unavailable){Toast.makeText(this,"No app can share this link.",Toast.LENGTH_SHORT).show();}
+                try{startActivity(Intent.createChooser(text,getString(R.string.browser_interface_share_page_link)));}
+                catch(RuntimeException unavailable){Toast.makeText(this,getString(R.string.browser_interface_no_share_app),Toast.LENGTH_SHORT).show();}
             }else{
                 ClipboardManager clipboard=getSystemService(ClipboardManager.class);
                 if(clipboard==null)return;
@@ -2763,8 +2800,8 @@ public final class BrowserActivity extends Activity {
                 clip.getDescription().setExtras(metadata);
                 try{
                     clipboard.setPrimaryClip(clip);
-                    if(Build.VERSION.SDK_INT<33)Toast.makeText(this,"Link copied",Toast.LENGTH_SHORT).show();
-                }catch(RuntimeException unavailable){Toast.makeText(this,"Couldn't copy this link.",Toast.LENGTH_SHORT).show();}
+                    if(Build.VERSION.SDK_INT<33)Toast.makeText(this,getString(R.string.browser_interface_link_copied),Toast.LENGTH_SHORT).show();
+                }catch(RuntimeException unavailable){Toast.makeText(this,getString(R.string.browser_interface_link_copy_failed),Toast.LENGTH_SHORT).show();}
             }
         });
         showApproval(dialog);
@@ -2784,11 +2821,11 @@ public final class BrowserActivity extends Activity {
     private void reviewGoogleSearch(PageContext page){
         if(!canRetryGoogleSearch(page))return;
         URI query=page.tab.submittedGoogleSearch;
-        AppSheet dialog=new AppSheet(this,"Open your search in another browser?");
-        dialog.content.addView(dialog.text("Only the original Google search goes to the browser you choose. You may still need to complete verification.",14,theme.muted));
+        AppSheet dialog=new AppSheet(this,getString(R.string.browser_interface_search_handoff_review));
+        dialog.content.addView(dialog.text(getString(R.string.browser_interface_search_handoff_detail),14,theme.muted));
         dialog.content.addView(dialog.text(query.toASCIIString(),14,theme.ink));
-        dialog.action("Cancel",false,false,null);
-        dialog.action("Choose browser",true,false,()->{
+        dialog.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        dialog.action(getString(R.string.browser_interface_choose_browser),true,false,()->{
             if(canRetryGoogleSearch(page)&&query.equals(page.tab.submittedGoogleSearch))openReviewedAddress(query.toASCIIString());
         });
         showApproval(dialog);
@@ -2800,7 +2837,7 @@ public final class BrowserActivity extends Activity {
         AppSheet dialog=new AppSheet(this,getString(R.string.browser_open_site_app_review));
         dialog.content.addView(dialog.text(getString(R.string.browser_open_site_app_scope),14,theme.muted));
         dialog.content.addView(dialog.text(page.url,14,theme.ink));
-        dialog.action("Cancel",false,false,null);
+        dialog.action(getString(R.string.browser_workspace_cancel),false,false,null);
         dialog.action(getString(R.string.browser_open_site_app_choose),true,false,()->{
             if(!reviewablePage(page))return;
             openReviewedAddress(page.url);
@@ -2812,7 +2849,7 @@ public final class BrowserActivity extends Activity {
         Intent chooser=BrowserExternalLink.chooser(address);
         if(chooser==null)return;
         try{startActivity(chooser);}
-        catch(RuntimeException unavailable){Toast.makeText(this,"No app could open this HTTPS link.",Toast.LENGTH_SHORT).show();}
+        catch(RuntimeException unavailable){Toast.makeText(this,getString(R.string.browser_interface_no_https_app),Toast.LENGTH_SHORT).show();}
     }
 
     private boolean chromeSheetShowing(){
@@ -2835,13 +2872,13 @@ public final class BrowserActivity extends Activity {
     private void showBookmarks(){
         if(chromeSheetShowing())return;
         showControls();
-        AppSheet sheet=new AppSheet(this,"Bookmarks");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_bookmarks));
         addMenuBack(sheet,this::showPageActions);
         List<URI> pages=bookmarks();
         URI committed=showingQueue?null:active.site;
         if(committed!=null&&BrowserRules.browsingHttps(committed.toASCIIString())==null)committed=null;
         if(pages.isEmpty()){
-            TextView empty=sheet.text("No bookmarks yet. Save a page to find it here later.",13,theme.muted);
+            TextView empty=sheet.text(getString(R.string.browser_interface_bookmarks_empty),13,theme.muted);
             empty.setPaddingRelative(dp(8),dp(8),dp(8),dp(4));
             sheet.content.addView(empty);
         }else for(int i=0;i<pages.size();i++){
@@ -2853,9 +2890,9 @@ public final class BrowserActivity extends Activity {
             GroupedSurface.bind(item,theme,GroupedSurface.position(i,pages.size()),false);
             Button open=button(title,v->{sheet.dismiss();navigate(uri);});
             open.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);open.setPaddingRelative(dp(12),0,dp(4),0);
-            open.setContentDescription("Open bookmark: "+title);
+            open.setContentDescription(getString(R.string.browser_interface_open_bookmark, title));
             item.addView(open,new LinearLayout.LayoutParams(0,dp(48),1));
-            item.addView(iconButton("Remove bookmark: "+title,R.drawable.ic_delete,false,v->{
+            item.addView(iconButton(getString(R.string.browser_interface_remove_bookmark, title),R.drawable.ic_delete,false,v->{
                 storeBookmarks(BrowserBookmarks.remove(bookmarks(),uri));
                 sheet.dismiss();showBookmarks();
             }),new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -2864,7 +2901,7 @@ public final class BrowserActivity extends Activity {
         }
         URI selected=committed;
         if(sessions.size()>1){
-            sheetRow(sheet,"Bookmark all open pages",R.drawable.ic_bookmark,GroupedSurface.SINGLE,false,()->{
+            sheetRow(sheet,getString(R.string.browser_interface_bookmark_all),R.drawable.ic_bookmark,GroupedSurface.SINGLE,false,()->{
                 List<URI> saved=bookmarks();
                 for(BrowserTab tab:sessions){
                     URI url=tab.pendingLink!=null?tab.pendingLink:tab.site;
@@ -2876,12 +2913,12 @@ public final class BrowserActivity extends Activity {
                 showBookmarks();
             });
         }
-        sheet.action("Done",false,false,null);
-        sheet.action("Save page",true,false,()->{
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);
+        sheet.action(getString(R.string.browser_interface_bookmark_save),true,false,()->{
             if(selected==null)return;
             List<URI> after=BrowserBookmarks.add(bookmarks(),selected);
             storeBookmarks(after);
-            if(after.contains(selected))android.widget.Toast.makeText(this,"Bookmark saved",android.widget.Toast.LENGTH_SHORT).show();
+            if(after.contains(selected))android.widget.Toast.makeText(this,getString(R.string.browser_interface_bookmark_saved),android.widget.Toast.LENGTH_SHORT).show();
         }).setEnabled(selected!=null);
         bookmarkPicker=sheet;
         sheet.setOnDismissListener(d->{if(bookmarkPicker==sheet)bookmarkPicker=null;});
@@ -2939,11 +2976,11 @@ public final class BrowserActivity extends Activity {
         closeFind();leaveAddress();
         BrowserTab selected=active;
         long navigation=selected.navigationGeneration,chrome=chromeGeneration;
-        AppSheet dialog=new AppSheet(this,"Reopen closed tab?");
-        dialog.content.addView(dialog.text("Opens this address as a fresh page. The old tab’s history, forms and page state won’t return.",14,theme.muted));
+        AppSheet dialog=new AppSheet(this,getString(R.string.browser_interface_reopen_tab_review));
+        dialog.content.addView(dialog.text(getString(R.string.browser_interface_reopen_tab_detail),14,theme.muted));
         dialog.content.addView(dialog.text(entry.url.toString(),14,theme.ink));
-        dialog.action("Cancel",false,false,null);
-        dialog.action("Reopen page",true,false,()->{
+        dialog.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        dialog.action(getString(R.string.browser_interface_reopen_page),true,false,()->{
             if(!foreground||isFinishing()||active!=selected||chromeGeneration!=chrome
                     ||selected.navigationGeneration!=navigation||!canReopenTab())return;
             URI url=closedTabs.take(entry);
@@ -2968,11 +3005,11 @@ public final class BrowserActivity extends Activity {
                 ||BrowserRules.publicFileLink(url.toASCIIString())==null)return;
         BrowserTab beside=new BrowserTab();
         beside.pendingLink=url;
-        beside.notice="Link ready. Press Go on the keyboard to open it.";
+        beside.notice=getString(R.string.browser_interface_tab_link_ready);
         sessions.add(sessions.indexOf(source.tab)+1,beside);
         if(background){
             storeTabs();refreshCapturedMedia();
-            Toast.makeText(this,"Link added to tabs. It loads when you open it.",Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,getString(R.string.browser_interface_background_link_added),Toast.LENGTH_SHORT).show();
         }else selectTab(beside);
     }
 
@@ -3014,8 +3051,8 @@ public final class BrowserActivity extends Activity {
     private void openAddress(){
         URI uri=BrowserRules.submittedAddress(address.getText().toString());
         if(uri==null){
-            if(showingQueue)message("Enter search words or a public HTTPS URL. This input was not sent.");
-            else tabMessage(active,"Enter search words or a public HTTPS URL. This input was not sent.");
+            if(showingQueue)message(getString(R.string.browser_interface_search_input_unsupported));
+            else tabMessage(active,getString(R.string.browser_interface_search_input_unsupported));
             return;
         }
         navigate(uri,BrowserRules.typedGoogleSearch(uri));
@@ -3106,26 +3143,26 @@ public final class BrowserActivity extends Activity {
 
     private boolean reviewLongLink(PageContext context,URI link){
         if(!context.stillCurrent()||BrowserRules.publicFileLink(link.toASCIIString())==null)return false;
-        AppSheet sheet=new AppSheet(this,"Link actions");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_link_actions));
         TextView destination=sheet.text(link.toString(),13,theme.muted);
         destination.setMaxLines(3);destination.setEllipsize(TextUtils.TruncateAt.END);
         destination.setPaddingRelative(dp(8),0,dp(8),dp(8));sheet.content.addView(destination);
         boolean newTabAvailable=reviewablePage(context);
-        sheetRow(sheet,"Open link",R.drawable.ic_chevron_right,GroupedSurface.START,false,()->{
+        sheetRow(sheet,getString(R.string.browser_qr_open),R.drawable.ic_chevron_right,GroupedSurface.START,false,()->{
             sheet.dismiss();if(context.stillCurrent())navigate(link);
         });
         if(newTabAvailable){
-            sheetRow(sheet,"Open in new tab",R.drawable.ic_windows,GroupedSurface.SOFT,false,()->{
+            sheetRow(sheet,getString(R.string.browser_interface_open_in_new_tab),R.drawable.ic_windows,GroupedSurface.SOFT,false,()->{
                 sheet.dismiss();openLinkInTab(context,link,false);
             }).setEnabled(sessions.size()<MAX_TABS);
-            sheetRow(sheet,"Add background tab",R.drawable.ic_windows,GroupedSurface.SOFT,false,()->{
+            sheetRow(sheet,getString(R.string.browser_interface_add_background_tab),R.drawable.ic_windows,GroupedSurface.SOFT,false,()->{
                 sheet.dismiss();openLinkInTab(context,link,true);
             }).setEnabled(sessions.size()<MAX_TABS);
         }
-        sheetRow(sheet,"Download link…",R.drawable.ic_archive,GroupedSurface.END,false,()->{
+        sheetRow(sheet,getString(R.string.browser_interface_download_link),R.drawable.ic_archive,GroupedSurface.END,false,()->{
             sheet.dismiss();if(context.stillCurrent())offer(link.toASCIIString(),null,null,-1);
         });
-        TextView note=sheet.text("A webpage link may save HTML rather than a file. Review the destination before downloading.",12,theme.muted);
+        TextView note=sheet.text(getString(R.string.browser_interface_download_link_hint),12,theme.muted);
         note.setPaddingRelative(dp(8),dp(8),dp(8),0);sheet.content.addView(note);
         linkPicker=sheet;
         sheet.setOnDismissListener(d->{if(linkPicker==sheet)linkPicker=null;});
@@ -3145,10 +3182,10 @@ public final class BrowserActivity extends Activity {
             context.view.evaluateJavascript(BrowserHlsDiscovery.SCRIPT,result->{
                 if(!reviewablePage(context)||chromeSheetShowing())return;
                 List<URI> candidates=BrowserHlsDiscovery.parse(result);
-                AppSheet sheet=new AppSheet(this,"HLS video");
+                AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_hls_video));
                 sheet.content.addView(sheet.text(candidates.isEmpty()
-                        ?"No public HLS playlist was declared on this page."
-                        :"Choose a public playlist to check. No video segments will be requested yet.",13,theme.muted));
+                        ?getString(R.string.browser_interface_hls_no_public_playlist)
+                        :getString(R.string.browser_interface_hls_choose_inspect),13,theme.muted));
                 for(int i=0;i<candidates.size();i++){
                     URI candidate=candidates.get(i);
                     sheetRow(sheet,(i+1)+". "+candidate.getHost()+" · "+hlsFilename(candidate),
@@ -3157,15 +3194,15 @@ public final class BrowserActivity extends Activity {
                                 inspectHls(context,candidate,null,null,null);
                             });
                 }
-                sheet.action("Done",false,false,null);
+                sheet.action(getString(R.string.browser_workspace_done),false,false,null);
                 showHlsSheet(sheet);
             });
-        }catch(RuntimeException unavailable){hlsNotice("Could not check this page for public HLS playlists.");}
+        }catch(RuntimeException unavailable){hlsNotice(getString(R.string.browser_interface_hls_check_failed));}
     }
 
     private void inspectObservedPlaylists(PageContext page,java.util.Map<URI,URI> observed){
-        AppSheet checking=new AppSheet(this,"Checking observed playlists");
-        checking.action("Cancel",false,false,null);
+        AppSheet checking=new AppSheet(this,getString(R.string.browser_interface_hls_check_observed));
+        checking.action(getString(R.string.browser_workspace_cancel),false,false,null);
         showHlsSheet(checking);
         String userAgent=page.view.getSettings().getUserAgentString();
         long generation=page.tab.mediaGeneration;
@@ -3190,7 +3227,7 @@ public final class BrowserActivity extends Activity {
             main.post(()->{
                 if(hlsSheet!=checking||!page.stillCurrent())return;
                 closeHlsReview();
-                if(result==0)hlsNotice("The observed requests did not return a downloadable playlist.");
+                if(result==0)hlsNotice(getString(R.string.browser_interface_hls_no_observed_playlist));
                 else inspectMedia(page);
             });
         });
@@ -3204,9 +3241,9 @@ public final class BrowserActivity extends Activity {
     private void inspectHls(PageContext context,URI url,BrowserHlsPlan.Playlist master,BrowserHlsPlan.Variant variant,
             BrowserDownloadProtocol.PlaybackContext playback,URI expectedQuality){
         if(!reviewablePage(context))return;
-        AppSheet loading=new AppSheet(this,"Checking HLS playlist");
-        loading.content.addView(loading.text(url.getHost()+" · No video will be saved until you confirm.",13,theme.muted));
-        loading.action("Cancel",false,false,null);
+        AppSheet loading=new AppSheet(this,getString(R.string.browser_interface_hls_check_playlist));
+        loading.content.addView(loading.text(getString(R.string.browser_interface_hls_review_notice, url.getHost()),13,theme.muted));
+        loading.action(getString(R.string.browser_workspace_cancel),false,false,null);
         showHlsSheet(loading);
         hlsInspection=BrowserHlsJob.inspect(url,master,variant,playback,(request,plan,error)->main.post(()->{
             if(hlsInspection!=request)return;
@@ -3221,14 +3258,14 @@ public final class BrowserActivity extends Activity {
                         return;
                     }
                 }
-                AppSheet variants=new AppSheet(this,"Choose HLS quality");
+                AppSheet variants=new AppSheet(this,getString(R.string.browser_interface_hls_choose_quality));
                 for(int i=0;i<plan.variants.size();i++){
                     BrowserHlsPlan.Variant option=plan.variants.get(i);
                     sheetRow(variants,hlsQuality(option),R.drawable.ic_video,GroupedSurface.position(i,plan.variants.size()),false,()->{
                         variants.dismiss();inspectHls(context,option.uri,plan,option,playback);
                     });
                 }
-                variants.action("Cancel",false,false,null);
+                variants.action(getString(R.string.browser_workspace_cancel),false,false,null);
                 showHlsSheet(variants);
             }else confirmHls(context,plan,variant,playback);
         }));
@@ -3238,7 +3275,7 @@ public final class BrowserActivity extends Activity {
             BrowserDownloadProtocol.PlaybackContext playback){
         if(!reviewablePage(context))return;
         BrowserDownloadService.Job refresh=refreshJob(true);
-        AppSheet review=new AppSheet(this,refresh==null?"Save HLS video?":getString(R.string.browser_download_use_link));
+        AppSheet review=new AppSheet(this,refresh==null?getString(R.string.browser_interface_hls_save_review):getString(R.string.browser_download_use_link));
         String item=hlsFilename(plan.uri);
         String stem=item.toLowerCase(java.util.Locale.ROOT).endsWith(".m3u8")
                 ?item.substring(0,item.length()-".m3u8".length()):item;
@@ -3252,17 +3289,16 @@ public final class BrowserActivity extends Activity {
         long seconds=plan.durationUs/1_000_000;
         review.content.addView(review.text(destination,15,theme.ink));
         int segments=plan.segments.size()+(includesAudio?plan.audio.segments.size():0);
-        review.content.addView(review.text((variant==null?"HLS":hlsQuality(variant))
-                +" · "+segments+" segments · "+seconds+" sec",13,theme.muted));
-        if(includesAudio)review.content.addView(review.text("Video and audio · MP4",13,theme.muted));
+        review.content.addView(review.text(getString(R.string.browser_interface_hls_plan, variant==null?"HLS":hlsQuality(variant), segments, seconds),13,theme.muted));
+        if(includesAudio)review.content.addView(review.text(getString(R.string.browser_interface_hls_video_audio),13,theme.muted));
         if(refresh==null&&playback!=null){
-            sheetRow(review,"Play in Anything",R.drawable.ic_play,GroupedSurface.SINGLE,false,()->{
+            sheetRow(review,getString(R.string.browser_interface_hls_play),R.drawable.ic_play,GroupedSurface.SINGLE,false,()->{
                 review.dismiss();
                 if(reviewablePage(context))startActivity(BrowserPlaybackActivity.intent(this,plan,playback,title));
             });
         }
-        review.action("Cancel",false,false,null);
-        review.action(refresh==null?"Save video":getString(R.string.browser_download_use_link),true,false,()->{
+        review.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        review.action(refresh==null?getString(R.string.browser_interface_hls_save):getString(R.string.browser_download_use_link),true,false,()->{
             if(!reviewablePage(context)||Build.VERSION.SDK_INT<29)return;
             if(refresh!=null){
                 if(!BrowserDownloadService.watch(this,refresh)||!refresh.hls.refresh(plan,playback)){
@@ -3277,8 +3313,8 @@ public final class BrowserActivity extends Activity {
         showHlsSheet(review);
     }
 
-    private static String hlsQuality(BrowserHlsPlan.Variant variant){
-        String size=variant.height>0?variant.width+" × "+variant.height:"Size not declared";
+    private String hlsQuality(BrowserHlsPlan.Variant variant){
+        String size=variant.height>0?variant.width+" × "+variant.height:getString(R.string.browser_interface_size_undeclared);
         return size+" · "+variant.bandwidth/1000.0+" kbps";
     }
 
@@ -3339,15 +3375,15 @@ public final class BrowserActivity extends Activity {
             });
         }catch(RuntimeException unavailable){
             if(context.stillCurrent())android.widget.Toast.makeText(this,
-                    "Couldn’t inspect this page for direct video files.",android.widget.Toast.LENGTH_SHORT).show();
+                    getString(R.string.browser_interface_inspect_media_failed),android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 
     private void showMediaChoices(PageContext context,List<BrowserMediaChoices.Choice> choices){
-        AppSheet sheet=new AppSheet(this,"Video downloads");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_video_downloads));
         List<BrowserMediaEvidence.Row> captured=context.tab.mediaEvidence.reviewRows(context.tab.mediaGeneration);
         if(captured.isEmpty()&&choices.isEmpty()){
-            TextView note=sheet.text("No supported video files detected. Start playback and check again.",13,theme.muted);
+            TextView note=sheet.text(getString(R.string.browser_interface_media_empty),13,theme.muted);
             note.setPaddingRelative(dp(8),dp(4),dp(8),dp(12));sheet.content.addView(note);
         }
         Set<URI> activeVideoFiles=new HashSet<>();
@@ -3368,7 +3404,7 @@ public final class BrowserActivity extends Activity {
             boolean hls=item.kind==BrowserMediaEvidence.Kind.HLS;
             String title=capturedMediaTitle(item);
             long estimate=context.tab.mediaEvidence.estimatedBytes(context.tab.mediaGeneration,item);
-            String size=estimate>0?"About "+Formatter.formatShortFileSize(this,estimate):"Size unavailable";
+            String size=estimate>0?getString(R.string.browser_interface_estimated_size, Formatter.formatShortFileSize(this,estimate)):getString(R.string.browser_interface_size_unknown);
             Button row=sheetRow(sheet,title+"\n"+size,R.drawable.ic_video,GroupedSurface.position(i,captured.size()),false,()->{
                 sheet.dismiss();
                 if(!context.stillCurrent())return;
@@ -3393,7 +3429,7 @@ public final class BrowserActivity extends Activity {
             TextView filename=sheet.text(choice.label,15,theme.ink);
             filename.setTypeface(getResources().getFont(R.font.inter_medium));
             filename.setSingleLine();filename.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-            String facts=mediaFormat(choice.mime)+" · "+(choice.quality.isEmpty()?"Quality not declared":choice.quality);
+            String facts=mediaFormat(choice.mime)+" · "+(choice.quality.isEmpty()?getString(R.string.browser_interface_quality_unknown):choice.quality);
             if(!choice.url.getHost().equalsIgnoreCase(context.page.getHost()))facts+=" · "+choice.url.getHost();
             String description=facts;
             TextView details=sheet.text(detailsWithUnknownSize(facts),12,theme.muted);details.setMaxLines(2);
@@ -3415,16 +3451,16 @@ public final class BrowserActivity extends Activity {
                     new BrowserDownloadProtocol.PlaybackContext(context.page,context.view.getSettings().getUserAgentString()),false);
         }
         if(Build.VERSION.SDK_INT>=29&&reviewablePage(context))
-            sheetRow(sheet,"Check HLS playlists",R.drawable.ic_video,GroupedSurface.SINGLE,false,()->{
+            sheetRow(sheet,getString(R.string.browser_interface_check_hls),R.drawable.ic_video,GroupedSurface.SINGLE,false,()->{
                 sheet.dismiss();discoverHls(context);
             });
-        sheet.action("Done",false,false,null);
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         mediaPicker=sheet;
         sheet.setOnDismissListener(d->{if(mediaPicker==sheet)mediaPicker=null;});
         sheet.show();
     }
 
-    private static String detailsWithUnknownSize(String details){return details+" · Size unavailable";}
+    private String detailsWithUnknownSize(String details){return details+" · "+getString(R.string.browser_interface_size_unknown);}
 
     private void resolveMediaSize(AppSheet sheet,TextView row,String label,URI uri,
             BrowserDownloadProtocol.PlaybackContext playback,boolean subtitle){
@@ -3477,15 +3513,15 @@ public final class BrowserActivity extends Activity {
         String token=UUID.randomUUID().toString().replace("-","").substring(0,12);
         String name=BrowserRules.preferredDownloadName(filename,token);
         BrowserDownloadService.Job refresh=refreshJob(false);
-        AppSheet sheet=new AppSheet(this,refresh==null?"Save subtitle?":getString(R.string.browser_download_use_link));
+        AppSheet sheet=new AppSheet(this,refresh==null?getString(R.string.browser_interface_subtitle_save_review):getString(R.string.browser_download_use_link));
         sheet.content.addView(sheet.text(name,15,theme.ink));
-        sheet.action("Cancel",false,false,null);
-        sheet.action(refresh==null?"Save subtitle":getString(R.string.browser_download_use_link),true,false,()->{
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        sheet.action(refresh==null?getString(R.string.browser_interface_subtitle_save):getString(R.string.browser_download_use_link),true,false,()->{
             if(!page.stillCurrent())return;
             if(refresh==null)startBrowserDownload(
                     new BrowserDirectDownload(getApplicationContext(),subtitle.address,name,playback,true),null,page.page);
             else if(refresh.direct.isSubtitle())useRefreshedDirect(refresh,subtitle.address,playback);
-            else hlsNotice("Choose a replacement video link for this download.");
+            else hlsNotice(getString(R.string.browser_interface_choose_replacement_video));
         });
         showApproval(sheet);
     }
@@ -3499,27 +3535,27 @@ public final class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,getString(refresh==null?R.string.browser_captured_save_mp4:R.string.browser_download_use_link));
         sheet.content.addView(sheet.text(capturedMediaTitle(item),15,theme.ink));
         sheet.content.addView(sheet.text(name,13,theme.muted));
-        sheet.action("Cancel",false,false,null);
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
         sheet.action(getString(refresh==null?R.string.browser_captured_save_action:R.string.browser_download_use_link),true,false,()->{
             if(context.stillCurrent())startDirect(item.address,name,playback);
         });
         showApproval(sheet);
     }
 
-    private static String mediaFormat(String mime){
+    private String mediaFormat(String mime){
         switch(mime){
             case "video/mp4":return "MP4";
             case "video/webm":return "WebM";
             case "video/ogg":return "Ogg";
             case "video/x-m4v":return "M4V";
             case "video/quicktime":return "MOV";
-            default:return "Video";
+            default:return getString(R.string.browser_interface_video);
         }
     }
 
     private void addLink(){
         if(approval!=null)return;
-        AppSheet sheet=new AppSheet(this,"Add a download link");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_add_link));
         EditText link=new EditText(this);link.setSingleLine();link.setHint("https://");
         link.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI
                 |InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -3531,30 +3567,30 @@ public final class BrowserActivity extends Activity {
         link.setPaddingRelative(dp(12),0,dp(12),0);
         link.setBackground(theme.searchFieldBackground(dp(18),dp(1)));
         sheet.content.addView(link,new LinearLayout.LayoutParams(-1,dp(52)));
-        sheet.action("Cancel",false,false,null);
-        sheet.action("Review",true,false,null).setOnClickListener(v->{
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        sheet.action(getString(R.string.browser_interface_review),true,false,null).setOnClickListener(v->{
             String raw=link.getText().toString().trim();
-            if(BrowserRules.https(raw)==null){link.setError("Use a direct HTTPS link.");return;}
+            if(BrowserRules.https(raw)==null){link.setError(getString(R.string.browser_interface_use_direct_https));return;}
             approval=null;sheet.dismiss();offer(raw,null,null,-1);
         });
         showApproval(sheet);
     }
 
     private void showAddDownload(){
-        AppSheet sheet=new AppSheet(this,"Add downloads");
-        sheetRow(sheet,"Enter a link",R.drawable.ic_chevron_right,GroupedSurface.START,false,
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_add_downloads));
+        sheetRow(sheet,getString(R.string.browser_interface_enter_link),R.drawable.ic_chevron_right,GroupedSurface.START,false,
                 ()->{sheet.dismiss();addLink();});
-        sheetRow(sheet,"Paste links",R.drawable.ic_paste,GroupedSurface.SOFT,false,
+        sheetRow(sheet,getString(R.string.browser_interface_paste_links),R.drawable.ic_paste,GroupedSurface.SOFT,false,
                 ()->{sheet.dismiss();reviewLinks(readClipboard(),false);});
-        sheetRow(sheet,"Import a text file",R.drawable.ic_document,GroupedSurface.END,false,
+        sheetRow(sheet,getString(R.string.browser_interface_import_link_list),R.drawable.ic_document,GroupedSurface.END,false,
                 ()->{sheet.dismiss();chooseTextFile(IMPORT_LINKS);});
-        sheet.action("Cancel",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);sheet.show();
     }
 
     private void chooseTextFile(int request){
         try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"),request);}
-        catch(android.content.ActivityNotFoundException unavailable){hlsNotice("A file picker is unavailable.");}
+        catch(android.content.ActivityNotFoundException unavailable){hlsNotice(getString(R.string.browser_interface_file_picker_unavailable));}
     }
 
     private CharSequence readClipboard(){
@@ -3564,23 +3600,23 @@ public final class BrowserActivity extends Activity {
     }
 
     private void reviewLinks(CharSequence input,boolean openTabs){
-        if(input==null||input.length()>65536){hlsNotice("Use a text list of up to 64 KiB.");return;}
+        if(input==null||input.length()>65536){hlsNotice(getString(R.string.browser_interface_link_list_limit));return;}
         Set<URI> links=new java.util.LinkedHashSet<>();
         for(String line:input.toString().split("\\s+")){
             URI uri=openTabs?BrowserRules.browsingHttps(line):BrowserRules.https(line);
             if(uri!=null)links.add(uri);
             if(links.size()==32)break;
         }
-        if(links.isEmpty()){hlsNotice("No public HTTPS links were found.");return;}
-        AppSheet sheet=new AppSheet(this,openTabs?"Open links in tabs":"Review download links");
+        if(links.isEmpty()){hlsNotice(getString(R.string.browser_interface_no_public_links));return;}
+        AppSheet sheet=new AppSheet(this,openTabs?getString(R.string.browser_interface_open_link_tabs):getString(R.string.browser_interface_review_download_links));
         if(!openTabs)sheet.content.addView(sheet.text(getString(R.string.browser_download_method_link_list),13,theme.muted));
         for(URI uri:links){
             TextView title=sheet.text(uri.getHost()+" · "+uri.getPath(),13,theme.ink);
             title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
             title.setPaddingRelative(dp(8),dp(6),dp(8),dp(6));sheet.content.addView(title);
         }
-        sheet.action("Cancel",false,false,null);
-        sheet.action(openTabs?"Open tabs":"Queue downloads",true,false,()->{
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        sheet.action(openTabs?getString(R.string.browser_interface_open_tabs):getString(R.string.browser_interface_queue_downloads),true,false,()->{
             for(URI uri:links){
                 if(openTabs){
                     if(sessions.size()>=MAX_TABS)break;
@@ -3607,7 +3643,7 @@ public final class BrowserActivity extends Activity {
             openQrInput(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("image/*"),SCAN_QR_IMAGE);
         });
-        sheet.action("Cancel",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);sheet.show();
     }
 
     private void openQrInput(Intent input,int request){
@@ -3640,7 +3676,7 @@ public final class BrowserActivity extends Activity {
                 TextView address=review.text(destination.toASCIIString(),14,theme.ink);
                 address.setTextIsSelectable(true);
                 review.content.addView(address);
-                review.action("Cancel",false,false,null);
+                review.action(getString(R.string.browser_workspace_cancel),false,false,null);
                 review.action(getString(R.string.browser_qr_open),true,false,()->navigate(destination));
                 showApproval(review);
             });
@@ -3649,6 +3685,11 @@ public final class BrowserActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK_DOWNLOAD_FOLDER){
+            if(result==RESULT_OK&&data!=null&&canChangeDownloadFolder())changeDownloadFolder(data);
+            else showDownloadLocation();
+            return;
+        }
         if(request==SCAN_QR_CAMERA||request==SCAN_QR_IMAGE){
             if(result==RESULT_OK)readQrResult(request,data);
             return;
@@ -3675,7 +3716,7 @@ public final class BrowserActivity extends Activity {
             String list=text;
             main.post(()->{
                 if(isDestroyed()||isFinishing())return;
-                if(list==null)hlsNotice("Could not read the text file. Use a file of up to 64 KiB.");
+                if(list==null)hlsNotice(getString(R.string.browser_interface_link_file_read_failed));
                 else if(request==IMPORT_AD_RULES)editAdRules(list);
                 else reviewLinks(list,false);
             });
@@ -3697,18 +3738,13 @@ public final class BrowserActivity extends Activity {
         if(requiredPage!=null&&!requiredPage.stillCurrent())return;
         if(!foreground||isFinishing()||approval!=null)return;
         URI uri=BrowserRules.https(raw);
-        if(uri==null){message("Only direct, public HTTPS downloads are supported.");return;}
+        if(uri==null){message(getString(R.string.browser_interface_direct_rule));return;}
         String basis;
         try{basis=URLUtil.guessFileName(uri.toASCIIString(),
                 disposition!=null&&disposition.length()<=1024?disposition:null,
                 mime!=null&&mime.length()<=128?mime:null);}
         catch(RuntimeException invalid){basis="download";}
         String name=BrowserRules.preferredDownloadName(basis,UUID.randomUUID().toString().replace("-","").substring(0,12));
-        String location="Anything’s Downloads folder";
-        if(Build.VERSION.SDK_INT>=29){
-            String folder=BrowserDownloadDestination.Location.current(this).folder;
-            location=folder.isEmpty()?"Downloads":"Downloads / "+folder;
-        }
         boolean eligible=Build.VERSION.SDK_INT>=29&&BrowserDownloadProtocol.direct(raw)!=null
                 &&length<=BrowserDownloadProtocol.MAX_BYTES;
         if(requiredPage!=null&&!eligible)return;
@@ -3716,21 +3752,28 @@ public final class BrowserActivity extends Activity {
         if(refresh!=null&&!eligible){hlsNotice(getString(R.string.browser_download_refresh_failed));return;}
         boolean canChoose=eligible&&requiredPage==null&&refresh==null;
         boolean useAndroid=!eligible||canChoose&&BrowserDownloadDestination.preferAndroidDownloads(this);
-        AppSheet sheet=new AppSheet(this,"Download file?");
+        String location=getString(R.string.browser_interface_download_location_default);
+        if(Build.VERSION.SDK_INT>=29){
+            BrowserDownloadDestination.Location destination=BrowserDownloadDestination.Location.current(this);
+            String picked=useAndroid?null:destination.pickedFolderLabel();
+            location=picked!=null?picked:destination.folder.isEmpty()?getString(R.string.browser_workspace_downloads)
+                    :getString(R.string.browser_interface_download_subfolder,destination.folder);
+        }
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_download_review));
         TextView file=sheet.text(name,15,theme.ink);
         file.setTypeface(getResources().getFont(R.font.inter_medium));
         file.setMaxLines(2);file.setEllipsize(TextUtils.TruncateAt.END);
         sheet.content.addView(file);
-        String detail="From "+uri.getHost()+"\nSave to "+location
+        String detail=getString(R.string.browser_interface_download_destination, uri.getHost(), location)
                 +(length>0?" · "+Formatter.formatShortFileSize(this,length):"")
                 +"\n"+getString(useAndroid?R.string.browser_download_method_android_detail
                 :R.string.browser_download_method_anything_detail);
         TextView info=sheet.text(detail,13,theme.muted);info.setPadding(0,dp(8),0,dp(12));
         sheet.content.addView(info);
-        sheet.action("Cancel",false,false,null);
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
         Runnable direct=()->{
             if(requiredPage==null||requiredPage.stillCurrent())startDirect(uri,name);
-            else hlsNotice("Page changed. Reopen Video downloads.");
+            else hlsNotice(getString(R.string.browser_interface_media_page_changed));
         };
         Runnable platform=()->enqueue(uri,name);
         String androidLabel=getString(R.string.browser_download_method_use_android);
@@ -3759,9 +3802,10 @@ public final class BrowserActivity extends Activity {
     }
 
     private void startBrowserDownload(BrowserDirectDownload file,BrowserHlsJob hls,URI sourcePage){
+        if(updatingDownloadFolder){hlsNotice(getString(R.string.browser_download_folder_busy));return;}
         BrowserDownloadService.Job job=BrowserDownloadService.current();
         if(job!=null&&!job.finished()){
-            hlsNotice("Finish or cancel the active download first.");
+            hlsNotice(getString(R.string.browser_interface_download_slot_busy));
             return;
         }
         if(!BrowserDownloadService.start(this,file,hls,sourcePage)){

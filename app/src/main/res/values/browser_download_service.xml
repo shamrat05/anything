@@ -10,6 +10,12 @@
     <string name="browser_download_browse_folder">Browse saved files</string>
     <string name="browser_download_invalid_folder">Enter a valid folder name.</string>
     <string name="browser_download_folder_save_failed">Could not save the download location.</string>
+    <string name="browser_download_pick_folder">Choose a Downloads subfolder</string>
+    <string name="browser_download_picked_folder">Chosen folder for Anything transfers: %1$s</string>
+    <string name="browser_download_picker_scope">Choose a subfolder inside Downloads on internal storage. This permission only applies to Anything transfers.</string>
+    <string name="browser_download_forget_folder">Clear chosen folder</string>
+    <string name="browser_download_picker_failed">Could not keep access. Choose a writable folder inside Downloads on internal storage.</string>
+    <string name="browser_download_folder_busy">Finish or cancel the current Anything transfer before changing its folder.</string>
     <string name="browser_download_remove_automatically">Remove completed entries automatically</string>
     <string name="browser_download_remove_entry">Remove from list</string>
     <string name="browser_download_remove_entry_detail">The file stays in Downloads.</string>

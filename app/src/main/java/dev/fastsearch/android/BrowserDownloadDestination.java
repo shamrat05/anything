@@ -132,7 +132,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
         if(PATH.equals(path))return true;
         if(path==null||!path.startsWith(PATH)||!path.endsWith("/"))return false;
         String[] folders=path.substring(PATH.length(),path.length()-1).split("/",-1);
-        if(folders.length>2)return false;
+        if(folders.length>BrowserDownloadFolder.MAX_DEPTH+1)return false;
         for(String folder:folders)if(!BrowserRules.validDownloadName(folder))return false;
         return true;
     }
@@ -141,23 +141,31 @@ final class BrowserDownloadDestination implements AutoCloseable {
     static final class Location{
         final String folder;
         final boolean catalog;
+        private final String pickedFolder;
 
         Location(String folder,boolean catalog){
+            this(folder,catalog,null);
+        }
+
+        private Location(String folder,boolean catalog,String pickedFolder){
             this.folder=BrowserRules.validDownloadName(folder)?folder:"";
             this.catalog=catalog;
+            this.pickedFolder=pickedFolder;
         }
 
         static Location current(Context context){
             SharedPreferences preferences=context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE);
-            return new Location(preferences.getString("folder",""),preferences.getBoolean("catalog",false));
+            return new Location(preferences.getString("folder",""),preferences.getBoolean("catalog",false),
+                    preferences.getString(BrowserDownloadFolder.PREFERENCE,null));
         }
 
         static Location read(JSONObject record){
-            return new Location(record.optString("folder",""),record.optBoolean("catalog",false));
+            return new Location(record.optString("folder",""),record.optBoolean("catalog",false),
+                    record.optString(BrowserDownloadFolder.PREFERENCE,null));
         }
 
         JSONObject write(JSONObject record)throws JSONException{
-            return record.put("folder",folder).put("catalog",catalog);
+            return record.put("folder",folder).put("catalog",catalog).put(BrowserDownloadFolder.PREFERENCE,pickedFolder);
         }
 
         boolean save(Context context){
@@ -166,7 +174,24 @@ final class BrowserDownloadDestination implements AutoCloseable {
         }
 
         String path(String filename){
-            String base=basePath();
+            return catalogued(basePath(),filename);
+        }
+
+        String path(Context context,String filename)throws IOException{
+            return pickedFolder==null?path(filename):catalogued(requireFolderPermission(context),filename);
+        }
+
+        boolean usesPickedFolder(){return pickedFolder!=null;}
+
+        String pickedFolderLabel(){return BrowserDownloadFolder.label(pickedFolder);}
+
+        String requireFolderPermission(Context context)throws IOException{
+            if(pickedFolder==null)return basePath();
+            try{return BrowserDownloadFolder.writablePath(context,pickedFolder);}
+            catch(IOException denied){throw BrowserDownloadProtocol.reject(denied.getMessage());}
+        }
+
+        private String catalogued(String base,String filename){
             return catalog?base+BrowserRules.DOWNLOAD_TYPES[BrowserRules.downloadFileType(filename)]+"/":base;
         }
 

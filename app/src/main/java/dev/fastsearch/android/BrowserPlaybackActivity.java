@@ -108,12 +108,12 @@ public final class BrowserPlaybackActivity extends Activity {
         back.setImageResource(R.drawable.ic_back);
         back.setColorFilter(theme.ink);
         back.setBackgroundColor(theme.chrome);
-        back.setContentDescription("Back to browser");
+        back.setContentDescription(getText(R.string.browser_workspace_back_to_browser));
         back.setOnClickListener(view -> finish());
         toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
         TextView title = new TextView(this);
         String label = getIntent().getStringExtra(EXTRA_LABEL);
-        title.setText(TextUtils.isEmpty(label) ? "Video" : label);
+        title.setText(TextUtils.isEmpty(label) ? getString(R.string.browser_interface_video) : label);
         title.setTextColor(theme.ink);
         title.setTypeface(getResources().getFont(R.font.inter_medium));
         title.setTextSize(16);
@@ -126,7 +126,7 @@ public final class BrowserPlaybackActivity extends Activity {
             pictureInPicture.setImageResource(R.drawable.ic_pip);
             pictureInPicture.setColorFilter(theme.ink);
             pictureInPicture.setBackgroundColor(theme.chrome);
-            pictureInPicture.setContentDescription("Picture-in-picture");
+            pictureInPicture.setContentDescription(getString(R.string.browser_interface_pip));
             pictureInPicture.setEnabled(false);
             pictureInPicture.setOnClickListener(view->enterVideoWindow());
             toolbar.addView(pictureInPicture,new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -154,7 +154,7 @@ public final class BrowserPlaybackActivity extends Activity {
         player = createHardwarePlayer(this, true, false);
         player.addListener(new Player.Listener() {
             @Override public void onPlayerError(PlaybackException error) {
-                message.setText("Couldn’t play this stream in Anything.");
+                message.setText(R.string.browser_interface_playback_failed);
                 message.setVisibility(View.VISIBLE);
             }
             @Override public void onPlaybackStateChanged(int state) {
@@ -224,7 +224,7 @@ public final class BrowserPlaybackActivity extends Activity {
             if(enterPictureInPictureMode(params.build()))return;
         }catch(IllegalStateException|SecurityException unavailable){/* Android can disable the feature for this app. */}
         setVideoWindowUi(false);
-        android.widget.Toast.makeText(this,"Picture-in-picture is unavailable.",android.widget.Toast.LENGTH_SHORT).show();
+        android.widget.Toast.makeText(this,R.string.browser_interface_pip_unavailable,android.widget.Toast.LENGTH_SHORT).show();
     }
 
     @android.annotation.TargetApi(35)
