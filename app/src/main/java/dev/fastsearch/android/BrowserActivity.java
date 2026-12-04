@@ -1834,6 +1834,8 @@ public final class BrowserActivity extends Activity {
                     ()->{sheet.dismiss();showDownloadMethod();});
         sheetRow(sheet,getString(R.string.browser_download_speed_limit),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showSpeedLimit();});
+        sheetRow(sheet,getString(R.string.browser_download_data_limit),R.drawable.ic_options,GroupedSurface.SINGLE,false,
+                ()->{sheet.dismiss();showDataLimit();});
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_reserve_space,BrowserDownloadDestination.RESERVE_SPACE));
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_keep_awake,"keepDownloadsAwake"));
         sheet.content.addView(downloadOptionSwitch(R.string.browser_download_wifi_lock,"downloadWifiLock"));
@@ -2256,6 +2258,84 @@ public final class BrowserActivity extends Activity {
                 if(isDestroyed()||isFinishing())return;
                 if(!applied)hlsNotice(getString(R.string.browser_download_picker_failed));
                 showDownloadLocation();
+            });
+        });
+    }
+
+    private void showDataLimit(){
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_download_data_limit));
+        addMenuBack(sheet,this::showDownloadSettings);
+        Context app=getApplicationContext();
+        BrowserDownloadDataBudget.Limit initial=BrowserDownloadDataSettings.get(app);
+        sheet.content.addView(sheet.text(getString(R.string.browser_download_data_scope),13,theme.muted));
+        android.widget.RadioGroup scopes=new android.widget.RadioGroup(this);
+        scopes.setOrientation(LinearLayout.VERTICAL);
+        for(BrowserDownloadDataBudget.Scope scope:BrowserDownloadDataBudget.Scope.values()){
+            android.widget.RadioButton choice=new android.widget.RadioButton(this);
+            choice.setId(View.generateViewId());choice.setTag(scope);
+            switch(scope){
+                case EACH_DOWNLOAD: choice.setText(R.string.browser_download_data_per_download);break;
+                case DAILY: choice.setText(R.string.browser_download_data_daily);break;
+                default: choice.setText(R.string.browser_download_data_off);
+            }
+            choice.setTextColor(theme.ink);choice.setMinHeight(dp(44));
+            scopes.addView(choice,new android.widget.RadioGroup.LayoutParams(-1,-2));
+            if(scope==initial.scope)scopes.check(choice.getId());
+        }
+        sheet.content.addView(scopes);
+        EditText size=new EditText(this);
+        size.setInputType(InputType.TYPE_CLASS_NUMBER);size.setSingleLine();size.setSaveEnabled(false);
+        size.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        size.setHint(R.string.browser_download_data_size);
+        if(initial.bytes>0)size.setText(Long.toString(initial.bytes/BrowserDownloadDataSettings.MIB));
+        size.setEnabled(initial.scope!=BrowserDownloadDataBudget.Scope.OFF);
+        scopes.setOnCheckedChangeListener((group,id)->{
+            View selected=group.findViewById(id);
+            size.setEnabled(selected!=null&&selected.getTag()!=BrowserDownloadDataBudget.Scope.OFF);
+        });
+        sheet.content.addView(size,new LinearLayout.LayoutParams(-1,dp(52)));
+        TextView usage=sheet.text("",13,theme.muted);
+        usage.setVisibility(View.GONE);
+        sheet.content.addView(usage);
+        Button save=sheet.action(getString(R.string.browser_workspace_save),true,false,null);
+        save.setOnClickListener(view->{
+            View selected=scopes.findViewById(scopes.getCheckedRadioButtonId());
+            if(selected==null)return;
+            BrowserDownloadDataBudget.Scope scope=(BrowserDownloadDataBudget.Scope)selected.getTag();
+            int amount=(int)(initial.bytes/BrowserDownloadDataSettings.MIB);
+            if(scope!=BrowserDownloadDataBudget.Scope.OFF){
+                try{amount=Integer.parseInt(size.getText().toString());}
+                catch(NumberFormatException invalid){amount=0;}
+                if(amount<1||amount>BrowserDownloadDataSettings.MAX_MIB){
+                    size.setError(getString(R.string.browser_download_data_invalid,BrowserDownloadDataSettings.MAX_MIB));
+                    return;
+                }
+            }
+            int savedAmount=amount;
+            save.setEnabled(false);
+            worker.execute(()->{
+                boolean saved=BrowserDownloadDataSettings.save(app,scope,savedAmount);
+                main.post(()->{
+                    if(!sheet.isShowing())return;
+                    if(saved){sheet.dismiss();showDownloadSettings();}
+                    else{
+                        save.setEnabled(true);
+                        Toast.makeText(this,R.string.browser_download_data_save_failed,Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        });
+        sheet.show();
+        worker.execute(()->{
+            long counted;
+            try{counted=BrowserDownloadDataSettings.budget(app).currentDayBytes();}
+            catch(IOException unavailable){counted=-1;}
+            long used=counted;
+            main.post(()->{
+                if(!sheet.isShowing())return;
+                usage.setText(used<0?getString(R.string.browser_download_data_usage_unavailable)
+                        :getString(R.string.browser_download_data_usage,Formatter.formatFileSize(this,used)));
+                usage.setVisibility(View.VISIBLE);
             });
         });
     }
@@ -3947,6 +4027,7 @@ public final class BrowserActivity extends Activity {
     }
 
     private String transferStatus(BrowserDownloadService.Job job){
+        if(job.paused()&&BrowserDownloadDataBudget.pauseCode(job.message())!=0)return job.displayMessage(this);
         if(job.needsLink())return getString(R.string.browser_transfer_ui_link_attention);
         if(job.paused())return BrowserDirectDownload.PAUSED_RESTART.equals(job.message())?job.displayMessage(this):getString(R.string.browser_transfer_ui_paused);
         if(job.finished())return jobGroup(job)==2?getString(R.string.browser_transfer_ui_finished):getString(R.string.browser_transfer_ui_stopped);

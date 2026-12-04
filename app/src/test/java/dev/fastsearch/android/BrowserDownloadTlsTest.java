@@ -33,7 +33,7 @@ public final class BrowserDownloadTlsTest {
             exercise(server,client,variant);
         System.out.println("PASS 4 controlled loopback TLS pause/resume flows (exact wire bytes; no external host)");
         exerciseAddressFallback(server,client);
-        System.out.println("PASS 4 production TLS checks (address fallback, hostname, trust and public address scope)");
+        System.out.println("PASS production TLS checks (address fallback, hostname, trust, public addresses and response budget)");
     }
 
     private static void exerciseAddressFallback(SSLContext server,SSLContext trusted)throws Exception{
@@ -67,6 +67,10 @@ public final class BrowserDownloadTlsTest {
 
     private static void addressAttempt(SSLContext server,URI request,InetAddress loopback,
             InetAddress refused,InetAddress reachable,boolean accepted)throws Exception{
+        BrowserDownloadDataBudget meter=new BrowserDownloadDataBudget(new BrowserDownloadDataBudget.Store(){
+            @Override public BrowserDownloadDataBudget.Snapshot read(){return null;}
+            @Override public void write(BrowserDownloadDataBudget.Snapshot snapshot){}
+        },()->new BrowserDownloadDataBudget.Limit(BrowserDownloadDataBudget.Scope.EACH_DOWNLOAD,1),()->1L);
         AtomicReference<Throwable> serverError=new AtomicReference<>();
         List<InetAddress> attempts=new ArrayList<>();
         List<Socket> opened=new ArrayList<>();
@@ -81,7 +85,7 @@ public final class BrowserDownloadTlsTest {
                         if(accepted)throw canceled;
                         return;
                     }
-                    peer.getOutputStream().write(73);
+                    peer.getOutputStream().write(new byte[]{73,74});
                 }catch(IOException error){serverError.set(error);}
             },"address fallback TLS fixture");
             fixture.setDaemon(true);
@@ -97,9 +101,23 @@ public final class BrowserDownloadTlsTest {
                             require(reachable.equals(endpoint.getAddress()),"connected to a resolved candidate");
                             super.connect(new InetSocketAddress(loopback,listener.getLocalPort()),timeout);
                         }
-                    })){
+                    },meter,"tls-fixture")){
                 require(accepted,"Accepted an invalid TLS identity");
-                require(link.input.read()==73,"Read from the TLS server after falling back");
+                require(link.input.read()==73&&meter.jobBytes("tls-fixture")==1,
+                        "production TLS reader charges decrypted response bytes before buffering");
+                try{
+                    link.input.read();
+                    throw new AssertionError("The TLS buffer read past its configured limit");
+                }catch(BrowserDownloadDataBudget.LimitExceeded expected){
+                    require(meter.dailyBytes()==1,"the response cap did not charge the extra byte");
+                }
+                try(BrowserPublicTls.Link blocked=BrowserPublicTls.open(request,()->{},opened::add,
+                        route(request,refused,reachable),()->{throw new AssertionError("Connected after the data cap");},
+                        meter,"tls-fixture")){
+                    throw new AssertionError("Opened a new connection after the data cap");
+                }catch(BrowserDownloadDataBudget.LimitExceeded expected){
+                    require(meter.jobBytes("tls-fixture")==1,"the retry opened no socket");
+                }
             }catch(SSLHandshakeException rejected){
                 if(accepted)throw rejected;
                 require(rejected.getCause() instanceof CertificateException,"certificate check rejected the identity");

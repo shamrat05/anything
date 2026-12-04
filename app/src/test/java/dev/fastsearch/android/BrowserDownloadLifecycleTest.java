@@ -49,6 +49,7 @@ final class BrowserDownloadLifecycleTest {
                     "complete-but-unpublished stage does not falsely advertise resume");
         }finally{atEnd.dispose();}
         testManualPauseBeforeVerifiedBytes();
+        testDataLimitPause();
         Fixture mismatch=new Fixture(99,100,false);
         try{
             mismatch.finish(BrowserDownloadProtocol.reject("validator changed"));
@@ -69,6 +70,37 @@ final class BrowserDownloadLifecycleTest {
         testRateLimitDelay();
         testScopedRoute();
         System.out.println("PASS "+checks+" direct lifecycle, transfer rate and route assertions with no network");
+    }
+
+    private static void testDataLimitPause()throws Exception{
+        BrowserDownloadDataBudget budget=new BrowserDownloadDataBudget(new BrowserDownloadDataBudget.Store(){
+            @Override public BrowserDownloadDataBudget.Snapshot read(){return null;}
+            @Override public void write(BrowserDownloadDataBudget.Snapshot snapshot){}
+        },()->new BrowserDownloadDataBudget.Limit(BrowserDownloadDataBudget.Scope.EACH_DOWNLOAD,1),()->1L);
+        try(java.io.InputStream metered=budget.meter("direct",new ByteArrayInputStream(new byte[]{1,2}),()->{})){
+            check(metered.read()==1,"cap fixture consumes its first response byte");
+            try{
+                metered.read();
+                throw new AssertionError("expected the direct data limit");
+            }catch(BrowserDownloadDataBudget.LimitExceeded limit){
+                Fixture resume=new Fixture(99,100,false);
+                Fixture restart=new Fixture(40,100,false);
+                try{
+                    set(restart.download,"identity",new BrowserDownloadProtocol.Identity(100,null));
+                    resume.finish(limit);
+                    restart.finish(limit);
+                    check(resume.download.state()==BrowserDirectDownload.State.PAUSED&&resume.file.length()==99
+                            &&resume.socket.isClosed()&&BrowserDownloadDataBudget.PAUSED.equals(resume.download.message()),
+                            "a data pause preserves the resumable prefix and closes the request");
+                    check(restart.download.state()==BrowserDirectDownload.State.PAUSED&&!restart.file.exists()
+                            &&BrowserDownloadDataBudget.PAUSED_RESTART.equals(restart.download.message()),
+                            "a data pause gives restart guidance for a non-resumable file");
+                    resume.download.cancel();
+                    check(resume.download.state()==BrowserDirectDownload.State.CANCELLED&&!resume.file.exists(),
+                            "cancel still clears a data-paused transfer");
+                }finally{resume.dispose();restart.dispose();}
+            }
+        }
     }
 
     private static void testManualPauseBeforeVerifiedBytes()throws Exception{

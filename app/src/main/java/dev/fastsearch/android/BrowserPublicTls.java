@@ -3,6 +3,7 @@ package dev.fastsearch.android;
 import java.io.BufferedInputStream;
 import java.io.Closeable;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -41,14 +42,25 @@ final class BrowserPublicTls {
     }
 
     static Link open(URI supplied,BrowserDownloadProtocol.Gate gate,Lease lease,Route network)throws IOException {
-        return open(supplied,gate,lease,network,()->new Socket(Proxy.NO_PROXY));
+        return open(supplied,gate,lease,network,null,null);
+    }
+
+    static Link open(URI supplied,BrowserDownloadProtocol.Gate gate,Lease lease,Route network,
+            BrowserDownloadDataBudget budget,String jobId)throws IOException {
+        return open(supplied,gate,lease,network,()->new Socket(Proxy.NO_PROXY),budget,jobId);
     }
 
     static Link open(URI supplied,BrowserDownloadProtocol.Gate gate,Lease lease,Route network,
             Supplier<Socket> sockets)throws IOException {
+        return open(supplied,gate,lease,network,sockets,null,null);
+    }
+
+    static Link open(URI supplied,BrowserDownloadProtocol.Gate gate,Lease lease,Route network,
+            Supplier<Socket> sockets,BrowserDownloadDataBudget budget,String jobId)throws IOException {
         URI target=BrowserDownloadProtocol.direct(supplied==null?null:supplied.toASCIIString());
         if(target==null)throw BrowserDownloadProtocol.reject("Unsafe download address.");
         gate.check();
+        if(budget!=null)budget.checkBeforeConnect(jobId);
         ProxySelector proxies=ProxySelector.getDefault();
         List<Proxy> choices=proxies==null?null:proxies.select(target);
         if(choices!=null)for(Proxy proxy:choices)if(proxy!=null&&proxy.type()!=Proxy.Type.DIRECT)
@@ -79,7 +91,7 @@ final class BrowserPublicTls {
             tls.startHandshake();
             gate.check();
             synchronized(LAST_CONNECTED){LAST_CONNECTED.put(target.getHost(),raw.getInetAddress());}
-            return new Link(tls);
+            return new Link(tls,gate,budget,jobId);
         } catch(IOException|RuntimeException failure){shut(tls);shut(raw);throw failure;}
     }
 
@@ -118,8 +130,11 @@ final class BrowserPublicTls {
     static final class Link implements Closeable {
         private final SSLSocket socket;
         final BufferedInputStream input;
-        private Link(SSLSocket socket)throws IOException{
-            this.socket=socket;input=new BufferedInputStream(socket.getInputStream(),32*1024);
+        private Link(SSLSocket socket,BrowserDownloadProtocol.Gate gate,
+                BrowserDownloadDataBudget budget,String jobId)throws IOException{
+            this.socket=socket;
+            InputStream response=socket.getInputStream();
+            input=new BufferedInputStream(budget==null?response:budget.meter(jobId,response,gate),32*1024);
         }
         OutputStream output()throws IOException{return socket.getOutputStream();}
         @Override public void close(){shut(socket);}

@@ -89,6 +89,11 @@ final class BrowserHlsTransfer {
 
     static Client publicClient(BrowserPublicTls.Lease lease,BrowserDownloadProtocol.PlaybackContext playback,
             BrowserPublicTls.Route route){
+        return publicClient(lease,playback,route,null,null);
+    }
+
+    static Client publicClient(BrowserPublicTls.Lease lease,BrowserDownloadProtocol.PlaybackContext playback,
+            BrowserPublicTls.Route route,BrowserDownloadDataBudget budget,String jobId){
         boolean captured=playback!=null;
         Client requestClient=(uri,gate)->{
             if(captured?BrowserHlsPlan.capturedAddress(uri)==null:!BrowserHlsPlan.isTransportAddress(uri))
@@ -96,7 +101,7 @@ final class BrowserHlsTransfer {
             byte[] request=captured?BrowserDownloadProtocol.capturedRequest(uri,playback,false,0,null)
                     :BrowserDownloadProtocol.request(uri,0,null);
             URI socketTarget=captured?BrowserDownloadProtocol.capturedTlsAddress(uri):uri;
-            BrowserPublicTls.Link link=BrowserPublicTls.open(socketTarget,gate,lease,route);
+            BrowserPublicTls.Link link=BrowserPublicTls.open(socketTarget,gate,lease,route,budget,jobId);
             try {
                 link.output().write(request);
                 link.output().flush();
@@ -281,8 +286,11 @@ final class BrowserHlsTransfer {
             throw new java.io.InterruptedIOException();
         }catch(ExecutionException incomplete){
             gate.check();
-            // Retry the first uncommitted segment using the streaming path.
             if(incomplete.getCause() instanceof RateLimited)throw (RateLimited)incomplete.getCause();
+            if(incomplete.getCause() instanceof BrowserDownloadDataBudget.LimitExceeded
+                    ||incomplete.getCause() instanceof BrowserDownloadDataBudget.Unavailable)
+                throw (IOException)incomplete.getCause();
+            // Retry the first uncommitted segment using the streaming path.
             return !pause.getAsBoolean();
         }finally{
             for(Future<?> request:pending)request.cancel(true);

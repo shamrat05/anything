@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_download_data_limit">Download data limit</string>
+    <string name="browser_download_data_scope">Counts HTTPS response bytes read by Anything for approved Direct and HLS downloads, including retries and parallel parts. Android Compatibility downloads use Android’s settings.</string>
+    <string name="browser_download_data_per_download">Each Anything download</string>
+    <string name="browser_download_data_daily">All Anything downloads per day</string>
+    <string name="browser_download_data_off">Off</string>
+    <string name="browser_download_data_size">Limit in MiB</string>
+    <string name="browser_download_data_invalid">Enter a limit from 1 to %1$d MiB.</string>
+    <string name="browser_download_data_usage">Data counted today: %1$s</string>
+    <string name="browser_download_data_usage_unavailable">Download data usage is unavailable.</string>
+    <string name="browser_download_data_save_failed">Couldn’t save the download data limit. Try again.</string>
+    <string name="browser_download_data_paused">Data limit reached. Raise the limit, then tap Resume. For a daily limit, you can also resume tomorrow.</string>
+    <string name="browser_download_data_paused_restart">Data limit reached. Raise the limit or wait for the daily reset. Resume will start from the beginning.</string>
+    <string name="browser_download_data_paused_refresh">Data limit reached. Raise the limit or wait for the daily reset, then refresh the download link.</string>
+    <string name="browser_download_data_ledger_error">Couldn’t save download data usage. Try the download again.</string>
+</resources>

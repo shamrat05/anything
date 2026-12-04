@@ -51,7 +51,7 @@ final class BrowserDownloadCheckpoint {
     void save(String id,URI source,URI page,String name,BrowserDownloadProtocol.PlaybackContext context,
             boolean subtitle,BrowserDownloadProtocol.Identity identity,long offset,long retry,
             boolean needsLink,boolean publishing,BrowserDownloadDestination.Location destination,int rate,
-            BrowserTransferConditions conditions)throws IOException{
+            BrowserTransferConditions conditions,int dataPause)throws IOException{
         if(!validId(id)||source==null)throw new IOException("Invalid download checkpoint.");
         try{
             JSONObject fields=new JSONObject().put("id",id).put("url",source.toASCIIString()).put("name",name)
@@ -59,7 +59,7 @@ final class BrowserDownloadCheckpoint {
                     .put("subtitle",subtitle).put("offset",offset).put("retry",retry)
                     .put("needsLink",needsLink).put("publishing",publishing).put("rateKiB",rate)
                     .put("wifiOnly",conditions.wifiOnly).put("minimumBattery",conditions.minimumBattery)
-                    .put("startOnCharger",conditions.startOnCharger);
+                    .put("startOnCharger",conditions.startOnCharger).put("dataPause",dataPause);
             if(context!=null){
                 fields.put("origin",context.origin).put("agent",context.userAgent);
             }
@@ -144,7 +144,7 @@ final class BrowserDownloadCheckpoint {
         final URI url,page;
         final BrowserDownloadProtocol.PlaybackContext playback;
         final BrowserDownloadDestination.Location destination;
-        final int rate,minimumBattery;
+        final int rate,minimumBattery,dataPause;
         final boolean subtitle,needsLink,publishing,wifiOnly,startOnCharger;
         final long offset,length,retry;
 
@@ -153,6 +153,7 @@ final class BrowserDownloadCheckpoint {
             name=fields.getString("name");
             destination=BrowserDownloadDestination.Location.read(fields);
             rate=fields.optInt("rateKiB",0);
+            dataPause=fields.optInt("dataPause",0);
             wifiOnly=fields.optBoolean("wifiOnly");
             startOnCharger=fields.optBoolean("startOnCharger");
             minimumBattery=fields.optInt("minimumBattery",0);

@@ -5,7 +5,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 compiler=(javac)
 if ! command -v javac >/dev/null; then compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
-"${compiler[@]}" -d "$tmp" app/src/main/java/dev/fastsearch/android/Browser{Rules,DownloadProtocol,HlsPlan,HlsEnvelope,HlsTransfer,PublicTls}.java \
+"${compiler[@]}" -d "$tmp" app/src/main/java/dev/fastsearch/android/Browser{Rules,DownloadProtocol,DownloadDataBudget,HlsPlan,HlsEnvelope,HlsTransfer,PublicTls}.java \
   app/src/test/java/dev/fastsearch/android/BrowserHls{Plan,Transfer}Test.java
 java -cp "$tmp" dev.fastsearch.android.BrowserHlsTransferTest
 if [[ ${1:-} == --with-fixture ]]; then

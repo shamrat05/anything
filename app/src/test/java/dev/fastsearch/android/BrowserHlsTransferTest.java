@@ -46,6 +46,7 @@ public final class BrowserHlsTransferTest {
         require(client.opened.equals(Arrays.asList(ENTRY,VARIANT,FIRST,SECOND))
                 &&client.closed==4,"only reviewed playlist and segment URIs requested and all streams closed");
 
+        parallelDataPause(plan);
         BrowserHlsTransfer.Checkpoint partial=new BrowserHlsTransfer.Checkpoint();
         Sink pausedStage=new Sink();
         Fake pausedClient=fixture();
@@ -325,6 +326,31 @@ public final class BrowserHlsTransferTest {
         require(!request.contains("Cookie:")&&!request.contains("Authorization:")&&!request.contains("Range:")
                 &&request.startsWith("GET /public/sub/first.ts HTTP/1.1\r\n"),"wire sends anonymous GET, no resume or session replay");
         System.out.println("PASS "+checks+" offline HLS inspection, transfer, progress, and transactional rollback checks");
+    }
+
+    private static void parallelDataPause(BrowserHlsPlan.Playlist plan)throws Exception{
+        BrowserDownloadDataBudget meter=new BrowserDownloadDataBudget(new BrowserDownloadDataBudget.Store(){
+            @Override public BrowserDownloadDataBudget.Snapshot read(){return null;}
+            @Override public void write(BrowserDownloadDataBudget.Snapshot snapshot){}
+        },()->new BrowserDownloadDataBudget.Limit(BrowserDownloadDataBudget.Scope.EACH_DOWNLOAD,1),()->1L);
+        try(java.io.InputStream first=meter.meter("hls",new ByteArrayInputStream(new byte[]{1}),RUN)){
+            require(first.read()==1,"HLS data cap fixture consumes its first response byte");
+        }
+        java.util.concurrent.atomic.AtomicInteger requests=new java.util.concurrent.atomic.AtomicInteger();
+        BrowserHlsTransfer.Client capped=(uri,gate)->{
+            requests.incrementAndGet();
+            meter.checkBeforeConnect("hls");
+            throw new AssertionError("opened a connection after the data cap");
+        };
+        Sink stage=new Sink();
+        BrowserHlsTransfer.Checkpoint boundary=new BrowserHlsTransfer.Checkpoint();
+        try{
+            BrowserHlsTransfer.transfer(plan,capped,stage,RUN,(a,b,c)->{},boundary,()->false,true);
+            throw new AssertionError("HLS parallel did not report its download data pause");
+        }catch(BrowserDownloadDataBudget.LimitExceeded expected){
+            require(requests.get()<=plan.segments.size()&&boundary.segments==0&&!stage.committed,
+                    "parallel data cap propagates without a streaming retry or publication");
+        }
     }
 
     private static void assertRollback(BrowserHlsPlan.Playlist plan,Fake client,Sink sink,

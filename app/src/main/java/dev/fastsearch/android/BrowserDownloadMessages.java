@@ -46,6 +46,10 @@ final class BrowserDownloadMessages {
         switch(message){
             case BrowserTransferConditions.WAIT_CHARGER: return R.string.browser_download_waiting_charger;
             case BrowserDirectDownload.PAUSED_RESTART: return R.string.browser_download_paused_restart;
+            case BrowserDownloadDataBudget.UNAVAILABLE: return R.string.browser_download_data_ledger_error;
+            case BrowserDownloadDataBudget.PAUSED: return R.string.browser_download_data_paused;
+            case BrowserDownloadDataBudget.PAUSED_RESTART: return R.string.browser_download_data_paused_restart;
+            case BrowserDownloadDataBudget.PAUSED_REFRESH: return R.string.browser_download_data_paused_refresh;
             case "Access to the chosen Downloads folder is missing. Choose it again in Download location.": return R.string.browser_transfer_ui_folder_access_missing;
             case "Choose a folder from Android’s internal storage.": return R.string.browser_transfer_ui_folder_internal_storage;
             case "This folder is unavailable for new downloads.": return R.string.browser_transfer_ui_folder_unavailable;

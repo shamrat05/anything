@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_download_data_limit">ডাউনলোড ডেটার সীমা</string>
+    <string name="browser_download_data_scope">অনুমোদিত Direct ও HLS ডাউনলোডে Anything যে HTTPS রেসপন্স বাইট পড়ে, তা গণনা করা হয়। পুনরায় চেষ্টা ও একসঙ্গে ডাউনলোড করা অংশও এতে ধরা হয়। Android Compatibility ডাউনলোডে Android-এর সেটিংস প্রযোজ্য।</string>
+    <string name="browser_download_data_per_download">Anything-এর প্রতিটি ডাউনলোড</string>
+    <string name="browser_download_data_daily">প্রতিদিন Anything-এর সব ডাউনলোড</string>
+    <string name="browser_download_data_off">বন্ধ</string>
+    <string name="browser_download_data_size">সীমা (MiB)</string>
+    <string name="browser_download_data_invalid">১ থেকে %1$d MiB-এর মধ্যে একটি সীমা লিখুন।</string>
+    <string name="browser_download_data_usage">আজ গণনা করা ডেটা: %1$s</string>
+    <string name="browser_download_data_usage_unavailable">ডাউনলোড ডেটার হিসাব পাওয়া যাচ্ছে না।</string>
+    <string name="browser_download_data_save_failed">ডাউনলোড ডেটার সীমা সেভ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="browser_download_data_paused">ডেটার সীমা শেষ হয়েছে। সীমা বাড়িয়ে আবার চালু করুন। দৈনিক সীমা থাকলে আগামীকালও চালু করতে পারবেন।</string>
+    <string name="browser_download_data_paused_restart">ডেটার সীমা শেষ হয়েছে। সীমা বাড়ান অথবা দৈনিক সীমা রিসেট হওয়া পর্যন্ত অপেক্ষা করুন। আবার চালু করলে ডাউনলোড শুরু থেকে হবে।</string>
+    <string name="browser_download_data_paused_refresh">ডেটার সীমা শেষ হয়েছে। সীমা বাড়িয়ে বা দৈনিক সীমা রিসেট হওয়ার পর ডাউনলোড লিংক রিফ্রেশ করুন।</string>
+    <string name="browser_download_data_ledger_error">ডাউনলোড ডেটার হিসাব সেভ করা যায়নি। আবার ডাউনলোডের চেষ্টা করুন।</string>
+</resources>

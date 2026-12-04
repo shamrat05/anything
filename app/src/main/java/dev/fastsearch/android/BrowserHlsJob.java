@@ -116,6 +116,7 @@ final class BrowserHlsJob {
     private BrowserTransferRate transferRate;
     private BrowserTransferConditions conditions;
     private String checkpointId;
+    private BrowserDownloadDataBudget dataBudget;
     private URI sourcePage;
     private long durableVideo,durableAudio;
     private boolean verifyRestored;
@@ -176,7 +177,8 @@ final class BrowserHlsJob {
             job.serverLimited=job.retryNotBefore>0;
             job.needsLink=fields.optBoolean("needsLink");
             job.verifyRestored=job.segments>0;
-            job.message=job.needsLink?"Refresh the link to continue.":"Interrupted. Tap Resume to continue.";
+            job.message=BrowserDownloadDataBudget.pauseMessage(fields.optInt("dataPause",0),
+                    job.needsLink?"Refresh the link to continue.":"Interrupted. Tap Resume to continue.");
             return job;
         }catch(org.json.JSONException|BrowserHlsPlan.Rejected|RuntimeException invalid){return null;}
     }
@@ -196,7 +198,8 @@ final class BrowserHlsJob {
                     audioCheckpoint,retryNotBefore,needsLink,publishing))
                     .put("rateKiB",transferRate.kibPerSecond)
                     .put("wifiOnly",conditions.wifiOnly).put("minimumBattery",conditions.minimumBattery)
-                    .put("startOnCharger",conditions.startOnCharger));
+                    .put("startOnCharger",conditions.startOnCharger)
+                    .put("dataPause",BrowserDownloadDataBudget.pauseCode(message)));
         }catch(org.json.JSONException invalid){throw new IOException("Could not encode the HLS checkpoint.",invalid);}
         durableVideo=checkpoint.bytes;durableAudio=audioCheckpoint.bytes;
     }
@@ -285,13 +288,15 @@ final class BrowserHlsJob {
         try{
             destination.requireFolderPermission(app);
             saveCheckpoint(false);
+            if(checkpointId!=null)dataBudget=BrowserDownloadDataSettings.forTransfer(app);
             long retryDelay=retryNotBefore-System.currentTimeMillis();
             if(retryDelay>0){
                 message="Waiting for server";
                 if(!BrowserHlsTransfer.waitForRetry(retryDelay,transfer::check,()->pause))return;
             }
             BrowserDownloadProtocol.PlaybackContext requestContext=checkingReplacement?replacementPlayback:playback;
-            BrowserHlsTransfer.Client upstream=BrowserHlsTransfer.publicClient(transfer::attach,requestContext);
+            BrowserHlsTransfer.Client upstream=BrowserHlsTransfer.publicClient(
+                    transfer::attach,requestContext,null,dataBudget,checkpointId);
             BrowserHlsTransfer.Client client=offlineClient!=null?offlineClient:(address,gate)->{
                 BrowserDownloadProtocol.Gate conditionGate=()->{
                     gate.check();
@@ -300,7 +305,7 @@ final class BrowserHlsJob {
                 BrowserPublicTls.Route route=conditions.awaitRoute(conditionGate,status->message=status);
                 if(BrowserTransferConditions.waiting(message))message="Connecting over HTTPS…";
                 BrowserHlsTransfer.Client transport=route==null?upstream
-                        :BrowserHlsTransfer.publicClient(transfer::attach,requestContext,route);
+                        :BrowserHlsTransfer.publicClient(transfer::attach,requestContext,route,dataBudget,checkpointId);
                 BrowserHlsTransfer.Response response=transport.open(address,gate);
                 return response.withBody(transferRate.wrap(response.body,()->{
                     gate.check();
@@ -382,6 +387,7 @@ final class BrowserHlsJob {
         }finally{
             runClient=null;
             finishRun(completed,checkingReplacement,failure);
+            if(!finished())BrowserDownloadDataSettings.flush(dataBudget,checkpointId,false);
         }
     }
 
@@ -396,7 +402,8 @@ final class BrowserHlsJob {
                 &&((BrowserDownloadProtocol.Rejected)failure).canRefresh();
         boolean network=failure instanceof EOFException||failure instanceof SocketTimeoutException||failure instanceof SocketException;
         boolean throttled=failure instanceof BrowserHlsTransfer.RateLimited;
-        if(!completed&&(checkingReplacement||verifyRestored||pause||failure==null||expired||network||throttled)
+        boolean dataLimit=failure instanceof BrowserDownloadDataBudget.LimitExceeded;
+        if(!completed&&(checkingReplacement||verifyRestored||pause||failure==null||expired||network||throttled||dataLimit)
                 &&state!=State.PUBLISHING&&state!=State.VERIFYING){
             try{
                 stage.truncate(checkpoint.bytes);
@@ -404,18 +411,20 @@ final class BrowserHlsJob {
                 replacement=null;replacementPlayback=null;
                 if(throttled)retryNotBefore=System.currentTimeMillis()+Math.max(30_000,
                         ((BrowserHlsTransfer.RateLimited)failure).retryMillis);
-                message=checkingReplacement?"The refreshed link could not be verified. Your saved segments are still paused."
+                needsLink=checkingReplacement||expired||verifyRestored&&!network&&!throttled&&!dataLimit;
+                message=dataLimit?BrowserDownloadDataBudget.pauseMessage(false,needsLink)
+                        :checkingReplacement?"The refreshed link could not be verified. Your saved segments are still paused."
                         :expired?((BrowserDownloadProtocol.Rejected)failure).refreshMessage()
                         :throttled?"Server rate limit. Saved segments are available to resume after the retry delay."
                         :network?"Connection stopped. Tap Resume to continue."
                         :verifyRestored?"Couldn’t verify the saved segments. Refresh the link to continue.":"Paused after "+segments+" segments.";
-                needsLink=checkingReplacement||expired||verifyRestored&&!network&&!throttled;
                 saveCheckpoint(false);
                 state=State.PAUSED;
                 return;
             }catch(IOException damaged){failure=damaged;}
         }
-        finishTerminal(State.FAILED,failure instanceof BrowserDownloadProtocol.Rejected?failure.getMessage()
+        finishTerminal(State.FAILED,failure instanceof BrowserDownloadProtocol.Rejected
+                ||failure instanceof BrowserDownloadDataBudget.Unavailable?failure.getMessage()
                 :"Could not save this HLS video. No finished file was confirmed.");
     }
 
@@ -424,6 +433,7 @@ final class BrowserHlsJob {
     private synchronized void finishTerminal(State terminal,String detail){
         try{stage.discard();}catch(IOException orphan){/* The next job cleans abandoned staging files. */}
         if(store!=null)store.clear(checkpointId);
+        BrowserDownloadDataSettings.flush(dataBudget,checkpointId,true);
         plan=null;playback=null;replacement=null;replacementPlayback=null;
         message=detail;state=terminal;
     }
