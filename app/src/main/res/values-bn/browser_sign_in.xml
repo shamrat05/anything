@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_sign_in_external">অন্য ব্রাউজারে সাইন ইন করুন</string>
+    <string name="browser_sign_in_title">সাইন ইন করতে ব্রাউজার বেছে নিন</string>
+    <string name="browser_sign_in_detail">বেছে নেওয়া ব্রাউজারে সাইটটিতে সাইন ইন করুন। এই ট্যাবে ফিরতে ব্রাউজারের বন্ধ করার বোতাম চাপুন। সাইন ইন শুধু ওই ব্রাউজারেই থাকবে।</string>
+    <string name="browser_sign_in_no_browser">সাইন ইন করার জন্য ট্যাব খুলতে পারে এমন কোনো ব্রাউজার ইনস্টল করা নেই।</string>
+</resources>

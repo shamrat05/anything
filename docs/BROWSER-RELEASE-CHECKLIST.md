@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 4:** 149 of 172 items complete. 23 remain. The Android 15 emulator passed 660 browser assertions and 32 HLS publication checks. It verified the Bangla download flow, background audio after removing the app from Recents, and importing and removing a theme package. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
+**Progress on December 4:** 150 of 172 items complete. 22 remain. The Android 15 emulator passed 673 browser assertions and 32 HLS publication checks. It verified the Bangla download flow, background audio after removing the app from Recents, importing and removing a theme package, and returning from Firefox to the original browser tab. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -105,7 +105,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [ ] Custom DNS | Open | Validate the resolver setting and its behavior across both browser and downloads. |
 | [ ] Password manager | Open | Integrate an appropriate credential provider and verify origin separation. |
 | [ ] Import cookies | Open | Verify intentional, site-scoped import and removal. |
-| [ ] External sign-in | Open | Use an authorized browser handoff that returns to the appropriate app. |
+| [x] External sign-in | Android 15 emulator pass | Page tools let the user choose a browser for sign-in. Firefox opened the reviewed HTTPS address without the original query or fragment in a Custom Tab. Android Back restored the original Anything tab with both intact. Any resulting sign-in session belongs to the selected browser. |
 | [x] Userscripts | Android 15 emulator pass | Installed a local script disabled, reviewed its content and enabled it explicitly. It ran on the selected HTTPS origin and did not run on another host or port. Disabling and removing it prevented further execution. |
 | [x] Browser settings | Android 15 emulator pass | Toggled media capture, Keep toolbar visible, and Block ads off and back on. The saved values matched the controls. The toolbar remained visible after scrolling with its setting enabled. |
 | [x] Browser About | Realme fixture pass | Browser settings opened About with the app version, build number and installed WebView version. |

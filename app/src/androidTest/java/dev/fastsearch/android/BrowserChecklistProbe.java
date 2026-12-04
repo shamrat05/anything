@@ -63,6 +63,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
 
     private boolean fixtureAllowed;
     private boolean clipboardAllowed;
+    private String signInProvider;
     private Activity home;
     private Activity browser;
     private int checks;
@@ -71,6 +72,7 @@ public final class BrowserChecklistProbe extends Instrumentation {
         super.onCreate(options);
         fixtureAllowed = options != null && "synthetic-browser-checklist".equals(options.getString("guard"));
         clipboardAllowed = options != null && "true".equals(options.getString("disposableClipboard"));
+        signInProvider = options == null ? null : options.getString("signInProvider");
         start();
     }
 
@@ -384,6 +386,35 @@ public final class BrowserChecklistProbe extends Instrumentation {
                         && siteLink.hasCategory(Intent.CATEGORY_BROWSABLE) && siteLink.getPackage() == null && siteLink.getComponent() == null
                         && siteLink.getExtras() == null && siteLink.getClipData() == null && siteLink.getFlags() == 0,
                 "Android can select an app for the exact reviewed address without attached data");
+
+        String signIn = browser.getString(R.string.browser_sign_in_external);
+        onUi(() -> pageTool(signIn));
+        waitForNode(browser.getString(R.string.browser_sign_in_title), false);
+        waitForNode(SECOND, false);
+        if (signInProvider != null) {
+            onUi(() -> require(BrowserExternalLink.signInBrowsers(browser, SECOND).stream()
+                    .anyMatch(candidate -> signInProvider.equals(candidate.activityInfo.packageName)),
+                    "the installed Custom Tabs provider is offered independently of the default browser"));
+        }
+        clickActive("Cancel");
+        await(() -> SECOND.equals(web().getUrl()) && browser.hasWindowFocus(),
+                "cancelling external sign-in keeps the original WebView tab");
+        Intent signInTab = BrowserExternalLink.signInTab(
+                "https://example.org/login%2Fstart?code=sensitive#access_token=sensitive", "browser.fixture");
+        Bundle signInExtras = signInTab == null ? null : signInTab.getExtras();
+        require(signInTab != null && Intent.ACTION_VIEW.equals(signInTab.getAction())
+                        && signInTab.hasCategory(Intent.CATEGORY_BROWSABLE)
+                        && "https://example.org/login%2Fstart".equals(signInTab.getDataString())
+                        && "browser.fixture".equals(signInTab.getPackage()) && signInTab.getComponent() == null
+                        && signInTab.getFlags() == 0 && signInTab.getClipData() == null
+                        && signInExtras != null && signInExtras.size() == 1
+                        && signInExtras.containsKey(BrowserExternalLink.CUSTOM_TAB_SESSION)
+                        && signInExtras.getBinder(BrowserExternalLink.CUSTOM_TAB_SESSION) == null,
+                "external sign-in uses an in-task Custom Tab without query, fragment, grants or credentials");
+        require(BrowserExternalLink.signInTab("https://127.0.0.1/login", "browser.fixture") == null
+                        && BrowserExternalLink.signInTab("https://user@example.org/login", "browser.fixture") == null
+                        && BrowserExternalLink.signInTab("intent://example.org/login", "browser.fixture") == null,
+                "unsafe or credential-bearing sign-in authorities are refused");
 
         onUi(() -> pageTool("Collect page links"));
         waitForNode("Review download links", false);

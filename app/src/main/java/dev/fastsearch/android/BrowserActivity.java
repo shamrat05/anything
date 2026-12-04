@@ -1381,6 +1381,8 @@ public final class BrowserActivity extends Activity {
             }else if(reviewablePage(page)){
                 titles.add(getString(R.string.browser_open_site_app));glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->reviewExternalPage(page));
+                titles.add(getString(R.string.browser_sign_in_external));glyphs.add(R.drawable.ic_browser_external);
+                actions.add(()->reviewExternalSignIn(page));
             }
             if(Build.VERSION.SDK_INT>=29){
                 titles.add(getString(R.string.browser_interface_page_resources));glyphs.add(R.drawable.ic_list);actions.add(()->showPageResources(page));
@@ -2903,6 +2905,37 @@ public final class BrowserActivity extends Activity {
             if(!reviewablePage(page))return;
             openReviewedAddress(page.url);
         });
+        showApproval(dialog);
+    }
+
+    private void reviewExternalSignIn(PageContext page){
+        if(!reviewablePage(page))return;
+        String address=BrowserExternalLink.signInAddress(page.url);
+        if(address==null)return;
+        closeFind();leaveAddress();
+        AppSheet dialog=new AppSheet(this,getString(R.string.browser_sign_in_title));
+        dialog.content.addView(dialog.text(getString(R.string.browser_sign_in_detail),14,theme.muted));
+        dialog.content.addView(dialog.text(address,14,theme.ink));
+        List<android.content.pm.ResolveInfo> browsers=BrowserExternalLink.signInBrowsers(this,address);
+        if(browsers.isEmpty()){
+            dialog.content.addView(dialog.text(getString(R.string.browser_sign_in_no_browser),14,theme.muted));
+        }
+        for(int i=0;i<browsers.size();i++){
+            android.content.pm.ResolveInfo browser=browsers.get(i);
+            String provider=browser.activityInfo.packageName;
+            String label=browser.loadLabel(getPackageManager()).toString();
+            sheetRow(dialog,label,R.drawable.ic_browser_external,GroupedSurface.position(i,browsers.size()),false,()->{
+                dialog.dismiss();
+                if(!reviewablePage(page))return;
+                Intent tab=BrowserExternalLink.signInTab(address,provider);
+                if(tab==null)return;
+                try{startActivity(tab);}
+                catch(android.content.ActivityNotFoundException|SecurityException unavailable){
+                    hlsNotice(getString(R.string.browser_sign_in_no_browser));
+                }
+            });
+        }
+        dialog.action(getString(R.string.browser_workspace_cancel),false,false,null);
         showApproval(dialog);
     }
 

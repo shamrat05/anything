@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_sign_in_external">Sign in with another browser</string>
+    <string name="browser_sign_in_title">Choose a browser to sign in</string>
+    <string name="browser_sign_in_detail">Sign in on the site in the chosen browser. Use its Close button to return to this tab. The sign-in stays in that browser.</string>
+    <string name="browser_sign_in_no_browser">No installed browser can open a browser tab for sign-in.</string>
+</resources>
