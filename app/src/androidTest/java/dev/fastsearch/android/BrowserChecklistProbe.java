@@ -968,9 +968,9 @@ public final class BrowserChecklistProbe extends Instrumentation {
         String destination = "https://example.net/";
         loadFixture(SECOND, "<!doctype html><title>Popup fixture</title>"
                 + "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-                + "<a target='_blank' href='" + destination + "'>" + label + "</a>"
-                + "<script>setTimeout(() => { window.open('" + destination + "');"
-                + "document.title = 'Popup attempted'; }, 700);</script>", "Popup fixture");
+                + "<a target='_blank' href='" + destination + "'>" + label + "</a>", "Popup fixture");
+        onUi(() -> web().evaluateJavascript("setTimeout(() => { window.open('" + destination + "');"
+                + "document.title = 'Popup attempted'; }, 0)", null));
         await(() -> "Popup attempted".equals(web().getTitle()) && SECOND.equals(web().getUrl())
                 && labeled(browser.getWindow().getDecorView(), "Browser tabs, 2 open") != null,
                 "the unsolicited popup leaves the current page and tab count unchanged");

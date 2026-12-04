@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <queries>
@@ -146,6 +147,8 @@
         <service android:name=".IndexService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".FileOperationService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".BrowserDownloadService" android:exported="false" android:foregroundServiceType="dataSync" android:stopWithTask="false" />
+        <service android:name=".BrowserBackgroundPlaybackService" android:exported="false"
+            android:foregroundServiceType="mediaPlayback" android:stopWithTask="false" />
         <activity android:name=".DexViewerActivity" android:exported="false" />
         <activity android:name=".FileViewerActivity" android:exported="false" />
         <activity android:name=".BrowserPlaybackActivity"

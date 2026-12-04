@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_audio_listen_background">Listen in background</string>
+    <string name="browser_audio_channel">Browser audio playback</string>
+    <string name="browser_audio_title">Browser audio</string>
+    <string name="browser_audio_play">Play</string>
+    <string name="browser_audio_stop">Stop</string>
+    <string name="browser_audio_failed">This stream couldn’t play in the background.</string>
+</resources>

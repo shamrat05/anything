@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_transfer_ui_link_attention">লিংকটি দেখে নিন</string>
+    <string name="browser_transfer_ui_paused">বিরতিতে আছে</string>
+    <string name="browser_transfer_ui_finished">শেষ হয়েছে</string>
+    <string name="browser_transfer_ui_stopped">ডাউনলোড থেমেছে</string>
+    <string name="browser_transfer_ui_downloading">ডাউনলোড হচ্ছে</string>
+    <string name="browser_transfer_ui_actions">ডাউনলোডের অ্যাকশন</string>
+    <string name="browser_transfer_ui_open_source">উৎস পেজ খুলুন</string>
+    <string name="browser_transfer_ui_queue_failed">Android ডাউনলোডটি তালিকায় যোগ করতে পারেনি। স্টোরেজ আছে কি না দেখে নিন।</string>
+    <string name="browser_transfer_ui_queue_unavailable">ডাউনলোড তালিকা পাওয়া যাচ্ছে না।</string>
+    <string name="browser_transfer_ui_queue_empty">এখনো কোনো ডাউনলোড নেই।</string>
+    <string name="browser_transfer_ui_queue_no_match">মিলে এমন ডাউনলোড নেই।</string>
+    <string name="browser_transfer_ui_find">ডাউনলোড খুঁজুন</string>
+    <string name="browser_transfer_ui_filename_search">ফাইলের নাম দিয়ে খুঁজুন</string>
+    <string name="browser_transfer_ui_file_type">ফাইলের ধরন</string>
+    <string name="browser_transfer_ui_sort">ডাউনলোড সাজান</string>
+    <string name="browser_transfer_ui_reset">আগের অবস্থায় ফেরান</string>
+    <string name="browser_transfer_ui_details">ডাউনলোডের বিবরণ</string>
+    <string name="browser_transfer_ui_open_anything">Anything-এ খুলুন</string>
+    <string name="browser_transfer_ui_audio_none">অডিও ট্র্যাক নেই</string>
+    <string name="browser_transfer_ui_audio_track">অডিও ট্র্যাক</string>
+    <string name="browser_transfer_ui_action_details">বিবরণ</string>
+    <string name="browser_transfer_ui_open_with">অন্য অ্যাপে খুলুন</string>
+    <string name="browser_transfer_ui_share">ফাইল শেয়ার করুন</string>
+    <string name="browser_transfer_ui_rename">নাম বদলান</string>
+    <string name="browser_transfer_ui_rename_file">ফাইলের নাম বদলান</string>
+    <string name="browser_transfer_ui_filename">ফাইলের নাম</string>
+    <string name="browser_transfer_ui_invalid_filename">বৈধ ফাইলের নাম লিখুন।</string>
+    <string name="browser_transfer_ui_rename_failed">ফাইলের নাম বদলানো যায়নি।</string>
+    <string name="browser_transfer_ui_start">ডাউনলোড শুরু করুন</string>
+    <string name="browser_transfer_ui_https_required">বৈধ HTTPS লিংক লিখুন।</string>
+    <string name="browser_transfer_ui_open_link">ডাউনলোড লিংক খুলুন</string>
+    <string name="browser_transfer_ui_copy_link">ডাউনলোড লিংক কপি করুন</string>
+    <string name="browser_transfer_ui_clipboard_label">ডাউনলোড লিংক</string>
+    <string name="browser_transfer_ui_gone">ফাইলটি আর পাওয়া যাচ্ছে না।</string>
+    <string name="browser_transfer_ui_open_failed">এই ফাইল খোলা যায়নি।</string>
+    <string name="browser_transfer_ui_share_failed">এই ফাইল শেয়ার করা যায়নি।</string>
+    <string name="browser_transfer_ui_queued">তালিকায় আছে</string>
+    <string name="browser_transfer_ui_complete">সম্পন্ন</string>
+    <string name="browser_transfer_ui_wait_connection">সংযোগের অপেক্ষায় আছে</string>
+    <string name="browser_transfer_ui_wait_android_retry">Android আবার চেষ্টা করবে</string>
+    <string name="browser_transfer_ui_wait_wifi">Wi-Fi-এর অপেক্ষায় আছে</string>
+    <string name="browser_transfer_ui_wait_android">Android-এর অপেক্ষায় আছে</string>
+    <string name="browser_transfer_ui_no_space">পর্যাপ্ত স্টোরেজ নেই</string>
+    <string name="browser_transfer_ui_no_storage">স্টোরেজ পাওয়া যাচ্ছে না</string>
+    <string name="browser_transfer_ui_resume_failed">Android ডাউনলোড আবার চালাতে পারেনি</string>
+    <string name="browser_transfer_ui_already_exists">এই নামে ফাইল আগে থেকেই আছে</string>
+    <string name="browser_transfer_ui_failed">ডাউনলোড ব্যর্থ হয়েছে</string>
+    <string name="browser_transfer_ui_unavailable">অবস্থা জানা যাচ্ছে না</string>
+    <string name="browser_transfer_ui_actions_for">%1$s-এর ডাউনলোড অ্যাকশন</string>
+    <string name="browser_transfer_ui_preview">%1$s-এর প্রিভিউ দেখুন</string>
+    <string name="browser_transfer_ui_category_count">%1$s (%2$d)</string>
+    <string name="browser_transfer_ui_stereo">%1$s স্টেরিও</string>
+    <string name="browser_transfer_ui_replacement">%1$s-এর বদলি HTTPS লিংক লিখুন। Android বদলি লিংক থেকে নতুন ডাউনলোড শুরু করবে।</string>
+    <string name="browser_transfer_ui_server_declined">সার্ভার অনুরোধ নাকচ করেছে (HTTP %1$d)</string>
+    <string name="browser_transfer_ui_saved_as">ডাউনলোডে %1$s নামে সংরক্ষণ করা হয়েছে</string>
+    <string name="browser_transfer_ui_check_saved">সংরক্ষিত ফাইলটি ডাউনলোডে খুঁজুন।</string>
+    <string name="browser_transfer_ui_partial_unavailable">আংশিক ফাইলটি পাওয়া যাচ্ছে না। শুরু থেকে চালাতে লিংক আবার যোগ করুন।</string>
+    <string name="browser_transfer_ui_segments_unavailable">সংরক্ষিত খণ্ডগুলো পাওয়া যাচ্ছে না। শুরু থেকে চালাতে ভিডিওটি আবার যোগ করুন।</string>
+    <string name="browser_transfer_ui_link_refresh_needed">চালিয়ে যেতে লিংকটি নতুন করে দিন।</string>
+    <string name="browser_transfer_ui_interrupted">ডাউনলোড বাধাগ্রস্ত হয়েছে। চালিয়ে যেতে আবার চালু করুন চাপুন।</string>
+    <string name="browser_transfer_ui_connecting">HTTPS দিয়ে সংযোগ হচ্ছে…</string>
+    <string name="browser_transfer_ui_checking_bytes">সংরক্ষিত বাইট যাচাই হচ্ছে…</string>
+    <string name="browser_transfer_ui_close_other">আগে অন্য সরাসরি ডাউনলোডটি বন্ধ করুন।</string>
+    <string name="browser_transfer_ui_another_finishing">আরেকটি সরাসরি ডাউনলোড শেষ হচ্ছে। আবার চেষ্টা করুন।</string>
+    <string name="browser_transfer_ui_pausing">বিরতি দেওয়া হচ্ছে…</string>
+    <string name="browser_transfer_ui_cancelling">বাতিল করা হচ্ছে…</string>
+    <string name="browser_transfer_ui_saving">সম্পূর্ণ ফাইল সংরক্ষণ করা হচ্ছে…</string>
+    <string name="browser_transfer_ui_wait_server">সার্ভারের অপেক্ষায় আছে</string>
+    <string name="browser_transfer_ui_multi_connection">একাধিক সংযোগে ডাউনলোড হচ্ছে</string>
+    <string name="browser_transfer_ui_partial_reset_failed">আংশিক ডাউনলোড আগের অবস্থায় ফেরানো যায়নি।</string>
+    <string name="browser_transfer_ui_paused_resume">বিরতিতে আছে। চালিয়ে যেতে আবার চালু করুন চাপুন।</string>
+    <string name="browser_transfer_ui_link_refresh_failed">নতুন লিংকটি যাচাই করা যায়নি। ডাউনলোড এখনো বিরতিতে আছে।</string>
+    <string name="browser_transfer_ui_connection_stopped">সংযোগ থেমে গেছে। যাচাই করে চালিয়ে যেতে আবার চালু করুন চাপুন।</string>
+    <string name="browser_transfer_ui_checkpoint_failed">বাধাগ্রস্ত ডাউনলোডটি সংরক্ষণ করা যায়নি।</string>
+    <string name="browser_transfer_ui_publish_review">Android চূড়ান্ত ফাইলটি নিশ্চিত করতে পারেনি। ডাউনলোডে খুঁজে দেখুন।</string>
+    <string name="browser_transfer_ui_wait_battery">ব্যাটারির চার্জ বাড়ার অপেক্ষায় আছে</string>
+    <string name="browser_transfer_ui_hls_refreshed_check">নতুন লিংকের সঙ্গে সংরক্ষিত খণ্ডগুলো যাচাই হচ্ছে…</string>
+    <string name="browser_transfer_ui_hls_try_resume">আরেকটি HLS কাজ শেষ হচ্ছে। আবার চেষ্টা করতে আবার চালু করুন চাপুন।</string>
+    <string name="browser_transfer_ui_hls_pausing">চলতি খণ্ডটি শেষ হলে বিরতি দেওয়া হবে…</string>
+    <string name="browser_transfer_ui_hls_check_segments">সংরক্ষিত খণ্ডগুলো যাচাই হচ্ছে…</string>
+    <string name="browser_transfer_ui_hls_downloading_video">ভিডিও ডাউনলোড হচ্ছে</string>
+    <string name="browser_transfer_ui_hls_downloading_audio">অডিও ডাউনলোড হচ্ছে</string>
+    <string name="browser_transfer_ui_hls_checking_video">সংরক্ষিত ভিডিও যাচাই হচ্ছে…</string>
+    <string name="browser_transfer_ui_hls_combining">ভিডিও ও অডিও এক করা হচ্ছে…</string>
+    <string name="browser_transfer_ui_hls_preparing_mp4">MP4 তৈরি হচ্ছে…</string>
+    <string name="browser_transfer_ui_hls_saving">ডাউনলোডে ভিডিও সংরক্ষণ করা হচ্ছে…</string>
+    <string name="browser_transfer_ui_hls_finishing">ডাউনলোডে ভিডিও সংরক্ষণ শেষ হচ্ছে…</string>
+    <string name="browser_transfer_ui_hls_refresh_failed">নতুন লিংকটি যাচাই করা যায়নি। সংরক্ষিত খণ্ডগুলো নিয়ে ডাউনলোড এখনো বিরতিতে আছে।</string>
+    <string name="browser_transfer_ui_hls_live">লাইভ প্লেলিস্ট এখানে সংরক্ষণ করা যায় না।</string>
+    <string name="browser_transfer_ui_hls_protected">এই প্লেলিস্টের ভিডিও সুরক্ষিত বা এনক্রিপ্ট করা।</string>
+    <string name="browser_transfer_ui_hls_address">এই প্লেলিস্টে অন্য সাইটের, ব্যক্তিগত বা অসমর্থিত URL আছে।</string>
+    <string name="browser_transfer_ui_hls_limits">এই প্লেলিস্ট ডাউনলোডের সীমা ছাড়িয়েছে।</string>
+    <string name="browser_transfer_ui_hls_format">সার্ভার ভুল গঠনের প্লেলিস্ট বা অপ্রত্যাশিত মানসহ প্লেলিস্ট পাঠিয়েছে।</string>
+    <string name="browser_transfer_ui_hls_feature">এই HLS প্লেলিস্টের একটি বৈশিষ্ট্য সমর্থিত নয়।</string>
+    <string name="browser_transfer_ui_hls_invalid">এই HLS প্লেলিস্ট যাচাই করা যায়নি।</string>
+    <string name="browser_transfer_ui_hls_inspect_failed">এই উন্মুক্ত HLS প্লেলিস্ট পরীক্ষা করা যায়নি।</string>
+    <string name="browser_transfer_ui_hls_try_again">আরেকটি HLS কাজ শেষ হচ্ছে। আবার চেষ্টা করুন।</string>
+    <string name="browser_transfer_ui_unsafe_captured">শনাক্ত করা মিডিয়ার অনুরোধ নিরাপদ নয়।</string>
+    <string name="browser_transfer_ui_unsafe_request">ডাউনলোডের অনুরোধ নিরাপদ নয়।</string>
+    <string name="browser_transfer_ui_unsupported_path">ডাউনলোডের পাথ সমর্থিত নয়।</string>
+    <string name="browser_transfer_ui_invalid_range">সমান্তরাল ডাউনলোডের বাইট সীমা বৈধ নয়।</string>
+    <string name="browser_transfer_ui_unconfirmed_part">সার্ভার চাওয়া ডাউনলোডের অংশটি নিশ্চিত করেনি।</string>
+    <string name="browser_transfer_ui_unsupported_response">HTTP উত্তরটি সমর্থিত নয়।</string>
+    <string name="browser_transfer_ui_malformed_header">HTTP হেডারের গঠন ভুল।</string>
+    <string name="browser_transfer_ui_ambiguous_headers">HTTP ডাউনলোড হেডারে অস্পষ্ট তথ্য আছে।</string>
+    <string name="browser_transfer_ui_too_many_headers">HTTP হেডারের সংখ্যা সীমা ছাড়িয়েছে।</string>
+    <string name="browser_transfer_ui_malformed_header_line">HTTP হেডারের একটি লাইনের গঠন ভুল।</string>
+    <string name="browser_transfer_ui_header_size">HTTP হেডারের আকার ডাউনলোড সীমা ছাড়িয়েছে।</string>
+    <string name="browser_transfer_ui_unexpected_initial_range">প্রথম ডাউনলোড উত্তরে অপ্রত্যাশিত বাইট সীমা এসেছে।</string>
+    <string name="browser_transfer_ui_not_mp4">সার্ভার MP4 ফাইল পাঠায়নি।</string>
+    <string name="browser_transfer_ui_empty_video">সার্ভার খালি ভিডিও ফাইল পাঠিয়েছে।</string>
+    <string name="browser_transfer_ui_not_subtitle">সার্ভার সাবটাইটেল ফাইল পাঠায়নি।</string>
+    <string name="browser_transfer_ui_empty_subtitle">সার্ভার খালি সাবটাইটেল ফাইল পাঠিয়েছে।</string>
+    <string name="browser_transfer_ui_unsafe_resume">সার্ভার নিরাপদে চালু করার অনুমতি নিশ্চিত করেনি। কোনো বাইট যোগ করা হয়নি।</string>
+    <string name="browser_transfer_ui_changed_download">ডাউনলোডটি বদলে গেছে। কোনো বাইট যোগ করা হয়নি।</string>
+    <string name="browser_transfer_ui_wrong_bytes">সার্ভার ভুল বাইট পাঠিয়েছে। কোনো বাইট যোগ করা হয়নি।</string>
+    <string name="browser_transfer_ui_known_length">সরাসরি ডাউনলোডের আকার জানা থাকতে হবে এবং সর্বোচ্চ ৫ GB হতে হবে।</string>
+    <string name="browser_transfer_ui_invalid_length">সার্ভার ডাউনলোডের বৈধ আকার জানায়নি।</string>
+    <string name="browser_transfer_ui_unexpected_stream_range">স্ট্রিমের উত্তরে অপ্রত্যাশিত বাইট সীমা এসেছে।</string>
+    <string name="browser_transfer_ui_auth">সার্ভার পরিচয় যাচাই করতে চেয়েছে। Anything কোনো সাইন-ইন তথ্য পাঠায়নি।</string>
+    <string name="browser_transfer_ui_cookie">সার্ভার একটি কুকি পাঠিয়েছে। Anything ডাউনলোডে সাইটের কুকি ব্যবহার করে না।</string>
+    <string name="browser_transfer_ui_streamed_framing">সার্ভার স্ট্রিমিং পদ্ধতিতে উত্তর পাঠিয়েছে। এই ডাউনলোডের জন্য নির্দিষ্ট আকারের উত্তর প্রয়োজন।</string>
+    <string name="browser_transfer_ui_compressed">সার্ভার সংকুচিত উত্তর পাঠিয়েছে। এই ডাউনলোডের জন্য অসংকুচিত ফাইল প্রয়োজন।</string>
+    <string name="browser_transfer_ui_multipart">একটি ফাইলের বদলে সার্ভার একাধিক অংশের উত্তর পাঠিয়েছে।</string>
+    <string name="browser_transfer_ui_ambiguous_file">সার্ভার থেকে স্পষ্টভাবে চিহ্নিত কোনো উন্মুক্ত ফাইল পাওয়া যাচ্ছে না।</string>
+    <string name="browser_transfer_ui_playlist_limit">প্লেলিস্টটি ডাউনলোড সীমা ছাড়িয়েছে।</string>
+    <string name="browser_transfer_ui_playlist_empty">সার্ভার খালি প্লেলিস্ট পাঠিয়েছে।</string>
+    <string name="browser_transfer_ui_media_framing">মিডিয়ার ট্রান্সফার বিন্যাস অস্পষ্ট বা অসমর্থিত।</string>
+    <string name="browser_transfer_ui_chunk_size">মিডিয়ার একটি খণ্ডের আকার বৈধ নয়।</string>
+    <string name="browser_transfer_ui_trailers">মিডিয়া উত্তরের শেষে বাড়তি হেডার সমর্থিত নয়।</string>
+    <string name="browser_transfer_ui_chunk_delimiter">মিডিয়ার খণ্ড বিভাজক বৈধ নয়।</string>
+    <string name="browser_transfer_ui_download_refused">সার্ভার ডাউনলোড প্রত্যাখ্যান করেছে (HTTP 403)। কোনো সাইন-ইন তথ্য পাঠানো হয়নি।</string>
+    <string name="browser_transfer_ui_download_proxy_auth">সার্ভার সাইন-ইন বা প্রক্সিতে পরিচয় যাচাই চায় (HTTP %1$d)। কোনো সাইন-ইন তথ্য পাঠানো হয়নি।</string>
+    <string name="browser_transfer_ui_http_no_file">সার্ভার ফাইল পাঠাতে পারেনি (HTTP %1$d)।</string>
+    <string name="browser_transfer_ui_temp_changed">অস্থায়ী ফাইলটি বদলে গেছে। কোনো বাইট যোগ করা হয়নি।</string>
+    <string name="browser_transfer_ui_different_saved_bytes">সার্ভার সংরক্ষিত অংশের জন্য ভিন্ন বাইট পাঠিয়েছে। কোনো বাইট যোগ করা হয়নি।</string>
+    <string name="browser_transfer_ui_temp_length">অস্থায়ী ফাইলের আকার যাচাই করা আকারের সঙ্গে মেলেনি।</string>
+    <string name="browser_transfer_ui_hls_rate_limit">সার্ভারের সীমা প্রযোজ্য হয়েছে। পরের চেষ্টার সময় হলে সংরক্ষিত খণ্ড থেকে আবার চালানো যাবে।</string>
+    <string name="browser_transfer_ui_hls_saved_segments_error">সংরক্ষিত খণ্ড যাচাই করা যায়নি। চালিয়ে যেতে লিংকটি নতুন করে দিন।</string>
+    <string name="browser_transfer_ui_hls_connection_stopped">সংযোগ থেমে গেছে। চালিয়ে যেতে আবার চালু করুন চাপুন।</string>
+    <string name="browser_transfer_ui_hls_save_failed">HLS ভিডিওটি সংরক্ষণ করা যায়নি। সম্পূর্ণ ফাইল নিশ্চিত করা যায়নি।</string>
+    <string name="browser_transfer_ui_direct_failed">সরাসরি ডাউনলোডটি শেষ করা যায়নি। কোনো ফাইল প্রকাশ করা হয়নি।</string>
+    <string name="browser_transfer_ui_cancelled">বাতিল হয়েছে</string>
+    <string name="browser_transfer_ui_file_changed">ডাউনলোডের দুই চেষ্টার মাঝখানে ফাইলটি বদলে গেছে।</string>
+    <string name="browser_transfer_ui_space_download">এই ডাউনলোডের জন্য পর্যাপ্ত জায়গা নেই।</string>
+    <string name="browser_transfer_ui_not_webvtt">ফাইলটি WebVTT সাবটাইটেল নয়।</string>
+    <string name="browser_transfer_ui_not_video">পাওয়া ফাইলটি ভিডিও হিসেবে পড়া যায়নি।</string>
+    <string name="browser_transfer_ui_unsafe_hls_address">HLS ডাউনলোডের ঠিকানাটি নিরাপদ নয়।</string>
+    <string name="browser_transfer_ui_unverified_media_redirect">মিডিয়ার রিডাইরেক্ট যাচাই করা যায়নি।</string>
+    <string name="browser_transfer_ui_invalid_media_redirect">সার্ভার অবৈধ মিডিয়া রিডাইরেক্ট পাঠিয়েছে।</string>
+    <string name="browser_transfer_ui_too_many_media_redirects">মিডিয়া সার্ভার অনেকবার রিডাইরেক্ট করেছে।</string>
+    <string name="browser_transfer_ui_unsafe_playlist">প্লেলিস্টের ঠিকানাটি নিরাপদ নয়।</string>
+    <string name="browser_transfer_ui_unapproved_variant">প্লেলিস্টের এই মানটি অনুমোদন করা হয়নি।</string>
+    <string name="browser_transfer_ui_choose_finite_variant">আগে নির্দিষ্ট দৈর্ঘ্যের একটি HLS মান বেছে নিন।</string>
+    <string name="browser_transfer_ui_download_size_limit">ডাউনলোড আকারের সীমায় পৌঁছেছে।</string>
+    <string name="browser_transfer_ui_refreshed_different">নতুন স্ট্রিমে ভিডিওর বাইট বদলে গেছে।</string>
+    <string name="browser_transfer_ui_unsafe_address">ডাউনলোডের ঠিকানাটি নিরাপদ নয়।</string>
+    <string name="browser_transfer_ui_network_proxy">এই নেটওয়ার্কে প্রক্সি ব্যবহার হচ্ছে। Android ডাউনলোড বেছে নিন।</string>
+    <string name="browser_transfer_ui_public_server_unverified">সর্বসাধারণের জন্য উন্মুক্ত সার্ভারের ঠিকানা যাচাই করা যায়নি।</string>
+    <string name="browser_transfer_ui_public_server_required">ঠিকানাটি সর্বসাধারণের জন্য উন্মুক্ত কোনো HTTPS সার্ভারের নয়।</string>
+    <string name="browser_transfer_ui_direct_no_redirect">সার্ভার লিংকটি রিডাইরেক্ট করে। সরাসরি HTTPS ফাইল লিংক ব্যবহার করুন।</string>
+    <string name="browser_transfer_ui_hls_audio_duration">আলাদা অডিওর দৈর্ঘ্য ভিডিওর সঙ্গে মেলেনি।</string>
+    <string name="browser_transfer_ui_hls_repeated_segment">প্লেলিস্ট একই খণ্ডের URL আবার ব্যবহার করছে। পুনরাবৃত্ত বা বাইট-সীমাভিত্তিক খণ্ড সমর্থিত নয়।</string>
+    <string name="browser_transfer_ui_hls_other_master">বাছা মানটি থেকে মিডিয়া প্লেলিস্টের বদলে অন্য একটি মানের তালিকা খুলছে।</string>
+    <string name="browser_transfer_ui_hls_low_latency">এই প্লেলিস্ট দ্রুত প্লেব্যাকের জন্য খণ্ডের অংশ ব্যবহার করে। সেগুলো সংরক্ষণ করা সমর্থিত নয়।</string>
+    <string name="browser_transfer_ui_hls_bad_instruction">প্লেলিস্টে অপরিচিত একটি নির্দেশ আছে।</string>
+    <string name="browser_transfer_ui_hls_bad_variant_metadata">মানের তালিকায় অসমর্থিত তথ্য ব্যবহার করা হয়েছে।</string>
+    <string name="browser_transfer_ui_hls_tracks">ভিডিওর এই মানে আলাদা ট্র্যাক ব্যবহার করা হয়েছে।</string>
+    <string name="browser_transfer_ui_hls_requires_single">ভিডিওর এই মানে আলাদা ট্র্যাক রয়েছে। ডাউনলোডের জন্য সব ট্র্যাক একসঙ্গে থাকা একটি মান বেছে নিন।</string>
+    <string name="browser_transfer_ui_hls_paused_count">%1$dটি খণ্ডের পরে বিরতি দেওয়া হয়েছে।</string>
+    <string name="browser_transfer_ui_refresh_unavailable">ফাইলের লিংকটি পাওয়া যাচ্ছে না (HTTP %1$d)। নতুন লিংক পেলে লিংকটি নতুন করে দিন।</string>
+    <string name="browser_transfer_ui_refresh_if_link">%1$s সাইটে নতুন ডাউনলোড লিংক পাওয়া গেলেই লিংকটি নতুন করে দিন।</string>
+    <string name="browser_transfer_ui_unsupported_tag">অসমর্থিত HLS ট্যাগ: %1$s।</string>
+    <string name="browser_transfer_ui_hls_offline_optout">এই প্লেলিস্টে অফলাইনে চালানোর জন্য মিডিয়া সংরক্ষণ নিষেধ (EXT-X-ALLOW-CACHE:NO)।</string>
+    <string name="browser_transfer_ui_hls_initialization">এই প্লেলিস্টে একটি প্রাথমিক খণ্ড আছে, যা সাধারণত খণ্ডিত MP4-এ ব্যবহৃত হয়। বর্তমান ডাউনলোডার MPEG-TS সংরক্ষণ করে।</string>
+    <string name="browser_transfer_ui_hls_byte_range">প্লেলিস্টে একই ফাইলের আলাদা বাইট সীমা ব্যবহার করা হয়েছে। এই ডাউনলোড পদ্ধতি এখনো সমর্থিত নয়।</string>
+    <string name="browser_transfer_ui_hls_discontinuity">প্লেলিস্টের স্ট্রিমে বিচ্ছেদ রয়েছে। বর্তমান ডাউনলোডার অংশগুলো নিরাপদে জোড়া দিতে পারে না।</string>
+    <string name="browser_transfer_ui_hls_self_contained">প্লেলিস্টে আলাদা ট্র্যাক রয়েছে। ডাউনলোডের জন্য সব ট্র্যাক একসঙ্গে থাকা একটি ভিডিও মান প্রয়োজন।</string>
+    <string-array name="browser_transfer_ui_queue_categories">
+        <item>সব</item>
+        <item>চলছে</item>
+        <item>শেষ হয়েছে</item>
+        <item>ত্রুটি</item>
+    </string-array>
+    <string-array name="browser_transfer_ui_file_types">
+        <item>সব ধরন</item>
+        <item>ভিডিও</item>
+        <item>সংগীত</item>
+        <item>সাবটাইটেল</item>
+        <item>ছবি</item>
+        <item>ডকুমেন্ট</item>
+        <item>আর্কাইভ</item>
+        <item>অ্যাপ</item>
+        <item>টরেন্ট</item>
+        <item>অন্যান্য</item>
+    </string-array>
+    <string-array name="browser_transfer_ui_sort_methods">
+        <item>নতুন আগে</item>
+        <item>ফাইলের নাম</item>
+        <item>বড় ফাইল আগে</item>
+    </string-array>
+    <string name="browser_transfer_ui_folder_access_missing">বেছে নেওয়া ডাউনলোড ফোল্ডারটি ব্যবহার করার অনুমতি নেই। ডাউনলোডের অবস্থান থেকে আবার এটি বেছে নিন।</string>
+    <string name="browser_transfer_ui_folder_internal_storage">অ্যান্ড্রয়েডের অভ্যন্তরীণ স্টোরেজ থেকে একটি ফোল্ডার বেছে নিন।</string>
+    <string name="browser_transfer_ui_folder_unavailable">নতুন ডাউনলোডের জন্য এই ফোল্ডারটি ব্যবহার করা যাচ্ছে না।</string>
+    <string name="browser_transfer_ui_offline_invalid">অফলাইনে সংরক্ষণের জন্য এই পৃষ্ঠাটি উপযুক্ত নয়।</string>
+    <string name="browser_transfer_ui_offline_storage">সংরক্ষিত পৃষ্ঠাগুলো খোলা যায়নি।</string>
+    <string name="browser_transfer_ui_offline_make_room">জায়গা করতে একটি সংরক্ষিত পৃষ্ঠা সরান।</string>
+    <string name="browser_transfer_ui_offline_prepare_failed">অফলাইনে দেখার জন্য পৃষ্ঠাটি প্রস্তুত করা যায়নি।</string>
+    <string name="browser_transfer_ui_offline_too_large">অফলাইনে সংরক্ষণের জন্য এই পৃষ্ঠাটি অনেক বড়।</string>
+</resources>

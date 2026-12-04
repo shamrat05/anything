@@ -89,10 +89,7 @@ public final class BrowserDownloadService extends Service {
         URI downloadLink(){return direct!=null?direct.downloadLink():hls.downloadLink();}
         String message(){return direct!=null?direct.message():hls.message();}
         String displayMessage(Context context){
-            String status=message();
-            if(BrowserTransferConditions.WAIT_CHARGER.equals(status))return context.getString(R.string.browser_download_waiting_charger);
-            if(BrowserDirectDownload.PAUSED_RESTART.equals(status))return context.getString(R.string.browser_download_paused_restart);
-            return status;
+            return BrowserDownloadMessages.display(context,message());
         }
         boolean finished(){return direct!=null?direct.finished():hls.finished();}
         boolean cancelled(){

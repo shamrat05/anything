@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 4:** 146 of 172 items complete. 26 remain. The Android 15 emulator passed 660 browser assertions and 32 HLS publication checks. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
+**Progress on December 4:** 148 of 172 items complete. 24 remain. The Android 15 emulator passed 660 browser assertions and 32 HLS publication checks. It verified the Bangla download flow and background audio with Android media controls after removing the app from Recents. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -87,7 +87,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Browser dark mode | Android 15 emulator pass | Page appearance offers Follow app theme, Light and Dark. The browser probe verified the page's color preference and CSS updated in place while Anything's chrome, current tab, and document state stayed unchanged. |
 | [x] Fullscreen assistance | Android 15 emulator pass | After arming assistance, the MDN HTML video requested fullscreen and Anything showed the HTTPS origin for review. Approving opened the real player with the native Exit fullscreen control and origin visible. Exit returned to the original page. |
 | [x] Picture-in-picture | Realme pass | Android put the native HLS player in a pinned window, continued delivering stereo frames, and expanded back to full playback from the system control. |
-| [ ] Background playback | Open | Continue approved audio with the background media controls. |
+| [x] Background playback | Android 15 emulator pass | In the native HLS player, Listen in background started an Android media session and notification. Audio continued after the browser task was removed from Recents. The media controls paused the audio, resumed at the same position, and stopped the session and notification. |
 | [ ] Translate page | Open | Translate a page and switch back to its original language. |
 | [x] Reader mode | Android 15 emulator pass | The native reader displayed both fixture passages and Done returned to the same browser page. |
 | [ ] View page source | Partial | The emulator confirmed the view shows the current DOM markup. Original response bytes are open. |
@@ -179,7 +179,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Follow system theme | Android 15 emulator pass | In Follow system, Downloads and Anything Files both used the light and dark backgrounds when Android’s appearance changed. Changing Android back to light also updated the open Downloads screen. |
 | [x] App theme | Android 15 emulator pass | Explicit Light and Dark selections each survived an app restart and were present in both Browser Downloads and Anything Files. |
 | [ ] Download theme | Open | Verify selection from an authorized package and apply it. |
-| [ ] Language | Partial | Android 13 and later offer English, Bangla, and Follow system. The Android 15 emulator verified those switches. Added matching translations for browser navigation, dialogs, HLS review and native playback. Download queue text, transfer messages and end-to-end verification of the expanded translation remain open. |
+| [x] Language | Android 15 emulator pass | Verified English, Bangla, and Follow system. In Bangla, the browser and Downloads showed translated navigation, review, queue actions and the Android completion notification. A direct MP4 saved with the expected SHA-256. The resource audit checked English and Bangla entries and their format placeholders. |
 | [x] App icon | Android 15 emulator pass | Both Original and Graphite resolved as the enabled launcher entry and cold-launched Anything. A website shortcut pinned with Graphite remained on the launcher after switching to Original and reopened its saved HTTPS page. |
 | [x] Share Anything | Realme fixture pass | The Android share sheet received the official Anything releases URL. |
 | [x] Backup and restore | Realme and Android 15 emulator pass | The Realme document picker exported and restored the selected download settings and rejected an invalid folder. In a populated emulator workspace, Cancel kept existing entries. Confirming the one-bookmark and one-pin merge preserved the existing entries, added each new entry once, and left the download folder untouched when its restore option was off. |

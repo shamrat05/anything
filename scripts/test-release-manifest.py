@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from release_manifest import (A, ANDROID_URI, BROWSER, CORE, INSTALLER, INTERNET, PUBLIC_PACKAGE,
+from release_manifest import (A, ANDROID_URI, BROWSER, BROWSER_AUDIO_SERVICE, CORE, INSTALLER, INTERNET, PUBLIC_PACKAGE,
                               SMS, parse_aapt_manifest, release_version, verify_manifest)
 
 VERSION = (PUBLIC_PACKAGE, '5', '1.0.3')
@@ -54,9 +54,10 @@ class ReleaseManifestTests(unittest.TestCase):
             self.assertEqual(verify_manifest(fixture(edition, True), VERSION, edition, True),
                              verify_manifest(fixture(edition, True, hotfix), hotfix, edition, True))
 
-    def test_download_permissions_are_exact_and_build_specific(self):
+    def test_browser_transfer_permissions_are_exact_and_build_specific(self):
         candidate = (PUBLIC_PACKAGE, '8', '1.0.3')
-        additions = {'android.permission.ACCESS_NETWORK_STATE', 'android.permission.WAKE_LOCK'}
+        additions = {'android.permission.ACCESS_NETWORK_STATE', 'android.permission.WAKE_LOCK',
+                     'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'}
         for edition in ('standard', 'sms', 'play'):
             with self.subTest(edition=edition):
                 baseline = (PUBLIC_PACKAGE, '7', '1.0.3')
@@ -70,9 +71,23 @@ class ReleaseManifestTests(unittest.TestCase):
                     ET.SubElement(old, 'uses-permission', {A+'name': permission})
                 with self.assertRaisesRegex(SystemExit, 'added='):
                     verify_manifest(old, baseline, edition, True)
+                with self.assertRaisesRegex(SystemExit, 'requires one browser background audio service'):
+                    verify_manifest(root, candidate, edition, True)
+                service = ET.SubElement(root.find('application'), 'service', {
+                    A+'name': BROWSER_AUDIO_SERVICE, A+'exported': 'false', A+'stopWithTask': 'false',
+                    A+'foregroundServiceType': 'mediaPlayback' if edition == 'play' else '0x00000002',
+                })
                 self.assertEqual(verify_manifest(root, candidate, edition, True), published | additions)
                 with self.assertRaisesRegex(SystemExit, 'permission change'):
                     verify_manifest(root, candidate, edition, False)
+                service.set(A+'exported', 'true')
+                with self.assertRaisesRegex(SystemExit, 'must be private'):
+                    verify_manifest(root, candidate, edition, True)
+                service.set(A+'exported', 'false')
+                service.set(A+'foregroundServiceType', '0x00000003')
+                with self.assertRaisesRegex(SystemExit, 'exact mediaPlayback type'):
+                    verify_manifest(root, candidate, edition, True)
+                service.set(A+'foregroundServiceType', 'mediaPlayback')
                 ET.SubElement(root, 'uses-permission', {A+'name': 'android.permission.ACCESS_WIFI_STATE'})
                 with self.assertRaisesRegex(SystemExit, 'ACCESS_WIFI_STATE'):
                     verify_manifest(root, candidate, edition, True)

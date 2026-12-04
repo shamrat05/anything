@@ -186,7 +186,6 @@ public final class BrowserActivity extends Activity {
     private static final int EXPORT_WORKSPACE=74, IMPORT_WORKSPACE=75;
     private static final int SCAN_QR_CAMERA=76, SCAN_QR_IMAGE=77;
     private static final int PICK_DOWNLOAD_FOLDER=78;
-    private static final String[] DOWNLOAD_STATUS={"All","Active","Finished","Errors"};
     private EditText address;
     private boolean updatingAddress;
     private AppSheet tabPicker, pagePicker, bookmarkPicker, linkPicker, mediaPicker, historyPicker;
@@ -2407,7 +2406,7 @@ public final class BrowserActivity extends Activity {
         worker.execute(()->{
             String result;
             try{saved.save(page.page,title,text);result=getString(R.string.browser_interface_offline_text_saved);}
-            catch(IOException problem){result=problem.getMessage();}
+            catch(IOException problem){result=BrowserDownloadMessages.display(this,problem.getMessage());}
             String message=result;
             main.post(()->{if(foreground&&!isFinishing())hlsNotice(message);});
         });
@@ -3250,7 +3249,7 @@ public final class BrowserActivity extends Activity {
             boolean show=hlsSheet==loading&&loading.isShowing()&&reviewablePage(context);
             closeHlsReview();
             if(!show)return;
-            if(plan==null){hlsNotice(error);return;}
+            if(plan==null){hlsNotice(BrowserDownloadMessages.display(this,error));return;}
             if(plan.isMaster()){
                 for(BrowserHlsPlan.Variant candidate:plan.variants){
                     if(candidate.uri.equals(expectedQuality)){
@@ -3837,7 +3836,7 @@ public final class BrowserActivity extends Activity {
     private TextView addJobHeading(LinearLayout container,BrowserDownloadService.Job job){
         ImageButton action=null;
         if(job.paused()&&job.needsLink()&&job.refreshable())
-            action=iconButton("Refresh link",R.drawable.ic_refresh,false,v->beginDownloadRefresh(job));
+            action=iconButton(getString(R.string.browser_download_refresh),R.drawable.ic_refresh,false,v->beginDownloadRefresh(job));
         else if(job.paused())
             action=iconButton(getString(R.string.browser_download_resume),R.drawable.ic_play,false,v->BrowserDownloadService.resume(this,job));
         else if(job.pausable())
@@ -3848,13 +3847,13 @@ public final class BrowserActivity extends Activity {
     }
 
     private String transferStatus(BrowserDownloadService.Job job){
-        if(job.needsLink())return "Link needs attention";
-        if(job.paused())return BrowserDirectDownload.PAUSED_RESTART.equals(job.message())?job.displayMessage(this):"Paused";
-        if(job.finished())return jobGroup(job)==2?"Finished":"Download stopped";
+        if(job.needsLink())return getString(R.string.browser_transfer_ui_link_attention);
+        if(job.paused())return BrowserDirectDownload.PAUSED_RESTART.equals(job.message())?job.displayMessage(this):getString(R.string.browser_transfer_ui_paused);
+        if(job.finished())return jobGroup(job)==2?getString(R.string.browser_transfer_ui_finished):getString(R.string.browser_transfer_ui_stopped);
         if(BrowserTransferConditions.waiting(job.message()))return job.displayMessage(this);
         if(job.direct!=null&&job.direct.state()==BrowserDirectDownload.State.DOWNLOADING
-                ||job.hls!=null&&job.hls.state()==BrowserHlsJob.State.DOWNLOADING&&job.progress()>0)return "Downloading";
-        return job.message();
+                ||job.hls!=null&&job.hls.state()==BrowserHlsJob.State.DOWNLOADING&&job.progress()>0)return getString(R.string.browser_transfer_ui_downloading);
+        return job.displayMessage(this);
     }
 
     private TextView addDownloadHeading(LinearLayout container,String filename,ImageButton primary,ImageButton secondary,Runnable menu){
@@ -3878,7 +3877,7 @@ public final class BrowserActivity extends Activity {
         header.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         if(primary!=null)header.addView(primary,new LinearLayout.LayoutParams(dp(48),dp(48)));
         if(secondary!=null)header.addView(secondary,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        header.addView(iconButton("Download actions for "+filename,R.drawable.ic_more,false,v->menu.run()),
+        header.addView(iconButton(getString(R.string.browser_transfer_ui_actions_for, filename),R.drawable.ic_more,false,v->menu.run()),
                 new LinearLayout.LayoutParams(dp(48),dp(48)));
         header.setMinimumHeight(dp(53));
         container.addView(header,new LinearLayout.LayoutParams(-1,-2));
@@ -3895,21 +3894,21 @@ public final class BrowserActivity extends Activity {
 
     private void showActiveDownloadActions(BrowserDownloadService.Job job){
         if(BrowserDownloadService.current()!=job)return;
-        AppSheet sheet=new AppSheet(this,"Download actions");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_transfer_ui_actions));
         sheet.content.addView(sheet.text(job.name(),15,theme.ink));
         sheet.content.addView(sheet.text(job.displayMessage(this)+" · "+Formatter.formatShortFileSize(this,job.bytes()),13,theme.muted));
         if(job.pausable())sheetRow(sheet,getString(R.string.browser_download_pause),R.drawable.ic_pause,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();BrowserDownloadService.pause(this,job);});
         if(job.paused())sheetRow(sheet,getString(R.string.browser_download_resume),R.drawable.ic_play,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();BrowserDownloadService.resume(this,job);});
-        if(job.refreshable())sheetRow(sheet,"Refresh link",R.drawable.ic_refresh,GroupedSurface.SINGLE,false,
+        if(job.refreshable())sheetRow(sheet,getString(R.string.browser_download_refresh),R.drawable.ic_refresh,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();beginDownloadRefresh(job);});
         if(job.cancellable())sheetRow(sheet,getString(R.string.browser_download_cancel),R.drawable.ic_close,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();confirmDownloadCancel(job);});
         addDownloadLinkActions(sheet,job.downloadLink());
-        if(job.sourcePage!=null)sheetRow(sheet,"Open source page",R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,
+        if(job.sourcePage!=null)sheetRow(sheet,getString(R.string.browser_transfer_ui_open_source),R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();navigate(job.sourcePage);});
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void confirmDownloadCancel(BrowserDownloadService.Job job){
@@ -3955,10 +3954,10 @@ public final class BrowserActivity extends Activity {
         address.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         if(Build.VERSION.SDK_INT>=30)address.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
         sheet.content.addView(address,new LinearLayout.LayoutParams(-1,dp(52)));
-        sheet.action("Cancel",false,false,null);
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
         sheet.action(getString(R.string.browser_download_use_link),true,false,null).setOnClickListener(v->{
             URI replacement=BrowserDownloadProtocol.direct(address.getText().toString().trim());
-            if(replacement==null){address.setError("Use a direct HTTPS link.");return;}
+            if(replacement==null){address.setError(getString(R.string.browser_interface_use_direct_https));return;}
             sheet.dismiss();
             useRefreshedDirect(job,replacement,null);
         });
@@ -4023,7 +4022,7 @@ public final class BrowserActivity extends Activity {
             if(BrowserDownloadDestination.removeOnCompletion(this))
                 BrowserDownloadDestination.hideFromQueue(this,"platform:"+id);
             setQueue(true);
-        }catch(RuntimeException unavailable){message("Android couldn't queue the download. Check that storage is available.");}
+        }catch(RuntimeException unavailable){message(getString(R.string.browser_transfer_ui_queue_failed));}
     }
 
     private static boolean hasHttpsOnlyPolicy(){
@@ -4134,8 +4133,8 @@ public final class BrowserActivity extends Activity {
         if(shown.isEmpty()){
             BrowserDownloadService.Job job=BrowserDownloadService.current();
             if(job!=null&&showActiveDownload(job))return;
-            TextView empty=label(values==null?"The download queue is unavailable."
-                    :values.isEmpty()?"No downloads yet.":"No matching downloads.",theme.muted,14);
+            TextView empty=label(values==null?getString(R.string.browser_transfer_ui_queue_unavailable)
+                    :values.isEmpty()?getString(R.string.browser_transfer_ui_queue_empty):getString(R.string.browser_transfer_ui_queue_no_match),theme.muted,14);
             empty.setPaddingRelative(dp(12),dp(12),dp(12),dp(12));
             rows.addView(empty);
             return;
@@ -4149,7 +4148,7 @@ public final class BrowserActivity extends Activity {
             cardSpace.topMargin=dp(2);
             rows.addView(card,cardSpace);
             boolean finished=row.status==DownloadManager.STATUS_SUCCESSFUL;
-            ImageButton preview=finished?iconButton("Preview "+row.name,R.drawable.ic_preview_focus,false,
+            ImageButton preview=finished?iconButton(getString(R.string.browser_transfer_ui_preview, row.name),R.drawable.ic_preview_focus,false,
                     v->openDownloadedFile(row,true)):null;
             ImageButton cancel=platformDownloadActive(row)?iconButton(getString(R.string.browser_download_cancel),
                     R.drawable.ic_close,false,v->confirmPlatformDownloadCancel(row)):null;
@@ -4181,13 +4180,14 @@ public final class BrowserActivity extends Activity {
         scroll.setFillViewport(true);
         LinearLayout bar=new LinearLayout(this);
         scroll.addView(bar);
-        int[] counts=new int[DOWNLOAD_STATUS.length];
+        String[] categories=getResources().getStringArray(R.array.browser_transfer_ui_queue_categories);
+        int[] counts=new int[categories.length];
         if(values!=null)for(Download file:values){counts[0]++;counts[statusGroup(file.status)]++;}
         BrowserDownloadService.Job current=BrowserDownloadService.current();
         if(current!=null&&jobGroup(current)!=2){counts[0]++;counts[jobGroup(current)]++;}
         for(int i=0;i<counts.length;i++){
             int selected=i;
-            Button tab=button(DOWNLOAD_STATUS[i]+" ("+counts[i]+")",v->{downloadStatusFilter=selected;redrawDownloads();});
+            Button tab=button(getString(R.string.browser_transfer_ui_category_count, categories[i], counts[i]),v->{downloadStatusFilter=selected;redrawDownloads();});
             tab.setMinWidth(0);tab.setMinimumWidth(0);tab.setTextSize(12);tab.setPaddingRelative(dp(9),0,dp(9),0);
             if(i==downloadStatusFilter)GroupedSurface.bind(tab,theme,GroupedSurface.SINGLE,true);
             tab.setSelected(i==downloadStatusFilter);
@@ -4200,20 +4200,20 @@ public final class BrowserActivity extends Activity {
     private void redrawDownloads(){rows.removeAllViews();renderQueue(lastQueue);}
 
     private void downloadFilters(){
-        AppSheet sheet=new AppSheet(this,"Find downloads");
-        EditText query=new EditText(this);query.setSingleLine();query.setHint("Search by filename");query.setText(downloadSearch);
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_transfer_ui_find));
+        EditText query=new EditText(this);query.setSingleLine();query.setHint(getString(R.string.browser_transfer_ui_filename_search));query.setText(downloadSearch);
         query.setSaveEnabled(false);sheet.content.addView(query,new LinearLayout.LayoutParams(-1,dp(48)));
         android.widget.Spinner types=new android.widget.Spinner(this);
-        types.setAdapter(new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,BrowserRules.DOWNLOAD_TYPES));
-        types.setSelection(downloadTypeFilter);types.setContentDescription("File type");
+        types.setAdapter(new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,getResources().getStringArray(R.array.browser_transfer_ui_file_types)));
+        types.setSelection(downloadTypeFilter);types.setContentDescription(getString(R.string.browser_transfer_ui_file_type));
         sheet.content.addView(types,new LinearLayout.LayoutParams(-1,dp(48)));
         android.widget.Spinner sort=new android.widget.Spinner(this);
         sort.setAdapter(new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"Newest first","Filename","Largest first"}));
-        sort.setSelection(downloadSort);sort.setContentDescription("Sort downloads");
+                getResources().getStringArray(R.array.browser_transfer_ui_sort_methods)));
+        sort.setSelection(downloadSort);sort.setContentDescription(getString(R.string.browser_transfer_ui_sort));
         sheet.content.addView(sort,new LinearLayout.LayoutParams(-1,dp(48)));
-        sheet.action("Reset",false,false,()->{downloadSearch="";downloadTypeFilter=0;downloadSort=0;redrawDownloads();});
-        sheet.action("Apply",true,false,()->{
+        sheet.action(getString(R.string.browser_transfer_ui_reset),false,false,()->{downloadSearch="";downloadTypeFilter=0;downloadSort=0;redrawDownloads();});
+        sheet.action(getString(R.string.browser_page_theme_apply),true,false,()->{
             downloadSearch=query.getText().toString().trim();downloadTypeFilter=types.getSelectedItemPosition();
             downloadSort=sort.getSelectedItemPosition();redrawDownloads();
         });
@@ -4256,16 +4256,16 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showDownloadDetails(Download file){
-        AppSheet detail=new AppSheet(this,"Download details");
+        AppSheet detail=new AppSheet(this,getString(R.string.browser_transfer_ui_details));
         addMenuBack(detail,()->showDownloadActions(file));
         detail.content.addView(detail.text(file.name,15,theme.ink));
         detail.content.addView(detail.text(status(file.status,file.reason),13,theme.muted));
         if(file.total>=0)detail.content.addView(detail.text(Formatter.formatFileSize(this,file.total),13,theme.muted));
         if(file.status==DownloadManager.STATUS_SUCCESSFUL){
-            detail.action("Open in Anything",true,false,()->openDownloadedFile(file,true));
+            detail.action(getString(R.string.browser_transfer_ui_open_anything),true,false,()->openDownloadedFile(file,true));
             if(Build.VERSION.SDK_INT>=29&&BrowserRules.downloadFileType(file.name)==1)loadVideoDetails(file,detail);
         }
-        detail.action("Done",false,false,null);detail.show();
+        detail.action(getString(R.string.browser_workspace_done),false,false,null);detail.show();
     }
 
     private void loadVideoDetails(Download file,AppSheet detail){
@@ -4278,8 +4278,8 @@ public final class BrowserActivity extends Activity {
                     if(!detail.isShowing()||isDestroyed()||media.width<=0||media.height<=0)return;
                     String info=media.width+" × "+media.height;
                     if(media.durationUs>0)info+=" · "+android.text.format.DateUtils.formatElapsedTime(media.durationUs/1_000_000);
-                    String audio=media.audio==null?"No audio track":"audio/mp4a-latm".equals(media.audio)?"AAC":"Audio track";
-                    if(media.channels==2)audio+=" stereo";
+                    String audio=media.audio==null?getString(R.string.browser_transfer_ui_audio_none):"audio/mp4a-latm".equals(media.audio)?"AAC":getString(R.string.browser_transfer_ui_audio_track);
+                    if(media.channels==2)audio=getString(R.string.browser_transfer_ui_stereo, audio);
                     detail.content.addView(detail.text(info+" · "+audio,13,theme.muted));
                 });
             }catch(IOException|RuntimeException unavailable){/* The basic file details stay available. */}
@@ -4287,33 +4287,33 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showDownloadActions(Download file){
-        AppSheet sheet=new AppSheet(this,"Download actions");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_transfer_ui_actions));
         sheet.content.addView(sheet.text(file.name,15,theme.ink));
-        sheetRow(sheet,"Details",R.drawable.ic_document,GroupedSurface.SINGLE,false,
+        sheetRow(sheet,getString(R.string.browser_transfer_ui_action_details),R.drawable.ic_document,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showDownloadDetails(file);});
         if(file.status==DownloadManager.STATUS_SUCCESSFUL){
-            sheetRow(sheet,"Open in Anything",R.drawable.ic_preview_focus,GroupedSurface.START,false,
+            sheetRow(sheet,getString(R.string.browser_transfer_ui_open_anything),R.drawable.ic_preview_focus,GroupedSurface.START,false,
                     ()->{sheet.dismiss();openDownloadedFile(file,true);});
-            sheetRow(sheet,"Open with",R.drawable.ic_browser_external,GroupedSurface.SOFT,false,
+            sheetRow(sheet,getString(R.string.browser_transfer_ui_open_with),R.drawable.ic_browser_external,GroupedSurface.SOFT,false,
                     ()->{sheet.dismiss();openDownloadedFile(file,false);});
-            sheetRow(sheet,"Share file",R.drawable.ic_share,GroupedSurface.END,false,
+            sheetRow(sheet,getString(R.string.browser_transfer_ui_share),R.drawable.ic_share,GroupedSurface.END,false,
                     ()->{sheet.dismiss();shareDownloadedFile(file);});
             if(file.uri!=null&&Build.VERSION.SDK_INT>=29)
-                sheetRow(sheet,"Rename",R.drawable.ic_rename,GroupedSurface.SINGLE,false,
+                sheetRow(sheet,getString(R.string.browser_transfer_ui_rename),R.drawable.ic_rename,GroupedSurface.SINGLE,false,
                         ()->{sheet.dismiss();renameDownload(file);});
             sheetRow(sheet,getString(R.string.browser_download_remove_entry),R.drawable.ic_close,GroupedSurface.SINGLE,false,
                     ()->{sheet.dismiss();removeDownloadEntry(file);});
         }
         if(file.id>=0&&file.status!=DownloadManager.STATUS_SUCCESSFUL){
-            sheetRow(sheet,"Refresh link",R.drawable.ic_refresh,GroupedSurface.SINGLE,false,
+            sheetRow(sheet,getString(R.string.browser_download_refresh),R.drawable.ic_refresh,GroupedSurface.SINGLE,false,
                     ()->{sheet.dismiss();reviewPlatformRefresh(file);});
         }
         if(platformDownloadActive(file))sheetRow(sheet,getString(R.string.browser_download_cancel),R.drawable.ic_close,
                 GroupedSurface.SINGLE,false,()->{sheet.dismiss();confirmPlatformDownloadCancel(file);});
         addDownloadLinkActions(sheet,downloadLink(file));
-        sheetRow(sheet,"Browse downloaded files",R.drawable.ic_folder,GroupedSurface.SINGLE,false,
+        sheetRow(sheet,getString(R.string.browser_workspace_browse_downloads),R.drawable.ic_folder,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();startActivity(MainActivity.browseDownloads(this));});
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private static final int ACTIVE_PLATFORM_DOWNLOADS=DownloadManager.STATUS_PENDING
@@ -4344,19 +4344,19 @@ public final class BrowserActivity extends Activity {
     }
 
     private void renameDownload(Download file){
-        AppSheet sheet=new AppSheet(this,"Rename file");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_transfer_ui_rename_file));
         addMenuBack(sheet,()->showDownloadActions(file));
         EditText name=new EditText(this);
         name.setSingleLine();name.setSaveEnabled(false);name.setText(file.name);
         int extension=file.name.lastIndexOf('.');
         name.setSelection(0,extension>0?extension:file.name.length());
-        name.setHint("Filename");
+        name.setHint(getString(R.string.browser_transfer_ui_filename));
         sheet.content.addView(name,new LinearLayout.LayoutParams(-1,dp(52)));
-        Button save=sheet.action("Rename",true,false,null);
+        Button save=sheet.action(getString(R.string.browser_transfer_ui_rename),true,false,null);
         save.setOnClickListener(v->{
             String selected=name.getText().toString().trim();
             if(extension>0&&!selected.equals(file.name)&&selected.lastIndexOf('.')<=0)selected+=file.name.substring(extension);
-            if(!BrowserRules.validDownloadName(selected)){name.setError("Enter a valid filename.");return;}
+            if(!BrowserRules.validDownloadName(selected)){name.setError(getString(R.string.browser_transfer_ui_invalid_filename));return;}
             if(selected.equals(file.name)){sheet.dismiss();return;}
             String destination=selected;
             save.setEnabled(false);
@@ -4370,7 +4370,7 @@ public final class BrowserActivity extends Activity {
                 }catch(IOException|RuntimeException unavailable){
                     main.post(()->{
                         if(isDestroyed()||!sheet.isShowing())return;
-                        name.setError("Could not rename file.");save.setEnabled(true);
+                        name.setError(getString(R.string.browser_transfer_ui_rename_failed));save.setEnabled(true);
                     });
                 }
             });
@@ -4382,7 +4382,7 @@ public final class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_download_remove_entry));
         addMenuBack(sheet,()->showDownloadActions(file));
         sheet.content.addView(sheet.text(getString(R.string.browser_download_remove_entry_detail),14,theme.muted));
-        sheet.action("Remove",true,false,()->hideCompletedEntries(java.util.Collections.singletonList(file.historyKey())));
+        sheet.action(getString(R.string.browser_interface_remove),true,false,()->hideCompletedEntries(java.util.Collections.singletonList(file.historyKey())));
         sheet.show();
     }
 
@@ -4390,7 +4390,7 @@ public final class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_download_remove_finished));
         addMenuBack(sheet,this::showDownloadSettings);
         List<String> selected=new ArrayList<>();
-        Button remove=sheet.action("Remove",true,false,()->hideCompletedEntries(selected));
+        Button remove=sheet.action(getString(R.string.browser_interface_remove),true,false,()->hideCompletedEntries(selected));
         remove.setEnabled(false);
         if(lastQueue!=null)for(Download file:lastQueue){
             if(file.status!=DownloadManager.STATUS_SUCCESSFUL)continue;
@@ -4406,7 +4406,7 @@ public final class BrowserActivity extends Activity {
         if(sheet.content.getChildCount()==0)
             sheet.content.addView(sheet.text(getString(R.string.browser_download_remove_empty),14,theme.muted));
         else sheet.content.addView(sheet.text(getString(R.string.browser_download_remove_entry_detail),13,theme.muted));
-        sheet.action("Done",false,false,null);sheet.show();
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
     private void hideCompletedEntries(List<String> rowsToHide){
@@ -4423,17 +4423,16 @@ public final class BrowserActivity extends Activity {
     }
 
     private void reviewPlatformRefresh(Download file){
-        AppSheet sheet=new AppSheet(this,"Refresh link");
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_download_refresh));
         addMenuBack(sheet,()->showDownloadActions(file));
         addDownloadLinkActions(sheet,downloadLink(file));
-        sheet.content.addView(sheet.text("Enter the replacement HTTPS link for "+file.name
-                +". Android starts a new transfer for the replacement.",14,theme.muted));
+        sheet.content.addView(sheet.text(getString(R.string.browser_transfer_ui_replacement, file.name),14,theme.muted));
         EditText input=new EditText(this);input.setHint("https://");input.setSingleLine();input.setSaveEnabled(false);
         input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
         sheet.content.addView(input,new LinearLayout.LayoutParams(-1,dp(48)));
-        sheet.action("Start download",true,false,null).setOnClickListener(v->{
+        sheet.action(getString(R.string.browser_transfer_ui_start),true,false,null).setOnClickListener(v->{
             URI uri=BrowserRules.https(input.getText().toString().trim());
-            if(uri==null){input.setError("Enter a valid HTTPS link.");return;}
+            if(uri==null){input.setError(getString(R.string.browser_transfer_ui_https_required));return;}
             sheet.dismiss();enqueue(uri,file.name);
         });
         sheet.show();
@@ -4441,13 +4440,13 @@ public final class BrowserActivity extends Activity {
 
     private void addDownloadLinkActions(AppSheet sheet,URI download){
         if(download==null)return;
-        sheetRow(sheet,"Open download link",R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,
+        sheetRow(sheet,getString(R.string.browser_transfer_ui_open_link),R.drawable.ic_browser_external,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();navigate(download);});
-        sheetRow(sheet,"Copy download link",R.drawable.ic_copy,GroupedSurface.SINGLE,false,()->{
+        sheetRow(sheet,getString(R.string.browser_transfer_ui_copy_link),R.drawable.ic_copy,GroupedSurface.SINGLE,false,()->{
             sheet.dismiss();
             ClipboardManager clipboard=getSystemService(ClipboardManager.class);
             if(clipboard!=null){
-                ClipData clip=ClipData.newPlainText("Download link",download.toASCIIString());
+                ClipData clip=ClipData.newPlainText(getString(R.string.browser_transfer_ui_clipboard_label),download.toASCIIString());
                 if(download.getRawQuery()!=null&&Build.VERSION.SDK_INT>=24){
                     android.os.PersistableBundle metadata=new android.os.PersistableBundle();
                     metadata.putBoolean("android.content.extra.IS_SENSITIVE",true);
@@ -4479,24 +4478,24 @@ public final class BrowserActivity extends Activity {
     private void openDownloadedFile(Download file,boolean internal){
         try{
             Uri uri=resolvedDownloadedUri(file);
-            if(uri==null){hlsNotice("The file is no longer available.");return;}
+            if(uri==null){hlsNotice(getString(R.string.browser_transfer_ui_gone));return;}
             Intent open=internal?FileViewerActivity.browserDownloadIntent(this,uri,file.name,file.total,file.id)
                     :Intent.createChooser(new Intent(Intent.ACTION_VIEW).setData(uri)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),"Open with");
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),getString(R.string.browser_transfer_ui_open_with));
             startActivity(open);
-        }catch(RuntimeException unavailable){hlsNotice("Could not open this file.");}
+        }catch(RuntimeException unavailable){hlsNotice(getString(R.string.browser_transfer_ui_open_failed));}
     }
 
     private void shareDownloadedFile(Download file){
         try{
             Uri uri=resolvedDownloadedUri(file);
-            if(uri==null){hlsNotice("The file is no longer available.");return;}
+            if(uri==null){hlsNotice(getString(R.string.browser_transfer_ui_gone));return;}
             String type=getContentResolver().getType(uri);
             Intent share=new Intent(Intent.ACTION_SEND).setType(type==null?"application/octet-stream":type)
                     .putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             share.setClipData(ClipData.newRawUri(file.name,uri));
-            startActivity(Intent.createChooser(share,"Share file"));
-        }catch(RuntimeException unavailable){hlsNotice("Could not share this file.");}
+            startActivity(Intent.createChooser(share,getString(R.string.browser_transfer_ui_share)));
+        }catch(RuntimeException unavailable){hlsNotice(getString(R.string.browser_transfer_ui_share_failed));}
     }
 
     private List<Download> lastQueue;
@@ -4516,27 +4515,27 @@ public final class BrowserActivity extends Activity {
         }
         @Override public int hashCode(){return java.util.Objects.hash(name,status,reason,done,total,modified,id,uri);}
     }
-    private static String status(int value,int reason){
+    private String status(int value,int reason){
         switch(value){
-            case DownloadManager.STATUS_PENDING:return "Queued";
-            case DownloadManager.STATUS_RUNNING:return "Downloading";
-            case DownloadManager.STATUS_SUCCESSFUL:return "Complete";
+            case DownloadManager.STATUS_PENDING:return getString(R.string.browser_transfer_ui_queued);
+            case DownloadManager.STATUS_RUNNING:return getString(R.string.browser_transfer_ui_downloading);
+            case DownloadManager.STATUS_SUCCESSFUL:return getString(R.string.browser_transfer_ui_complete);
             case DownloadManager.STATUS_PAUSED:
                 switch(reason){
-                    case DownloadManager.PAUSED_WAITING_FOR_NETWORK:return "Waiting for a connection";
-                    case DownloadManager.PAUSED_WAITING_TO_RETRY:return "Android will retry";
-                    case DownloadManager.PAUSED_QUEUED_FOR_WIFI:return "Waiting for Wi-Fi";
-                    default:return "Waiting on Android";
+                    case DownloadManager.PAUSED_WAITING_FOR_NETWORK:return getString(R.string.browser_transfer_ui_wait_connection);
+                    case DownloadManager.PAUSED_WAITING_TO_RETRY:return getString(R.string.browser_transfer_ui_wait_android_retry);
+                    case DownloadManager.PAUSED_QUEUED_FOR_WIFI:return getString(R.string.browser_transfer_ui_wait_wifi);
+                    default:return getString(R.string.browser_transfer_ui_wait_android);
                 }
             case DownloadManager.STATUS_FAILED:
                 switch(reason){
-                    case DownloadManager.ERROR_INSUFFICIENT_SPACE:return "Not enough storage";
-                    case DownloadManager.ERROR_DEVICE_NOT_FOUND:return "Storage unavailable";
-                    case DownloadManager.ERROR_CANNOT_RESUME:return "Android couldn't resume";
-                    case DownloadManager.ERROR_FILE_ALREADY_EXISTS:return "A file with this name already exists";
-                    default:return reason>=400&&reason<=599?"Server declined (HTTP "+reason+")":"Download failed";
+                    case DownloadManager.ERROR_INSUFFICIENT_SPACE:return getString(R.string.browser_transfer_ui_no_space);
+                    case DownloadManager.ERROR_DEVICE_NOT_FOUND:return getString(R.string.browser_transfer_ui_no_storage);
+                    case DownloadManager.ERROR_CANNOT_RESUME:return getString(R.string.browser_transfer_ui_resume_failed);
+                    case DownloadManager.ERROR_FILE_ALREADY_EXISTS:return getString(R.string.browser_transfer_ui_already_exists);
+                    default:return reason>=400&&reason<=599?getString(R.string.browser_transfer_ui_server_declined, reason):getString(R.string.browser_transfer_ui_failed);
                 }
-            default:return "Status unavailable";
+            default:return getString(R.string.browser_transfer_ui_unavailable);
         }
     }
 

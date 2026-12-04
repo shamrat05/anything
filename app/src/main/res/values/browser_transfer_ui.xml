@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_transfer_ui_link_attention">Link needs attention</string>
+    <string name="browser_transfer_ui_paused">Paused</string>
+    <string name="browser_transfer_ui_finished">Finished</string>
+    <string name="browser_transfer_ui_stopped">Download stopped</string>
+    <string name="browser_transfer_ui_downloading">Downloading</string>
+    <string name="browser_transfer_ui_actions">Download actions</string>
+    <string name="browser_transfer_ui_open_source">Open source page</string>
+    <string name="browser_transfer_ui_queue_failed">Android couldn\'t queue the download. Check that storage is available.</string>
+    <string name="browser_transfer_ui_queue_unavailable">The download queue is unavailable.</string>
+    <string name="browser_transfer_ui_queue_empty">No downloads yet.</string>
+    <string name="browser_transfer_ui_queue_no_match">No matching downloads.</string>
+    <string name="browser_transfer_ui_find">Find downloads</string>
+    <string name="browser_transfer_ui_filename_search">Search by filename</string>
+    <string name="browser_transfer_ui_file_type">File type</string>
+    <string name="browser_transfer_ui_sort">Sort downloads</string>
+    <string name="browser_transfer_ui_reset">Reset</string>
+    <string name="browser_transfer_ui_details">Download details</string>
+    <string name="browser_transfer_ui_open_anything">Open in Anything</string>
+    <string name="browser_transfer_ui_audio_none">No audio track</string>
+    <string name="browser_transfer_ui_audio_track">Audio track</string>
+    <string name="browser_transfer_ui_action_details">Details</string>
+    <string name="browser_transfer_ui_open_with">Open with</string>
+    <string name="browser_transfer_ui_share">Share file</string>
+    <string name="browser_transfer_ui_rename">Rename</string>
+    <string name="browser_transfer_ui_rename_file">Rename file</string>
+    <string name="browser_transfer_ui_filename">Filename</string>
+    <string name="browser_transfer_ui_invalid_filename">Enter a valid filename.</string>
+    <string name="browser_transfer_ui_rename_failed">Could not rename file.</string>
+    <string name="browser_transfer_ui_start">Start download</string>
+    <string name="browser_transfer_ui_https_required">Enter a valid HTTPS link.</string>
+    <string name="browser_transfer_ui_open_link">Open download link</string>
+    <string name="browser_transfer_ui_copy_link">Copy download link</string>
+    <string name="browser_transfer_ui_clipboard_label">Download link</string>
+    <string name="browser_transfer_ui_gone">The file is no longer available.</string>
+    <string name="browser_transfer_ui_open_failed">Could not open this file.</string>
+    <string name="browser_transfer_ui_share_failed">Could not share this file.</string>
+    <string name="browser_transfer_ui_queued">Queued</string>
+    <string name="browser_transfer_ui_complete">Complete</string>
+    <string name="browser_transfer_ui_wait_connection">Waiting for a connection</string>
+    <string name="browser_transfer_ui_wait_android_retry">Android will retry</string>
+    <string name="browser_transfer_ui_wait_wifi">Waiting for Wi-Fi</string>
+    <string name="browser_transfer_ui_wait_android">Waiting on Android</string>
+    <string name="browser_transfer_ui_no_space">Not enough storage</string>
+    <string name="browser_transfer_ui_no_storage">Storage unavailable</string>
+    <string name="browser_transfer_ui_resume_failed">Android couldn\'t resume</string>
+    <string name="browser_transfer_ui_already_exists">A file with this name already exists</string>
+    <string name="browser_transfer_ui_failed">Download failed</string>
+    <string name="browser_transfer_ui_unavailable">Status unavailable</string>
+    <string name="browser_transfer_ui_actions_for">Download actions for %1$s</string>
+    <string name="browser_transfer_ui_preview">Preview %1$s</string>
+    <string name="browser_transfer_ui_category_count">%1$s (%2$d)</string>
+    <string name="browser_transfer_ui_stereo">%1$s stereo</string>
+    <string name="browser_transfer_ui_replacement">Enter the replacement HTTPS link for %1$s. Android starts a new transfer for the replacement.</string>
+    <string name="browser_transfer_ui_server_declined">Server declined (HTTP %1$d)</string>
+    <string name="browser_transfer_ui_saved_as">Saved to Downloads as %1$s</string>
+    <string name="browser_transfer_ui_check_saved">Check Downloads for the saved file.</string>
+    <string name="browser_transfer_ui_partial_unavailable">The partial file is unavailable. Add the link again to restart.</string>
+    <string name="browser_transfer_ui_segments_unavailable">The saved segments are unavailable. Add the video again to restart.</string>
+    <string name="browser_transfer_ui_link_refresh_needed">Refresh the link to continue.</string>
+    <string name="browser_transfer_ui_interrupted">Interrupted. Tap Resume to continue.</string>
+    <string name="browser_transfer_ui_connecting">Connecting over HTTPS…</string>
+    <string name="browser_transfer_ui_checking_bytes">Checking the saved bytes…</string>
+    <string name="browser_transfer_ui_close_other">Close the other direct download first.</string>
+    <string name="browser_transfer_ui_another_finishing">Another direct download is finishing. Try again.</string>
+    <string name="browser_transfer_ui_pausing">Pausing…</string>
+    <string name="browser_transfer_ui_cancelling">Cancelling…</string>
+    <string name="browser_transfer_ui_saving">Saving completed file…</string>
+    <string name="browser_transfer_ui_wait_server">Waiting for server</string>
+    <string name="browser_transfer_ui_multi_connection">Downloading with multiple connections</string>
+    <string name="browser_transfer_ui_partial_reset_failed">The partial download could not be reset.</string>
+    <string name="browser_transfer_ui_paused_resume">Paused. Tap Resume to continue.</string>
+    <string name="browser_transfer_ui_link_refresh_failed">The refreshed link could not be verified. Your download is still paused.</string>
+    <string name="browser_transfer_ui_connection_stopped">Connection stopped. Tap Resume to verify and continue.</string>
+    <string name="browser_transfer_ui_checkpoint_failed">Couldn’t save the interrupted download.</string>
+    <string name="browser_transfer_ui_publish_review">Android could not confirm the final file. Check Downloads.</string>
+    <string name="browser_transfer_ui_wait_battery">Waiting for battery</string>
+    <string name="browser_transfer_ui_hls_refreshed_check">Checking saved segments against the refreshed link…</string>
+    <string name="browser_transfer_ui_hls_try_resume">Another HLS operation is finishing. Tap Resume to try again.</string>
+    <string name="browser_transfer_ui_hls_pausing">Pausing after the current segment…</string>
+    <string name="browser_transfer_ui_hls_check_segments">Checking saved segments…</string>
+    <string name="browser_transfer_ui_hls_downloading_video">Downloading video</string>
+    <string name="browser_transfer_ui_hls_downloading_audio">Downloading audio</string>
+    <string name="browser_transfer_ui_hls_checking_video">Checking the saved video…</string>
+    <string name="browser_transfer_ui_hls_combining">Combining video and audio…</string>
+    <string name="browser_transfer_ui_hls_preparing_mp4">Preparing MP4…</string>
+    <string name="browser_transfer_ui_hls_saving">Saving video to Downloads…</string>
+    <string name="browser_transfer_ui_hls_finishing">Finishing in Downloads…</string>
+    <string name="browser_transfer_ui_hls_refresh_failed">The refreshed link could not be verified. Your saved segments are still paused.</string>
+    <string name="browser_transfer_ui_hls_live">Live playlists cannot be saved here.</string>
+    <string name="browser_transfer_ui_hls_protected">This playlist uses protected or encrypted video.</string>
+    <string name="browser_transfer_ui_hls_address">This playlist uses cross-site, private or unsupported URLs.</string>
+    <string name="browser_transfer_ui_hls_limits">This playlist exceeds the download limits.</string>
+    <string name="browser_transfer_ui_hls_format">The server returned a malformed playlist or a playlist with unexpected values.</string>
+    <string name="browser_transfer_ui_hls_feature">This HLS playlist uses an unsupported feature.</string>
+    <string name="browser_transfer_ui_hls_invalid">This HLS playlist could not be validated.</string>
+    <string name="browser_transfer_ui_hls_inspect_failed">Could not inspect this public HLS playlist.</string>
+    <string name="browser_transfer_ui_hls_try_again">Another HLS operation is finishing. Try again.</string>
+    <string name="browser_transfer_ui_unsafe_captured">Unsafe captured media request.</string>
+    <string name="browser_transfer_ui_unsafe_request">Unsafe download request.</string>
+    <string name="browser_transfer_ui_unsupported_path">Unsupported download path.</string>
+    <string name="browser_transfer_ui_invalid_range">Invalid parallel download range.</string>
+    <string name="browser_transfer_ui_unconfirmed_part">The server did not confirm the requested download part.</string>
+    <string name="browser_transfer_ui_unsupported_response">Unsupported HTTP response.</string>
+    <string name="browser_transfer_ui_malformed_header">Malformed HTTP header.</string>
+    <string name="browser_transfer_ui_ambiguous_headers">Ambiguous HTTP download headers.</string>
+    <string name="browser_transfer_ui_too_many_headers">Too many HTTP headers.</string>
+    <string name="browser_transfer_ui_malformed_header_line">Malformed HTTP header line.</string>
+    <string name="browser_transfer_ui_header_size">HTTP headers exceed the download limit.</string>
+    <string name="browser_transfer_ui_unexpected_initial_range">Unexpected range in the initial download.</string>
+    <string name="browser_transfer_ui_not_mp4">The server did not return an MP4 file.</string>
+    <string name="browser_transfer_ui_empty_video">The server returned an empty video.</string>
+    <string name="browser_transfer_ui_not_subtitle">The server did not return a subtitle file.</string>
+    <string name="browser_transfer_ui_empty_subtitle">The server returned an empty subtitle file.</string>
+    <string name="browser_transfer_ui_unsafe_resume">The server did not confirm a safe resume. Nothing was appended.</string>
+    <string name="browser_transfer_ui_changed_download">The download changed. Nothing was appended.</string>
+    <string name="browser_transfer_ui_wrong_bytes">The server returned the wrong bytes. Nothing was appended.</string>
+    <string name="browser_transfer_ui_known_length">Direct downloads need a known size of 5 GB or less.</string>
+    <string name="browser_transfer_ui_invalid_length">The server did not report a valid download size.</string>
+    <string name="browser_transfer_ui_unexpected_stream_range">Unexpected range in stream response.</string>
+    <string name="browser_transfer_ui_auth">The server requested authentication. Anything did not send credentials.</string>
+    <string name="browser_transfer_ui_cookie">The server sent a cookie. Anything does not use site cookies for downloads.</string>
+    <string name="browser_transfer_ui_streamed_framing">The server used streamed transfer framing. This download requires a fixed-length response.</string>
+    <string name="browser_transfer_ui_compressed">The server compressed this response. This download requires an uncompressed file.</string>
+    <string name="browser_transfer_ui_multipart">The server returned a multipart response instead of one file.</string>
+    <string name="browser_transfer_ui_ambiguous_file">This server does not provide an unambiguous public file.</string>
+    <string name="browser_transfer_ui_playlist_limit">The playlist exceeds the download limit.</string>
+    <string name="browser_transfer_ui_playlist_empty">The server returned an empty playlist.</string>
+    <string name="browser_transfer_ui_media_framing">Ambiguous or unsupported media framing.</string>
+    <string name="browser_transfer_ui_chunk_size">Invalid media chunk size.</string>
+    <string name="browser_transfer_ui_trailers">Media trailers are not supported.</string>
+    <string name="browser_transfer_ui_chunk_delimiter">Invalid media chunk delimiter.</string>
+    <string name="browser_transfer_ui_download_refused">The server refused this download (HTTP 403). No credentials were sent.</string>
+    <string name="browser_transfer_ui_download_proxy_auth">The server requires sign-in or proxy authentication (HTTP %1$d). No credentials were sent.</string>
+    <string name="browser_transfer_ui_http_no_file">The server could not provide the file (HTTP %1$d).</string>
+    <string name="browser_transfer_ui_temp_changed">The temporary file changed. Nothing was appended.</string>
+    <string name="browser_transfer_ui_different_saved_bytes">The server sent different bytes for the saved part. Nothing was appended.</string>
+    <string name="browser_transfer_ui_temp_length">The temporary file did not match the verified length.</string>
+    <string name="browser_transfer_ui_hls_rate_limit">Server rate limit. Saved segments are available to resume after the retry delay.</string>
+    <string name="browser_transfer_ui_hls_saved_segments_error">Couldn’t verify the saved segments. Refresh the link to continue.</string>
+    <string name="browser_transfer_ui_hls_connection_stopped">Connection stopped. Tap Resume to continue.</string>
+    <string name="browser_transfer_ui_hls_save_failed">Could not save this HLS video. No finished file was confirmed.</string>
+    <string name="browser_transfer_ui_direct_failed">Couldn’t finish this direct download. No file was published.</string>
+    <string name="browser_transfer_ui_cancelled">Cancelled</string>
+    <string name="browser_transfer_ui_file_changed">The file changed between download attempts.</string>
+    <string name="browser_transfer_ui_space_download">Not enough space for this download.</string>
+    <string name="browser_transfer_ui_not_webvtt">The file is not a WebVTT subtitle.</string>
+    <string name="browser_transfer_ui_not_video">The received file could not be read as video.</string>
+    <string name="browser_transfer_ui_unsafe_hls_address">Unsafe HLS transport address.</string>
+    <string name="browser_transfer_ui_unverified_media_redirect">The media redirect could not be verified.</string>
+    <string name="browser_transfer_ui_invalid_media_redirect">The server returned an invalid media redirect.</string>
+    <string name="browser_transfer_ui_too_many_media_redirects">The media server redirected too many times.</string>
+    <string name="browser_transfer_ui_unsafe_playlist">Unsafe playlist address.</string>
+    <string name="browser_transfer_ui_unapproved_variant">Unapproved playlist variant.</string>
+    <string name="browser_transfer_ui_choose_finite_variant">Choose a finite HLS variant first.</string>
+    <string name="browser_transfer_ui_download_size_limit">The download reached its size limit.</string>
+    <string name="browser_transfer_ui_refreshed_different">The refreshed stream contains different video bytes.</string>
+    <string name="browser_transfer_ui_unsafe_address">Unsafe download address.</string>
+    <string name="browser_transfer_ui_network_proxy">This network uses a proxy. Choose Android download instead.</string>
+    <string name="browser_transfer_ui_public_server_unverified">Couldn’t verify a public server address.</string>
+    <string name="browser_transfer_ui_public_server_required">The address is not a public HTTPS server.</string>
+    <string name="browser_transfer_ui_direct_no_redirect">The server redirects this link. Use a direct HTTPS file link.</string>
+    <string name="browser_transfer_ui_hls_audio_duration">The separate audio duration did not match the video.</string>
+    <string name="browser_transfer_ui_hls_repeated_segment">The playlist reuses a segment URL. Repeated or byte-range segments are not supported.</string>
+    <string name="browser_transfer_ui_hls_other_master">The selected quality points to another quality list, not a media playlist.</string>
+    <string name="browser_transfer_ui_hls_low_latency">This playlist uses low-latency partial segments, which are not supported for saving.</string>
+    <string name="browser_transfer_ui_hls_bad_instruction">The playlist has an unrecognizable instruction.</string>
+    <string name="browser_transfer_ui_hls_bad_variant_metadata">The quality list uses unsupported variant metadata.</string>
+    <string name="browser_transfer_ui_hls_tracks">This video quality references separate tracks.</string>
+    <string name="browser_transfer_ui_hls_requires_single">This video quality references separate tracks. The current downloader requires a self-contained quality.</string>
+    <string name="browser_transfer_ui_hls_paused_count">Paused after %1$d segments.</string>
+    <string name="browser_transfer_ui_refresh_unavailable">The file link is unavailable (HTTP %1$d). Use Refresh link if a new link is available.</string>
+    <string name="browser_transfer_ui_refresh_if_link">%1$s Use Refresh link only if the site offers a new download link.</string>
+    <string name="browser_transfer_ui_unsupported_tag">Unsupported HLS tag: %1$s.</string>
+    <string name="browser_transfer_ui_hls_offline_optout">This playlist says not to save media for offline replay (EXT-X-ALLOW-CACHE:NO).</string>
+    <string name="browser_transfer_ui_hls_initialization">This playlist uses an initialization segment, usually fragmented MP4. This downloader currently saves MPEG-TS.</string>
+    <string name="browser_transfer_ui_hls_byte_range">This playlist references byte ranges inside shared files. This download mode is not supported yet.</string>
+    <string name="browser_transfer_ui_hls_discontinuity">This playlist has a stream discontinuity. It cannot be joined safely by the current downloader.</string>
+    <string name="browser_transfer_ui_hls_self_contained">This playlist declares separate tracks. The current downloader requires a self-contained video quality.</string>
+    <string-array name="browser_transfer_ui_queue_categories">
+        <item>All</item>
+        <item>Active</item>
+        <item>Finished</item>
+        <item>Errors</item>
+    </string-array>
+    <string-array name="browser_transfer_ui_file_types">
+        <item>All types</item>
+        <item>Videos</item>
+        <item>Music</item>
+        <item>Subtitles</item>
+        <item>Photos</item>
+        <item>Documents</item>
+        <item>Archives</item>
+        <item>Apps</item>
+        <item>Torrents</item>
+        <item>Other</item>
+    </string-array>
+    <string-array name="browser_transfer_ui_sort_methods">
+        <item>Newest first</item>
+        <item>Filename</item>
+        <item>Largest first</item>
+    </string-array>
+    <string name="browser_transfer_ui_folder_access_missing">Access to the chosen Downloads folder is missing. Choose it again in Download location.</string>
+    <string name="browser_transfer_ui_folder_internal_storage">Choose a folder from Android’s internal storage.</string>
+    <string name="browser_transfer_ui_folder_unavailable">This folder is unavailable for new downloads.</string>
+    <string name="browser_transfer_ui_offline_invalid">Invalid offline page.</string>
+    <string name="browser_transfer_ui_offline_storage">Could not open saved pages.</string>
+    <string name="browser_transfer_ui_offline_make_room">Remove a saved page to make room.</string>
+    <string name="browser_transfer_ui_offline_prepare_failed">Could not prepare the offline page.</string>
+    <string name="browser_transfer_ui_offline_too_large">This page is too large to save offline.</string>
+</resources>

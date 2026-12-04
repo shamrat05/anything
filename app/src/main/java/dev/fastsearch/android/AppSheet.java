@@ -41,7 +41,7 @@ final class AppSheet extends Dialog {
         TextView label=titleLabel=text(title,18,theme.ink);label.setTypeface(activity.getResources().getFont(R.font.inter_medium));
         label.setMaxLines(2);label.setEllipsize(TextUtils.TruncateAt.END);
         heading.addView(label,new LinearLayout.LayoutParams(0,dp(52),1));
-        ImageButton close=closeButton=new ImageButton(activity);close.setImageResource(R.drawable.ic_close);close.setContentDescription("Close");
+        ImageButton close=closeButton=new ImageButton(activity);close.setImageResource(R.drawable.ic_close);close.setContentDescription(activity.getText(R.string.app_sheet_close));
         close.setImageTintList(ColorStateList.valueOf(theme.muted));close.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,shape(Color.WHITE,dp(24))));close.setPadding(dp(14),dp(14),dp(14),dp(14));close.setOnClickListener(v->{if(userClose==null)dismiss();else userClose.run();});
         heading.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));panel.addView(heading);
         content=new LinearLayout(activity);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(0,dp(4),0,dp(16));

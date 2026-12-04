@@ -10,11 +10,15 @@ INTERNET = 'android.permission.INTERNET'
 INSTALLER = 'android.permission.REQUEST_INSTALL_PACKAGES'
 SMS = 'android.permission.READ_SMS'
 BROWSER = 'dev.fastsearch.android.BrowserActivity'
+BROWSER_AUDIO_SERVICE = 'dev.fastsearch.android.BrowserBackgroundPlaybackService'
+BROWSER_AUDIO_PERMISSION = 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
 BROWSER_FLAG = '--allow-reviewed-browser-network'
 # Keep the published builds pinned to their original grants.
-DOWNLOAD_PERMISSION_RELEASE = ('8', '1.0.3')
-REVIEWED_BROWSER_RELEASES = {('5', '1.0.3'), ('6', '1.0.3'), ('7', '1.0.3'), DOWNLOAD_PERMISSION_RELEASE}
-DOWNLOAD_PERMISSIONS = frozenset({'android.permission.ACCESS_NETWORK_STATE', 'android.permission.WAKE_LOCK'})
+BROWSER_PERMISSION_RELEASE = ('8', '1.0.3')
+REVIEWED_BROWSER_RELEASES = {('5', '1.0.3'), ('6', '1.0.3'), ('7', '1.0.3'), BROWSER_PERMISSION_RELEASE}
+BROWSER_ADDED_PERMISSIONS = frozenset({
+    'android.permission.ACCESS_NETWORK_STATE', 'android.permission.WAKE_LOCK', BROWSER_AUDIO_PERMISSION,
+})
 CORE = {
     'android.permission.MANAGE_EXTERNAL_STORAGE': {},
     'android.permission.READ_EXTERNAL_STORAGE': {A + 'maxSdkVersion': '29'},
@@ -114,8 +118,8 @@ def verify_manifest(root, identity, edition, browser_network, reported_permissio
         expected[SMS] = {}
     if browser_network:
         expected[INTERNET] = {}
-        if (code, version) == DOWNLOAD_PERMISSION_RELEASE:
-            expected.update({name: {} for name in DOWNLOAD_PERMISSIONS})
+        if (code, version) == BROWSER_PERMISSION_RELEASE:
+            expected.update({name: {} for name in BROWSER_ADDED_PERMISSIONS})
     actual = permissions_from_manifest(root)
     if reported_permissions is not None and set(actual) != reported_permissions:
         raise SystemExit('APK permission tool output and the actual binary manifest disagree.')
@@ -142,4 +146,18 @@ def verify_manifest(root, identity, edition, browser_network, reported_permissio
         alias_names = {BROWSER, '.BrowserActivity', 'BrowserActivity'}
         if any(item.get(A + 'targetActivity') in alias_names for item in app.findall('activity-alias')):
             raise SystemExit('BrowserActivity must not have an alternate entry via an alias.')
+    audio_names = {BROWSER_AUDIO_SERVICE, '.BrowserBackgroundPlaybackService', 'BrowserBackgroundPlaybackService'}
+    audio_services = [item for item in app.findall('service') if item.get(A + 'name') in audio_names]
+    if browser_network and (code, version) == BROWSER_PERMISSION_RELEASE:
+        if len(audio_services) != 1:
+            raise SystemExit('Build 8 requires one browser background audio service.')
+        audio = audio_services[0]
+        service_type = audio.get(A + 'foregroundServiceType', '')
+        if service_type.startswith('0x'):
+            service_type = str(int(service_type, 16)) if re.fullmatch(r'0x[0-9a-fA-F]+', service_type) else ''
+        if (audio.get(A + 'exported') != 'false' or audio.find('intent-filter') is not None
+                or audio.get(A + 'stopWithTask') != 'false' or service_type not in {'mediaPlayback', '2'}):
+            raise SystemExit('Browser background audio service must be private and use the exact mediaPlayback type.')
+    elif audio_services:
+        raise SystemExit('Browser background audio service is limited to the reviewed release.')
     return set(actual)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_audio_listen_background">পেছনে শুনুন</string>
+    <string name="browser_audio_channel">ব্রাউজারের অডিও প্লেব্যাক</string>
+    <string name="browser_audio_title">ব্রাউজারের অডিও</string>
+    <string name="browser_audio_play">চালান</string>
+    <string name="browser_audio_stop">বন্ধ করুন</string>
+    <string name="browser_audio_failed">এই স্ট্রিমটি পেছনে চালানো যায়নি।</string>
+</resources>

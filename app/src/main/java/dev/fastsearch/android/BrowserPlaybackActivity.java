@@ -27,6 +27,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.BaseDataSource;
@@ -57,6 +58,7 @@ public final class BrowserPlaybackActivity extends Activity {
     private PlayerView video;
     private LinearLayout toolbar;
     private ImageButton pictureInPicture;
+    private ImageButton backgroundAudio;
     private TextView message;
     private URI playlist;
     private URI audioPlaylist;
@@ -89,6 +91,7 @@ public final class BrowserPlaybackActivity extends Activity {
         }
         URI origin = BrowserRules.browsingHttps(getIntent().getStringExtra(EXTRA_ORIGIN));
         playback = new BrowserDownloadProtocol.PlaybackContext(origin, getIntent().getStringExtra(EXTRA_AGENT));
+        if (saved == null) BrowserBackgroundPlaybackService.stopCurrent(this);
         if (saved != null) {
             position = saved.getLong("position");
             shouldPlay = saved.getBoolean("playing", true);
@@ -121,6 +124,14 @@ public final class BrowserPlaybackActivity extends Activity {
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPaddingRelative(dp(8), 0, dp(16), 0);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        backgroundAudio = new ImageButton(this);
+        backgroundAudio.setImageResource(R.drawable.ic_audio);
+        backgroundAudio.setColorFilter(theme.ink);
+        backgroundAudio.setBackgroundColor(theme.chrome);
+        backgroundAudio.setContentDescription(getText(R.string.browser_audio_listen_background));
+        backgroundAudio.setVisibility(View.GONE);
+        backgroundAudio.setOnClickListener(view -> continueAsBackgroundAudio());
+        toolbar.addView(backgroundAudio, new LinearLayout.LayoutParams(dp(48), dp(48)));
         if(getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)){
             pictureInPicture=new ImageButton(this);
             pictureInPicture.setImageResource(R.drawable.ic_pip);
@@ -164,18 +175,36 @@ public final class BrowserPlaybackActivity extends Activity {
                 video.setKeepScreenOn(playing);
                 updatePictureInPicture();
             }
+            @Override public void onTracksChanged(Tracks tracks) {
+                backgroundAudio.setVisibility(tracks.isTypeSelected(C.TRACK_TYPE_AUDIO) ? View.VISIBLE : View.GONE);
+            }
             @Override public void onVideoSizeChanged(VideoSize size) { updatePictureInPicture(); }
         });
         video.setPlayer(player);
-        DataSource.Factory data = () -> new PublicHlsSource(playback);
-        HlsMediaSource.Factory hls = new HlsMediaSource.Factory(data);
-        MediaSource source = hls.createMediaSource(hlsItem(playlist));
-        if (audioPlaylist != null) {
-            source = new MergingMediaSource(true, true, source, hls.createMediaSource(hlsItem(audioPlaylist)));
-        }
-        player.setMediaSource(source, position);
+        player.setMediaSource(hlsSource(playlist, audioPlaylist), position);
         player.setPlayWhenReady(shouldPlay);
         player.prepare();
+    }
+
+    private MediaSource hlsSource(URI primary, URI alternateAudio) {
+        BrowserDownloadProtocol.PlaybackContext authorized = playback;
+        DataSource.Factory data = () -> new PublicHlsSource(authorized);
+        HlsMediaSource.Factory hls = new HlsMediaSource.Factory(data);
+        MediaSource source = hls.createMediaSource(hlsItem(primary));
+        return alternateAudio == null ? source
+                : new MergingMediaSource(true, true, source, hls.createMediaSource(hlsItem(alternateAudio)));
+    }
+
+    private void continueAsBackgroundAudio() {
+        if (player == null || isInPictureInPictureMode() || !player.getCurrentTracks().isTypeSelected(C.TRACK_TYPE_AUDIO)) return;
+        URI source = audioPlaylist == null ? playlist : audioPlaylist;
+        if (BrowserBackgroundPlaybackService.begin(this, hlsSource(source, null), player.getCurrentPosition(),
+                player.getPlaybackParameters())) {
+            player.pause();
+            finish();
+        } else {
+            android.widget.Toast.makeText(this, R.string.browser_audio_failed, android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle saved) {
