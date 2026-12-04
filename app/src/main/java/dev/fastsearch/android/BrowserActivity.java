@@ -186,6 +186,7 @@ public final class BrowserActivity extends Activity {
     private static final int EXPORT_WORKSPACE=74, IMPORT_WORKSPACE=75;
     private static final int SCAN_QR_CAMERA=76, SCAN_QR_IMAGE=77;
     private static final int PICK_DOWNLOAD_FOLDER=78;
+    private static final int PICK_THEME_PACKAGE=79;
     private EditText address;
     private boolean updatingAddress;
     private AppSheet tabPicker, pagePicker, bookmarkPicker, linkPicker, mediaPicker, historyPicker;
@@ -1980,7 +1981,68 @@ public final class BrowserActivity extends Activity {
                     });
             row.setSelected(current==i);
         }
+        AppThemePackage imported=AppThemePackage.selected(appearance);
+        if(imported!=null){
+            sheet.content.addView(sheet.text(getString(R.string.browser_theme_active,imported.name),14,theme.muted));
+            sheetRow(sheet,getString(R.string.browser_theme_remove),R.drawable.ic_close,GroupedSurface.START,false,()->{
+                appearance.edit().remove(AppThemePackage.PREFERENCE).apply();
+                sheet.dismiss();recreate();
+            });
+        }
+        sheetRow(sheet,getString(R.string.browser_theme_import),R.drawable.ic_document,
+                imported==null?GroupedSurface.SINGLE:GroupedSurface.END,false,()->{
+            sheet.dismiss();
+            try{
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain"}),PICK_THEME_PACKAGE);
+            }catch(android.content.ActivityNotFoundException unavailable){
+                hlsNotice(getString(R.string.browser_interface_file_picker_unavailable));
+            }
+        });
         sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
+    }
+
+    private void reviewThemePackage(Uri document){
+        worker.execute(()->{
+            AppThemePackage imported=null;
+            if("content".equals(document.getScheme())){
+                try(InputStream stream=getContentResolver().openInputStream(document)){
+                    if(stream!=null){
+                        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                        byte[] buffer=new byte[512];
+                        for(int count;(count=stream.read(buffer))!=-1;){
+                            if(count==0||bytes.size()+count>AppThemePackage.MAX_BYTES)throw new IOException("Theme file is too large.");
+                            bytes.write(buffer,0,count);
+                        }
+                        String source=StandardCharsets.UTF_8.newDecoder()
+                                .decode(java.nio.ByteBuffer.wrap(bytes.toByteArray())).toString();
+                        imported=AppThemePackage.parse(source);
+                    }
+                }catch(IOException|RuntimeException invalid){/* Report an unreadable or invalid palette. */}
+            }
+            AppThemePackage selected=imported;
+            main.post(()->{
+                if(isDestroyed()||isFinishing())return;
+                if(selected==null){
+                    showWorkspaceTheme();
+                    hlsNotice(getString(R.string.browser_theme_invalid));
+                    return;
+                }
+                AppSheet review=new AppSheet(this,getString(R.string.browser_theme_review,selected.name));
+                TextView light=review.text(getString(R.string.browser_workspace_theme_light),14,selected.lightAccent);
+                light.setBackgroundColor(UiTheme.LIGHT_SURFACE);light.setPadding(dp(12),dp(12),dp(12),dp(12));
+                review.content.addView(light);
+                TextView dark=review.text(getString(R.string.browser_workspace_theme_dark),14,selected.darkAccent);
+                dark.setBackgroundColor(UiTheme.AMOLED_BLACK);dark.setPadding(dp(12),dp(12),dp(12),dp(12));
+                review.content.addView(dark);
+                review.action(getString(R.string.browser_workspace_cancel),false,false,this::showWorkspaceTheme);
+                review.action(getString(R.string.browser_theme_apply),true,false,()->{
+                    getSharedPreferences("ui",MODE_PRIVATE).edit().putString(AppThemePackage.PREFERENCE,selected.source).apply();
+                    recreate();
+                });
+                showApproval(review);
+            });
+        });
     }
 
     private void showWorkspaceHelp(Runnable parent){
@@ -3687,6 +3749,11 @@ public final class BrowserActivity extends Activity {
         if(request==PICK_DOWNLOAD_FOLDER){
             if(result==RESULT_OK&&data!=null&&canChangeDownloadFolder())changeDownloadFolder(data);
             else showDownloadLocation();
+            return;
+        }
+        if(request==PICK_THEME_PACKAGE){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null)reviewThemePackage(data.getData());
+            else showWorkspaceTheme();
             return;
         }
         if(request==SCAN_QR_CAMERA||request==SCAN_QR_IMAGE){

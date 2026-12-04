@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 4:** 148 of 172 items complete. 24 remain. The Android 15 emulator passed 660 browser assertions and 32 HLS publication checks. It verified the Bangla download flow and background audio with Android media controls after removing the app from Recents. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
+**Progress on December 4:** 149 of 172 items complete. 23 remain. The Android 15 emulator passed 660 browser assertions and 32 HLS publication checks. It verified the Bangla download flow, background audio after removing the app from Recents, and importing and removing a theme package. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -178,7 +178,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Settings search | Realme and Android 15 emulator pass | Browser settings search opened a working Clear browsing data confirmation. Download settings search found Download location, and the new folder persisted. |
 | [x] Follow system theme | Android 15 emulator pass | In Follow system, Downloads and Anything Files both used the light and dark backgrounds when Android’s appearance changed. Changing Android back to light also updated the open Downloads screen. |
 | [x] App theme | Android 15 emulator pass | Explicit Light and Dark selections each survived an app restart and were present in both Browser Downloads and Anything Files. |
-| [ ] Download theme | Open | Verify selection from an authorized package and apply it. |
+| [x] Download theme | Android 15 emulator pass | The Android file picker selected a JSON theme from Downloads. Anything rejected an unreadable palette and left colors unchanged when the review was cancelled. Apply changed the Downloads accent, the choice survived a cold restart, and Remove restored the built-in color. |
 | [x] Language | Android 15 emulator pass | Verified English, Bangla, and Follow system. In Bangla, the browser and Downloads showed translated navigation, review, queue actions and the Android completion notification. A direct MP4 saved with the expected SHA-256. The resource audit checked English and Bangla entries and their format placeholders. |
 | [x] App icon | Android 15 emulator pass | Both Original and Graphite resolved as the enabled launcher entry and cold-launched Anything. A website shortcut pinned with Graphite remained on the launcher after switching to Original and reopened its saved HTTPS page. |
 | [x] Share Anything | Realme fixture pass | The Android share sheet received the official Anything releases URL. |
@@ -190,6 +190,19 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Feedback and issue reporting | Realme fixture pass | A synthetic draft reached the Android share sheet with exactly the text entered and the displayed app, Android and WebView versions. |
 | [x] Community link | Android 15 emulator pass | Help opened the public Anything GitHub repository in a new tab. Closing that tab restored the page already open. The repository is the official destination. |
 | [x] About | Realme fixture pass | Download settings opened About with the app version, build number and installed WebView version. |
+
+### Theme package format
+
+Open **Download settings → App theme → Import downloaded theme** and select a UTF-8 JSON file up to 4 KiB. Preview both accents before applying. The colors follow the current Light, Dark, or Follow system setting. Use **Remove imported theme** to restore the built-in accents.
+
+```json
+{
+  "format": "anything-theme-v1",
+  "name": "Meadow",
+  "lightAccent": "#0B6235",
+  "darkAccent": "#71E3AB"
+}
+```
 
 ## Capture and transfer coverage
 

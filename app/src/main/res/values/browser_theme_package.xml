@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_theme_import">Import downloaded theme</string>
+    <string name="browser_theme_remove">Remove imported theme</string>
+    <string name="browser_theme_active">Theme colors: %1$s</string>
+    <string name="browser_theme_review">Use the %1$s theme?</string>
+    <string name="browser_theme_apply">Apply theme</string>
+    <string name="browser_theme_invalid">Choose an Anything theme in a JSON file with readable light and dark colors.</string>
+</resources>

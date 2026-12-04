@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_theme_import">ডাউনলোড করা থিম আমদানি করুন</string>
+    <string name="browser_theme_remove">আমদানি করা থিম সরান</string>
+    <string name="browser_theme_active">থিমের রং: %1$s</string>
+    <string name="browser_theme_review">%1$s থিম ব্যবহার করবেন?</string>
+    <string name="browser_theme_apply">থিম প্রয়োগ করুন</string>
+    <string name="browser_theme_invalid">হালকা ও গাঢ় মোডে পাঠযোগ্য রং আছে এমন Anything থিমের JSON ফাইল বেছে নিন।</string>
+</resources>

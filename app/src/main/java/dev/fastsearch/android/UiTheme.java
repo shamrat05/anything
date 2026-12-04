@@ -16,11 +16,13 @@ final class UiTheme {
     static final int AMOLED_BLACK=0xFF000000;
     // Light uses paper, graphite ink and ash chrome; blue stays a semantic accent.
     static final int LIGHT_SURFACE=0xFFFAFAFA, LIGHT_CHROME=0xFFEDEDED;
-    private UiTheme(boolean dark,boolean ambient,int tone){this.dark=dark;ink=dark?0xFFF0F2F5:0xFF181818;muted=dark?0xFFB3B6BD:0xFF515151;
+    private UiTheme(boolean dark,boolean ambient,int tone,AppThemePackage imported){this.dark=dark;ink=dark?0xFFF0F2F5:0xFF181818;muted=dark?0xFFB3B6BD:0xFF515151;
         // Dark canvas and chrome are OLED-off black; wallpaper tint remains a Light-theme option.
         surface=dark?AMOLED_BLACK:ambient?AmbientPalette.surface(false,tone):LIGHT_SURFACE;
         chrome=dark?AMOLED_BLACK:ambient?AmbientPalette.chrome(false,tone):LIGHT_CHROME;line=dark?0xFF343840:0xFFB4B4B4;
-        accent=dark?0xFF64A9F6:0xFF155CCE;selected=dark?0xFF0D1A27:0xFFE2EBFA;warning=dark?0xFF262B3B:0xFFF1EEEA;
+        accent=imported==null?(dark?0xFF64A9F6:0xFF155CCE):(dark?imported.darkAccent:imported.lightAccent);
+        selected=imported==null?(dark?0xFF0D1A27:0xFFE2EBFA):androidx.core.graphics.ColorUtils.blendARGB(surface,accent,0.16f);
+        warning=dark?0xFF262B3B:0xFFF1EEEA;
         skeleton=dark?0xFF272B37:0xFFE5E5E5;highlight=dark?0xFF343A49:0xFFE9E9E9;}
     // Search needs a distinct boundary against OLED black without brightening the rest of the chrome.
     int searchOutline(){return dark?0xFF526477:0xFF818181;}
@@ -50,7 +52,7 @@ final class UiTheme {
         android.content.SharedPreferences prefs=context.getSharedPreferences("ui",0);
         boolean ambient=prefs.getBoolean(AmbientPalette.PREFERENCE,true);
         return new UiTheme(dark(context,prefs.getInt("theme",DEFAULT_MODE)),ambient,
-                ambient?AmbientPalette.systemTone(context):AmbientPalette.COOL_BLUE);
+                ambient?AmbientPalette.systemTone(context):AmbientPalette.COOL_BLUE,AppThemePackage.selected(prefs));
     }
     static UiTheme apply(Activity activity){UiTheme theme=resolve(activity);activity.setTheme(theme.dark?R.style.DarkAppTheme:R.style.AppTheme);return theme;}
     PopupMenu popup(Context context,View anchor){return new PopupMenu(new ContextThemeWrapper(context,dark?R.style.DarkPopupTheme:R.style.LightPopupTheme),anchor);}
