@@ -1,6 +1,6 @@
 # Anything release checklist
 
-**Progress on December 4:** 151 of 172 items complete. 21 remain. The Android 15 emulator passed 673 browser assertions and 32 HLS publication checks. It verified the Bangla download flow, background audio after removing the app from Recents, theme imports, Firefox handoff, and per-download and daily transfer limits. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
+**Progress on December 4:** 152 of 172 items complete. 20 remain. The Android 15 emulator passed 673 browser assertions and 32 HLS publication checks. It verified the Bangla download flow, background audio after removing the app from Recents, theme imports, Firefox handoff, and per-download and daily transfer limits. Android 16 passed 32 private browsing checks and recovered an interrupted private profile on startup. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
 
@@ -60,7 +60,7 @@ The APK is written to `app/build/outputs/apk/github/debug/app-github-debug.apk`.
 | [x] Clear browsing history | Android 15 emulator pass | Cleared an observed history entry through the confirmation sheet and verified the list was still empty after restarting the signed app. |
 | [x] Pages in this tab | Android 15 emulator pass | In the same tab, Earlier returned to the previous HTTPS page and Later returned to the following page. The browser kept both tabs open. |
 | [x] Clear browsing data | Realme and Android 15 emulator pass | The Realme confirmation closed tabs and cleared history, the fixture cookie, and site storage. An Android 15 emulator check found a unique HTTPS response in WebView's HTTP disk cache before the confirmation and verified its eviction afterward. |
-| [ ] Private browsing | Open | Verify cookies, history, tabs and downloads metadata are isolated and clean up correctly. |
+| [x] Private browsing | Android 16 emulator pass | Private tabs shared their own WebView profile while normal cookies, site storage, tabs and visit history stayed separate. Private downloads are unavailable, so the normal queue gained no jobs or entries. Closing the last private tab cleared its cookies and reopening started empty. A separate cold-start check deleted an interrupted profile. WebView 124 on Android 15 kept the user in the regular browser when full isolation was unavailable. |
 | [x] Browser shortcut to Downloads | Realme fixture pass | The browser toolbar opened Downloads, and Back to browser returned to the same page and tab. |
 | [x] Add bookmark | Realme pass | Saved the public test page from the bookmark sheet and reopened it. |
 | [x] Bookmarks list | Realme pass | Selected the intended bookmark and confirmed the destination loaded. |

@@ -5,8 +5,8 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from release_manifest import (A, ANDROID_URI, BROWSER, BROWSER_AUDIO_SERVICE, CORE, INSTALLER, INTERNET, PUBLIC_PACKAGE,
-                              SMS, parse_aapt_manifest, release_version, verify_manifest)
+from release_manifest import (A, ANDROID_URI, BROWSER, BROWSER_AUDIO_SERVICE, BROWSER_PRIVATE, CORE, INSTALLER, INTERNET,
+                              PUBLIC_PACKAGE, SMS, parse_aapt_manifest, release_version, verify_manifest)
 
 VERSION = (PUBLIC_PACKAGE, '5', '1.0.3')
 
@@ -71,6 +71,23 @@ class ReleaseManifestTests(unittest.TestCase):
                     ET.SubElement(old, 'uses-permission', {A+'name': permission})
                 with self.assertRaisesRegex(SystemExit, 'added='):
                     verify_manifest(old, baseline, edition, True)
+                with self.assertRaisesRegex(SystemExit, 'BrowserPrivateActivity must be present'):
+                    verify_manifest(root, candidate, edition, True)
+                private = ET.SubElement(root.find('application'), 'activity',
+                                        {A+'name': BROWSER_PRIVATE, A+'exported': 'false'})
+                private.set(A+'exported', 'true')
+                with self.assertRaisesRegex(SystemExit, 'BrowserPrivateActivity must be present, unexported'):
+                    verify_manifest(root, candidate, edition, True)
+                private.set(A+'exported', 'false')
+                intent_filter = ET.SubElement(private, 'intent-filter')
+                with self.assertRaisesRegex(SystemExit, 'BrowserPrivateActivity must be present'):
+                    verify_manifest(root, candidate, edition, True)
+                private.remove(intent_filter)
+                alias = ET.SubElement(root.find('application'), 'activity-alias',
+                                      {A+'name': '.Exposed', A+'targetActivity': '.BrowserPrivateActivity'})
+                with self.assertRaisesRegex(SystemExit, 'BrowserPrivateActivity must not have an alternate entry'):
+                    verify_manifest(root, candidate, edition, True)
+                root.find('application').remove(alias)
                 with self.assertRaisesRegex(SystemExit, 'requires one browser background audio service'):
                     verify_manifest(root, candidate, edition, True)
                 service = ET.SubElement(root.find('application'), 'service', {

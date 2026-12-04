@@ -10,6 +10,7 @@ INTERNET = 'android.permission.INTERNET'
 INSTALLER = 'android.permission.REQUEST_INSTALL_PACKAGES'
 SMS = 'android.permission.READ_SMS'
 BROWSER = 'dev.fastsearch.android.BrowserActivity'
+BROWSER_PRIVATE = 'dev.fastsearch.android.BrowserPrivateActivity'
 BROWSER_AUDIO_SERVICE = 'dev.fastsearch.android.BrowserBackgroundPlaybackService'
 BROWSER_AUDIO_PERMISSION = 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
 BROWSER_FLAG = '--allow-reviewed-browser-network'
@@ -146,6 +147,17 @@ def verify_manifest(root, identity, edition, browser_network, reported_permissio
         alias_names = {BROWSER, '.BrowserActivity', 'BrowserActivity'}
         if any(item.get(A + 'targetActivity') in alias_names for item in app.findall('activity-alias')):
             raise SystemExit('BrowserActivity must not have an alternate entry via an alias.')
+    private_names = {BROWSER_PRIVATE, '.BrowserPrivateActivity', 'BrowserPrivateActivity'}
+    private_entries = [item for item in app.findall('activity') if item.get(A + 'name') in private_names]
+    if browser_network and (code, version) == BROWSER_PERMISSION_RELEASE:
+        if (len(private_entries) != 1 or private_entries[0].get(A + 'name') != BROWSER_PRIVATE
+                or private_entries[0].get(A + 'exported') != 'false'
+                or private_entries[0].find('intent-filter') is not None):
+            raise SystemExit('Reviewed BrowserPrivateActivity must be present, unexported, and have no intent filters.')
+    elif private_entries:
+        raise SystemExit('BrowserPrivateActivity is limited to the reviewed release.')
+    if any(item.get(A + 'targetActivity') in private_names for item in app.findall('activity-alias')):
+        raise SystemExit('BrowserPrivateActivity must not have an alternate entry via an alias.')
     audio_names = {BROWSER_AUDIO_SERVICE, '.BrowserBackgroundPlaybackService', 'BrowserBackgroundPlaybackService'}
     audio_services = [item for item in app.findall('service') if item.get(A + 'name') in audio_names]
     if browser_network and (code, version) == BROWSER_PERMISSION_RELEASE:

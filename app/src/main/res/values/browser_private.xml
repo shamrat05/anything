@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_private_title">Private browsing</string>
+    <string name="browser_private_preparing">Opening private browsing…</string>
+    <string name="browser_private_open">New private window</string>
+    <string name="browser_private_close">Close private window</string>
+    <string name="browser_private_unavailable">Private browsing needs an Android System WebView with profile isolation and data deletion.</string>
+    <string name="browser_private_download_blocked">Downloads are available in regular tabs.</string>
+</resources>

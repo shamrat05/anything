@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_private_title">ব্যক্তিগত ব্রাউজিং</string>
+    <string name="browser_private_preparing">ব্যক্তিগত ব্রাউজিং খোলা হচ্ছে…</string>
+    <string name="browser_private_open">নতুন ব্যক্তিগত উইন্ডো</string>
+    <string name="browser_private_close">ব্যক্তিগত উইন্ডো বন্ধ করুন</string>
+    <string name="browser_private_unavailable">ব্যক্তিগত ব্রাউজিংয়ের জন্য আলাদা প্রোফাইল ও ডেটা মোছার সুবিধাসহ Android System WebView প্রয়োজন।</string>
+    <string name="browser_private_download_blocked">সাধারণ ট্যাবে ডাউনলোড করা যাবে।</string>
+</resources>

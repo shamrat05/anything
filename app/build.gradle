@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 dependencies { implementation files('../third_party/re2j/re2j-1.8.jar', '../third_party/androidsvg/androidsvg-1.4.jar', '../third_party/commonmark/commonmark-0.24.0.jar', '../third_party/commonmark/commonmark-ext-gfm-tables-0.24.0.jar', '../third_party/xz/xz-1.12.jar') }
 dependencies { implementation('com.android.tools.smali:smali-baksmali:3.0.9') { exclude group: 'com.beust', module: 'jcommander' } }
-dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+dependencies { implementation 'androidx.webkit:webkit:1.13.0' }
 dependencies { implementation 'com.google.zxing:core:3.5.4' }
 dependencies {
     implementation 'androidx.media3:media3-exoplayer-hls:1.9.0'

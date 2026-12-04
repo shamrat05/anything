@@ -161,6 +161,7 @@
         <service android:name=".PdfTableIsolatedService" android:exported="false"
             android:isolatedProcess="true" android:process=":pdf_table_private" />
         <activity android:name=".BrowserActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".BrowserPrivateActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PcmWavEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".PdfToWordActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
         <service android:name=".PdfTextIsolatedService" android:exported="false" android:isolatedProcess="true" />
