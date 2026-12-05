@@ -75,7 +75,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private ThumbnailLoader thumbnails;
     private AppOwnerBadges appOwnerBadges;
     private AutoCompleteTextView query;
-    private Button webSuggestion;
+    private ImageButton webSuggestion;
     private static final String OPEN_DOWNLOAD_FOLDER="open_download_folder";
     private static final String USE_DOWNLOAD_LOCATION="use_download_location";
 
@@ -943,17 +943,15 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(!windowInTools)search.addView(windows);
         ImageButton overflow=icon(R.drawable.ic_more,"More actions");overflow.setId(R.id.overflow);
         overflow.setOnClickListener(this::showOverflow);search.addView(overflow);root.addView(search);
-        webSuggestion=button("");
-        webSuggestion.setTextSize(13);webSuggestion.setMinHeight(dp(40));webSuggestion.setMaxLines(1);
-        webSuggestion.setEllipsize(TextUtils.TruncateAt.END);
+        webSuggestion=icon(R.drawable.ic_browser_external,getString(R.string.home_search_google));
         webSuggestion.setVisibility(View.GONE);
         webSuggestion.setOnClickListener(v->{
             java.net.URI target=BrowserRules.homeSuggestion(query.getText().toString());
             if(target!=null){query.dismissDropDown();startActivity(BrowserActivity.openAddress(this,target));}
         });
-        LinearLayout.LayoutParams webAction=new LinearLayout.LayoutParams(-2,dp(42));
-        webAction.setMarginStart(dp(12));
-        root.addView(webSuggestion,webAction);
+        FrameLayout.LayoutParams webAction=new FrameLayout.LayoutParams(dp(48),-1,Gravity.END);
+        webAction.setMarginEnd(dp(48));
+        searchField.addView(webSuggestion,webAction);
         workspaceStrip=new HorizontalScrollView(this);workspaceStrip.setHorizontalScrollBarEnabled(false);
         workspaceTabs=row();workspaceStrip.addView(workspaceTabs,new FrameLayout.LayoutParams(-2,dp(48)));
         root.addView(workspaceStrip,new LinearLayout.LayoutParams(-1,dp(48)));drawWorkspaces();
@@ -1677,6 +1675,15 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         return true;
     }
     private void showOverflow(View anchor){PopupMenu p=theme.popup(this,anchor);Menu m=p.getMenu();
+        java.net.URI webTarget=currentWebSuggestion();
+        if(webTarget!=null && webSuggestion.getVisibility()!=View.VISIBLE){
+            m.add(webSuggestionLabel(webTarget)).setIcon(R.drawable.ic_browser_external)
+                    .setOnMenuItemClickListener(item->{
+                        query.dismissDropDown();
+                        startActivity(BrowserActivity.openAddress(this,webTarget));
+                        return true;
+                    });
+        }
         SubMenu search=m.addSubMenu("Search");
         if(!isDeviceCategory(category.getSelectedItemPosition()))addSearchMatching(search);
         search.add(0,0,10,"Recent searches");search.add(0,0,11,"Saved searches");
@@ -1965,7 +1972,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         query.setEnabled(true);mapListButton.setVisibility(isFolderView()?View.VISIBLE:View.GONE);
         updateRefreshControl();
         showMapList(mapList);
-        clearSearch.setVisibility(visible?View.VISIBLE:View.GONE);query.setPadding(dp(48),0,dp(visible?48:6),0);
+        clearSearch.setVisibility(visible?View.VISIBLE:View.GONE);
+        query.setPaddingRelative(dp(48),0,dp(webSuggestion.getVisibility()==View.VISIBLE?96:visible?48:6),0);
         String folder=scoped?new File(folderScope).getName():"";
         boolean rootFolder="/".equals(folderScope),internalFolder=scoped&&internalStoragePath().equals(folderScope);
         android.content.res.Configuration viewport=getResources().getConfiguration();
@@ -1982,13 +1990,23 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
 
     private void updateWebSuggestion(){
         if(webSuggestion==null||query==null)return;
-        java.net.URI address=analysisResults==null&&!isFolderView()&&!hasIncomingSearch()
+        java.net.URI address=currentWebSuggestion();
+        android.content.res.Configuration config=getResources().getConfiguration();
+        boolean inline=address!=null && config.screenWidthDp/config.fontScale>=400;
+        webSuggestion.setVisibility(inline?View.VISIBLE:View.GONE);
+        if(inline){
+            String label=webSuggestionLabel(address);
+            webSuggestion.setContentDescription(label);
+            webSuggestion.setTooltipText(label);
+        }
+    }
+    private java.net.URI currentWebSuggestion(){
+        return analysisResults==null&&!isFolderView()&&!hasIncomingSearch()
                 ?BrowserRules.homeSuggestion(query.getText().toString()):null;
-        webSuggestion.setVisibility(address==null?View.GONE:View.VISIBLE);
-        if(address==null)return;
-        boolean google=BrowserRules.typedGoogleSearch(address);
-        webSuggestion.setText(google?getString(R.string.home_search_google):
-                getString(R.string.home_open_domain,address.getHost()));
+    }
+    private String webSuggestionLabel(java.net.URI address){
+        return BrowserRules.typedGoogleSearch(address)?getString(R.string.home_search_google):
+                getString(R.string.home_open_domain,address.getHost());
     }
     private String displayFolderPath(String path){
         if(path==null)return "";
