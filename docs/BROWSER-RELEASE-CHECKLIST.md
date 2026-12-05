@@ -1,5 +1,9 @@
 # Anything release checklist
 
+## Build 8 release scope
+
+Build 8 may ship the features with recorded passing acceptance checks. Unchecked feature rows remain deferred. Their earlier implementation notes and test results remain available below. Release claims exclude production torrent networking and seeding, cookie import, token storage, and unverified translation, proxy, resolver, password-provider, queue and streaming behavior. Packaging, lint, compatibility checks, and verification against the published signing identity still apply to this candidate.
+
 **Progress on December 4:** 156 of 172 items complete. 16 remain. The Android 15 emulator passed 673 browser assertions and 32 HLS publication checks. It verified the Bangla download flow, background audio after removing the app from Recents, theme imports, Firefox handoff, and per-download and daily transfer limits. Android 16 passed 32 private browsing checks and recovered an interrupted private profile on startup. The Realme verified 720p playback with stereo audio, native decoder fallback, parallel download connections, and restart behavior for files without a strong validator. The Windows client passed its interface and transfer tests on Windows 11.
 
 Checked items record an observed pass on the device identified in each row. **In build** means the test APK contains the implementation. **Partial** means the implementation or validation covers part of the requirement. **Open** means implementation remains. A visible control alone does not count as a pass.
