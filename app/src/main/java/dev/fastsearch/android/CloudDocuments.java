@@ -141,7 +141,9 @@ final class CloudDocuments {
         emptyState.setGravity(Gravity.CENTER);
         emptyState.setPaddingRelative(ui.dp(18),ui.dp(12),ui.dp(18),ui.dp(12));
         emptyScroll.addView(emptyState,new android.widget.ScrollView.LayoutParams(-1,-2));
-        emptyState.addView(ui.icon(UiTheme.fileIcon(activity,2),Color.TRANSPARENT),new LinearLayout.LayoutParams(ui.dp(36),ui.dp(36)));
+        ImageView emptyIcon=ui.icon(0,Color.TRANSPARENT);
+        emptyIcon.setImageDrawable(UiTheme.fileGlyph(activity,2));
+        emptyState.addView(emptyIcon,new LinearLayout.LayoutParams(ui.dp(36),ui.dp(36)));
         emptyTitle=ui.text("",16,sheet.theme.ink,true);emptyTitle.setGravity(Gravity.CENTER);
         emptyTitle.setPadding(0,ui.dp(8),0,ui.dp(3));emptyState.addView(emptyTitle);
         emptyDetail=ui.text("",13,sheet.theme.muted,false);emptyDetail.setGravity(Gravity.CENTER);emptyState.addView(emptyDetail);
@@ -681,7 +683,9 @@ final class CloudDocuments {
         @Override public View getView(int position,View old,ViewGroup parent){
             FolderRow model=getItem(position);
             RowView row=old instanceof RowView?(RowView)old:new RowView();
-            row.icon.setImageResource(model.icon);row.title.setText(model.name);row.subtitle.setText(model.summary);
+            row.icon.setImageTintList(null);
+            row.icon.setImageDrawable(UiTheme.styleFileGlyph(activity,activity.getDrawable(model.icon),model.folder?2:model.icon==R.drawable.ic_type_file?1:4));
+            row.title.setText(model.name);row.subtitle.setText(model.summary);
             row.chevron.setVisibility(model.folder?View.VISIBLE:View.INVISIBLE);
             // Keep the ListView responsible for selection and long-press; expose one complete label.
             row.setContentDescription(model.name);

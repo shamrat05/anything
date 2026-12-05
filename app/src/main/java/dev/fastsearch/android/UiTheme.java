@@ -85,6 +85,52 @@ final class UiTheme {
         if(Build.VERSION.SDK_INT>=27)flags=dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         activity.getWindow().getDecorView().setSystemUiVisibility(flags);}
     static int fileIcon(Context context,int type){return fileIcon(context,type,"");}
+    int glyphInk(){return actionColor==0?ink:iconAccent(actionColor,dark);}
+    static int iconAccent(int color,boolean dark){
+        switch(actionColor(color)){
+            case 1:return dark?0xFFE8B840:0xFF805500;
+            case 2:return dark?0xFF9BBEFF:0xFF24569C;
+            case 3:return dark?0xFFA1CFAD:0xFF366D48;
+            default:return dark?0xFFF1F1F1:0xFF292929;
+        }
+    }
+    static android.graphics.drawable.Drawable fileGlyph(Context context,int type){
+        return fileGlyph(context,type,"");
+    }
+    static android.graphics.drawable.Drawable fileGlyph(Context context,dev.fastsearch.core.FileEntry entry){
+        int type=FileTypes.category(entry);
+        return fileGlyph(context,type,(type==4||type==5)?FileSubtypes.extension(entry):"");
+    }
+    static android.graphics.drawable.Drawable fileGlyph(Context context,int type,String extension){
+        return styleFileGlyph(context,context.getDrawable(fileIcon(context,type,extension)),type);
+    }
+    static android.graphics.drawable.Drawable styleFileGlyph(Context context,
+            android.graphics.drawable.Drawable artwork,int type){
+        if(artwork==null)return null;
+        artwork=artwork.mutate();
+        int color=actionColor(context.getSharedPreferences("ui",0).getInt(ACTION_COLOR_PREFERENCE,0));
+        if(color==0){
+            ColorStateList tint=fileTint(context,type);
+            if(tint!=null)artwork.setTintList(tint);
+            return artwork;
+        }
+        int tone=iconAccent(color,dark(context));
+        if(type<=2){
+            artwork.setTint(tone);
+        }else{
+            // Map only vector artwork luminance to palette tones; folds and format marks stay distinct.
+            float peak=Math.max(android.graphics.Color.red(tone),Math.max(android.graphics.Color.green(tone),android.graphics.Color.blue(tone)));
+            float red=.45f+.55f*android.graphics.Color.red(tone)/peak,
+                    green=.45f+.55f*android.graphics.Color.green(tone)/peak,
+                    blue=.45f+.55f*android.graphics.Color.blue(tone)/peak;
+            artwork.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
+                    .22f*red,.70f*red,.08f*red,0,0,
+                    .22f*green,.70f*green,.08f*green,0,0,
+                    .22f*blue,.70f*blue,.08f*blue,0,0,
+                    0,0,0,1,0}));
+        }
+        return artwork;
+    }
     static int fileIcon(Context context,int type,String extension){
         return type!=2?FileTypes.icon(type,extension):dark(context)?R.drawable.ic_folder_brand_dark:R.drawable.ic_folder_brand;
     }

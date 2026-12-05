@@ -3,7 +3,7 @@
     <string name="home_search_bar_position">সার্চ বারের অবস্থান</string>
     <string name="home_search_bar_top">ওপরে</string>
     <string name="home_search_bar_bottom">নিচে</string>
-    <string name="home_action_color">প্রধান বোতামের রং</string>
+    <string name="home_action_color">অ্যাকসেন্ট রং</string>
     <string name="home_action_color_default">ডিফল্ট</string>
     <string name="home_action_color_gold">সোনালি</string>
     <string name="home_action_color_blue">নীল</string>

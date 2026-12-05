@@ -613,7 +613,7 @@ final class StorageMapView extends ListView {
                 regions.clear();
                 showTileMarks = width >= dp(72) && height >= captionHeight() + dp(TILE_MARK_STRIP_DP);
                 if (showTileMarks && fileMark == null)
-                    fileMark = getContext().getDrawable(UiTheme.fileIcon(getContext(),tile.entry)).mutate();
+                    fileMark = UiTheme.fileGlyph(getContext(),tile.entry);
                 int leftInset = dp(NESTED_INSET_DP), topInset = folderHeaderHeight();
                 if (width >= dp(58) && height >= topInset + dp(24)) {
                     StorageMapData.regions(tile, width - 2 * leftInset, height - topInset - dp(NESTED_INSET_DP),

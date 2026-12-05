@@ -11,7 +11,7 @@ Open the sidebar from the icon at the start of the search field. It groups views
 
 ## Appearance
 
-Open **More actions → Appearance → Action color** to choose Default, Gold, Blue, Sage, or Graphite. Select a color and tap **Apply**. This changes key action buttons without changing neutral file rows or the light and dark modes.
+Open **More actions → Appearance → Accent color** to choose Default, Gold, Blue, Sage, or Graphite. Select a color and tap **Apply**. This changes key action buttons without changing neutral file rows or the light and dark modes.
 
 ## Find the right tool
 

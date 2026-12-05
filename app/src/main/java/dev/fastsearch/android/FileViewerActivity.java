@@ -1067,7 +1067,7 @@ public final class FileViewerActivity extends Activity {
                 ImageView picture=new ImageView(FileViewerActivity.this);
                 boolean visual=nextKind==Kind.IMAGE||nextKind==Kind.SVG||nextKind==Kind.VIDEO||nextKind==Kind.PDF;
                 if(visual)thumbnails.bindPreview(picture,entry,Math.min(getWidth(),dp(512)),session.root);
-                else{int type=FileTypes.category(entry);picture.setImageResource(UiTheme.fileIcon(FileViewerActivity.this,entry));picture.setImageTintList(UiTheme.fileTint(FileViewerActivity.this,type));}
+                else{picture.setImageTintList(null);picture.setImageDrawable(UiTheme.fileGlyph(FileViewerActivity.this,entry));}
                 FrameLayout.LayoutParams pictureLayout=visual?new FrameLayout.LayoutParams(-1,-1):new FrameLayout.LayoutParams(dp(64),dp(64),Gravity.CENTER);
                 if(nextKind==Kind.PDF||nextKind==Kind.SVG||nextKind==Kind.IMAGE){
                     int inset=nextKind==Kind.PDF?dp(16):dp(8);
@@ -2794,8 +2794,8 @@ public final class FileViewerActivity extends Activity {
             item.setTag(node.parent);
             ImageView icon=(ImageView)item.getChildAt(0);
             FileEntry entry=new FileEntry(node.leaf,node.folder,0,0);
-            icon.setImageResource(UiTheme.fileIcon(FileViewerActivity.this,entry));
-            icon.setImageTintList(UiTheme.fileTint(FileViewerActivity.this,FileTypes.category(entry)));
+            icon.setImageTintList(null);
+            icon.setImageDrawable(UiTheme.fileGlyph(FileViewerActivity.this,entry));
             LinearLayout labels=(LinearLayout)item.getChildAt(1);
             ((TextView)labels.getChildAt(0)).setText(node.leaf);
             ((TextView)labels.getChildAt(1)).setText(node.folder?"Folder":
@@ -2840,8 +2840,8 @@ public final class FileViewerActivity extends Activity {
             ZipDirectory.Entry entry = entries.get(position);
             ImageView icon = (ImageView) item.getChildAt(0);
             FileEntry iconEntry=new FileEntry(entry.name,entry.directory,entry.size,0);
-            icon.setImageResource(UiTheme.fileIcon(FileViewerActivity.this,iconEntry));
-            icon.setImageTintList(UiTheme.fileTint(FileViewerActivity.this,FileTypes.category(iconEntry)));
+            icon.setImageTintList(null);
+            icon.setImageDrawable(UiTheme.fileGlyph(FileViewerActivity.this,iconEntry));
             LinearLayout labels = (LinearLayout) item.getChildAt(1);
             ((TextView) labels.getChildAt(0)).setText(entry.name);
             ((TextView) labels.getChildAt(1)).setText(packageContents

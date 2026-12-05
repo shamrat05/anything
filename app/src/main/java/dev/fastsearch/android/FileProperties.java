@@ -38,7 +38,8 @@ final class FileProperties {
         plate.setStroke(sheet.dp(1),theme.line);
         summary.setBackground(plate);
         ImageView icon = new ImageView(host);
-        icon.setImageResource(UiTheme.fileIcon(host,entry));
+        icon.setImageTintList(null);
+        icon.setImageDrawable(UiTheme.fileGlyph(host,entry));
         icon.setImportantForAccessibility(ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO);
         summary.addView(icon,new LinearLayout.LayoutParams(sheet.dp(30),sheet.dp(30)));
         LinearLayout title = new LinearLayout(host);

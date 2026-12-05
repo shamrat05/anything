@@ -63,14 +63,14 @@ final class ThumbnailLoader implements AutoCloseable {
         long placeholder=((long)resource<<32)|iconEdge;
         if(Long.valueOf(placeholder).equals(view.getTag(R.id.thumbnail_placeholder)))return;
         view.setTag(R.id.thumbnail_placeholder,placeholder);
-        view.setImageTintList(UiTheme.fileTint(context,category));
-        Drawable icon=context.getDrawable(resource);android.graphics.drawable.LayerDrawable sized=new android.graphics.drawable.LayerDrawable(new Drawable[]{icon});
+        view.setImageTintList(null);
+        Drawable icon=UiTheme.styleFileGlyph(context,context.getDrawable(resource),category);android.graphics.drawable.LayerDrawable sized=new android.graphics.drawable.LayerDrawable(new Drawable[]{icon});
         sized.setLayerSize(0,iconEdge,iconEdge);
         view.setImageDrawable(sized);view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     }
     void bindApp(ImageView view,String packageName){if(closed)return;watch(view);String key="app:"+packageName;boolean same=key.equals(view.getTag());view.setTag(key);
         bindings.put(view,new Request(key,null,128,false,false,true,false,packageName));Bitmap cached=ThumbnailStore.get(key);
-        if(cached!=null)apply(view,cached,true);else if(!same){view.setTag(R.id.thumbnail_placeholder,null);view.setImageResource(UiTheme.fileIcon(context,9));view.setImageTintList(UiTheme.fileTint(context,9));view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);}viewportChanged();}
+        if(cached!=null)apply(view,cached,true);else if(!same){view.setTag(R.id.thumbnail_placeholder,null);view.setImageTintList(null);view.setImageDrawable(UiTheme.fileGlyph(context,9));view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);}viewportChanged();}
     void clearBinding(ImageView view){view.setTag(null);if(bindings.remove(view)!=null)viewportChanged();}
     private static final class Watch implements android.view.View.OnAttachStateChangeListener,android.view.View.OnLayoutChangeListener {
         final WeakReference<ThumbnailLoader> owner;Watch(ThumbnailLoader loader){owner=new WeakReference<>(loader);}

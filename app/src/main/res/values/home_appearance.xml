@@ -3,7 +3,7 @@
     <string name="home_search_bar_position">Search bar position</string>
     <string name="home_search_bar_top">Top</string>
     <string name="home_search_bar_bottom">Bottom</string>
-    <string name="home_action_color">Action color</string>
+    <string name="home_action_color">Accent color</string>
     <string name="home_action_color_default">Default</string>
     <string name="home_action_color_gold">Gold</string>
     <string name="home_action_color_blue">Blue</string>

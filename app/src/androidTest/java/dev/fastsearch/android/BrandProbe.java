@@ -77,6 +77,30 @@ public final class BrandProbe extends Instrumentation {
                                     &&contrast(colors.featuredActionFill(),colors.featuredActionInk())>=4.5,
                                     "each action palette has readable control text");
                             check(colors.surface==palette.surface,"changing action color leaves the page neutral");
+                            if(option>0){
+                                Bitmap folderMark=paint(UiTheme.fileGlyph(context,2),24,24);
+                                Bitmap fileMark=paint(UiTheme.fileGlyph(context,1),24,24);
+                                Bitmap pdfMark=paint(UiTheme.fileGlyph(context,4,"pdf"),24,24);
+                                try{
+                                    int accent=UiTheme.iconAccent(option,colors.dark);
+                                    int silhouettes=0;
+                                    java.util.HashSet<Integer> pdfTones=new java.util.HashSet<>();
+                                    boolean folderTinted=false,fileTinted=false;
+                                    for(int y=0;y<24;y++)for(int x=0;x<24;x++){
+                                        int f=folderMark.getPixel(x,y),g=fileMark.getPixel(x,y),p=pdfMark.getPixel(x,y);
+                                        if((Color.alpha(f)>127)!=(Color.alpha(g)>127))silhouettes++;
+                                        if(Color.alpha(p)==255)pdfTones.add(p);
+                                        folderTinted|=f==accent;
+                                        fileTinted|=g==accent;
+                                    }
+                                    check(folderTinted&&fileTinted&&contrast(accent,colors.surface)>=3,
+                                            "chosen accent reaches both file and folder outlines");
+                                    check(silhouettes>50&&pdfTones.size()>=2,
+                                            "file and folder silhouettes and PDF details remain distinguishable");
+                                }finally{
+                                    folderMark.recycle();fileMark.recycle();pdfMark.recycle();
+                                }
+                            }
                         }
                     }finally{
                         if(hadActionColor)prefs.edit().putInt(UiTheme.ACTION_COLOR_PREFERENCE,previousColor).apply();

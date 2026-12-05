@@ -142,7 +142,7 @@ final class StorageDrawer extends Dialog {
         row.setPaddingRelative(dp(ROW_SIDE_DP),dp(5),dp(8),dp(5));
         row.setSelected(selected);row.setMinHeight(dp(primarySection?52:TOUCH_DP));
         row.setMaxLines(2);row.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        withIcon(row,icon,selected||primarySection?theme.ink:theme.muted);
+        withIcon(row,icon,theme.glyphInk());
         row.setBackground(ripple(selected?theme.selected:Color.TRANSPARENT,theme.ink,13));
         row.setFocusable(true);row.setOnClickListener(view->{dismiss();action.run();});pickable.add(row);
         return row;

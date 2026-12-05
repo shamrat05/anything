@@ -988,7 +988,7 @@ final class FolderPathDialog {
             caret.setVisibility(node != null && node.canExpand() ? View.VISIBLE : View.INVISIBLE);
             target.setFocusable(true);
             if(typed||node!=null){
-                android.graphics.drawable.Drawable folder=context.getDrawable(UiTheme.fileIcon(context,2)).mutate();
+                android.graphics.drawable.Drawable folder=UiTheme.fileGlyph(context,2);
                 folder.setBounds(0,0,dp(16),dp(16));
                 label.setCompoundDrawablesRelative(folder,null,null,null);label.setCompoundDrawablePadding(dp(8));
             }else label.setCompoundDrawablesRelative(null,null,null,null);

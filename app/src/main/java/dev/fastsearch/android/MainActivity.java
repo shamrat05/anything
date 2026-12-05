@@ -916,7 +916,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private LinearLayout row(){LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);return r;}
     private GradientDrawable background(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private ImageButton icon(int resource,String description){ImageButton b=new ImageButton(this);b.setImageResource(resource);
-        b.setImageTintList(ColorStateList.valueOf(INK));b.setContentDescription(description);b.setTooltipText(description);
+        b.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));b.setContentDescription(description);b.setTooltipText(description);
         b.setBackground(DesignSystem.iconSurface(this,theme,false));b.setPadding(dp(12),dp(12),dp(12),dp(12));
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return b;}
     private LinearLayout iconGroup(){
@@ -976,7 +976,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(!searchBarAtBottom)root.addView(search,new LinearLayout.LayoutParams(-1,-2));
         webSuggestion=icon(R.drawable.ic_web_search,getString(R.string.home_search_google));
         webSuggestion.setId(R.id.home_web_search);
-        webSuggestion.setImageTintList(ColorStateList.valueOf(theme.accent));
+        webSuggestion.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
         webSuggestion.setVisibility(View.GONE);
         webSuggestion.setOnClickListener(v->{
             java.net.URI target=currentWebSuggestion();
@@ -1515,7 +1515,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         for(int i=0;i<types.length;i++){
             int type=types[i];
             android.view.MenuItem item=model.add(0,type,i,type==1?"Other files":FileTypes.LABELS[type]);
-            item.setIcon(UiTheme.fileIcon(this,type));
+            item.setIcon(UiTheme.fileGlyph(this,type));
             item.setCheckable(true).setChecked((selected[0]&(1<<type))!=0);
         }
         if(navigationMenu!=null)navigationMenu.dismiss();
@@ -1794,8 +1794,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         for(int i=0;i<visibleChoices;i++){
             int type=i==FILE_MANAGER?2:i;
             android.view.MenuItem item=model.add(0,i+1,i,String.valueOf(choices.getItem(i)));
-            item.setIcon(UiTheme.fileIcon(this,type));
-            item.setIconTintList(UiTheme.fileTint(this,type));
+            item.setIcon(UiTheme.fileGlyph(this,type));
             item.setCheckable(true).setChecked(i==current);
         }
         final String filters="File types…";
@@ -2095,7 +2094,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         query.setContentDescription(scoped?"Search in "+folderScope:analysisResults!=null?"Search in Analysis":mapSearchResults?"Search mapped files":BuildConfig.SMS_ENABLED?"Search files, apps, contacts and SMS":"Search files, apps and contacts");
         String description=hasQuery?"Clear search":back?"Back to previous folder":"Clear search";
         clearSearch.setContentDescription(description);clearSearch.setTooltipText(scoped?folderScope:description);
-        locationsButton.setImageTintList(ColorStateList.valueOf(scoped?BLUE:MUTED));
+        locationsButton.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
         locationsButton.setContentDescription("Open sidebar");locationsButton.setTooltipText("Storage and navigation");
     }
 
@@ -3477,7 +3476,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         public View getView(int p,View reuse,ViewGroup parent){return make(p,reuse,false);}public View getDropDownView(int p,View reuse,ViewGroup parent){return make(p,reuse,true);}
         private View make(int p,View reuse,boolean dropdown){LinearLayout r;if(reuse==null){r=row();r.setPadding(dp(10),0,dp(8),0);ImageView i=new ImageView(MainActivity.this);i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);r.addView(i,new LinearLayout.LayoutParams(dp(22),dp(22)));TextView label=text("",14);label.setPadding(dp(10),0,dp(2),0);label.setSingleLine();label.setEllipsize(TextUtils.TruncateAt.END);r.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));r.setTag(new Object[]{i,label});}else r=(LinearLayout)reuse;
             int type=p==FILE_MANAGER?2:p;
-            Object[] h=(Object[])r.getTag();((ImageView)h[0]).setImageResource(UiTheme.fileIcon(MainActivity.this,type));((ImageView)h[0]).setImageTintList(UiTheme.fileTint(MainActivity.this,type));((TextView)h[1]).setText(!dropdown&&p==FILE_MANAGER?"Files":!dropdown&&p==0&&multiTypes!=0?typeLabel():(String)getItem(p));r.setBackgroundColor(dropdown?theme.surface:Color.TRANSPARENT);return r;}
+            Object[] h=(Object[])r.getTag();((ImageView)h[0]).setImageTintList(null);((ImageView)h[0]).setImageDrawable(UiTheme.fileGlyph(MainActivity.this,type));((TextView)h[1]).setText(!dropdown&&p==FILE_MANAGER?"Files":!dropdown&&p==0&&multiTypes!=0?typeLabel():(String)getItem(p));r.setBackgroundColor(dropdown?theme.surface:Color.TRANSPARENT);return r;}
     }
     private static final class Holder {
         LinearLayout root; FrameLayout picture; ImageView image, check, appOwner; TextView name, path, size, date;
@@ -3560,7 +3559,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 else{
                     int type=device.domain==DeviceSearch.CONTACTS?10:11;
                     thumbnails.clearBinding(h.image);h.image.setTag(R.id.thumbnail_placeholder,null);
-                    h.image.setImageResource(UiTheme.fileIcon(MainActivity.this,type));h.image.setImageTintList(UiTheme.fileTint(MainActivity.this,type));h.image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                    h.image.setImageTintList(null);h.image.setImageDrawable(UiTheme.fileGlyph(MainActivity.this,type));h.image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 }
                 h.ownerDescription=device.title+", "+device.subtitle;
                 h.ownerActionDescription="Open "+device.title;}

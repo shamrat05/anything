@@ -1443,7 +1443,9 @@ final class CleanerSheet {
             Row entry=(Row)item;
             row.setMinimumHeight(dp(resultView==1?48:66));
             row.setPadding(dp(6),dp(resultView==1?2:7),dp(6),dp(resultView==1?2:7));
-            ((ImageView)row.getChildAt(0)).setImageResource(UiTheme.fileIcon(activity,entry.entry));
+            ImageView glyph=(ImageView)row.getChildAt(0);
+            glyph.setImageTintList(null);
+            glyph.setImageDrawable(UiTheme.fileGlyph(activity,entry.entry));
             LinearLayout labels=(LinearLayout)row.getChildAt(1);
             ((TextView)labels.getChildAt(0)).setText(entry.entry.name);
             DuplicateReview.Group group=entry.review;
@@ -1526,7 +1528,8 @@ final class CleanerSheet {
             void bind(Row row){
                 setVisibility(row==null?View.INVISIBLE:View.VISIBLE);
                 if(row==null){setOnClickListener(null);setContentDescription(null);return;}
-                icon.setImageResource(UiTheme.fileIcon(activity,row.entry));
+                icon.setImageTintList(null);
+                icon.setImageDrawable(UiTheme.fileGlyph(activity,row.entry));
                 name.setText(row.entry.name);
                 DuplicateReview.Group group=row.review;
                 boolean eligible=group!=null?group.eligible(row.member):canRemove(row);

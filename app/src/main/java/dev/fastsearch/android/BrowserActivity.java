@@ -6078,7 +6078,7 @@ public class BrowserActivity extends Activity {
     private ImageButton iconButton(String description,int glyph,boolean primary,View.OnClickListener click){
         ImageButton v=new ImageButton(this,null,android.R.attr.borderlessButtonStyle);
         v.setImageResource(glyph);v.setContentDescription(description);v.setTooltipText(description);
-        int tint=primary?theme.keyActionInk():theme.ink;
+        int tint=primary?theme.keyActionInk():theme.glyphInk();
         v.setImageTintList(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
                 new int[]{(tint&0x00ffffff)|0x66000000,tint}));
         v.setBackground(DesignSystem.iconSurface(this,theme,primary));

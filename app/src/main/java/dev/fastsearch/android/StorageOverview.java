@@ -46,7 +46,7 @@ final class StorageOverview {
             card.setOnClickListener(view->{sheet.dismiss();open.accept(volume.path);});
             TextView name=sheet.text(volume.label,16,sheet.theme.ink);
             name.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
-            android.graphics.drawable.Drawable arrow=activity.getDrawable(UiTheme.fileIcon(activity,2)).mutate();
+            android.graphics.drawable.Drawable arrow=UiTheme.fileGlyph(activity,2);
             arrow.setBounds(0,0,sheet.dp(18),sheet.dp(18));
             name.setCompoundDrawablesRelative(null,null,arrow,null);
             card.addView(name,new LinearLayout.LayoutParams(-1,sheet.dp(48)));

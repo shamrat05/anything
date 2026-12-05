@@ -742,8 +742,9 @@ public final class ToolInputPicker extends Activity {
             view.setMinimumHeight(dp(52));view.setPaddingRelative(dp(14),0,dp(12),0);
             if(checked)view.setBackgroundColor(theme.selected);
             ImageView icon=new ImageView(ToolInputPicker.this);
-            icon.setImageResource(row.folder?UiTheme.fileIcon(ToolInputPicker.this,2):profile==Profile.JPEG_PNG?R.drawable.ic_photo:R.drawable.ic_file);
             boolean photo=!row.folder&&profile==Profile.JPEG_PNG;
+            icon.setImageTintList(null);
+            icon.setImageDrawable(UiTheme.fileGlyph(ToolInputPicker.this,row.folder?2:photo?6:1));
             if(photo){
                 icon.setTag(row.path);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 icon.setBackground(AppSheet.shape(theme.chrome,dp(8)));icon.setClipToOutline(true);thumbnail(row,icon);

@@ -929,9 +929,8 @@ final class DualPaneManager {
                 GroupedSurface.fileRow(row,theme,GroupedSurface.position(position,getCount()),picked);
                 row.setActivated(picked);
                 badge.setVisibility(picked?View.VISIBLE:View.INVISIBLE);
-                int type=FileTypes.category(entry);
-                picture.setImageResource(UiTheme.fileIcon(activity,entry));
-                picture.setImageTintList(UiTheme.fileTint(activity,type));
+                picture.setImageTintList(null);
+                picture.setImageDrawable(UiTheme.fileGlyph(activity,entry));
                 title.setText(entry.name);
                 String description=(entry.directory?"Open folder ":"Preview ")+entry.name;
                 item.setContentDescription(description);
