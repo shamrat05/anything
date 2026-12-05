@@ -48,7 +48,7 @@ final class SearchAccentWash extends View {
             typingLevel=0f;
         }
         float target=hasFocus?1f:0f;
-        if(!animate()){
+        if(!motionEnabled()){
             focusLevel=target;
             invalidate();
             return;
@@ -63,7 +63,7 @@ final class SearchAccentWash extends View {
     }
 
     void typed(){
-        if(!focused||!animate())return;
+        if(!focused||!motionEnabled())return;
         if(typingAnimation!=null)typingAnimation.cancel();
         // Start at the current intensity so rapid typing never flashes.
         typingAnimation=ValueAnimator.ofFloat(typingLevel,1f,0f);
@@ -75,7 +75,7 @@ final class SearchAccentWash extends View {
         typingAnimation.start();
     }
 
-    private boolean animate(){
+    private boolean motionEnabled(){
         return isAttachedToWindow()&&isShown()&&ValueAnimator.areAnimatorsEnabled();
     }
 

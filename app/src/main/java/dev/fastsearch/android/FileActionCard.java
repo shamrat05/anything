@@ -46,6 +46,7 @@ final class FileActionCard extends LinearLayout {
     private final android.graphics.Rect hitBounds=new android.graphics.Rect();
     private FileEntry bound;
     private boolean tracking;
+    private int visibleActionCount;
     private Consumer<ClipData> probeClipboard; // Instrumentation supplies a sink, leaving the user's system clipboard alone.
 
     FileActionCard(Context context, UiTheme theme, Consumer<String> action,Runnable dismiss) {
@@ -158,8 +159,6 @@ final class FileActionCard extends LinearLayout {
         if (rows != null) restyleActions();
     }
 
-    private int visibleActionCount;
-
     private void restyleActions() {
         for (int i = 0; i < (visibleActionCount + 1) / 2; i++) {
             Row row = rows.get(i);
@@ -225,8 +224,8 @@ final class FileActionCard extends LinearLayout {
             view.setBaselineAligned(false);
             for (int i = 0; i < slots.length; i++) {
                 slots[i] = new Slot();
-                LayoutParams slotSize = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-                if (i == 1) slotSize.setMarginStart(dp(3));
+                LayoutParams slotSize = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
+                if (i == 1) slotSize.setMarginStart(dp(2));
                 view.addView(slots[i].button, slotSize);
             }
         }
