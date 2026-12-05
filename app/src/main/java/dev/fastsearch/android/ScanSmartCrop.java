@@ -27,6 +27,7 @@ final class ScanSmartCrop {
     static Crop suggest(int[] pixels,int width,int height){
         if(pixels==null||width<48||height<48||(long)width*height>100_000L||pixels.length!=width*height)return null;
         ScanPerspective.Quad perspective=ScanCornerSuggestion.find(pixels,width,height);
+        if(perspective==null)perspective=exposureAdjustedEdges(pixels,width,height);
         int[] trim=ScanPageTuning.suggest(pixels,width,height);
         // Only four independently supported full edges are enough for an automatic result.
         // Keep generous, potentially document-containing selections in review instead.
@@ -41,6 +42,35 @@ final class ScanSmartCrop {
         }
         return perspective!=null&&safe(perspective,width,height)?new Crop(perspective,perspective,null,false):null;
     }
+    private static ScanPerspective.Quad exposureAdjustedEdges(int[] pixels,int width,int height){
+        int[] histogram=new int[256];
+        for(int pixel:pixels){
+            if((pixel>>>24)<240)return null;
+            histogram[ScanPageTuning.luminance(pixel)]++;
+        }
+        int low=percentile(histogram,pixels.length/12);
+        int high=percentile(histogram,pixels.length*11/12);
+        // Try exposure compensation for a genuinely dim, high-contrast photo only.
+        // Flat light paper on a similarly light table still needs reliable edges.
+        if(high>=178||high<88||high-low<76)return null;
+        int[] adjusted=new int[pixels.length];
+        for(int i=0;i<pixels.length;i++){
+            int value=(ScanPageTuning.luminance(pixels[i])-low)*230/(high-low);
+            value=Math.max(0,Math.min(255,value));
+            adjusted[i]=0xff000000|value*0x010101;
+        }
+        return ScanCornerSuggestion.find(adjusted,width,height);
+    }
+
+    private static int percentile(int[] histogram,int at){
+        int count=0;
+        for(int value=0;value<histogram.length;value++){
+            count+=histogram[value];
+            if(count>at)return value;
+        }
+        return 255;
+    }
+
     private static boolean safeForAutomatic(ScanPerspective.Quad quad,int width,int height){
         if(!safe(quad,width,height))return false;
         long area=0;

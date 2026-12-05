@@ -27,7 +27,7 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
 
     @Override public CleanerSheet.Result scan(CleanerSheet.Request request,BooleanSupplier cancelled,
                                               CleanerSheet.Progress progress)throws IOException {
-        return scan(request,cancelled,progress,false);
+        return scan(request,cancelled,progress,request.forceDirect);
     }
 
     private CleanerSheet.Result scan(CleanerSheet.Request request,BooleanSupplier cancelled,
@@ -63,10 +63,17 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
             });
             CleanerScopedWalk.checkpoint(cancelled);
             visited.limited|=clipped[0];
+            if(candidateSource!=null&&!currentLease(candidateSource)){
+                if(CleanerIndexedCandidates.retryDirect(visited.limited,false,0,0))
+                    return scan(request,cancelled,progress,true);
+                visited.limited=true;
+            }
             progress.changed("Comparing files",visited.visited);
             DuplicateFinder.Result checked=candidateSource==null?CleanerDuplicates.scan(candidates,cancelled)
                     :CleanerDuplicates.scanIndexed(candidates,cancelled);
-            requireCurrent(candidateSource);
+            // Use live byte verification for groups, not index equality. Events can change
+            // inventory while hashing; retain verified groups but flag that the scan is partial.
+            if(candidateSource!=null&&!currentLease(candidateSource))visited.limited=true;
             return duplicates(checked,visited,cancelled);
         }
 
@@ -99,23 +106,28 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
         CleanerScopedWalk.checkpoint(cancelled);
         ArrayList<CleanerSheet.Row> rows=new ArrayList<>(best);rows.sort(INTEREST);
         if(candidateSource!=null){
-            progress.changed("Checking files",visited.visited);
-            boolean secondPrecision=android.os.Build.VERSION.SDK_INT<27;
-            long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(6);
-            java.util.Iterator<CleanerSheet.Row> selectedRows=rows.iterator();
-            while(selectedRows.hasNext()){
-                CleanerScopedWalk.checkpoint(cancelled);
-                CleanerSheet.Row row=selectedRows.next();
-                if(System.nanoTime()-deadline>=0||!CleanerIndexedCandidates.stillCurrent(row.entry,secondPrecision)){
-                    selectedRows.remove();visited.skipped++;visited.limited=true;
+            int checkedHits=rows.size();
+            boolean verificationTimedOut=false;
+            boolean discoveryLimited=visited.limited||matched[0]>MAX_ROWS;
+            if(checkedHits>0){
+                progress.changed("Checking files",visited.visited);
+                boolean secondPrecision=android.os.Build.VERSION.SDK_INT<27;
+                long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(6);
+                java.util.Iterator<CleanerSheet.Row> selectedRows=rows.iterator();
+                while(selectedRows.hasNext()){
+                    CleanerScopedWalk.checkpoint(cancelled);
+                    CleanerSheet.Row row=selectedRows.next();
+                    verificationTimedOut|=System.nanoTime()-deadline>=0;
+                    if(verificationTimedOut||!CleanerIndexedCandidates.stillCurrent(row.entry,secondPrecision)){
+                        selectedRows.remove();visited.skipped++;visited.limited=true;
+                    }
                 }
             }
+            boolean leaseCurrent=currentLease(candidateSource);
+            if(CleanerIndexedCandidates.retryDirect(discoveryLimited||verificationTimedOut,leaseCurrent,
+                    checkedHits,rows.size()))return scan(request,cancelled,progress,true);
+            visited.limited|=!leaseCurrent;
         }
-        requireCurrent(candidateSource);
-        // No indexed hits are not proof of current disk contents. Confirm the empty junk
-        // view against ordinary shared storage, never a root or privileged scan.
-        if(candidateSource!=null&&rows.isEmpty()&&request.mode==CleanerSheet.Mode.TEMP_CACHE)
-            return scan(request,cancelled,progress,true);
         return new CleanerSheet.Result(rows,java.util.Collections.emptyList(),visited.visited,visited.skipped,
                 visited.limited||matched[0]>MAX_ROWS,visited.indexed,hints.large,hints.downloads,hints.screenshots);
     }
@@ -157,9 +169,13 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
         boolean limited,indexed;
     }
 
-    private void requireCurrent(FileIndex.CleanerSnapshot saved)throws IOException{
-        if(saved!=null&&!index.cleanerScopeCurrent(saved.version))
+    private boolean currentLease(FileIndex.CleanerSnapshot saved)throws IOException{
+        if(!index.cleanerScopeCurrent(saved.version))
             throw new IOException("File access changed. Scan the current folder again.");
+        boolean current=index.checkCleanerSnapshot(saved);
+        if(!current&&!index.cleanerScopeCurrent(saved.version))
+            throw new IOException("File access changed. Scan the current folder again.");
+        return current;
     }
 
     private static WalkTotals discover(FileIndex.CleanerSnapshot saved,List<String> scopes,

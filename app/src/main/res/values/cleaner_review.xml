@@ -45,4 +45,6 @@
     <string name="cleaner_review_hint">%1$s · %2$s</string>
     <string name="cleaner_android_storage">Android storage</string>
     <string name="cleaner_android_storage_unavailable">Open Storage in Android Settings.</string>
+    <string name="cleaner_rescan_storage">Rescan storage</string>
+    <string name="cleaner_indexed_results">From file index</string>
 </resources>

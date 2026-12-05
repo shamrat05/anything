@@ -89,6 +89,7 @@
     <instrumentation android:name="dev.fastsearch.android.ToolInputPickerGeometryProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.ToolInputPickerProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.DocumentScanProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.ScannerPhotoFormatsProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserHlsPublicationProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserDecoderFallbackProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserParallelDownloadProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />

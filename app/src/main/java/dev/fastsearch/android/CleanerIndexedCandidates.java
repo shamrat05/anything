@@ -44,6 +44,10 @@ final class CleanerIndexedCandidates {
         }
         return true;
     }
+    /** A completed and unchanged metadata lease is meaningful even when it yields zero matches. */
+    static boolean retryDirect(boolean limited,boolean leaseCurrent,int checkedHits,int remainingHits){
+        return !limited&&(!leaseCurrent||checkedHits>0&&remainingHits==0);
+    }
     static boolean directScopes(List<String> scopes){
         for(String name:scopes)try{
             Path path=Paths.get(name);

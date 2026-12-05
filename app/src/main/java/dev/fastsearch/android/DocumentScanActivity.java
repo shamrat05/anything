@@ -96,17 +96,18 @@ public final class DocumentScanActivity extends Activity {
     static final String SCAN_BATCH_LABEL="Scan images to PDF";
     private static final String SCAN_FILES="dev.fastsearch.android.SCAN_FILES";
     private static final ToolInputPicker.Profile IMAGES=ToolInputPicker.Profile.JPEG_PNG;
+    private static final ToolInputPicker.Profile PAGE_IMAGES=ScanDocuments.pageProfile();
     static Intent openFrom(Context context,String folder){
         return new Intent(context,DocumentScanActivity.class).putExtra("scan_start_folder",folder);
     }
     static boolean offers(Context context,dev.fastsearch.core.FileEntry entry){
-        return entry!=null&&!entry.directory&&ToolInputPicker.offer(context,entry.path(),IMAGES);
+        return entry!=null&&!entry.directory&&ToolInputPicker.offer(context,entry.path(),PAGE_IMAGES);
     }
     static Intent scanFiles(Context context,List<dev.fastsearch.core.FileEntry> entries){
         ArrayList<String> paths=new ArrayList<>();
         for(dev.fastsearch.core.FileEntry entry:entries){
             if(paths.size()>=ScanDocuments.MAX_PAGES||!offers(context,entry))
-                throw new IllegalArgumentException("Select up to "+ScanDocuments.MAX_PAGES+" readable JPEG or PNG files.");
+                throw new IllegalArgumentException("Select up to "+ScanDocuments.MAX_PAGES+" supported image files.");
             paths.add(entry.path());
         }
         return new Intent(context,DocumentScanActivity.class).setAction(SCAN_FILES)
@@ -182,8 +183,8 @@ public final class DocumentScanActivity extends Activity {
                     java.util.HashSet<String> unique=new java.util.HashSet<>();
                     initialPages=readBatch(initial,0,(path,room)->{
                         if(!unique.add(path))throw new IOException("Image already chosen.");
-                        return ScanDocuments.importLocal(ToolInputPicker.capture(
-                                getApplicationContext(),path,IMAGES,total==1?previewIdentity:null),workspace,room);
+                        return ScanDocuments.importPageLocal(ToolInputPicker.capture(
+                                getApplicationContext(),path,PAGE_IMAGES,total==1?previewIdentity:null),workspace,room);
                     });
                 }else initialPages=new ImageBatch();
                 final ScanPdf.Page selected=preview;
@@ -723,6 +724,10 @@ public final class DocumentScanActivity extends Activity {
         runningBatch=false;render();
     }
     private void findSmartCrops(boolean repeat){
+        findSmartCrops(repeat,new ArrayList<>());
+    }
+
+    private void findSmartCrops(boolean repeat,List<SmartEdit> batchHistory){
         if(busy||closed||protectingSmartDraft||pages.isEmpty())return;
         if(smartToken!=null){
             if(repeat)return;
@@ -744,7 +749,8 @@ public final class DocumentScanActivity extends Activity {
             java.util.LinkedHashMap<ScanPdf.Page,SmartFinding> checked=new java.util.LinkedHashMap<>();
             for(java.util.Map.Entry<ScanPdf.Page,ScanPageTuning.Recipe> entry:entries.entrySet()){
                 ScanDocuments.checkInterrupted();
-                if(android.os.SystemClock.elapsedRealtime()>=deadline)break;
+                if(!checked.isEmpty()&&(android.os.SystemClock.elapsedRealtime()>=deadline
+                        ||!repeat&&checked.size()>=8))break;
                 ScanPdf.Page page=entry.getKey();
                 android.graphics.Bitmap photo=page.thumbnail;
                 int w=photo.getWidth(),h=photo.getHeight();
@@ -770,9 +776,12 @@ public final class DocumentScanActivity extends Activity {
                         }
                     }
                 }
-                smartProgress=deferred==0?null:deferred+" not checked yet. Choose Find smart crops to continue.";
-                if(automatic.isEmpty())render();
-                else prepareSmartEdits(automatic,false);
+                Runnable next=(!repeat&&deferred>0)?()->findSmartCrops(false,batchHistory):null;
+                smartProgress=repeat&&deferred>0?deferred+" not checked yet. Choose Find smart crops to continue.":null;
+                if(automatic.isEmpty()){
+                    render();
+                    if(next!=null)next.run();
+                }else prepareSmartEdits(automatic,false,batchHistory,next);
             },()->{});
         });
     }
@@ -812,6 +821,10 @@ public final class DocumentScanActivity extends Activity {
         prepareSmartEdits(undo,true);
     }
     private void prepareSmartEdits(List<SmartEdit> edits,boolean undo){
+        prepareSmartEdits(edits,undo,null,null);
+    }
+
+    private void prepareSmartEdits(List<SmartEdit> edits,boolean undo,List<SmartEdit> batchHistory,Runnable next){
         if(edits.isEmpty()){smartProgress="No matching pages changed.";render();return;}
         runSmart(undo?"Restoring page previews…":"Preparing the cropped page previews…",true,()->{
             List<android.graphics.Bitmap> previews=new ArrayList<>();
@@ -844,10 +857,13 @@ public final class DocumentScanActivity extends Activity {
                         smartFindings.remove(change.page);
                         if(undo)manualRecipe.add(change.page);
                     }
-                    lastSmartBatch=undo?Collections.emptyList():edits;
+                    if(batchHistory!=null)batchHistory.addAll(edits);
+                    lastSmartBatch=undo?Collections.emptyList():batchHistory==null?edits:new ArrayList<>(batchHistory);
+                    int updated=batchHistory==null?edits.size():batchHistory.size();
                     dirty=true;
-                    smartProgress=(undo?"Restored ":"Applied crops to ")+edits.size()+(edits.size()==1?" page.":" pages.");
+                    smartProgress=(undo?"Restored ":"Applied crops to ")+updated+(updated==1?" page.":" pages.");
                     render();
+                    if(next!=null)next.run();
                 },discard);
             }finally{if(!ready)discard.run();}
         });
@@ -900,7 +916,7 @@ public final class DocumentScanActivity extends Activity {
         batchButton.setEnabled(ready);
         openSaved.setEnabled(!busy&&!protectingSmartDraft&&savedCopy!=null);
         save.setVisibility(pages.isEmpty()?View.GONE:View.VISIBLE);
-        save.setEnabled(ready&&!pages.isEmpty());save.setAlpha(save.isEnabled()?1f:.52f);
+        save.setEnabled(ready&&smartToken==null&&!pages.isEmpty());save.setAlpha(save.isEnabled()?1f:.52f);
         emptyDrafts.setEnabled(ready);
         if(list!=null)for(int i=0;i<list.getChildCount();i++)if(list.getChildAt(i) instanceof PageRow)
             ((PageRow)list.getChildAt(i)).enabled(!busy&&!protectingSmartDraft);
@@ -993,8 +1009,8 @@ public final class DocumentScanActivity extends Activity {
         ScanPageReplacement<ScanPdf.Page> target=ScanPageReplacement.track(pages,original);
         if(target==null)return;
         pickerReplacement=target;abandonedPickerRetake=false;
-        if(!open(ToolInputPicker.pick(this,IMAGES,1,lastImageFolder,
-                ScanDocuments.picker(this,false)!=null),REPLACE_LOCAL))pickerReplacement=null;
+        if(!open(ToolInputPicker.pick(this,PAGE_IMAGES,1,lastImageFolder,
+                ScanDocuments.pagePicker(this)!=null),REPLACE_LOCAL))pickerReplacement=null;
     }
     private void finishReplacementPicker(int request,int outcome,Intent result){
         final ScanPageReplacement<ScanPdf.Page> target=pickerReplacement;
@@ -1010,7 +1026,7 @@ public final class DocumentScanActivity extends Activity {
             target.cancel();status.setText(R.string.ui_the_page_changed_no_replacement_was_applied);return;
         }
         if(request==REPLACE_LOCAL&&ToolInputPicker.requestedAndroidFiles(outcome,result)){
-            Intent picker=ScanDocuments.picker(this,false);
+            Intent picker=ScanDocuments.pagePicker(this);
             if(picker==null){target.cancel();status.setText(
                     "No trusted local Files picker is available. The current page is unchanged.");return;}
             picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,false);
@@ -1026,7 +1042,7 @@ public final class DocumentScanActivity extends Activity {
         final ToolInputPicker.Selection local;
         try{
             if(request==REPLACE_LOCAL){
-                List<ToolInputPicker.Selection> selected=ToolInputPicker.readResult(result,IMAGES,1);
+                List<ToolInputPicker.Selection> selected=ToolInputPicker.readResult(result,PAGE_IMAGES,1);
                 local=selected.size()==1?selected.get(0):null;uri=null;
             }else{
                 if(result!=null&&result.getClipData()!=null&&result.getClipData().getItemCount()>1)
@@ -1042,8 +1058,8 @@ public final class DocumentScanActivity extends Activity {
         }
         runTask("Checking the replacement image…",()->{
             try{
-                ScanPdf.Page prepared=local!=null?ScanDocuments.importLocal(local,workspace,remaining):
-                        ScanDocuments.importImage(this,uri,workspace,remaining);
+                ScanPdf.Page prepared=local!=null?ScanDocuments.importPageLocal(local,workspace,remaining):
+                        ScanDocuments.importPageImage(this,uri,workspace,remaining);
                 return ()->{if(local!=null)lastImageFolder=new File(local.path).getParent();reviewReplacement(target,prepared);};
             }catch(Exception invalid){
                 return ()->{target.cancel();status.setText(message(invalid,"Could not open this image.")
@@ -1127,11 +1143,11 @@ public final class DocumentScanActivity extends Activity {
     }
     private void pickImages(){
         int slots=ScanDocuments.MAX_PAGES-pages.size();
-        if(!busy&&slots>0)open(ToolInputPicker.pick(this,IMAGES,slots,lastImageFolder,ScanDocuments.picker(this,false)!=null),IMPORT_LOCAL);
+        if(!busy&&slots>0)open(ToolInputPicker.pick(this,PAGE_IMAGES,slots,lastImageFolder,ScanDocuments.pagePicker(this)!=null),IMPORT_LOCAL);
     }
     private void pickProviderImages(){
         if(busy||pages.size()>=ScanDocuments.MAX_PAGES)return;
-        Intent picker=ScanDocuments.picker(this,false);
+        Intent picker=ScanDocuments.pagePicker(this);
         if(picker==null){status.setText(R.string.ui_no_trusted_local_files_picker_is_available);return;}open(picker,IMPORT);
     }
     private boolean open(Intent intent,int signal){
@@ -1524,6 +1540,7 @@ public final class DocumentScanActivity extends Activity {
     }
 
     private void savePdf(){
+        if(smartToken!=null)return;
         if(busy||pages.isEmpty()||workspace==null)return;
         AppSheet sheet=new AppSheet(this,"Save PDF copy");
         List<ScanPdf.Page> source=new ArrayList<>(pages);
@@ -1714,7 +1731,7 @@ public final class DocumentScanActivity extends Activity {
             if(selected.isEmpty()){status.setText(R.string.ui_no_images_selected_or_the_page_limit_was_reached);return;}
             final long occupied=sourceBytes();
             runTask("Checking the selected images…",()->acceptBatch(
-                    readBatch(selected,occupied,(image,room)->ScanDocuments.importImage(this,image,workspace,room)),selected.size()));
+                    readBatch(selected,occupied,(image,room)->ScanDocuments.importPageImage(this,image,workspace,room)),selected.size()));
         }else{
             Uri destination=result==null?null:result.getData();
             File staged=pdf;pdf=null;final boolean allPages=fullPdfDraft;fullPdfDraft=false;
@@ -1745,13 +1762,13 @@ public final class DocumentScanActivity extends Activity {
         if(outcome!=RESULT_OK){status.setText(R.string.ui_no_images_added_the_draft_is_unchanged);return;}
         if(workspace==null){status.setText(R.string.ui_the_draft_expired_choose_the_images_again);return;}
         final List<ToolInputPicker.Selection> selected;
-        try{selected=ToolInputPicker.readResult(result,IMAGES,ScanDocuments.MAX_PAGES-pages.size());}
+        try{selected=ToolInputPicker.readResult(result,PAGE_IMAGES,ScanDocuments.MAX_PAGES-pages.size());}
         catch(IOException invalid){status.setText(R.string.ui_the_selected_images_are_unavailable_choose_them_again);return;}
         if(selected.isEmpty())return;
         lastImageFolder=new File(selected.get(0).path).getParent();
         final long occupied=sourceBytes();
         runTask("Checking the selected images…",()->acceptBatch(
-                readBatch(selected,occupied,(image,room)->ScanDocuments.importLocal(image,workspace,room)),selected.size()));
+                readBatch(selected,occupied,(image,room)->ScanDocuments.importPageLocal(image,workspace,room)),selected.size()));
     }
     private long sourceBytes(){
         long sum=0;for(ScanPdf.Page item:pages)sum+=item.sourceLength;return sum;
@@ -1784,7 +1801,7 @@ public final class DocumentScanActivity extends Activity {
     private static String importSummary(int added,int total,int full){
         int skipped=total-added-full;
         return added+(added==1?" page added.":" pages added.")
-                +(skipped==0?"":" "+skipped+" skipped: changed, unreadable, or not a supported JPEG or PNG.")
+                +(skipped==0?"":" "+skipped+" skipped: changed, unreadable, or an unsupported image format.")
                 +(full==0?"":" "+full+" did not fit. Remove a page or start another scan.");
     }
     private boolean marksFit(ScanMark proposed,boolean[] targets){

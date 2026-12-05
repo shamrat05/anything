@@ -45,4 +45,6 @@
     <string name="cleaner_review_hint">%1$s · %2$s</string>
     <string name="cleaner_android_storage">অ্যান্ড্রয়েড স্টোরেজ</string>
     <string name="cleaner_android_storage_unavailable">অ্যান্ড্রয়েড সেটিংসে স্টোরেজ খুলুন।</string>
+    <string name="cleaner_rescan_storage">স্টোরেজ আবার স্ক্যান করুন</string>
+    <string name="cleaner_indexed_results">ফাইল সূচি থেকে</string>
 </resources>

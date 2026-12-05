@@ -22,6 +22,16 @@ final class ScanSmartCropProbe {
         check(skewed.canApplyAutomatically(),"well-framed independent straight edges qualify for automatic crop");
         ScanSmartCrop.Crop verySmall=ScanSmartCrop.suggest(scene(new int[]{55,44,163,44,163,118,55,118}),W,H);
         check(verySmall==null||!verySmall.canApplyAutomatically(),"small isolated matches are not automatically cropped");
+        int[] dim=scene(new int[]{20,22,196,22,196,146,20,146});
+        for(int i=0;i<dim.length;i++){
+            int gray=ScanPageTuning.luminance(dim[i]);
+            int darkened=gray*58/100;
+            dim[i]=0xff000000|darkened*0x010101;
+        }
+        int[] dimOriginal=dim.clone();
+        ScanSmartCrop.Crop dimCrop=ScanSmartCrop.suggest(dim,W,H);
+        check(dimCrop!=null&&dimCrop.canApplyAutomatically(),"dim but clear paper edges are handled without brightening the original");
+        check(Arrays.equals(dim,dimOriginal),"exposure-assisted edge checks do not modify the captured photo");
         int[] white=new int[W*H];Arrays.fill(white,PAGE);
         check(ScanSmartCrop.suggest(white,W,H)==null,"no four edges on all-white frame");
         int[] dark=new int[W*H];Arrays.fill(dark,BACKGROUND);

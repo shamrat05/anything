@@ -86,9 +86,15 @@ final class CleanerSheet {
         final Mode mode;
         final long minimumAgeMillis, minimumBytes;
         final List<String> excludedFolders, sharedRoots;
+        final boolean forceDirect;
         Request(String scope,Mode mode,long minimumAgeMillis,long minimumBytes,String extensions,
                 Collection<String> excludedFolders,Collection<String> sharedRoots) {
+            this(scope,mode,minimumAgeMillis,minimumBytes,extensions,excludedFolders,sharedRoots,false);
+        }
+        Request(String scope,Mode mode,long minimumAgeMillis,long minimumBytes,String extensions,
+                Collection<String> excludedFolders,Collection<String> sharedRoots,boolean forceDirect) {
             this.scope=scope;this.mode=mode;this.minimumAgeMillis=minimumAgeMillis;this.minimumBytes=minimumBytes;
+            this.forceDirect=forceDirect;
             this.extensions=extensions;
             this.excludedFolders=Collections.unmodifiableList(new ArrayList<>(excludedFolders));
             this.sharedRoots=Collections.unmodifiableList(new ArrayList<>(sharedRoots));
@@ -185,8 +191,9 @@ final class CleanerSheet {
     private final Map<FileEntry,Boolean> deletionEligibility=new java.util.HashMap<>();
     private static final String[] RESULT_VIEWS={"List","Compact list","Grid"};
     private static final String[] RESULT_SORTS={"Scan order","Name (A–Z)","Largest first","Smallest first","Newest first","Oldest first","Folder"};
+    private static final int SORT_SCAN_ORDER=0,SORT_LARGEST=2;
     private int resultView,resultSort;
-    private boolean hasResults,hasSavedReview,savedBusy,deleting;
+    private boolean hasResults,hasIndexedResults,hasSavedReview,savedBusy,deleting;
     private FileOperationService.Listener deletionListener;
     private final LinearLayout resultControls;
     private EditText resultSearch;
@@ -374,7 +381,9 @@ final class CleanerSheet {
         options.setOnDismissListener(ignored->{if(secondary==options)secondary=null;});
         if(hasResults){
             menuOption(options,"View: "+RESULT_VIEWS[resultView],()->chooseResultOrder(true));
-            menuOption(options,"Sort: "+RESULT_SORTS[resultSort],()->chooseResultOrder(false));
+            menuOption(options,"Sort: "+RESULT_SORTS[selectedResultSort()],()->chooseResultOrder(false));
+            if(hasIndexedResults)menuOption(options,activity.getString(R.string.cleaner_rescan_storage),
+                    ()->startScan(null,true));
             menuOption(options,"Save review",this::saveReview);
         }
         if(hasSavedReview)menuOption(options,"Resume saved review",this::resumeReview);
@@ -395,14 +404,14 @@ final class CleanerSheet {
         secondary=options;
         options.setOnDismissListener(ignored->{if(secondary==options)secondary=null;});
         String[] labels=layout?RESULT_VIEWS:RESULT_SORTS;
-        for(int i=0;i<labels.length;i++){
+        for(int i=!layout&&mode==Mode.LARGE?1:0;i<labels.length;i++){
             int next=i;
             Button option=button(labels[i],R.drawable.ic_options,()->{
                 if(layout)resultView=next;
                 else resultSort=next;
                 rebuildDisplay();files.setSelection(0);options.dismiss();if(secondary==options)secondary=null;
             });
-            option.setSelected(i==(layout?resultView:resultSort));
+            option.setSelected(i==(layout?resultView:selectedResultSort()));
             option.setContentDescription(labels[i]+(option.isSelected()?", current":""));
             options.content.addView(option,new LinearLayout.LayoutParams(-1,-2));
         }
@@ -779,6 +788,7 @@ final class CleanerSheet {
     private void select(Mode next) {
         if(scanning||next==null||next==mode)return;
         mode=next;
+        resultSort=next==Mode.LARGE?SORT_LARGEST:SORT_SCAN_ORDER;
         invalidate(readyMessage());
         updateChoices();
     }
@@ -822,11 +832,12 @@ final class CleanerSheet {
     }
 
     private void startScan(){startScan(null);}
-    private void startScan(CleanerReviewState saved) {
+    private void startScan(CleanerReviewState saved){startScan(saved,false);}
+    private void startScan(CleanerReviewState saved,boolean forceDirect) {
         if(scanning||deleting||closed||scanner==null||roots.isEmpty()||scope!=null&&!allowedScope(roots.keySet(),scope))return;
         if(mode==Mode.CUSTOM&&extensions.isEmpty()){setStatus("Add file extensions in Filters.");chooseFilters();return;}
         final int ticket=++revision;
-        final Request request=new Request(scope,mode,AGES[age],SIZES[size],extensions,excluded,roots.keySet());
+        final Request request=new Request(scope,mode,AGES[age],SIZES[size],extensions,excluded,roots.keySet(),forceDirect);
         scanning=true;
         invalidate("Scanning…");
         updateChoices();
@@ -856,7 +867,7 @@ final class CleanerSheet {
 
     private void finish(int ticket,Result result,CleanerReviewState saved,Map<String,CleanerReviewState.Mark> marks) {
         if(closed||!scanning||revision!=ticket)return;
-        scanning=false;task=null;hasResults=true;
+        scanning=false;task=null;hasResults=true;hasIndexedResults=result.indexed;
         rows=result.rows;
         duplicateReview.replace(result.duplicateGroups);
         if(saved!=null)applySavedReview(saved,marks);
@@ -880,7 +891,7 @@ final class CleanerSheet {
         if(mode==Mode.TEMP_CACHE&&rows.isEmpty())showReviewAlternatives(result);
         if(result.skipped>0)summary+=" · "+number(result.skipped)+" skipped";
         if(result.limited)summary+=". Scan stopped early.";
-        if(result.indexed)summary+=". Indexed results. Refresh Files for updates.";
+        if(result.indexed)summary+=" · "+activity.getString(R.string.cleaner_indexed_results);
         int wanted=0;
         if(saved!=null){
             for(CleanerReviewState.Mark mark:saved.marks)if(mark.selected)wanted++;
@@ -935,11 +946,19 @@ final class CleanerSheet {
         GridRow(Row first,Row second){this.first=first;this.second=second;}
     }
 
+    static boolean stackLargeResultCaption(int widthDp,float fontScale){
+        return widthDp<360||fontScale>=1.35f;
+    }
+
+    private int selectedResultSort(){
+        return resultSort==SORT_SCAN_ORDER&&mode==Mode.LARGE?SORT_LARGEST:resultSort;
+    }
+
     private java.util.Comparator<Row> resultOrder(){
         java.util.Comparator<Row> order;
-        switch(resultSort){
+        switch(selectedResultSort()){
             case 1:order=java.util.Comparator.comparing(row->row.entry.name,String.CASE_INSENSITIVE_ORDER);break;
-            case 2:order=java.util.Comparator.comparingLong((Row row)->row.entry.size).reversed();break;
+            case SORT_LARGEST:order=java.util.Comparator.comparingLong((Row row)->row.entry.size).reversed();break;
             case 3:order=java.util.Comparator.comparingLong(row->row.entry.size);break;
             case 4:order=java.util.Comparator.comparingLong((Row row)->row.entry.modified).reversed();break;
             case 5:order=java.util.Comparator.comparingLong(row->row.entry.modified);break;
@@ -1003,7 +1022,7 @@ final class CleanerSheet {
         if(reviewAlternatives!=null){
             reviewAlternatives.removeAllViews();reviewAlternatives.setVisibility(View.GONE);
         }
-        selectedFiles.clear();deletionEligibility.clear();hasResults=false;
+        selectedFiles.clear();deletionEligibility.clear();hasResults=false;hasIndexedResults=false;
         onlySelected=false;resultQuery="";
         if(resultSearch!=null){
             resultSearch.setText("");resultSearch.setVisibility(View.GONE);
@@ -1474,9 +1493,20 @@ final class CleanerSheet {
                 row.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(42)));
                 LinearLayout labels=new LinearLayout(activity);labels.setOrientation(LinearLayout.VERTICAL);
                 labels.setPaddingRelative(dp(10),0,0,0);
-                for(int i=0;i<3;i++){
-                    TextView label=sheet.text("",i==0?14:12,i==0?sheet.theme.ink:sheet.theme.muted);
-                    label.setSingleLine(true);label.setEllipsize(i==0?TextUtils.TruncateAt.MIDDLE:TextUtils.TruncateAt.START);
+                LinearLayout heading=new LinearLayout(activity);
+                heading.setGravity(Gravity.CENTER_VERTICAL);
+                heading.setBaselineAligned(false);
+                TextView size=sheet.text("",13,sheet.theme.glyphInk());
+                size.setTag("cleanerFileSize");
+                size.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
+                heading.addView(size,new LinearLayout.LayoutParams(-2,-2));
+                TextView name=sheet.text("",14,sheet.theme.ink);
+                name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                heading.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+                labels.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+                for(int i=0;i<2;i++){
+                    TextView label=sheet.text("",12,sheet.theme.muted);
+                    label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.START);
                     labels.addView(label,new LinearLayout.LayoutParams(-1,-2));
                 }
                 row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
@@ -1499,7 +1529,20 @@ final class CleanerSheet {
             glyph.setImageTintList(null);
             glyph.setImageDrawable(UiTheme.fileGlyph(activity,entry.entry));
             LinearLayout labels=(LinearLayout)row.getChildAt(1);
-            ((TextView)labels.getChildAt(0)).setText(entry.entry.name);
+            LinearLayout heading=(LinearLayout)labels.getChildAt(0);
+            TextView size=(TextView)heading.getChildAt(0);
+            TextView name=(TextView)heading.getChildAt(1);
+            boolean showSize=mode==Mode.LARGE;
+            android.content.res.Configuration config=activity.getResources().getConfiguration();
+            boolean stack=showSize&&stackLargeResultCaption(config.screenWidthDp,config.fontScale);
+            heading.setOrientation(stack?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+            heading.setGravity(stack?Gravity.START:Gravity.CENTER_VERTICAL);
+            size.setVisibility(showSize?View.VISIBLE:View.GONE);
+            size.setText(showSize?fileSize(entry.entry):"");
+            LinearLayout.LayoutParams nameLayout=new LinearLayout.LayoutParams(stack?-1:0,-2,stack?0:1);
+            nameLayout.setMarginStart(showSize&&!stack?dp(8):0);
+            name.setLayoutParams(nameLayout);
+            name.setText(entry.entry.name);
             DuplicateReview.Group group=entry.review;
             boolean eligible=group!=null?group.eligible(entry.member):canRemove(entry);
             boolean selected=eligible&&isMarked(entry);
@@ -1513,9 +1556,11 @@ final class CleanerSheet {
                 else if(entry.member.evidence.linkCount!=1)detail="Multiple hard links · not selected";
                 else detail=selected?"Selected for review":"Other exact copy";
             }
-            ((TextView)labels.getChildAt(1)).setText(detail);
+            TextView purpose=(TextView)labels.getChildAt(1);
+            purpose.setText(showSize?"":detail);
+            purpose.setVisibility(showSize?View.GONE:View.VISIBLE);
             TextView location=(TextView)labels.getChildAt(2);
-            location.setText(fileSize(entry.entry)+"  ·  "+entry.entry.parent);
+            location.setText(showSize?entry.entry.parent:fileSize(entry.entry)+"  ·  "+entry.entry.parent);
             location.setVisibility(resultView==1?View.GONE:View.VISIBLE);
             CheckBox check=(CheckBox)row.getChildAt(2);
             check.setChecked(selected);check.setVisibility(eligible?View.VISIBLE:View.GONE);
@@ -1551,7 +1596,7 @@ final class CleanerSheet {
 
         private final class GridCard extends LinearLayout {
             private final ImageView icon;
-            private final TextView name,details;
+            private final TextView name,details,size;
             private final CheckBox select;
             private final ImageButton show;
             GridCard(){
@@ -1560,6 +1605,10 @@ final class CleanerSheet {
                 setGravity(Gravity.CENTER_HORIZONTAL);
                 icon=new ImageView(activity);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 addView(icon,new LinearLayout.LayoutParams(dp(33),dp(33)));
+                size=sheet.text("",13,sheet.theme.glyphInk());
+                size.setTag("cleanerFileSize");size.setGravity(Gravity.CENTER);
+                size.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
+                addView(size,new LinearLayout.LayoutParams(-1,-2));
                 name=sheet.text("",14,sheet.theme.ink);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
                 name.setGravity(Gravity.CENTER);
                 addView(name,new LinearLayout.LayoutParams(-1,-2));
@@ -1583,11 +1632,14 @@ final class CleanerSheet {
                 icon.setImageTintList(null);
                 icon.setImageDrawable(UiTheme.fileGlyph(activity,row.entry));
                 name.setText(row.entry.name);
+                boolean showSize=mode==Mode.LARGE;
+                size.setVisibility(showSize?View.VISIBLE:View.GONE);
+                size.setText(showSize?fileSize(row.entry):"");
                 DuplicateReview.Group group=row.review;
                 boolean eligible=group!=null?group.eligible(row.member):canRemove(row);
                 boolean selected=eligible&&isMarked(row);
-                details.setText(fileSize(row.entry)+(group!=null&&group.keeper()==row.member?" · Keep"
-                        :group!=null&&!eligible?" · Protected":""));
+                details.setText(showSize?row.entry.parent:fileSize(row.entry)
+                        +(group!=null&&group.keeper()==row.member?" · Keep":group!=null&&!eligible?" · Protected":""));
                 select.setChecked(selected);select.setVisibility(eligible?View.VISIBLE:View.GONE);
                 select.setEnabled(!deleting);
                 select.setContentDescription((selected?"Deselect ":"Select ")+row.entry.name+" for review");

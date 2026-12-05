@@ -51,16 +51,32 @@ final class ScanDocuments {
         return null;
     }
     static Intent picker(Context app,boolean output){
-        return picker(app,output,output?"application/pdf":"image/*",output?"Scanned document.pdf":null);
+        return picker(app,output,output?"application/pdf":"image/*",output?"Scanned document.pdf":null,false);
     }
-    static Intent pngPicker(Context app){return picker(app,true,"image/png","Lifted mark.png");}
-    private static Intent picker(Context app,boolean output,String mime,String title){
+    static Intent pngPicker(Context app){return picker(app,true,"image/png","Lifted mark.png",false);}
+    static ToolInputPicker.Profile pageProfile(){
+        return ScanPdf.supportsStillWebP()?ToolInputPicker.Profile.SCAN_IMAGES:ToolInputPicker.Profile.JPEG_PNG;
+    }
+    static boolean supportsPageImage(String name,long size){
+        if(OfflineOcr.supportsImage(name,size))return true;
+        if(name==null||size<=0||size>MAX_IMAGE)return false;
+        String lower=name.toLowerCase(Locale.ROOT);
+        if(lower.endsWith(".webp"))return ScanPdf.supportsStillWebP();
+        return (lower.endsWith(".heic")||lower.endsWith(".heif"))&&ScanPdf.supportsHeif();
+    }
+    static Intent pagePicker(Context app){return picker(app,false,"image/*",null,true);}
+    private static Intent picker(Context app,boolean output,String mime,String title,boolean pageFormats){
         Intent request=new Intent(output?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
                 .setType(mime).addCategory(Intent.CATEGORY_OPENABLE)
                 .putExtra(Intent.EXTRA_LOCAL_ONLY,true);
         if(output)request.putExtra(Intent.EXTRA_TITLE,title);
-        else request.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png"})
-                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        else {
+            java.util.ArrayList<String> types=new java.util.ArrayList<>(java.util.Arrays.asList("image/jpeg","image/png"));
+            if(pageFormats&&ScanPdf.supportsStillWebP())types.add("image/webp");
+            if(pageFormats&&ScanPdf.supportsHeif()){types.add("image/heic");types.add("image/heif");}
+            request.putExtra(Intent.EXTRA_MIME_TYPES,types.toArray(new String[0]))
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        }
         for(String pkg:new String[]{"com.android.documentsui","com.google.android.documentsui"}){
             Intent scoped=new Intent(request).setPackage(pkg);
             ResolveInfo match=app.getPackageManager().resolveActivity(scoped,PackageManager.MATCH_DEFAULT_ONLY|PackageManager.MATCH_SYSTEM_ONLY);
@@ -121,29 +137,44 @@ final class ScanDocuments {
         return importImage(app,uri,workspace,MAX_DRAFT_SOURCE);
     }
     static ScanPdf.Page importImage(Context app,Uri uri,File workspace,long remaining)throws Exception{
+        return importImage(app,uri,workspace,remaining,false);
+    }
+    static ScanPdf.Page importPageImage(Context app,Uri uri,File workspace,long remaining)throws Exception{
+        return importImage(app,uri,workspace,remaining,true);
+    }
+    private static ScanPdf.Page importImage(Context app,Uri uri,File workspace,long remaining,
+            boolean pageFormats)throws Exception{
         String authority=uri==null?null:uri.getAuthority();
         if(uri==null||!"content".equals(uri.getScheme())||uri.getQuery()!=null||uri.getFragment()!=null
                 ||(!SmaliExportPlan.localAuthority(authority)&&!"com.android.providers.media.documents".equals(authority))
                 ||!DocumentsContract.isDocumentUri(app,uri))
-            throw new IOException("Choose a JPEG or PNG from local Files.");
+            throw new IOException(pageFormats?"Choose a supported image from local Files.":"Choose a JPEG or PNG from local Files.");
         ProviderInfo provider=app.getPackageManager().resolveContentProvider(authority,0);
         if(provider==null||!system(provider.applicationInfo)||app.checkUriPermission(uri,android.os.Process.myPid(),
                 android.os.Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION)!=PackageManager.PERMISSION_GRANTED)
             throw new IOException("Android did not grant access to this local image.");
-        try(InputStream input=app.getContentResolver().openInputStream(uri)){return snapshot(input,workspace,remaining);}
+        try(InputStream input=app.getContentResolver().openInputStream(uri)){return snapshot(input,workspace,remaining,pageFormats);}
     }
     static ScanPdf.Page importLocal(ToolInputPicker.Selection input,File workspace)throws Exception{
         return importLocal(input,workspace,MAX_DRAFT_SOURCE);
     }
     static ScanPdf.Page importLocal(ToolInputPicker.Selection input,File workspace,long remaining)throws Exception{
+        return importLocal(input,workspace,remaining,false);
+    }
+    static ScanPdf.Page importPageLocal(ToolInputPicker.Selection input,File workspace,long remaining)throws Exception{
+        return importLocal(input,workspace,remaining,true);
+    }
+    private static ScanPdf.Page importLocal(ToolInputPicker.Selection input,File workspace,long remaining,
+            boolean pageFormats)throws Exception{
         ScanPdf.Page page=null;boolean accepted=false;
         try(ParcelFileDescriptor source=input.open()){
             StructStat before=Os.fstat(source.getFileDescriptor());
-            if(!OfflineOcr.supportsImage(input.name,before.st_size))
-                throw new IOException("Choose a JPEG or PNG no larger than 20 MiB.");
+            if(!(pageFormats?supportsPageImage(input.name,before.st_size):OfflineOcr.supportsImage(input.name,before.st_size)))
+                throw new IOException(pageFormats?"Choose a supported still photo no larger than 20 MiB."
+                        :"Choose a JPEG or PNG no larger than 20 MiB.");
             if(before.st_size>remaining)throw new DraftFull();
             try(InputStream stream=new ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(source.getFileDescriptor()))){
-                page=snapshot(stream,workspace,remaining);
+                page=snapshot(stream,workspace,remaining,pageFormats);
             }
             input.verify(source);checkInterrupted();accepted=true;return page;
         }finally{if(!accepted&&page!=null){page.thumbnail.recycle();page.source.delete();}}
@@ -171,6 +202,13 @@ final class ScanDocuments {
         return snapshot(input,workspace,MAX_DRAFT_SOURCE);
     }
     static ScanPdf.Page snapshot(InputStream input,File workspace,long remaining)throws Exception{
+        return snapshot(input,workspace,remaining,false);
+    }
+    static ScanPdf.Page snapshotPage(InputStream input,File workspace,long remaining)throws Exception{
+        return snapshot(input,workspace,remaining,true);
+    }
+    private static ScanPdf.Page snapshot(InputStream input,File workspace,long remaining,
+            boolean pageFormats)throws Exception{
         long room=Math.min(remaining,sourceRoom(0,workspace.getUsableSpace()));
         if(room<=0)throw new DraftFull();
         if(input==null)throw new IOException("The image could not be opened.");
@@ -187,7 +225,7 @@ final class ScanDocuments {
                 }
             }
             // Preview and export decode the same protected snapshot. Do not keep the selected input URI.
-            ScanPdf.Page page=ScanPdf.openPage(raw);keep=true;return page;
+            ScanPdf.Page page=pageFormats?ScanPdf.openPage(raw):ScanPdf.openLegacyPage(raw);keep=true;return page;
         }catch(OutOfMemoryError tooBig){
             throw new IOException("Not enough memory to read that image. Try a smaller copy.",tooBig);
         }finally{if(!keep)raw.delete();}

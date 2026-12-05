@@ -60,7 +60,8 @@ public final class ToolInputPicker extends Activity {
     private static final long SEARCH_MILLIS=1_500, INDEX_VERIFY_MILLIS=600;
     private static final String PROFILE="profile",LIMIT="limit",START="start",PATHS="paths",IDENTITIES="identities";
     enum Profile {
-        JPEG_PNG("JPEG or PNG","jpg jpeg png"), AUDIO("Audio","aac m4a mp3 wav flac ogg opus amr aiff aif"),
+        JPEG_PNG("JPEG or PNG","jpg jpeg png"), SCAN_IMAGES("Scan photos","jpg jpeg png webp heic heif"),
+        AUDIO("Audio","aac m4a mp3 wav flac ogg opus amr aiff aif"),
         VIDEO("Video","mp4 m4v webm mkv mov avi 3gp"), PDF("PDF","pdf"),
         ARCHIVE("Archives","zip jar cbz 7z rar tar gz bz2 xz"), TEXT("Text","txt md markdown json xml html css js ts java kt csv tsv"),
         STUDY("Study files","pdf csv tsv txt md apkg studybak"), STUDY_DELIMITED("CSV or TSV","csv tsv"),
@@ -71,6 +72,7 @@ public final class ToolInputPicker extends Activity {
         boolean matches(String name){
             if(name==null||name.isEmpty())return false;
             if(this==ANY_FILE)return true;
+            if(this==SCAN_IMAGES)return ScanDocuments.supportsPageImage(name,1);
             int dot=name.lastIndexOf('.');
             return dot>0&&dot<name.length()-1&&extensions.contains(" "+name.substring(dot+1).toLowerCase(Locale.ROOT)+" ");
         }
@@ -742,12 +744,14 @@ public final class ToolInputPicker extends Activity {
             view.setMinimumHeight(dp(52));view.setPaddingRelative(dp(14),0,dp(12),0);
             if(checked)view.setBackgroundColor(theme.selected);
             ImageView icon=new ImageView(ToolInputPicker.this);
-            boolean photo=!row.folder&&profile==Profile.JPEG_PNG;
+            boolean photo=!row.folder&&(profile==Profile.JPEG_PNG||profile==Profile.SCAN_IMAGES);
             icon.setImageTintList(null);
             icon.setImageDrawable(UiTheme.fileGlyph(ToolInputPicker.this,row.folder?2:photo?6:1));
             if(photo){
                 icon.setTag(row.path);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                icon.setBackground(AppSheet.shape(theme.chrome,dp(8)));icon.setClipToOutline(true);thumbnail(row,icon);
+                icon.setBackground(AppSheet.shape(theme.chrome,dp(8)));icon.setClipToOutline(true);
+                // New photo formats get an icon here until their bounded, oriented scanner decode.
+                if(Profile.JPEG_PNG.matches(row.label))thumbnail(row,icon);
             }
             view.addView(icon,new LinearLayout.LayoutParams(dp(photo?40:25),dp(photo?40:25)));
             TextView label=text(row.label,15,theme.ink);label.setPaddingRelative(dp(12),dp(5),dp(8),dp(5));

@@ -30,6 +30,17 @@ final class CleanerIndexedCandidatesTest {
         check(!CleanerIndexedCandidates.covers(scopes,list(sd),readable,list(),allowed),"readable cached folder outside current roots");
         check(!CleanerIndexedCandidates.covers(list(),roots,readable,list(),allowed),"empty scope rejected");
         check(CleanerIndexedCandidates.covers(list(volume),roots,readable,list(hidden),allowed),"private Android exclusion does not spoil scope");
+        check(!CleanerIndexedCandidates.retryDirect(false,true,0,0),
+                "complete current zero-hit index result never triggers directory traversal");
+        check(!CleanerIndexedCandidates.retryDirect(false,true,12,11),
+                "a surviving verified result doesn't duplicate all scanning work");
+        check(CleanerIndexedCandidates.retryDirect(false,false,0,0),
+                "an invalidated complete index lease cannot be treated as empty");
+        check(CleanerIndexedCandidates.retryDirect(false,true,3,0),
+                "when all indexed hits disappeared, confirm current storage once");
+        check(!CleanerIndexedCandidates.retryDirect(true,false,0,0)
+                &&!CleanerIndexedCandidates.retryDirect(true,true,3,0),
+                "limited discovery or verification does not start another bounded directory scan");
         check(CleanerIndexedCandidates.fresh(1,120_001)&&!CleanerIndexedCandidates.fresh(1,120_002),"freshness boundary");
         check(!CleanerIndexedCandidates.fresh(0,100)&&!CleanerIndexedCandidates.fresh(100,99),"cold and future evidence rejected");
         check(CleanerIndexedCandidates.warm(1,1+20*60_000)&&!CleanerIndexedCandidates.warm(0,1),"bounded same-process warm evidence");

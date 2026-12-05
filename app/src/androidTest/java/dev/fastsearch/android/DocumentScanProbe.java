@@ -25,10 +25,13 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class DocumentScanProbe extends Instrumentation {
     private int checks;
-    private boolean headless;
+    private boolean headless,sharedImport;
     private Activity scanner;
     @Override public void onCreate(Bundle args){
-        super.onCreate(args);headless=args!=null&&"true".equals(args.getString("headless"));start();
+        super.onCreate(args);
+        headless=args!=null&&"true".equals(args.getString("headless"));
+        sharedImport=args!=null&&"synthetic-smart-import".equals(args.getString("guard"));
+        start();
     }
     @Override public void onStart(){
         Context app=getTargetContext();Bundle result=new Bundle();boolean passed=false;
@@ -185,7 +188,9 @@ public final class DocumentScanProbe extends Instrumentation {
                 checkTextReview(cleanup,directory);
 
             }
-            result.putString("stream","PASS "+checks+" document scanner checks.\n");passed=true;
+            if(sharedImport)verifyNormalBatchImport(app);
+            result.putString("stream","PASS "+checks+" document scanner checks.
+");passed=true;
         }catch(Throwable failure){
             java.io.StringWriter details=new java.io.StringWriter();failure.printStackTrace(new java.io.PrintWriter(details));
             result.putString("stream","FAIL after "+checks+" checks.\n"+details);
@@ -453,8 +458,11 @@ public final class DocumentScanProbe extends Instrumentation {
         try(FileOutputStream out=new FileOutputStream(image)){
             require(fixture.compress(Bitmap.CompressFormat.PNG,100,out),"write owned crop fixture");
         }finally{fixture.recycle();}
-        ScanPdf.Page first;
-        try(FileInputStream in=new FileInputStream(image)){first=ScanDocuments.snapshot(in,directory);}
+        java.util.List<ScanPdf.Page> batch=new java.util.ArrayList<>();
+        for(int i=0;i<9;i++)try(FileInputStream in=new FileInputStream(image)){
+            batch.add(ScanDocuments.snapshot(in,directory));
+        }
+        ScanPdf.Page first=batch.get(0);
         java.lang.reflect.Field pages=DocumentScanActivity.class.getDeclaredField("pages");
         java.lang.reflect.Field busy=DocumentScanActivity.class.getDeclaredField("busy");
         java.lang.reflect.Field workspace=DocumentScanActivity.class.getDeclaredField("workspace");
@@ -474,17 +482,18 @@ public final class DocumentScanProbe extends Instrumentation {
         runOnMainSync(()->{
             try{
                 java.util.List<ScanPdf.Page> draft=(java.util.List<ScanPdf.Page>)pages.get(scanner);
-                draft.add(first);
+                draft.addAll(batch);
                 detect.invoke(scanner,false);
             }catch(ReflectiveOperationException e){throw new AssertionError(e);}
         });
         deadline=android.os.SystemClock.uptimeMillis()+5000;
         java.util.concurrent.atomic.AtomicBoolean corrected=new java.util.concurrent.atomic.AtomicBoolean();
         while(!corrected.get()&&android.os.SystemClock.uptimeMillis()<deadline){
-            runOnMainSync(()->corrected.set(first.tuning.cropped()&&first.tuning.mode==ScanPageTuning.Mode.COLOR&&named(scanner.getWindow().getDecorView(),"Undo crops")!=null));
+            runOnMainSync(()->corrected.set(batch.stream().allMatch(page->page.tuning.cropped()
+                    &&page.tuning.mode==ScanPageTuning.Mode.COLOR)&&named(scanner.getWindow().getDecorView(),"Undo crops")!=null));
             if(!corrected.get())android.os.SystemClock.sleep(35);
         }
-        require(corrected.get(),"clear photographed page crops, gets gentle color cleanup and keeps Undo");
+        require(corrected.get(),"all nine pages crop and clean up across multiple automatic batches while retaining Undo");
         boolean[] choice={true,true};
         java.util.concurrent.atomic.AtomicBoolean confirmed=new java.util.concurrent.atomic.AtomicBoolean();
         runOnMainSync(()->{
@@ -502,6 +511,76 @@ public final class DocumentScanProbe extends Instrumentation {
             }catch(ReflectiveOperationException e){throw new AssertionError(e);}
         });
         require(confirmed.get()&&choice[0]&&!choice[1],"only selected source pages are returned");
+        java.lang.reflect.Method forget=DocumentScanActivity.class.getDeclaredMethod("forgetPageEdits",ScanPdf.Page.class);
+        java.lang.reflect.Method render=DocumentScanActivity.class.getDeclaredMethod("render");
+        forget.setAccessible(true);render.setAccessible(true);
+        runOnMainSync(()->{
+            try{
+                ((java.util.List<ScanPdf.Page>)pages.get(scanner)).removeAll(batch);
+                for(ScanPdf.Page page:batch)forget.invoke(scanner,page);
+                render.invoke(scanner);
+            }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void verifyNormalBatchImport(android.content.Context context)throws Exception{
+        require("com.callcraftstudio.anything.homewebqa.fresh".equals(context.getPackageName()),
+                "shared scan probe runs only against isolated QA");
+        if(scanner!=null)runOnMainSync(scanner::finish);
+        File downloads=android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+        File folder=Files.createTempDirectory(downloads.getCanonicalFile().toPath(),"Anything-smart-qa-").toFile();
+        File[] sources={new File(folder,"page-front.png"),new File(folder,"page-oblique.png"),new File(folder,"no-edges.png")};
+        byte[][] original=new byte[sources.length][];
+        try {
+            java.util.List<dev.fastsearch.core.FileEntry> entries=new java.util.ArrayList<>();
+            for(int i=0;i<sources.length;i++){
+                Bitmap image=Bitmap.createBitmap(220,172,Bitmap.Config.ARGB_8888);
+                image.eraseColor(0xff25314b);
+                try{
+                    if(i<2){
+                        android.graphics.Canvas canvas=new android.graphics.Canvas(image);
+                        android.graphics.Paint paint=new android.graphics.Paint();
+                        paint.setColor(0xfff4f2e5);
+                        android.graphics.Path paper=new android.graphics.Path();
+                        paper.moveTo(24,27);paper.lineTo(192,i==0?27:16);
+                        paper.lineTo(192,130);paper.lineTo(24,i==0?130:148);paper.close();
+                        canvas.drawPath(paper,paint);
+                        paint.setColor(0xff314552);
+                        for(int row=48;row<117;row+=10)canvas.drawRect(50,row,161,row+2,paint);
+                    }
+                    try(FileOutputStream out=new FileOutputStream(sources[i])){
+                        require(image.compress(Bitmap.CompressFormat.PNG,100,out),"write generated file in owned Downloads fixture");
+                    }
+                }finally{image.recycle();}
+                original[i]=Files.readAllBytes(sources[i].toPath());
+                entries.add(new dev.fastsearch.core.FileEntry(sources[i].getPath(),false,sources[i].length(),sources[i].lastModified()));
+            }
+            scanner=startActivitySync(DocumentScanActivity.scanFiles(context,entries).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            java.lang.reflect.Field pages=DocumentScanActivity.class.getDeclaredField("pages");
+            java.lang.reflect.Field token=DocumentScanActivity.class.getDeclaredField("smartToken");
+            pages.setAccessible(true);token.setAccessible(true);
+            java.util.concurrent.atomic.AtomicBoolean passed=new java.util.concurrent.atomic.AtomicBoolean();
+            long deadline=android.os.SystemClock.uptimeMillis()+9000;
+            while(!passed.get()&&android.os.SystemClock.uptimeMillis()<deadline){
+                runOnMainSync(()->{
+                    try{
+                        java.util.List<ScanPdf.Page> batch=(java.util.List<ScanPdf.Page>)pages.get(scanner);
+                        passed.set(batch.size()==3&&token.get(scanner)==null&&batch.get(0).tuning.cropped()
+                                &&batch.get(1).tuning.straightened()&&batch.get(1).tuning.mode==ScanPageTuning.Mode.COLOR
+                                &&batch.get(2).tuning.unchanged());
+                    }catch(ReflectiveOperationException error){throw new AssertionError(error);}
+                });
+                if(!passed.get())android.os.SystemClock.sleep(40);
+            }
+            require(passed.get(),"normal file import crops two distinct photos and preserves the uncertain one");
+            for(int i=0;i<sources.length;i++)require(Arrays.equals(original[i],Files.readAllBytes(sources[i].toPath())),
+                    "shared source bytes stay unchanged");
+        } finally {
+            if(scanner!=null)runOnMainSync(scanner::finish);
+            for(File source:sources)Files.deleteIfExists(source.toPath());
+            Files.deleteIfExists(folder.toPath());
+        }
     }
 
     private static View named(View root,String label){

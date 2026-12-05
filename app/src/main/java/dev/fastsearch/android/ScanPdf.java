@@ -4,16 +4,20 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Color;
+import android.graphics.ColorSpace;
+import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.pdf.PdfRenderer;
 import android.media.ExifInterface;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Collections;
@@ -28,6 +32,7 @@ final class ScanPdf {
         final File source;
         final long sourceLength;
         final int orientation;
+        private final EncodedPhoto encoded;
         final Bitmap thumbnail;
         int quarterTurns;
         ScanPageTuning.Recipe tuning=ScanPageTuning.ORIGINAL;
@@ -45,17 +50,101 @@ final class ScanPdf {
             previousMark=mark;hasMarkUndo=true;mark=next;
         }
         void undoMark(){if(hasMarkUndo){mark=previousMark;previousMark=null;hasMarkUndo=false;}}
-        Page(File f,int orientation,Bitmap preview){source=f;sourceLength=f.length();this.orientation=orientation;thumbnail=preview;}
+        private Page(File file,int orientation,Bitmap preview,EncodedPhoto encoded){
+            source=file;sourceLength=file.length();this.orientation=orientation;
+            thumbnail=preview;this.encoded=encoded;
+        }
     }
+    static boolean supportsStillWebP(){return Build.VERSION.SDK_INT>=28;}
+    static boolean supportsHeif(){return Build.VERSION.SDK_INT>=29&&ModernPhoto.hasHeif();}
+
     static Page openPage(File image)throws IOException{
+        EncodedPhoto format=EncodedPhoto.extended(image);
+        if(format==EncodedPhoto.LEGACY)return openLegacyPage(image);
+        if(Build.VERSION.SDK_INT<28||(format==EncodedPhoto.HEIF&&!supportsHeif()))
+            throw new IOException("This device does not support this photo format. Choose a JPEG or PNG instead.");
+        Bitmap thumb=ModernPhoto.decode(image,format,320,100_000);
+        // ImageDecoder applies encoded orientation itself. Never apply it a second time.
+        return new Page(image,ExifInterface.ORIENTATION_NORMAL,thumb,format);
+    }
+    static Page openLegacyPage(File image)throws IOException{
         int orientation=ExifInterface.ORIENTATION_NORMAL;
         BitmapFactory.Options bounds=bounds(image);
         try{orientation=new ExifInterface(image.getPath()).getAttributeInt(
                 ExifInterface.TAG_ORIENTATION,ExifInterface.ORIENTATION_NORMAL);}
         catch(IOException missing){/* PNG/JPEG without usable EXIF; use normal orientation. */}
         Bitmap thumb=decode(image,bounds,orientation,0,320,100_000);
-        return new Page(image,orientation,thumb);
+        return new Page(image,orientation,thumb,EncodedPhoto.LEGACY);
     }
+    private enum EncodedPhoto {
+        LEGACY,WEBP,HEIF;
+
+        /** New codecs are opt-in by byte signature, never a caller's extension or MIME. */
+        static EncodedPhoto extended(File source)throws IOException{
+            byte[] prefix=new byte[21];int count=0;
+            try(FileInputStream stream=new FileInputStream(source)){
+                while(count<prefix.length){
+                    int read=stream.read(prefix,count,prefix.length-count);
+                    if(read<=0)break;
+                    count+=read;
+                }
+            }
+            if(count>=12&&is(prefix,0,"RIFF")&&is(prefix,8,"WEBP")){
+                if(count>=21&&is(prefix,12,"VP8X")&&(prefix[20]&2)!=0)
+                    throw new IOException("Animated WebP files cannot be used as scan pages.");
+                return WEBP;
+            }
+            if(count>=12&&is(prefix,4,"ftyp")
+                    &&(is(prefix,8,"heic")||is(prefix,8,"heix")||is(prefix,8,"mif1")))return HEIF;
+            return LEGACY;
+        }
+        private static boolean is(byte[] bytes,int offset,String value){
+            for(int i=0;i<value.length();i++)if((bytes[i+offset]&255)!=value.charAt(i))return false;
+            return true;
+        }
+    }
+
+    // Keep all framework ImageDecoder references behind runtime guards (minSdk 26).
+    @android.annotation.TargetApi(28)
+    private static final class ModernPhoto {
+        @android.annotation.TargetApi(29)
+        static boolean hasHeif(){return ImageDecoder.isMimeTypeSupported("image/heif");}
+
+        static Bitmap decode(File file,EncodedPhoto format,int edge,int maxPixels)throws IOException{
+            if(file.length()<=0||file.length()>(20L<<20))
+                throw new IOException("Choose a photo no larger than 20 MiB.");
+            Bitmap result;
+            try{
+                result=ImageDecoder.decodeBitmap(ImageDecoder.createSource(file),(decoder,info,source)->{
+                    String mime=info.getMimeType();
+                    if(format==EncodedPhoto.WEBP?!"image/webp".equals(mime)
+                            :!"image/heif".equals(mime)&&!"image/heic".equals(mime))
+                        throw new IllegalArgumentException("Photo header does not match its encoded format");
+                    if(info.isAnimated())throw new IllegalArgumentException("Choose a still photo");
+                    int w=info.getSize().getWidth(),h=info.getSize().getHeight();
+                    // Keep this additional decoder's input limited as well as the output raster.
+                    if(w<=0||h<=0||w>16000||h>16000||(long)w*h>48_000_000L)
+                        throw new IllegalArgumentException("Choose a photo within the scanner's image size limit");
+                    double scale=Math.min(1,Math.min(edge/(double)Math.max(w,h),
+                            Math.sqrt(maxPixels/((double)w*h))));
+                    decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));
+                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
+                    decoder.setOnPartialImageListener(problem->false);
+                });
+            }catch(IllegalArgumentException|IllegalStateException invalid){
+                throw new IOException("Choose a readable still photo within the image size limit.",invalid);
+            }catch(OutOfMemoryError unavailable){
+                throw new IOException("Not enough memory to read that photo.",unavailable);
+            }
+            if(result.getWidth()>edge||result.getHeight()>edge||(long)result.getWidth()*result.getHeight()>maxPixels){
+                result.recycle();
+                throw new IOException("The decoded photo exceeded the image size limit.");
+            }
+            return result;
+        }
+    }
+
     private static BitmapFactory.Options bounds(File source)throws IOException{
         BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
         BitmapFactory.decodeFile(source.getPath(),options);
@@ -140,7 +229,7 @@ final class ScanPdf {
     }
 
     private static Bitmap tuned(Page page,int edge,int maxPixels)throws IOException{
-        Bitmap raw=decode(page.source,bounds(page.source),page.orientation,0,edge,maxPixels);
+        Bitmap raw=sourceBitmap(page,edge,maxPixels);
         Bitmap filtered=null;
         try{filtered=applyTuning(raw,page.tuning);return filtered;}
         finally{if(filtered!=raw)raw.recycle();}
@@ -170,6 +259,13 @@ final class ScanPdf {
         candidate.quarterTurns=0;
         candidate.adjust(keepCleanupAndMark?ScanPageReplacement.cleanupFrom(original.tuning):ScanPageTuning.ORIGINAL);
         candidate.mark=keepCleanupAndMark?original.mark:null;
+    }
+    private static Bitmap sourceBitmap(Page page,int edge,int maxPixels)throws IOException{
+        if(page.encoded==EncodedPhoto.LEGACY)
+            return decode(page.source,bounds(page.source),page.orientation,0,edge,maxPixels);
+        if(Build.VERSION.SDK_INT<28||(page.encoded==EncodedPhoto.HEIF&&!supportsHeif()))
+            throw new IOException("This device no longer supports the saved photo format.");
+        return ModernPhoto.decode(page.source,page.encoded,edge,maxPixels);
     }
     static Bitmap markImage(Page asset)throws IOException{
         return decode(asset.source,bounds(asset.source),asset.orientation,0,600,210_000);

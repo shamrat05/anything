@@ -43,8 +43,8 @@ public final class CleanerSheetProbe extends Instrumentation {
                 exerciseInPlacePreview(host);
             }else{
                 if(realShared){exerciseSharedEngine();exerciseThumbnailCache();exerciseDownloadRecommendations();}
-                exerciseReviewCategories();exerciseDesignAccessibility(host);exerciseHelpfulEmpty(host);exercise(host);exerciseDuplicateReview(host);
-                exerciseOrdinaryResults(host);exerciseSavedDuplicateReview(host);verifySidebar(host);
+                exerciseReviewCategories();exerciseDesignAccessibility(host);exerciseHelpfulEmpty(host);exerciseIndexRefresh(host);exercise(host);exerciseDuplicateReview(host);
+                exerciseOrdinaryResults(host);exerciseLargeResults(host);exerciseSavedDuplicateReview(host);verifySidebar(host);
             }
             passed=true;
             result.putString("stream","PASS "+checks+" Cleaner UI assertions."+System.lineSeparator());
@@ -254,6 +254,35 @@ public final class CleanerSheetProbe extends Instrumentation {
         try{main(()->{View hit=find(root,expected);visible.set(hit!=null&&hit.isShown());});}
         catch(Exception failure){throw new AssertionError(failure);}
         return visible.get();
+    }
+
+    private void exerciseIndexRefresh(Activity host)throws Exception{
+        String volume="/storage/emulated/0",scope=volume+"/Cleaner synthetic index refresh";
+        java.util.List<CleanerSheet.Request> requests=java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        AtomicReference<CleanerSheet> panel=new AtomicReference<>();
+        CleanerSheet.Scanner fake=(request,cancel,progress)->{
+            requests.add(request);
+            return new CleanerSheet.Result(Collections.emptyList(),Collections.emptyList(),14,0,false,!request.forceDirect);
+        };
+        main(()->{
+            panel.set(createSynthetic(host,false,volume,fake));
+            AppSheet sheet=(AppSheet)get(panel.get(),"sheet");
+            sheet.show();choose(panel.get(),scope);
+            call(panel.get(),"select",new Class<?>[]{CleanerSheet.Mode.class},CleanerSheet.Mode.TEMP_CACHE);
+            button(sheet.actions,"Scan folder").performClick();
+        });
+        await(()->mainCondition(()->Boolean.TRUE.equals(get(panel.get(),"hasIndexedResults"))),
+                "the ordinary Cleaner scan accepts a complete empty index result");
+        check(requests.size()==1&&!requests.get(0).forceDirect,"normal scan asks for indexed discovery");
+        main(()->chooseReviewItem(panel.get(),host.getString(R.string.cleaner_rescan_storage),null));
+        await(()->mainCondition(()->Boolean.TRUE.equals(get(panel.get(),"hasResults"))
+                        &&Boolean.FALSE.equals(get(panel.get(),"hasIndexedResults"))),
+                "after explicit rescan, the result is no longer marked as indexed");
+        CleanerSheet.Request ordinary=requests.get(0),explicit=requests.get(1);
+        check(requests.size()==2&&explicit.forceDirect&&ordinary.mode==explicit.mode
+                &&ordinary.scope.equals(explicit.scope)&&ordinary.excludedFolders.equals(explicit.excludedFolders),
+                "explicit rescan is one-time and preserves scope and filters");
+        main(()->((AppSheet)get(panel.get(),"sheet")).dismiss());
     }
 
     private void exercise(Activity host)throws Exception {
@@ -505,6 +534,55 @@ public final class CleanerSheetProbe extends Instrumentation {
             });
         }
         main(()->shown.get().dismiss());
+    }
+
+    private void exerciseLargeResults(Activity host)throws Exception{
+        String volume="/storage/emulated/0",scope=volume+"/Cleaner Size Fixture";
+        long mib=1024L*1024;
+        CleanerSheet.Row small=new CleanerSheet.Row(new FileEntry(scope+"/small.mp4",false,110*mib,1),"Large file",false);
+        CleanerSheet.Row tieZ=new CleanerSheet.Row(new FileEntry(scope+"/z.mp4",false,440*mib,2),"Large file",false);
+        String remotePath=scope+"/long/synthetic/path/for/layout/coverage";
+        CleanerSheet.Row tieA=new CleanerSheet.Row(new FileEntry(remotePath+"/boundary-long-file-name.mp4",false,440*mib,3),
+                "Large file",false);
+        AtomicReference<CleanerSheet.Request> requested=new AtomicReference<>();
+        AtomicReference<CleanerSheet> panel=new AtomicReference<>();
+        AtomicReference<AppSheet> dialog=new AtomicReference<>();
+        main(()->{
+            panel.set(createSynthetic(host,false,volume,(request,cancel,progress)->{
+                requested.set(request);return new CleanerSheet.Result(Arrays.asList(small,tieZ,tieA),3,0,false);
+            }));
+            dialog.set((AppSheet)get(panel.get(),"sheet"));
+            dialog.get().show();
+            choose(panel.get(),scope);
+            call(panel.get(),"select",new Class<?>[]{CleanerSheet.Mode.class},CleanerSheet.Mode.LARGE);
+            button(dialog.get().actions,"Scan folder").performClick();
+        });
+        await(()->readRows(panel.get())==3,"receive deliberately unordered large-file fixtures");
+        main(()->{
+            check(scope.equals(requested.get().scope)&&requested.get().mode==CleanerSheet.Mode.LARGE,
+                    "largest-first does not change the chosen scan scope");
+            ListView list=(ListView)get(panel.get(),"files");
+            check(list.getItemAtPosition(0)==tieA&&list.getItemAtPosition(1)==tieZ&&list.getItemAtPosition(2)==small,
+                    "large files are largest first with stable path ties");
+            View rendered=list.getAdapter().getView(0,null,list);
+            TextView badge=rendered.findViewWithTag("cleanerFileSize");
+            String exact=android.text.format.Formatter.formatShortFileSize(host,tieA.entry.size);
+            check(badge!=null&&badge.getVisibility()==View.VISIBLE&&exact.contentEquals(badge.getText()),
+                    "size is its own visible prominent first-line label");
+            check(find(rendered,remotePath)!=null&&find(rendered,"Review only · Large file")==null,
+                    "path is separate without a redundant review-only line");
+            chooseReviewItem(panel.get(),"View: List","Compact list");
+            View compact=list.getAdapter().getView(0,rendered,list);
+            check(((View)compact.findViewWithTag("cleanerFileSize")).getVisibility()==View.VISIBLE,
+                    "compact list does not drop the size");
+            chooseReviewItem(panel.get(),"View: Compact list","Grid");
+            View grid=list.getAdapter().getView(0,null,list);
+            check(exact.contentEquals(((TextView)grid.findViewWithTag("cleanerFileSize")).getText()),
+                    "grid still has a separate primary size");
+            check(CleanerSheet.stackLargeResultCaption(320,1f)&&CleanerSheet.stackLargeResultCaption(430,1.5f)
+                    &&!CleanerSheet.stackLargeResultCaption(430,1f),"size stacks above the name on narrow or large-text layouts");
+            dialog.get().dismiss();
+        });
     }
 
     private void exerciseSavedDuplicateReview(Activity host)throws Exception{
