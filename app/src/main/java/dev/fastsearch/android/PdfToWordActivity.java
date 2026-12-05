@@ -96,7 +96,7 @@ public final class PdfToWordActivity extends Activity {
         });
         LinearLayout header=ui.header(root,ui.back(this::closeTool),ui.title("PDF to Word",20));
         android.widget.ImageButton info=new android.widget.ImageButton(this);
-        info.setImageResource(R.drawable.ic_more);info.setImageTintList(android.content.res.ColorStateList.valueOf(theme.ink));
+        info.setImageResource(R.drawable.ic_more);info.setImageTintList(android.content.res.ColorStateList.valueOf(theme.glyphInk()));
         info.setContentDescription("PDF options");
         android.util.TypedValue ripple=new android.util.TypedValue();
         if(getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,ripple,true))

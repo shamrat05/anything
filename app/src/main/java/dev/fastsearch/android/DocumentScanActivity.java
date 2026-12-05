@@ -371,7 +371,7 @@ public final class DocumentScanActivity extends Activity {
     }
     private ImageButton icon(int icon,String label){
         ImageButton button=new ImageButton(this);button.setImageResource(icon);button.setContentDescription(label);
-        button.setTooltipText(label);button.setImageTintList(android.content.res.ColorStateList.valueOf(theme.ink));
+        button.setTooltipText(label);button.setImageTintList(android.content.res.ColorStateList.valueOf(theme.glyphInk()));
         button.setPadding(dp(14),dp(14),dp(14),dp(14));
         GroupedSurface.bind(button,theme,GroupedSurface.SINGLE,false);return button;
     }

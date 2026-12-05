@@ -56,7 +56,7 @@ final class ToolWorkbenchUi {
         bar.setBackgroundColor(theme.chrome);
         ImageButton back = new ImageButton(activity);
         back.setImageResource(R.drawable.ic_back);
-        back.setImageTintList(ColorStateList.valueOf(theme.ink));
+        back.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
         back.setContentDescription("Back");
         back.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.highlight), null,
                 AppSheet.shape(Color.WHITE, dp(14))));

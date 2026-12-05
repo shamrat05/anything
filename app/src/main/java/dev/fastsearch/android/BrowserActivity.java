@@ -325,7 +325,11 @@ public class BrowserActivity extends Activity {
         addressParams.setMarginStart(dp(4));addressParams.setMarginEnd(dp(5));
         tabsButton=button("1",v->showTabs());
         tabsButton.setMinWidth(0);tabsButton.setMinimumWidth(0);tabsButton.setPadding(0,0,0,0);
-        addressChrome.addView(tabsButton,new LinearLayout.LayoutParams(dp(40),dp(48)));
+        tabsButton.setBackground(DesignSystem.iconSurface(this,theme,false));
+        tabsButton.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
+                new int[]{theme.muted,theme.glyphInk()}));
+        tabsButton.setPadding(0,0,0,0);
+        addressChrome.addView(tabsButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
         addressChrome.addView(address,addressParams);
         capturedMedia=button("",v->{
             PageContext page=currentPage();
@@ -369,7 +373,7 @@ public class BrowserActivity extends Activity {
         revealChrome.setPaddingRelative(dp(16),0,dp(16),0);
         revealChrome.setTooltipText(getString(R.string.browser_interface_show_controls));
         android.graphics.drawable.Drawable revealIcon=getDrawable(R.drawable.ic_options).mutate();
-        revealIcon.setTint(theme.muted);
+        revealIcon.setTint(theme.glyphInk());
         revealIcon.setBounds(0,0,dp(20),dp(20));
         revealChrome.setCompoundDrawablesRelative(null,null,revealIcon,null);
         revealChrome.setCompoundDrawablePadding(dp(12));

@@ -553,7 +553,7 @@ final class FolderPathDialog {
         button.setImageResource(icon);
         button.setImageTintList(new ColorStateList(
                 new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
-                new int[]{theme.line, theme.ink}));
+                new int[]{theme.line, theme.glyphInk()}));
         button.setContentDescription(label);
         button.setPadding(dp(14), dp(14), dp(14), dp(14));
         button.setBackground(ripple(Color.TRANSPARENT));
@@ -603,7 +603,7 @@ final class FolderPathDialog {
             TextView label = text(root.getValue(), 14);
             label.setTypeface(context.getResources().getFont(R.font.inter_medium));
             android.graphics.drawable.Drawable arrow = context.getDrawable(R.drawable.ic_chevron_right).mutate();
-            arrow.setTint(theme.muted);
+            arrow.setTint(theme.glyphInk());
             arrow.setBounds(0, 0, dp(16), dp(16));
             label.setCompoundDrawablesRelative(null, null, arrow, null);
             row.addView(label, new LinearLayout.LayoutParams(-1, -2));
@@ -944,7 +944,7 @@ final class FolderPathDialog {
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 caret = new ImageButton(context);
                 caret.setImageResource(R.drawable.ic_chevron_right);
-                caret.setImageTintList(ColorStateList.valueOf(theme.muted));
+                caret.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
                 caret.setBackground(ripple(Color.TRANSPARENT));
                 caret.setPadding(dp(14), dp(14), dp(14), dp(14));
                 row.addView(caret, new LinearLayout.LayoutParams(dp(48), dp(48)));

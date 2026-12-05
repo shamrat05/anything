@@ -32,7 +32,7 @@ final class AppSheet extends Dialog {
     private android.window.OnBackInvokedCallback backCallback;
     AppSheet(Activity activity,String title){this(activity,title,false);}
     AppSheet(Activity activity,String title,boolean reader){
-        super(activity);this.reader=reader;requestWindowFeature(Window.FEATURE_NO_TITLE);theme=UiTheme.resolve(activity);
+        super(activity);this.reader=reader;requestWindowFeature(Window.FEATURE_NO_TITLE);theme=UiTheme.resolve(activity);theme.applyAccent(getContext());
         panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(6),dp(16),dp(12));
         GradientDrawable frame=shape(theme.chrome,dp(24));
         frame.setStroke(dp(1),theme.line);

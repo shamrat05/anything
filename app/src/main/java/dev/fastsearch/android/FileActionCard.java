@@ -73,7 +73,7 @@ final class FileActionCard extends LinearLayout {
         header.addView(identity,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         close=new ImageButton(context);
         close.setImageResource(R.drawable.ic_close);
-        close.setImageTintList(ColorStateList.valueOf(theme.muted));
+        close.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
         close.setContentDescription("Close file actions");
         close.setTooltipText("Close file actions");
         close.setPadding(dp(15),dp(15),dp(15),dp(15));
@@ -182,7 +182,7 @@ final class FileActionCard extends LinearLayout {
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,rounded(0xffffffff,9)));
         view.setTooltipText(wholePath?"Copy full path":"Copy filename");
         Drawable glyph=getContext().getDrawable(R.drawable.ic_copy);
-        if(glyph!=null){glyph=glyph.mutate();glyph.setTint(theme.muted);glyph.setBounds(0,0,dp(15),dp(15));}
+        if(glyph!=null){glyph=glyph.mutate();glyph.setTint(theme.glyphInk());glyph.setBounds(0,0,dp(15),dp(15));}
         view.setTag(glyph);
         view.setOnClickListener(clicked->{
             FileEntry entry=bound;
@@ -269,7 +269,7 @@ final class FileActionCard extends LinearLayout {
                 if (artwork != null) {
                     artwork = artwork.mutate();
                     artwork.setBounds(0, 0, dp(17), dp(17));
-                    artwork.setTint(ink);
+                    artwork.setTint(danger ? ink : theme.glyphInk());
                 }
                 button.setCompoundDrawablesRelative(artwork, null, null, null);
             }

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AccentGoldLight">
+        <item name="android:colorAccent">#805500</item>
+        <item name="android:colorControlActivated">#805500</item>
+        <item name="android:colorControlHighlight">#28805500</item>
+    </style>
+    <style name="AccentGoldDark">
+        <item name="android:colorAccent">#E8B840</item>
+        <item name="android:colorControlActivated">#E8B840</item>
+        <item name="android:colorControlHighlight">#28E8B840</item>
+    </style>
+    <style name="AccentBlueLight">
+        <item name="android:colorAccent">#24569C</item>
+        <item name="android:colorControlActivated">#24569C</item>
+        <item name="android:colorControlHighlight">#2824569C</item>
+    </style>
+    <style name="AccentBlueDark">
+        <item name="android:colorAccent">#9BBEFF</item>
+        <item name="android:colorControlActivated">#9BBEFF</item>
+        <item name="android:colorControlHighlight">#289BBEFF</item>
+    </style>
+    <style name="AccentSageLight">
+        <item name="android:colorAccent">#366D48</item>
+        <item name="android:colorControlActivated">#366D48</item>
+        <item name="android:colorControlHighlight">#28366D48</item>
+    </style>
+    <style name="AccentSageDark">
+        <item name="android:colorAccent">#A1CFAD</item>
+        <item name="android:colorControlActivated">#A1CFAD</item>
+        <item name="android:colorControlHighlight">#28A1CFAD</item>
+    </style>
+    <style name="AccentGraphiteLight">
+        <item name="android:colorAccent">#292929</item>
+        <item name="android:colorControlActivated">#292929</item>
+        <item name="android:colorControlHighlight">#28292929</item>
+    </style>
+    <style name="AccentGraphiteDark">
+        <item name="android:colorAccent">#F1F1F1</item>
+        <item name="android:colorControlActivated">#F1F1F1</item>
+        <item name="android:colorControlHighlight">#28F1F1F1</item>
+    </style>
+</resources>

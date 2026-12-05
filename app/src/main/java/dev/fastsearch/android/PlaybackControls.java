@@ -47,7 +47,7 @@ final class PlaybackControls extends android.widget.MediaController {
         buttons=new LinearLayout(context);buttons.setGravity(Gravity.CENTER_VERTICAL);
         ImageButton rewind=icon(R.drawable.ic_viewer_replay10,"Back 10 seconds",View.NO_ID);
         rewind.setOnClickListener(v->skip(-10_000));buttons.addView(rewind);
-        play=icon(R.drawable.ic_play,"Play",R.id.media_play);play.setImageTintList(ColorStateList.valueOf(theme.accent));
+        play=icon(R.drawable.ic_play,"Play",R.id.media_play);
         play.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
             new android.graphics.drawable.InsetDrawable(AppSheet.shape(theme.selected,dp(13)),dp(4)),null));
         play.setOnClickListener(v->toggle());buttons.addView(play);
@@ -142,7 +142,7 @@ final class PlaybackControls extends android.widget.MediaController {
     }
     private TextView label(String value){TextView label=new TextView(getContext());label.setText(value);label.setTextSize(11);label.setTextColor(theme.muted);label.setGravity(Gravity.CENTER_VERTICAL);label.setMinWidth(dp(36));label.setSingleLine(true);label.setTypeface(getResources().getFont(R.font.inter));return label;}
     private Button word(String value,String description){Button button=new Button(getContext());button.setText(value);button.setTextSize(12);button.setAllCaps(false);button.setTextColor(theme.ink);button.setTypeface(getResources().getFont(R.font.inter_medium));button.setContentDescription(description);button.setTooltipText(description);button.setMinWidth(0);button.setMinimumWidth(0);button.setPadding(0,0,0,0);button.setBackground(ripple());button.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return button;}
-    private ImageButton icon(int resource,String description,int id){ImageButton button=new ImageButton(getContext());button.setId(id);button.setImageResource(resource);button.setImageTintList(ColorStateList.valueOf(theme.ink));button.setContentDescription(description);button.setTooltipText(description);button.setPadding(dp(14),dp(14),dp(14),dp(14));button.setBackground(ripple());button.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return button;}
+    private ImageButton icon(int resource,String description,int id){ImageButton button=new ImageButton(getContext());button.setId(id);button.setImageResource(resource);button.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));button.setContentDescription(description);button.setTooltipText(description);button.setPadding(dp(14),dp(14),dp(14),dp(14));button.setBackground(ripple());button.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return button;}
     private RippleDrawable ripple(){return new RippleDrawable(ColorStateList.valueOf(theme.line),null,AppSheet.shape(Color.WHITE,dp(12)));}
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
     private static String time(int millis){int seconds=Math.max(0,millis/1000);return seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60):String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);}

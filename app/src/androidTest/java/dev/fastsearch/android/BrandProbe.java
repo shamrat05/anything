@@ -78,6 +78,20 @@ public final class BrandProbe extends Instrumentation {
                                     "each action palette has readable control text");
                             check(colors.surface==palette.surface,"changing action color leaves the page neutral");
                             if(option>0){
+                                android.view.ContextThemeWrapper toolContext=new android.view.ContextThemeWrapper(context,
+                                        colors.dark?R.style.DarkAppTheme:R.style.AppTheme);
+                                colors.applyAccent(toolContext);
+                                android.util.TypedValue nativeAccent=new android.util.TypedValue();
+                                check(toolContext.getTheme().resolveAttribute(android.R.attr.colorControlActivated,nativeAccent,true)
+                                        &&nativeAccent.data==colors.glyphInk(),"native tool controls pick up the chosen accent");
+                                ToolSurface tool=new ToolSurface(toolContext,colors);
+                                android.widget.ImageButton normal=tool.iconButton(R.drawable.ic_options,"Options",()->{});
+                                check(normal.getImageTintList().getDefaultColor()==colors.glyphInk(),
+                                        "inside-tool action icon follows the chosen accent");
+                                Bitmap action=paint(tool.action("Apply",true,()->{}).getBackground(),160,48);
+                                check(action.getPixel(80,24)==colors.keyActionFill()
+                                        &&colors.primaryFill()==colors.keyActionFill(),"tool primary actions use the accent fill");
+                                action.recycle();
                                 Bitmap folderMark=paintBound(context,UiTheme.fileGlyph(context,2));
                                 Bitmap fileMark=paintBound(context,UiTheme.fileGlyph(context,1));
                                 Bitmap pdfMark=paintBound(context,UiTheme.fileGlyph(context,4,"pdf"));

@@ -22,8 +22,8 @@ final class UiTheme {
         // Dark canvas and chrome are OLED-off black; wallpaper tint remains a Light-theme option.
         surface=dark?AMOLED_BLACK:ambient?AmbientPalette.surface(false,tone):LIGHT_SURFACE;
         chrome=dark?AMOLED_BLACK:ambient?AmbientPalette.chrome(false,tone):LIGHT_CHROME;line=dark?0xFF383838:0xFFB4B4B4;
-        accent=imported==null?(dark?0xFFE5E5E5:0xFF343434):(dark?imported.darkAccent:imported.lightAccent);
-        selected=imported==null?(dark?0xFF232323:0xFFE5E5E5):androidx.core.graphics.ColorUtils.blendARGB(surface,accent,0.16f);
+        accent=this.actionColor!=0?iconAccent(this.actionColor,dark):imported==null?(dark?0xFFE5E5E5:0xFF343434):(dark?imported.darkAccent:imported.lightAccent);
+        selected=this.actionColor==0&&imported==null?(dark?0xFF232323:0xFFE5E5E5):androidx.core.graphics.ColorUtils.blendARGB(surface,accent,0.16f);
         warning=dark?0xFF302820:0xFFF1EEEA;
         skeleton=dark?0xFF272727:0xFFE5E5E5;highlight=dark?0xFF363636:0xFFE9E9E9;}
     // Search needs a distinct boundary against OLED black without brightening the rest of the chrome.
@@ -59,8 +59,8 @@ final class UiTheme {
     int featuredActionInk(){return contrastingInk(featuredActionFill());}
     int keyActionFill(){return actionFill(false);}
     int keyActionInk(){return contrastingInk(keyActionFill());}
-    int primaryFill(){return dark?accent:ink;}
-    int primaryInk(){return dark?surface:android.graphics.Color.WHITE;}
+    int primaryFill(){return actionColor!=0?keyActionFill():dark?accent:ink;}
+    int primaryInk(){return actionColor!=0?keyActionInk():dark?surface:android.graphics.Color.WHITE;}
     android.graphics.drawable.GradientDrawable primaryAction(float radius) {
         return AppSheet.shape(primaryFill(),radius);
     }
@@ -77,7 +77,23 @@ final class UiTheme {
                 ambient?AmbientPalette.systemTone(context):AmbientPalette.COOL_BLUE,AppThemePackage.selected(prefs),
                 prefs.getInt(ACTION_COLOR_PREFERENCE,0));
     }
-    static UiTheme apply(Activity activity){UiTheme theme=resolve(activity);activity.setTheme(theme.dark?R.style.DarkAppTheme:R.style.AppTheme);return theme;}
+    void applyAccent(Context context){
+        int overlay;
+        switch(actionColor){
+            case 1:overlay=dark?R.style.AccentGoldDark:R.style.AccentGoldLight;break;
+            case 2:overlay=dark?R.style.AccentBlueDark:R.style.AccentBlueLight;break;
+            case 3:overlay=dark?R.style.AccentSageDark:R.style.AccentSageLight;break;
+            case 4:overlay=dark?R.style.AccentGraphiteDark:R.style.AccentGraphiteLight;break;
+            default:return;
+        }
+        context.getTheme().applyStyle(overlay,true);
+    }
+    static UiTheme apply(Activity activity){
+        UiTheme theme=resolve(activity);
+        activity.setTheme(theme.dark?R.style.DarkAppTheme:R.style.AppTheme);
+        theme.applyAccent(activity);
+        return theme;
+    }
     PopupMenu popup(Context context,View anchor){return new PopupMenu(new ContextThemeWrapper(context,dark?R.style.DarkPopupTheme:R.style.LightPopupTheme),anchor);}
     void bars(Activity activity){activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(surface));activity.getWindow().setStatusBarColor(chrome);activity.getWindow().setNavigationBarColor(surface);
         int flags=activity.getWindow().getDecorView().getSystemUiVisibility();

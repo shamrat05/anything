@@ -264,7 +264,7 @@ final class DualPaneManager {
     private ImageButton icon(int image, String label, Runnable run) {
         ImageButton button = new ImageButton(activity);
         button.setContentDescription(label); button.setTooltipText(label);
-        button.setImageResource(image); button.setImageTintList(ColorStateList.valueOf(theme.ink));
+        button.setImageResource(image); button.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
         button.setPadding(dp(13), dp(13), dp(13), dp(13));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line), null, AppSheet.shape(Color.WHITE, dp(12))));
         button.setOnClickListener(v -> run.run());

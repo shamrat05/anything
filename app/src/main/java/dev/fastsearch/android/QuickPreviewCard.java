@@ -286,7 +286,6 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     private void showPlay() {
         status.setText("");
         play=icon(R.drawable.ic_play, "Play quick preview", this::toggle);
-        play.setImageTintList(ColorStateList.valueOf(theme.accent));
         play.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
                 AppSheet.shape(theme.selected,dp(16)),null));
         area.addView(play,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.CENTER));
@@ -504,7 +503,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     }
     private ImageButton icon(int resource,String label,Runnable click) {
         ImageButton button=new ImageButton(getContext());
-        button.setImageResource(resource);button.setImageTintList(ColorStateList.valueOf(theme.ink));
+        button.setImageResource(resource);button.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
         button.setContentDescription(label);button.setTooltipText(label);button.setPadding(dp(13),dp(13),dp(13),dp(13));
         button.setLayoutParams(new LayoutParams(dp(48),dp(48)));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,
