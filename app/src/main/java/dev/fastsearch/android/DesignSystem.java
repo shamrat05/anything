@@ -39,7 +39,7 @@ final class DesignSystem {
 
     static android.graphics.drawable.Drawable iconSurface(Context context, UiTheme theme, boolean primary) {
         int radius=dp(context,24);
-        int ink=primary?theme.keyActionInk():theme.ink;
+        int ink=primary?theme.keyActionInk():theme.glyphInk();
         int fill=primary?theme.keyActionFill():(theme.dark?0xFF232323:0xFFF2F2F2);
         GradientDrawable shape=AppSheet.shape(fill,radius);
         if(!primary)shape.setStroke(dp(context,1),theme.line);
@@ -59,8 +59,13 @@ final class DesignSystem {
 
     static void groupIcon(View icon,UiTheme theme){
         int start=icon.getPaddingStart(),top=icon.getPaddingTop(),end=icon.getPaddingEnd(),bottom=icon.getPaddingBottom();
-        icon.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.dark?0x2BFFFFFF:0x24000000),
-                null,AppSheet.shape(Color.WHITE,dp(icon.getContext(),24))));
+        int radius=dp(icon.getContext(),24),glyph=theme.glyphInk()&0x00FFFFFF;
+        android.graphics.drawable.StateListDrawable fill=new android.graphics.drawable.StateListDrawable();
+        fill.addState(new int[]{android.R.attr.state_enabled,android.R.attr.state_activated},
+                AppSheet.shape(glyph|(theme.dark?0x30000000:0x26000000),radius));
+        fill.addState(new int[0],new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        icon.setBackground(new RippleDrawable(ColorStateList.valueOf(glyph|0x2B000000),
+                fill,AppSheet.shape(Color.WHITE,radius)));
         icon.setPaddingRelative(start,top,end,bottom);
     }
 
@@ -84,7 +89,7 @@ final class DesignSystem {
         state.addState(new int[] {-android.R.attr.state_enabled}, inactive);
         state.addState(new int[0], fill);
         button.setStateListAnimator(null);
-        int ink=primary?theme.keyActionInk():theme.ink;
+        int ink=primary?theme.keyActionInk():theme.glyphInk();
         button.setBackground(new RippleDrawable(ColorStateList.valueOf((ink&0x00FFFFFF)|0x2B000000), state, AppSheet.shape(Color.WHITE,dp(context,ACTION_RADIUS_DP))));
         return button;
     }

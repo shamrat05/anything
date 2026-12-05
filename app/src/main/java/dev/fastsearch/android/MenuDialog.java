@@ -98,27 +98,34 @@ final class MenuDialog extends Dialog {
             this.item=item;
             boolean enabled=item.isEnabled(), active=item.isChecked();
             GroupedSurface.bind(this,theme,columns==1?edges:GroupedSurface.SINGLE,active);
-            int iconColor=active?theme.accent:theme.muted;
             label.setText(item.getTitle());
             label.setTypeface(active?medium:regular);
             label.setEnabled(enabled);
             String text=item.getTitle()==null?"":item.getTitle().toString();
             String normalized=text.toLowerCase(Locale.ROOT);
-            label.setTextColor(normalized.equals("delete")||normalized.contains("trash")
-                    ? (theme.dark?0xFFFFA5A5:0xFF9C2424) : theme.ink);
+            boolean destructive=normalized.equals("delete")||normalized.contains("trash");
+            int danger=theme.dark?0xFFFFA5A5:0xFF9C2424;
+            label.setTextColor(destructive?danger:theme.ink);
+            int iconColor=destructive?danger:theme.glyphInk();
 
             Drawable supplied=item.getIcon();
             if(supplied!=null){
                 Drawable.ConstantState state=supplied.getConstantState();
-                leading.setImageDrawable(state==null?supplied:state.newDrawable(getResources(),getContext().getTheme()));
+                Drawable icon=state==null?supplied:state.newDrawable(getResources(),getContext().getTheme()).mutate();
                 ColorStateList suppliedTint=item.getIconTintList();
-                leading.setImageTintList(suppliedTint==null&&columns==1?ColorStateList.valueOf(iconColor):suppliedTint);
+                if(suppliedTint!=null)icon.setTintList(suppliedTint);
+                else if(supplied.getColorFilter()!=null)icon.setColorFilter(supplied.getColorFilter());
+                else if(columns==1&&supplied instanceof android.graphics.drawable.VectorDrawable)icon.setTint(iconColor);
+                // The category grid supplies real file artwork. Keeping tint on the individual
+                // drawable (not on the recycled ImageView) also preserves authored folds and marks.
+                leading.setImageDrawable(icon);
             }else{
-                leading.setImageResource(menuResource(text,titles.get(titles.size()-1)));
-                leading.setImageTintList(ColorStateList.valueOf(iconColor));
+                Drawable icon=getContext().getDrawable(menuResource(text,titles.get(titles.size()-1))).mutate();
+                icon.setTint(iconColor);
+                leading.setImageDrawable(icon);
             }
             mark.setImageResource(item.hasSubMenu()?R.drawable.ic_chevron_right:R.drawable.ic_check);
-            mark.setImageTintList(ColorStateList.valueOf(item.hasSubMenu()?theme.muted:theme.accent));
+            mark.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
             mark.setVisibility(item.hasSubMenu()||active?View.VISIBLE:View.INVISIBLE);
             setEnabled(enabled);setActivated(active);setAlpha(enabled?1f:.45f);
         }
@@ -167,7 +174,7 @@ final class MenuDialog extends Dialog {
         content.setBackground(surface);content.setElevation(dp(6));content.setClipToOutline(true);
         header=new LinearLayout(getContext());header.setGravity(Gravity.CENTER_VERTICAL);
         back=new ImageButton(getContext());back.setId(R.id.menu_back);back.setImageResource(R.drawable.ic_back);
-        back.setImageTintList(ColorStateList.valueOf(theme.ink));back.setPadding(dp(14),dp(14),dp(14),dp(14));
+        back.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));back.setPadding(dp(14),dp(14),dp(14),dp(14));
         back.setBackground(rowFeedback());back.setOnClickListener(v->goBack());
         header.addView(back,new LinearLayout.LayoutParams(dp(48),rowHeight));title=label(14);title.setId(R.id.menu_title);
         title.setTypeface(medium);title.setMaxLines(2);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);

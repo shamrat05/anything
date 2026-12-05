@@ -23,17 +23,28 @@ final class FileTypes {
     }
 
     static int icon(int category, String extension) {
-        if (category == 4) {
+        if (category == 4 || category == 1) {
             if ("pdf".equals(extension)) return R.drawable.ic_type_pdf;
             if ("doc".equals(extension) || "docx".equals(extension)) return R.drawable.ic_type_word;
-            if ("txt".equals(extension)) return R.drawable.ic_type_text;
+            if(extension!=null)switch(extension){
+                case "txt": return R.drawable.ic_type_text;
+                case "xls": case "xlsx": case "ods": case "csv": return R.drawable.ic_type_sheet;
+                case "ppt": case "pptx": case "odp": return R.drawable.ic_type_slides;
+                case "epub": case "mobi": case "azw": case "azw3": case "fb2": return R.drawable.ic_type_book;
+                case "html": case "htm": case "xhtml": return R.drawable.ic_type_web;
+                case "json": case "xml": case "css": case "js": case "java": case "kt":
+                case "py": case "yaml": case "yml": case "toml": case "rs": case "go":
+                case "c": case "cc": case "cpp": case "cs": case "tsx": case "jsx":
+                    return R.drawable.ic_type_code;
+                default: break;
+            }
         }
         if (category == 5 && ("apk".equals(extension) || "apks".equals(extension)
                 || "xapk".equals(extension))) return R.drawable.ic_type_apk;
         return ICONS[category];
     }
 
-    private static int categoryOfExtension(String extension) {
+    static int categoryOfExtension(String extension) {
         if (VideoFormats.mimeForExtension(extension) != null) return 7;
         switch (extension) {
             case "mp3": case "flac": case "m4a": case "aac": case "wav": case "ogg":

@@ -99,7 +99,7 @@ final class UiTheme {
     }
     static android.graphics.drawable.Drawable fileGlyph(Context context,dev.fastsearch.core.FileEntry entry){
         int type=FileTypes.category(entry);
-        return fileGlyph(context,type,(type==4||type==5)?FileSubtypes.extension(entry):"");
+        return fileGlyph(context,type,(type==1||type==4||type==5)?FileSubtypes.extension(entry):"");
     }
     static android.graphics.drawable.Drawable fileGlyph(Context context,int type,String extension){
         return styleFileGlyph(context,context.getDrawable(fileIcon(context,type,extension)),type);
@@ -109,26 +109,9 @@ final class UiTheme {
         if(artwork==null)return null;
         artwork=artwork.mutate();
         int color=actionColor(context.getSharedPreferences("ui",0).getInt(ACTION_COLOR_PREFERENCE,0));
-        if(color==0){
-            ColorStateList tint=fileTint(context,type);
-            if(tint!=null)artwork.setTintList(tint);
-            return artwork;
-        }
-        int tone=iconAccent(color,dark(context));
-        if(type<=2){
-            artwork.setTint(tone);
-        }else{
-            // Map only vector artwork luminance to palette tones; folds and format marks stay distinct.
-            float peak=Math.max(android.graphics.Color.red(tone),Math.max(android.graphics.Color.green(tone),android.graphics.Color.blue(tone)));
-            float red=.45f+.55f*android.graphics.Color.red(tone)/peak,
-                    green=.45f+.55f*android.graphics.Color.green(tone)/peak,
-                    blue=.45f+.55f*android.graphics.Color.blue(tone)/peak;
-            artwork.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
-                    .22f*red,.70f*red,.08f*red,0,0,
-                    .22f*green,.70f*green,.08f*green,0,0,
-                    .22f*blue,.70f*blue,.08f*blue,0,0,
-                    0,0,0,1,0}));
-        }
+        ColorStateList tint=color==0?fileTint(context,type):ColorStateList.valueOf(iconAccent(color,dark(context)));
+        if(tint!=null)artwork.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                tint.getDefaultColor(),android.graphics.PorterDuff.Mode.SRC_IN));
         return artwork;
     }
     static int fileIcon(Context context,int type,String extension){
@@ -136,7 +119,7 @@ final class UiTheme {
     }
     static int fileIcon(Context context,dev.fastsearch.core.FileEntry entry){
         int type=FileTypes.category(entry);
-        return fileIcon(context,type,(type==4||type==5)?FileSubtypes.extension(entry):"");
+        return fileIcon(context,type,(type==1||type==4||type==5)?FileSubtypes.extension(entry):"");
     }
     static android.content.res.ColorStateList fileTint(Context context,int type){
         // File vectors have authored colors. Only the universal filter glyph is tinted.

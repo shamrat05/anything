@@ -674,7 +674,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         drawer.action(AnalysisResults.LABEL,R.drawable.ic_grid,analysisResults!=null,()->{
             if(analysisResults==null)analyzeCurrentResults(null);
         });
-        drawer.action("Files",R.drawable.ic_folder,isFileManager()&&!storageMap,()->selectBrowseMode(1));
+        drawer.action("Files",R.drawable.ic_file_manager_outline,isFileManager()&&!storageMap,()->selectBrowseMode(1));
         drawer.action("Storage map",R.drawable.ic_grid,storageMap&&!mapSearchResults,()->selectBrowseMode(2));
         drawer.action("Two-pane Files",R.drawable.ic_workspaces,false,this::showDualPane);
         drawer.action("Workspace tabs",R.drawable.ic_list,false,()->showWorkspaceMenu(anchor));
@@ -1649,7 +1649,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 label.setText(seeMore?"More":position==0?"All":choice.extension.isEmpty()?"No extension":choice.extension.toUpperCase(Locale.ROOT));
                 long total=0;if(position==0)for(FileSubtypes.Choice option:choices)total+=option.count;
                 value.setText(seeMore?"":format(position==0?total:choice.count));value.setVisibility(seeMore?View.GONE:View.VISIBLE);
-                label.setTextColor(checked?BLUE:INK);cell.setBackground(background(checked?theme.selected:theme.chrome,8));
+                android.graphics.drawable.Drawable mark=seeMore
+                        ?UiTheme.styleFileGlyph(MainActivity.this,getDrawable(R.drawable.ic_nav_more),0)
+                        :position==0?UiTheme.fileGlyph(MainActivity.this,0)
+                        :UiTheme.fileGlyph(MainActivity.this,FileTypes.categoryOfExtension(choice.extension),choice.extension);
+                if(mark!=null)mark.setBounds(0,0,dp(14),dp(14));
+                label.setCompoundDrawablesRelative(mark,null,null,null);label.setCompoundDrawablePadding(dp(5));
+                label.setTextColor(checked?theme.glyphInk():INK);cell.setBackground(background(checked?theme.selected:theme.chrome,8));
                 cell.setActivated(checked);
                 cell.setContentDescription(label.getText()+(seeMore?" file extensions":", "+value.getText()+((position==0?total:choice.count)==1?" file":" files"))+(checked?", selected":""));return cell;}
         });
@@ -1720,7 +1726,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         int count=searchOptionsCount();
         String label=count==0?"Search options":"Search options, "+count+" active";
         optionsButton.setActivated(count>0);
-        optionsButton.setImageTintList(ColorStateList.valueOf(count>0?BLUE:INK));
+        optionsButton.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
         optionsButton.setContentDescription(label);
         optionsButton.setTooltipText(label);
     }
@@ -1786,15 +1792,19 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         m.add("Help");
         if (FundingSupport.action(this) != null) m.add("Support development");
         showMenu(anchor,m,"More actions",this::action);}
+    private android.graphics.drawable.Drawable categoryGlyph(int position){
+        return position==FILE_MANAGER
+                ?UiTheme.styleFileGlyph(this,getDrawable(R.drawable.ic_file_manager_outline),0)
+                :UiTheme.fileGlyph(this,position);
+    }
     private void showCategories(Spinner anchor){
         Menu model=theme.popup(this,anchor).getMenu();
         android.widget.SpinnerAdapter choices=anchor.getAdapter();
         int current=anchor.getSelectedItemPosition();
         int visibleChoices=analysisResults==null?choices.getCount():9;
         for(int i=0;i<visibleChoices;i++){
-            int type=i==FILE_MANAGER?2:i;
             android.view.MenuItem item=model.add(0,i+1,i,String.valueOf(choices.getItem(i)));
-            item.setIcon(UiTheme.fileGlyph(this,type));
+            item.setIcon(categoryGlyph(i));
             item.setCheckable(true).setChecked(i==current);
         }
         final String filters="File types…";
@@ -2398,7 +2408,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             clearResultRows();adapter.notifyDataSetChanged();
         }
         boolean subtypes=(kind>0&&kind<9&&kind!=2)||(kind==0&&types!=0&&(types&~(1<<2))!=0);
-        subtypeButton.setVisibility(subtypes?View.VISIBLE:View.GONE);subtypeButton.setImageTintList(ColorStateList.valueOf(subtype==null?INK:BLUE));
+        subtypeButton.setVisibility(subtypes?View.VISIBLE:View.GONE);subtypeButton.setActivated(subtype!=null);subtypeButton.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
         subtypeButton.setContentDescription(subtype==null?"File extensions":"File extension: "+(subtype.isEmpty()?"No extension":subtype));
         updateSearchControls();
         if(pending!=null)pending.cancel(true);searches.purge();if(deviceCancellation!=null)deviceCancellation.cancel();
@@ -3475,8 +3485,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         public int getCount(){return FILE_MANAGER+1;}public Object getItem(int p){return p==FILE_MANAGER?"File Manager":FileTypes.LABELS[p];}public long getItemId(int p){return p;}
         public View getView(int p,View reuse,ViewGroup parent){return make(p,reuse,false);}public View getDropDownView(int p,View reuse,ViewGroup parent){return make(p,reuse,true);}
         private View make(int p,View reuse,boolean dropdown){LinearLayout r;if(reuse==null){r=row();r.setPadding(dp(10),0,dp(8),0);ImageView i=new ImageView(MainActivity.this);i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);r.addView(i,new LinearLayout.LayoutParams(dp(22),dp(22)));TextView label=text("",14);label.setPadding(dp(10),0,dp(2),0);label.setSingleLine();label.setEllipsize(TextUtils.TruncateAt.END);r.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));r.setTag(new Object[]{i,label});}else r=(LinearLayout)reuse;
-            int type=p==FILE_MANAGER?2:p;
-            Object[] h=(Object[])r.getTag();((ImageView)h[0]).setImageTintList(null);((ImageView)h[0]).setImageDrawable(UiTheme.fileGlyph(MainActivity.this,type));((TextView)h[1]).setText(!dropdown&&p==FILE_MANAGER?"Files":!dropdown&&p==0&&multiTypes!=0?typeLabel():(String)getItem(p));r.setBackgroundColor(dropdown?theme.surface:Color.TRANSPARENT);return r;}
+            Object[] h=(Object[])r.getTag();((ImageView)h[0]).setImageTintList(null);((ImageView)h[0]).setImageDrawable(categoryGlyph(p));((TextView)h[1]).setText(!dropdown&&p==FILE_MANAGER?"Files":!dropdown&&p==0&&multiTypes!=0?typeLabel():(String)getItem(p));r.setBackgroundColor(dropdown?theme.surface:Color.TRANSPARENT);return r;}
     }
     private static final class Holder {
         LinearLayout root; FrameLayout picture; ImageView image, check, appOwner; TextView name, path, size, date;

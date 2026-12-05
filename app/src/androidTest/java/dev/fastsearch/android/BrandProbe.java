@@ -78,24 +78,26 @@ public final class BrandProbe extends Instrumentation {
                                     "each action palette has readable control text");
                             check(colors.surface==palette.surface,"changing action color leaves the page neutral");
                             if(option>0){
-                                Bitmap folderMark=paint(UiTheme.fileGlyph(context,2),24,24);
-                                Bitmap fileMark=paint(UiTheme.fileGlyph(context,1),24,24);
-                                Bitmap pdfMark=paint(UiTheme.fileGlyph(context,4,"pdf"),24,24);
+                                Bitmap folderMark=paintBound(context,UiTheme.fileGlyph(context,2));
+                                Bitmap fileMark=paintBound(context,UiTheme.fileGlyph(context,1));
+                                Bitmap pdfMark=paintBound(context,UiTheme.fileGlyph(context,4,"pdf"));
                                 try{
                                     int accent=UiTheme.iconAccent(option,colors.dark);
                                     int silhouettes=0;
-                                    java.util.HashSet<Integer> pdfTones=new java.util.HashSet<>();
+                                    boolean pdfTinted=false;
+                                    int differentPdf=0;
                                     boolean folderTinted=false,fileTinted=false;
                                     for(int y=0;y<24;y++)for(int x=0;x<24;x++){
                                         int f=folderMark.getPixel(x,y),g=fileMark.getPixel(x,y),p=pdfMark.getPixel(x,y);
                                         if((Color.alpha(f)>127)!=(Color.alpha(g)>127))silhouettes++;
-                                        if(Color.alpha(p)==255)pdfTones.add(p);
+                                        pdfTinted|=p==accent;
+                                        if((Color.alpha(p)>127)!=(Color.alpha(g)>127))differentPdf++;
                                         folderTinted|=f==accent;
                                         fileTinted|=g==accent;
                                     }
                                     check(folderTinted&&fileTinted&&contrast(accent,colors.surface)>=3,
                                             "chosen accent reaches both file and folder outlines");
-                                    check(silhouettes>50&&pdfTones.size()>=2,
+                                    check(silhouettes>50&&pdfTinted&&differentPdf>10,
                                             "file and folder silhouettes and PDF details remain distinguishable");
                                 }finally{
                                     folderMark.recycle();fileMark.recycle();pdfMark.recycle();
@@ -182,6 +184,15 @@ public final class BrandProbe extends Instrumentation {
         end.recycle();
     }
 
+    private static Bitmap paintBound(Context context,Drawable source){
+        android.widget.ImageView recycled=new android.widget.ImageView(context);
+        recycled.setImageDrawable(context.getDrawable(R.drawable.ic_all));
+        recycled.setImageTintList(android.content.res.ColorStateList.valueOf(Color.RED));
+        recycled.setImageTintList(null);
+        recycled.setImageDrawable(source);
+        return paint(recycled.getDrawable(),24,24);
+    }
+
     private static boolean neutral(int color){return Color.red(color)==Color.green(color)&&Color.red(color)==Color.blue(color);}
     private static double contrast(int a,int b){
         double x=luminance(a),y=luminance(b);
@@ -197,12 +208,13 @@ public final class BrandProbe extends Instrumentation {
 
     private void checkFileMarks(Context context) {
         String[] names = {"README", "backup.ZIP", "setup.exe", "install.sh", "Camera.APK", "Camera.apks",
-                "image.webp", "video.mkv", "music.opus", "report.PDF", "letter.docx", "letter.DOC", "readme.txt", "notes.md"};
+                "image.webp", "video.mkv", "music.opus", "report.PDF", "letter.docx", "letter.DOC", "readme.txt", "notes.md", "cash.xlsx", "pitch.pptx", "reader.epub", "site.html", "App.kt", "data.odd"};
         int[] expected = {R.drawable.ic_type_file, R.drawable.ic_type_archive, R.drawable.ic_type_executable,
                 R.drawable.ic_type_executable, R.drawable.ic_type_apk, R.drawable.ic_type_apk,
                 R.drawable.ic_type_photo, R.drawable.ic_type_video, R.drawable.ic_type_audio,
                 R.drawable.ic_type_pdf, R.drawable.ic_type_word, R.drawable.ic_type_word,
-                R.drawable.ic_type_text, R.drawable.ic_type_document};
+                R.drawable.ic_type_text, R.drawable.ic_type_document, R.drawable.ic_type_sheet, R.drawable.ic_type_slides,
+                R.drawable.ic_type_book, R.drawable.ic_type_web, R.drawable.ic_type_code, R.drawable.ic_type_file};
         for (int i = 0; i < names.length; i++) {
             dev.fastsearch.core.FileEntry entry = new dev.fastsearch.core.FileEntry("/Download/" + names[i], false, 100, 0);
             check(UiTheme.fileIcon(context, entry) == expected[i], names[i] + " resolves to its file mark");
@@ -217,7 +229,7 @@ public final class BrandProbe extends Instrumentation {
                 int pixel = mark.getPixel(x, y);
                 if (Color.alpha(pixel) == 255) colors.add(pixel);
             }
-            check(Color.alpha(mark.getPixel(0, 0)) == 0 && colors.size() >= (type<=2?1:2),
+            check(Color.alpha(mark.getPixel(0, 0)) == 0 && !colors.isEmpty(),
                     "type " + type + " renders on a transparent background");
             mark.recycle();
         }

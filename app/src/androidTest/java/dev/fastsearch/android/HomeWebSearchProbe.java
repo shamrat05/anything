@@ -43,6 +43,9 @@ public final class HomeWebSearchProbe extends Instrumentation {
                 View clear = screen.findViewById(R.id.clear_search);
                 ViewGroup field = (ViewGroup) query.getParent();
                 require(field == web.getParent() && field == clear.getParent(), "actions share existing search row");
+                android.widget.ImageView options=screen.findViewById(R.id.search_options);
+                require(options.getImageTintList().getDefaultColor()==UiTheme.resolve(screen).glyphInk(),
+                        "Search options retains the selected accent after state refresh");
                 require(screen.findViewById(R.id.refresh).getParent()==screen.findViewById(R.id.overflow).getParent(),
                         "refresh and overflow share one capsule");
                 require(screen.findViewById(R.id.sort).getParent()==screen.findViewById(R.id.search_options).getParent(),

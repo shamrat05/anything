@@ -43,7 +43,7 @@ final class ToolSurface {
         Button button=new Button(context);
         button.setText(label);button.setAllCaps(false);button.setTextSize(13);
         button.setTypeface(context.getResources().getFont(R.font.inter_medium));
-        button.setTextColor(stateColors(primary?theme.primaryInk():theme.ink));
+        button.setTextColor(stateColors(primary?theme.keyActionInk():theme.ink));
         button.setGravity(Gravity.CENTER);
         button.setMinWidth(0);button.setMinimumWidth(0);button.setMinHeight(dp(48));button.setMinimumHeight(dp(48));
         button.setPaddingRelative(dp(8),dp(6),dp(8),dp(6));
@@ -62,14 +62,17 @@ final class ToolSurface {
     ImageView icon(int icon,int color){
         ImageView image=new ImageView(context);
         image.setImageResource(icon);
-        if(color!=Color.TRANSPARENT)image.setImageTintList(ColorStateList.valueOf(color));
+        if(color!=Color.TRANSPARENT){
+            int ink=color==theme.ink||color==theme.muted||color==theme.accent?theme.glyphInk():color;
+            image.setImageTintList(stateColors(ink));
+        }
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return image;
     }
 
     ImageButton iconButton(int icon,String description,Runnable pressed){
         ImageButton button=new ImageButton(context);
-        button.setImageResource(icon);button.setImageTintList(stateColors(theme.ink));
+        button.setImageResource(icon);button.setImageTintList(stateColors(theme.glyphInk()));
         button.setContentDescription(description);button.setScaleType(ImageView.ScaleType.FIT_CENTER);
         button.setPadding(dp(13),dp(13),dp(13),dp(13));button.setStateListAnimator(null);
         button.setBackground(buttonBackground(false));
@@ -87,10 +90,9 @@ final class ToolSurface {
     }
 
     private RippleDrawable buttonBackground(boolean primary){
-        GradientDrawable fill=primary?theme.primaryAction(dp(14))
-                :AppSheet.shape(GroupedSurface.fill(theme,false),dp(14));
-        return new RippleDrawable(ColorStateList.valueOf(primary
-                ?(theme.dark?0x4D000000:0x38FFFFFF)
-                :(theme.dark?0x306FA9F6:0x24155CCE)),fill,null);
+        int radius=dp(14),tone=primary?theme.keyActionInk():theme.glyphInk();
+        GradientDrawable fill=AppSheet.shape(primary?theme.keyActionFill():GroupedSurface.fill(theme,false),radius);
+        return new RippleDrawable(ColorStateList.valueOf((tone&0x00FFFFFF)|0x2B000000),
+                fill,AppSheet.shape(Color.WHITE,radius));
     }
 }
