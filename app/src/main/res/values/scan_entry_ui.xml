@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_ui_back">Back</string>
+    <string name="scan_ui_options">Scanner options</string>
+    <string name="scan_ui_add_first">Add your first page</string>
+    <string name="scan_ui_camera">Take photo</string>
+    <string name="scan_ui_import">Import images</string>
+    <string name="scan_ui_saved_drafts">Saved drafts</string>
+    <string name="scan_ui_pages">Pages</string>
+</resources>

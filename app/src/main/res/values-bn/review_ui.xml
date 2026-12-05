@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="delete_review_title"><item quantity="one">আইটেমটি মুছবেন?</item><item quantity="other">%dটি আইটেম মুছবেন?</item></plurals>
+    <plurals name="delete_review_title"><item quantity="one">%dটি আইটেম মুছবেন?</item><item quantity="other">%dটি আইটেম মুছবেন?</item></plurals>
     <string name="delete_review_permanent_files">এটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
     <string name="delete_review_permanent_folders">বাছাই করা ফোল্ডারগুলোর ভেতরের ফাইলও মুছে যাবে। এটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
     <string name="delete_review_checking">ফাইল যাচাই করা হচ্ছে…</string>

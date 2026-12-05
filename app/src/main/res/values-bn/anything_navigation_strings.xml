@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigation_back_to_anything">Anything-এ ফিরুন</string>
+    <string name="navigation_search_device_files">ডিভাইসে ফাইল খুঁজুন</string>
+</resources>

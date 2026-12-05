@@ -27,6 +27,11 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
 
     @Override public CleanerSheet.Result scan(CleanerSheet.Request request,BooleanSupplier cancelled,
                                               CleanerSheet.Progress progress)throws IOException {
+        return scan(request,cancelled,progress,false);
+    }
+
+    private CleanerSheet.Result scan(CleanerSheet.Request request,BooleanSupplier cancelled,
+            CleanerSheet.Progress progress,boolean direct)throws IOException{
         String selected=CleanerSheet.normalize(request.scope);
         if(request.sharedRoots.isEmpty()||request.scope!=null
                 &&(!request.scope.equals(selected)||!CleanerSheet.allowedScope(request.sharedRoots,selected)))
@@ -41,7 +46,7 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
                 if(CleanerIndexedCandidates.inside(path,excluded))return false;
             return true;
         };
-        FileIndex.CleanerSnapshot saved=index==null?null:index.cleanerSnapshot(scopes,allowed,cancelled);
+        FileIndex.CleanerSnapshot saved=index==null||direct?null:index.cleanerSnapshot(scopes,allowed,cancelled);
         if(saved!=null&&(!CleanerIndexedCandidates.directScopes(scopes)||!index.checkCleanerSnapshot(saved)))saved=null;
         final FileIndex.CleanerSnapshot candidateSource=saved;
         if(request.mode==CleanerSheet.Mode.DUPLICATES){
@@ -67,6 +72,7 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
 
         PriorityQueue<CleanerSheet.Row> best=new PriorityQueue<>(64,INTEREST.reversed());
         long[] matched={0};
+        ReviewHints hints=new ReviewHints();
         WalkTotals visited=discover(candidateSource,scopes,allowed,cancelled,progress,entry->{
             if(request.mode==CleanerSheet.Mode.LARGE||request.mode==CleanerSheet.Mode.SCREENSHOTS){
                 if(!filter.accepts(entry,now)||!inReviewCategory(request.mode,entry))return;
@@ -78,13 +84,12 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
             CleanerRules.Match match=CleanerRules.classify(entry,now,filter);
             CleanerRecommendations.Item recommendation=CleanerRecommendations.classify(entry,now,filter,false);
             boolean junk=CleanerRecommendations.isLikelyJunk(recommendation);
-            if(request.mode==CleanerSheet.Mode.TEMP_CACHE&&!junk)return;
-            String installerName=request.mode==CleanerSheet.Mode.DOWNLOADS&&recommendation!=null
-                    ?entry.name.toLowerCase(java.util.Locale.ROOT):"";
-            boolean downloadInstaller=(installerName.endsWith(".apk")||installerName.endsWith(".apks")
-                        ||installerName.endsWith(".apkm")||installerName.endsWith(".xapk"))
-                    &&request.sharedRoots.stream().anyMatch(root->entry.parent.equalsIgnoreCase(root+"/Download")
-                        ||entry.parent.equalsIgnoreCase(root+"/Downloads"));
+            if(request.mode==CleanerSheet.Mode.TEMP_CACHE&&!junk){
+                if(filter.accepts(entry,now))hints.add(entry,isDownloadReview(entry,match,recommendation,request.sharedRoots));
+                return;
+            }
+            boolean downloadInstaller=request.mode==CleanerSheet.Mode.DOWNLOADS
+                    &&isDownloadReview(entry,match,recommendation,request.sharedRoots);
             if(request.mode!=CleanerSheet.Mode.TEMP_CACHE&&!downloadInstaller&&(match==null||!matches(request.mode,match)))return;
             matched[0]++;
             CleanerSheet.Row row=new CleanerSheet.Row(entry,recommendation==null?match.reason.label:recommendation.reason,
@@ -107,8 +112,31 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
             }
         }
         requireCurrent(candidateSource);
+        // No indexed hits are not proof of current disk contents. Confirm the empty junk
+        // view against ordinary shared storage, never a root or privileged scan.
+        if(candidateSource!=null&&rows.isEmpty()&&request.mode==CleanerSheet.Mode.TEMP_CACHE)
+            return scan(request,cancelled,progress,true);
         return new CleanerSheet.Result(rows,java.util.Collections.emptyList(),visited.visited,visited.skipped,
-                visited.limited||matched[0]>MAX_ROWS,visited.indexed);
+                visited.limited||matched[0]>MAX_ROWS,visited.indexed,hints.large,hints.downloads,hints.screenshots);
+    }
+
+    private static boolean isDownloadReview(FileEntry entry,CleanerRules.Match match,
+            CleanerRecommendations.Item recommendation,List<String> roots){
+        if(match!=null&&matches(CleanerSheet.Mode.DOWNLOADS,match))return true;
+        if(recommendation==null)return false;
+        String name=entry.name.toLowerCase(java.util.Locale.ROOT);
+        return (name.endsWith(".apk")||name.endsWith(".apks")||name.endsWith(".apkm")||name.endsWith(".xapk"))
+                &&roots.stream().anyMatch(root->entry.parent.equalsIgnoreCase(root+"/Download")
+                    ||entry.parent.equalsIgnoreCase(root+"/Downloads"));
+    }
+
+    private static final class ReviewHints {
+        int large,downloads,screenshots;
+        void add(FileEntry entry,boolean download){
+            if(inReviewCategory(CleanerSheet.Mode.LARGE,entry))large++;
+            if(download)downloads++;
+            if(inReviewCategory(CleanerSheet.Mode.SCREENSHOTS,entry))screenshots++;
+        }
     }
 
     private static void addCandidate(PriorityQueue<CleanerSheet.Row> best,CleanerSheet.Row row){

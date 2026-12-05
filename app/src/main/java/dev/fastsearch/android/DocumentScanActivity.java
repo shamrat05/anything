@@ -58,6 +58,8 @@ public final class DocumentScanActivity extends Activity {
     private ScanDocuments.Published savedCopy;
     private ImageButton options;
     private LinearLayout empty;
+    private LinearLayout pagesHeading;
+    private Button emptyDrafts;
     private TextView stageName;
     private ListView list;
     private PageRows pageRows;
@@ -224,7 +226,7 @@ public final class DocumentScanActivity extends Activity {
                                 :"Draft opened. Changes here won't alter the saved copy.");
                     }else status.setText(state!=null&&state.getInt("priorPages")>0
                             ?"Android reopened the scanner. Unsaved pages were not kept."
-                            :"Take a photo, choose images, or reopen a saved draft.");
+                            :"");
                 };
             }catch(Exception unavailable){
                 return ()->{releasePhoto(photo);status.setText(R.string.ui_the_private_scan_draft_could_not_open_close_the_scanner);};
@@ -251,17 +253,22 @@ public final class DocumentScanActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackgroundColor(theme.chrome);
-        header.addView(button("Back",v->requestClose()),new LinearLayout.LayoutParams(dp(62),dp(48)));
+        header.setPaddingRelative(dp(8),0,dp(8),0);
+        ImageButton back=icon(R.drawable.ic_back,getString(R.string.scan_ui_back));
+        back.setBackground(DesignSystem.iconSurface(this,theme,false));
+        back.setOnClickListener(v->requestClose());
+        header.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         TextView title=text("Document scanner",18,theme.ink);title.setGravity(Gravity.CENTER_VERTICAL);
         title.setTypeface(getResources().getFont(R.font.inter_medium));
         if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
-        options=icon(R.drawable.ic_more,"Scanner options");
+        options=icon(R.drawable.ic_nav_more,getString(R.string.scan_ui_options));
+        options.setBackground(DesignSystem.iconSurface(this,theme,false));
         options.setOnClickListener(this::openScanOptions);
-        header.addView(options,new LinearLayout.LayoutParams(dp(52),dp(52)));
-        AnythingNavigation.addHome(header,this,theme);root.addView(header);
+        header.addView(options,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        root.addView(header);
         LinearLayout body=column();body.setPaddingRelative(dp(14),dp(8),dp(14),dp(7));
-        LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout heading=pagesHeading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);
         stageName=text("",14,theme.ink);stageName.setTypeface(getResources().getFont(R.font.inter_semibold));
         pageCount=text("",13,theme.muted);pageCount.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         heading.addView(stageName,new LinearLayout.LayoutParams(0,dp(28),1));heading.addView(pageCount);
@@ -270,21 +277,24 @@ public final class DocumentScanActivity extends Activity {
         GroupedSurface.bind(batchButton,theme,GroupedSurface.SINGLE,false);
         LinearLayout.LayoutParams batchSize=new LinearLayout.LayoutParams(-2,dp(48));batchSize.setMarginStart(dp(8));
         heading.addView(batchButton,batchSize);body.addView(heading);
-        empty=column();empty.setPaddingRelative(dp(12),dp(11),dp(12),dp(11));
-        GroupedSurface.bind(empty,theme,GroupedSurface.SINGLE,false);
-        TextView headline=text("Start a new scan",17,theme.ink);headline.setTypeface(getResources().getFont(R.font.inter_medium));
+        empty=column();empty.setPaddingRelative(dp(4),dp(12),dp(4),dp(8));
+        TextView headline=text(getString(R.string.scan_ui_add_first),17,theme.ink);
+        headline.setTypeface(getResources().getFont(R.font.inter_medium));
+        if(android.os.Build.VERSION.SDK_INT>=28)headline.setAccessibilityHeading(true);
         empty.addView(headline);
-        TextView help=text("Use the camera or add JPEG and PNG pages. Crop, straighten, read text, or save a PDF with up to "
-                +ScanDocuments.MAX_PAGES+" pages.",14,theme.muted);
-        help.setPadding(0,dp(5),0,0);empty.addView(help);
-        LinearLayout.LayoutParams emptySize=new LinearLayout.LayoutParams(-1,-2);emptySize.bottomMargin=dp(6);
-        body.addView(empty,emptySize);
+        body.addView(empty);
         LinearLayout choices=new LinearLayout(this);
-        take=button("Take photo",v->takePhoto());insert=button("Import images",v->pickImages());
-        primary(take);GroupedSurface.bind(insert,theme,GroupedSurface.SINGLE,false);
-        choices.addView(take,new LinearLayout.LayoutParams(0,dp(48),1));
-        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(0,dp(48),1);second.setMarginStart(dp(8));choices.addView(insert,second);
+        take=scanChoice(R.string.scan_ui_camera,R.drawable.ic_scan_camera,true,this::takePhoto);
+        insert=scanChoice(R.string.scan_ui_import,R.drawable.ic_photo,false,this::pickImages);
+        choices.addView(take,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(0,-2,1);
+        second.setMarginStart(dp(8));choices.addView(insert,second);
         body.addView(choices);
+        Button drafts=DesignSystem.action(this,theme,false);
+        drafts.setText(R.string.scan_ui_saved_drafts);
+        drafts.setOnClickListener(view->browseSavedDrafts());
+        emptyDrafts=drafts;
+        body.addView(drafts,new LinearLayout.LayoutParams(-1,-2));
         smartActions=new LinearLayout(this);
         smartCrop=button("Find smart crops",view->smartControl());
         GroupedSurface.bind(smartCrop,theme,GroupedSurface.SINGLE,false);
@@ -316,7 +326,9 @@ public final class DocumentScanActivity extends Activity {
     private void render(){
         String count=pages.size()+" of "+ScanDocuments.MAX_PAGES+" pages";
         pageCount.setText(count);
-        stageName.setText(pages.isEmpty()?"1 · Add pages":"2 · Review pages");
+        stageName.setText(R.string.scan_ui_pages);
+        pagesHeading.setVisibility(pages.isEmpty()?View.GONE:View.VISIBLE);
+        emptyDrafts.setVisibility(pages.isEmpty()?View.VISIBLE:View.GONE);
         empty.setVisibility(pages.isEmpty()?View.VISIBLE:View.GONE);
         list.setVisibility(pages.isEmpty()?View.INVISIBLE:View.VISIBLE);
         pageRows.notifyDataSetChanged();updateControls();
@@ -380,9 +392,24 @@ public final class DocumentScanActivity extends Activity {
         button.setTextColor(theme.primaryInk());button.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(theme.line),theme.primaryAction(dp(15)),null));
     }
+    private Button scanChoice(int label,int glyph,boolean key,Runnable action){
+        Button control=DesignSystem.action(this,theme,key);
+        control.setText(label);control.setGravity(Gravity.CENTER);
+        android.graphics.drawable.Drawable mark=getDrawable(glyph);
+        if(mark!=null){
+            mark=mark.mutate();mark.setTint(key?theme.keyActionInk():theme.glyphInk());
+            mark.setBounds(0,0,dp(20),dp(20));control.setCompoundDrawablesRelative(mark,null,null,null);
+            control.setCompoundDrawablePadding(dp(6));
+        }
+        if(!key)GroupedSurface.bind(control,theme,GroupedSurface.SINGLE,false);
+        control.setOnClickListener(view->action.run());
+        return control;
+    }
+
     private void openScanOptions(View anchor){
         if(busy||scanOptions!=null)return;
         Menu menu=theme.popup(this,anchor).getMenu();
+        menu.add(getString(R.string.navigation_back_to_anything)).setIcon(R.drawable.ic_all);
         menu.add("Choose from Android Files").setIcon(R.drawable.ic_folder)
                 .setEnabled(cameraReturn.ready()&&workspace!=null&&pages.size()<ScanDocuments.MAX_PAGES);
         menu.add("Saved scan drafts").setIcon(R.drawable.ic_folder);
@@ -392,7 +419,8 @@ public final class DocumentScanActivity extends Activity {
         if(!batchUndo().isEmpty())menu.add("Undo last batch edit").setIcon(R.drawable.ic_photo);
         menu.add("Scan and export limits").setIcon(R.drawable.ic_document);
         MenuDialog optionsSheet=new MenuDialog(this,theme,anchor,menu,"Scanner options",label->{
-            if(label.equals("Choose from Android Files"))pickProviderImages();
+            if(label.equals(getString(R.string.navigation_back_to_anything)))AnythingNavigation.home(this);
+            else if(label.equals("Choose from Android Files"))pickProviderImages();
             else if(label.equals("Saved scan drafts"))browseSavedDrafts();
             else if(label.equals("Keep a draft copy"))nameDraft(false);
             else if(label.equals("Batch edit pages"))openBatchEditor();
@@ -863,7 +891,9 @@ public final class DocumentScanActivity extends Activity {
         batchButton.setVisibility(pages.isEmpty()?View.GONE:View.VISIBLE);
         batchButton.setEnabled(ready);
         openSaved.setEnabled(!busy&&!protectingSmartDraft&&savedCopy!=null);
+        save.setVisibility(pages.isEmpty()?View.GONE:View.VISIBLE);
         save.setEnabled(ready&&!pages.isEmpty());save.setAlpha(save.isEnabled()?1f:.52f);
+        emptyDrafts.setEnabled(ready);
         if(list!=null)for(int i=0;i<list.getChildCount();i++)if(list.getChildAt(i) instanceof PageRow)
             ((PageRow)list.getChildAt(i)).enabled(!busy&&!protectingSmartDraft);
         updateSmartControls();

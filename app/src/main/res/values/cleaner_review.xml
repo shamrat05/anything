@@ -39,4 +39,10 @@
     <string name="cleaner_review_system_error">Could not open Android Trash. No files changed.</string>
     <string name="cleaner_review_busy">Cleaner is busy. No files changed.</string>
     <plurals name="cleaner_result_group_copies"><item quantity="one">%1$s · %2$s copy</item><item quantity="other">%1$s · %2$s copies</item></plurals>
+    <string name="cleaner_no_readable_items">No readable files or folders were found in this scope.</string>
+    <string name="cleaner_no_likely_junk">No likely junk found. Only old temporary and unfinished downloads qualify.</string>
+    <string name="cleaner_review_other_files">Other categories to review</string>
+    <string name="cleaner_review_hint">%1$s · %2$s</string>
+    <string name="cleaner_android_storage">Android storage</string>
+    <string name="cleaner_android_storage_unavailable">Open Storage in Android Settings.</string>
 </resources>

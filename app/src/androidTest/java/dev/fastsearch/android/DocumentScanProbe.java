@@ -177,7 +177,7 @@ public final class DocumentScanProbe extends Instrumentation {
                 runOnMainSync(()->{
                     View root=scanner.getWindow().getDecorView(),save=named(root,"Save PDF copy");
                     controls.set(named(root,"Take photo")!=null&&named(root,"Import images")!=null
-                            &&save!=null&&!save.isEnabled()&&named(root,"0 of "+ScanDocuments.MAX_PAGES+" pages")!=null);
+                            &&(save==null||save.getVisibility()==View.GONE)&&named(root,"Saved drafts")!=null);
                 });
                 require(controls.get(),"camera and import controls visible; cannot save zero pages");
                 checkAdjustmentControls(cleanup,recipe);

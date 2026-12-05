@@ -39,4 +39,10 @@
     <string name="cleaner_review_system_error">Android ট্র্যাশ খোলা যায়নি। কোনো ফাইল বদলায়নি।</string>
     <string name="cleaner_review_busy">ক্লিনার এখন ব্যস্ত। কোনো ফাইল বদলায়নি।</string>
     <plurals name="cleaner_result_group_copies"><item quantity="one">%1$s · %2$s কপি</item><item quantity="other">%1$s · %2$s কপি</item></plurals>
+    <string name="cleaner_no_readable_items">এই পরিসরে পড়ার উপযোগী কোনো ফাইল বা ফোল্ডার পাওয়া যায়নি।</string>
+    <string name="cleaner_no_likely_junk">অপ্রয়োজনীয় ফাইল পাওয়া যায়নি। শুধু পুরোনো অস্থায়ী ও অসম্পূর্ণ ডাউনলোডের ফাইল এখানে দেখানো হয়।</string>
+    <string name="cleaner_review_other_files">পর্যালোচনার অন্যান্য বিভাগ</string>
+    <string name="cleaner_review_hint">%1$s · %2$s</string>
+    <string name="cleaner_android_storage">অ্যান্ড্রয়েড স্টোরেজ</string>
+    <string name="cleaner_android_storage_unavailable">অ্যান্ড্রয়েড সেটিংসে স্টোরেজ খুলুন।</string>
 </resources>

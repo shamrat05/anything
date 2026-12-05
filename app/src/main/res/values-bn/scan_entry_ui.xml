@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_ui_back">ফিরে যান</string>
+    <string name="scan_ui_options">স্ক্যানার অপশন</string>
+    <string name="scan_ui_add_first">প্রথম পৃষ্ঠা যোগ করুন</string>
+    <string name="scan_ui_camera">ছবি তুলুন</string>
+    <string name="scan_ui_import">ছবি যোগ করুন</string>
+    <string name="scan_ui_saved_drafts">সংরক্ষিত খসড়া</string>
+    <string name="scan_ui_pages">পৃষ্ঠা</string>
+</resources>

@@ -99,6 +99,7 @@ final class CleanerSheet {
         final List<DuplicateReview.Group> duplicateGroups;
         final long visited, skipped;
         final boolean limited,indexed;
+        final int largeHints,downloadHints,screenshotHints;
         Result(List<Row> rows,long visited,long skipped,boolean limited){
             this(rows,Collections.emptyList(),visited,skipped,limited,false);
         }
@@ -106,6 +107,11 @@ final class CleanerSheet {
             this(rows,duplicateGroups,visited,skipped,limited,false);
         }
         Result(List<Row> rows,List<DuplicateReview.Group> duplicateGroups,long visited,long skipped,boolean limited,boolean indexed){
+            this(rows,duplicateGroups,visited,skipped,limited,indexed,0,0,0);
+        }
+        Result(List<Row> rows,List<DuplicateReview.Group> duplicateGroups,long visited,long skipped,boolean limited,
+               boolean indexed,int largeHints,int downloadHints,int screenshotHints){
+            this.largeHints=largeHints;this.downloadHints=downloadHints;this.screenshotHints=screenshotHints;
             this.rows=Collections.unmodifiableList(new ArrayList<>(rows));
             this.duplicateGroups=Collections.unmodifiableList(new ArrayList<>(duplicateGroups));
             this.visited=visited;this.skipped=skipped;this.limited=limited;this.indexed=indexed;
@@ -196,6 +202,7 @@ final class CleanerSheet {
     final DuplicateReview duplicateReview=new DuplicateReview();
     private final ProgressBar spinner;
     private final EdgeFastScroll.List files;
+    private LinearLayout reviewAlternatives;
     private final Rows adapter=new Rows();
     private List<Row> rows=Collections.emptyList();
     private List<Object> display=Collections.emptyList();
@@ -272,6 +279,11 @@ final class CleanerSheet {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         status.setVisibility(View.GONE);
         sheet.content.addView(status,new LinearLayout.LayoutParams(-1,-2));
+
+        reviewAlternatives=new LinearLayout(activity);
+        reviewAlternatives.setOrientation(LinearLayout.VERTICAL);
+        reviewAlternatives.setVisibility(View.GONE);
+        sheet.content.addView(reviewAlternatives,new LinearLayout.LayoutParams(-1,-2));
 
         resultControls=new LinearLayout(activity);
         resultControls.setGravity(Gravity.CENTER_VERTICAL);
@@ -855,7 +867,8 @@ final class CleanerSheet {
         if(mode==Mode.TEMP_CACHE){
             long bytes=0;int count=0;
             for(Row row:rows)if(row.suggestedReview){bytes=DuplicateReview.add(bytes,row.entry.size);count++;}
-            summary=count==0?"No likely junk found":number(count)+(count==1?" file":" files")
+            summary=count==0?activity.getString(result.visited==0?R.string.cleaner_no_readable_items
+                    :R.string.cleaner_no_likely_junk):number(count)+(count==1?" file":" files")
                     +" · "+estimate(bytes);
         }else if(mode==Mode.DUPLICATES){
             final int groups=duplicateReview.groupCount();
@@ -864,6 +877,7 @@ final class CleanerSheet {
         }else{
             summary=rows.isEmpty()?"No matching files":fileCount(rows.size());
         }
+        if(mode==Mode.TEMP_CACHE&&rows.isEmpty())showReviewAlternatives(result);
         if(result.skipped>0)summary+=" · "+number(result.skipped)+" skipped";
         if(result.limited)summary+=". Scan stopped early.";
         if(result.indexed)summary+=". Indexed results. Refresh Files for updates.";
@@ -876,6 +890,40 @@ final class CleanerSheet {
         if(!deletionReceipt.isEmpty()){summary=deletionReceipt+" "+summary;deletionReceipt="";}
         setStatus(summary);
         updateChoices();
+    }
+
+    private void showReviewAlternatives(Result result){
+        reviewAlternatives.removeAllViews();
+        TextView heading=sheet.text(activity.getString(R.string.cleaner_review_other_files),13,sheet.theme.muted);
+        heading.setPaddingRelative(dp(8),dp(8),dp(8),dp(2));
+        reviewAlternatives.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+        if(scanner!=null&&!roots.isEmpty()){
+            addReviewAlternative(Mode.DUPLICATES,0);
+            addReviewAlternative(Mode.LARGE,result==null?0:result.largeHints);
+            addReviewAlternative(Mode.DOWNLOADS,result==null?0:result.downloadHints);
+            addReviewAlternative(Mode.SCREENSHOTS,result==null?0:result.screenshotHints);
+        }
+        Button androidStorage=button(activity.getString(R.string.cleaner_android_storage),R.drawable.ic_options,
+                this::openStorageSettings);
+        addReviewButton(androidStorage);
+        int shortcutCount=reviewAlternatives.getChildCount()-1;
+        for(int i=0;i<shortcutCount;i++)GroupedSurface.bind(reviewAlternatives.getChildAt(i+1),sheet.theme,
+                GroupedSurface.position(i,shortcutCount),false);
+        reviewAlternatives.setVisibility(View.VISIBLE);
+    }
+
+    private void addReviewAlternative(Mode next,int possible){
+        String label=possible==0?next.label:activity.getString(R.string.cleaner_review_hint,next.label,number(possible));
+        Button action=button(label,next.icon,()->{select(next);startScan();});
+        action.setTag(next);
+        action.setEnabled(!savedBusy);
+        addReviewButton(action);
+    }
+
+    private void addReviewButton(Button action){
+        LinearLayout.LayoutParams style=new LinearLayout.LayoutParams(-1,dp(48));
+        style.bottomMargin=dp(1);
+        reviewAlternatives.addView(action,style);
     }
 
     private void toggleSelectedOnly(){
@@ -952,6 +1000,9 @@ final class CleanerSheet {
 
     private void invalidate(String message) {
         rows=Collections.emptyList();display=Collections.emptyList();
+        if(reviewAlternatives!=null){
+            reviewAlternatives.removeAllViews();reviewAlternatives.setVisibility(View.GONE);
+        }
         selectedFiles.clear();deletionEligibility.clear();hasResults=false;
         onlySelected=false;resultQuery="";
         if(resultSearch!=null){
@@ -980,6 +1031,7 @@ final class CleanerSheet {
         int count=(age>0?1:0)+(size>0?1:0)+(extensions.isEmpty()?0:1)+excluded.size();
         configure.setText("Filters"+(count==0?"":" ("+number(count)+")"));
         spinner.setVisibility(scanning?View.VISIBLE:View.GONE);
+        if(!scanning&&!deleting&&!hasResults&&mode==Mode.TEMP_CACHE)showReviewAlternatives(null);
     }
 
     private void updatePrimaryAction(int selected){

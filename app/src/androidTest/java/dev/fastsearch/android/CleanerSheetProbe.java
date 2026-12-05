@@ -43,7 +43,7 @@ public final class CleanerSheetProbe extends Instrumentation {
                 exerciseInPlacePreview(host);
             }else{
                 if(realShared){exerciseSharedEngine();exerciseThumbnailCache();exerciseDownloadRecommendations();}
-                exerciseReviewCategories();exerciseDesignAccessibility(host);exercise(host);exerciseDuplicateReview(host);
+                exerciseReviewCategories();exerciseDesignAccessibility(host);exerciseHelpfulEmpty(host);exercise(host);exerciseDuplicateReview(host);
                 exerciseOrdinaryResults(host);exerciseSavedDuplicateReview(host);verifySidebar(host);
             }
             passed=true;
@@ -209,6 +209,52 @@ public final class CleanerSheetProbe extends Instrumentation {
         }
     }
     private static String hex(char value){char[] chars=new char[64];java.util.Arrays.fill(chars,value);return new String(chars);}
+
+    private void exerciseHelpfulEmpty(Activity host)throws Exception{
+        String volume="/storage/emulated/0";
+        java.util.List<CleanerSheet.Mode> requests=java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        AtomicReference<AppSheet> shown=new AtomicReference<>();
+        CleanerSheet.Scanner fake=(request,cancel,progress)->{
+            requests.add(request.mode);
+            if(request.mode==CleanerSheet.Mode.TEMP_CACHE)return new CleanerSheet.Result(Collections.emptyList(),
+                    Collections.emptyList(),18,0,false,false,2,1,0);
+            if(request.mode==CleanerSheet.Mode.LARGE)return new CleanerSheet.Result(Collections.singletonList(
+                    new CleanerSheet.Row(new FileEntry(volume+"/Movies/local.mp4",false,160L*1024*1024,100),
+                            "Large file",false)),18,0,false);
+            throw new AssertionError("Unexpected Cleaner scan "+request.mode);
+        };
+        main(()->{
+            AppSheet sheet=CleanerSheet.create(host,FileIndex.get(host),Collections.singletonMap(volume,"Internal storage"),
+                    fake,null,null,CleanerSheet.Mode.TEMP_CACHE);
+            shown.set(sheet);
+            sheet.show();
+            check(requests.isEmpty(),"opening Cleaner doesn't start a scan or change files");
+            check(button(sheet.content,"Exact duplicates").isShown()&&button(sheet.content,"Large files").isShown()
+                    &&button(sheet.content,"Downloads").isShown()&&button(sheet.content,"Screenshots").isShown()
+                    &&button(sheet.content,host.getString(R.string.cleaner_android_storage)).isShown(),
+                    "supported review categories and Android storage are visible before scanning");
+            button(sheet.actions,"Scan storage").performClick();
+        });
+        String large=host.getString(R.string.cleaner_review_hint,"Large files",java.text.NumberFormat.getIntegerInstance().format(2));
+        await(()->visibleText(shown.get().content,large),"after an empty junk scan, verified scope shows alternatives");
+        main(()->{
+            AppSheet sheet=shown.get();
+            check(find(sheet.content,host.getString(R.string.cleaner_no_likely_junk))!=null,"no junk is stated honestly");
+            check(find(sheet.actions,"Delete")==null,"a review alternative is never a deletion action");
+            button(sheet.content,large).performClick();
+        });
+        await(()->requests.size()==2,"one tap starts the named read-only review");
+        check(requests.equals(Arrays.asList(CleanerSheet.Mode.TEMP_CACHE,CleanerSheet.Mode.LARGE)),
+                "ordinary large files remain in a distinct review category");
+        main(()->shown.get().dismiss());
+    }
+
+    private boolean visibleText(View root,String expected){
+        AtomicBoolean visible=new AtomicBoolean();
+        try{main(()->{View hit=find(root,expected);visible.set(hit!=null&&hit.isShown());});}
+        catch(Exception failure){throw new AssertionError(failure);}
+        return visible.get();
+    }
 
     private void exercise(Activity host)throws Exception {
         String volume="/storage/emulated/0",scope=volume+"/CleanerSynthetic";
