@@ -70,6 +70,7 @@ final class ToolWorkbenchUi {
         LinearLayout.LayoutParams captionsLayout = new LinearLayout.LayoutParams(0, -2, 1);
         captionsLayout.setMarginStart(dp(6));
         bar.addView(captions, captionsLayout);
+        AnythingNavigation.addHome(bar,activity,theme);
         page.addView(bar);
         View divider = new View(activity);
         divider.setBackgroundColor(theme.line);

@@ -353,6 +353,9 @@ public class BrowserActivity extends Activity {
         ImageButton pageActions=iconButton(getString(R.string.browser_workspace_page_actions),R.drawable.ic_nav_more,false,v->showPageActions());
         DesignSystem.groupIcon(pageActions,theme);
         pageControls.addView(pageActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        ImageButton anythingHome=AnythingNavigation.button(this,theme);
+        DesignSystem.groupIcon(anythingHome,theme);
+        pageControls.addView(anythingHome,0,new LinearLayout.LayoutParams(dp(48),dp(48)));
         addressChrome.addView(pageControls,new LinearLayout.LayoutParams(-2,dp(48)));
         root.addView(addressChrome,new LinearLayout.LayoutParams(-1,dp(ADDRESS_CHROME_DP)));
         if(privateWindow()){
@@ -452,6 +455,7 @@ public class BrowserActivity extends Activity {
         title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPaddingRelative(dp(5),0,dp(4),0);
         downloadChrome.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        AnythingNavigation.addHome(downloadChrome,this,theme);
 
         LinearLayout actions=new LinearLayout(this);
         actions.setGravity(Gravity.CENTER_VERTICAL);
@@ -520,6 +524,23 @@ public class BrowserActivity extends Activity {
         if(privateWindow()||!address.hasFocus()||showingQueue)return;
         String input=address.getText().toString().trim();
         String query=input.equals(tabAddress(active))?"":input.toLowerCase(java.util.Locale.ROOT);
+        String edited=active.draft==null?"":active.draft.trim();
+        if(edited.length()<=256){
+            Button files=button(getString(R.string.navigation_search_device_files),
+                    view->AnythingNavigation.search(this,edited));
+            files.setTextColor(theme.glyphInk());
+            files.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            files.setSingleLine();
+            android.graphics.drawable.Drawable icon=getDrawable(R.drawable.ic_file_manager_outline);
+            if(icon!=null){
+                icon=icon.mutate();
+                icon.setTint(theme.glyphInk());
+                icon.setBounds(0,0,dp(18),dp(18));
+                files.setCompoundDrawablesRelative(icon,null,null,null);
+                files.setCompoundDrawablePadding(dp(8));
+            }
+            addressSuggestions.addView(files,new LinearLayout.LayoutParams(-1,dp(48)));
+        }
         List<URI> pins=browserPages(PINNED_PAGES);
         Set<URI> suggestions=new java.util.LinkedHashSet<>(pins);
         suggestions.addAll(browserPages(VISITED_PAGES));

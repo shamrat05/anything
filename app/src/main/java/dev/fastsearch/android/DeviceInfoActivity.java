@@ -67,7 +67,8 @@ public final class DeviceInfoActivity extends Activity {
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         refresh=ui.iconButton(R.drawable.ic_refresh,"Refresh",()->request(true));
         refresh.setTag("device-refresh");
-        bar.addView(refresh,new LinearLayout.LayoutParams(dp(48),dp(48)));root.addView(bar);
+        bar.addView(refresh,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        AnythingNavigation.addHome(bar,this,theme);root.addView(bar);
 
         ScrollView scroll=new ScrollView(this);LinearLayout body=column();
         scroll.setFillViewport(true);

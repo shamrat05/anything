@@ -25,6 +25,10 @@ final class SearchAccentWash extends View {
     private float focusLevel;
     private float typingLevel;
 
+    public SearchAccentWash(Context context){
+        this(context,UiTheme.resolve(context));
+    }
+
     SearchAccentWash(Context context,UiTheme theme){
         super(context);
         density=getResources().getDisplayMetrics().density;
@@ -54,7 +58,7 @@ final class SearchAccentWash extends View {
             return;
         }
         focusAnimation=ValueAnimator.ofFloat(focusLevel,target);
-        focusAnimation.setDuration(160L);
+        focusAnimation.setDuration(220L);
         focusAnimation.addUpdateListener(animator->{
             focusLevel=(float)animator.getAnimatedValue();
             invalidate();
@@ -67,7 +71,7 @@ final class SearchAccentWash extends View {
         if(typingAnimation!=null)typingAnimation.cancel();
         // Start at the current intensity so rapid typing never flashes.
         typingAnimation=ValueAnimator.ofFloat(typingLevel,1f,0f);
-        typingAnimation.setDuration(270L);
+        typingAnimation.setDuration(360L);
         typingAnimation.addUpdateListener(animator->{
             typingLevel=(float)animator.getAnimatedValue();
             invalidate();
@@ -140,9 +144,9 @@ final class SearchAccentWash extends View {
             canvas.translate(getWidth(),0f);
             canvas.scale(-1f,1f);
         }
-        outlinePaint.setAlpha(Math.round(27f+27f*focusLevel+11f*typingLevel));
+        outlinePaint.setAlpha(Math.round(32f+49f*focusLevel+24f*typingLevel));
         canvas.drawPath(outline,outlinePaint);
-        float strength=22f+28f*focusLevel+12f*typingLevel;
+        float strength=27f+48f*focusLevel+26f*typingLevel;
         for(int i=0;i<specks.length;i+=4){
             speckPaint.setAlpha(Math.round(strength*specks[i+3]));
             canvas.drawCircle(specks[i],specks[i+1],specks[i+2],speckPaint);

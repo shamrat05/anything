@@ -72,7 +72,9 @@ final class ToolScreenStyle {
         LinearLayout header=row();header.setBackgroundColor(theme.chrome);inset(header,12,4);
         header.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout.LayoutParams label=new LinearLayout.LayoutParams(0,-2,1);
-        label.setMarginStart(dp(8));header.addView(title,label);root.addView(header);divider(root);return header;
+        label.setMarginStart(dp(8));header.addView(title,label);
+        if(context instanceof android.app.Activity)AnythingNavigation.addHome(header,(android.app.Activity)context,theme);
+        root.addView(header);divider(root);return header;
     }
     void divider(LinearLayout layout){
         View line=new View(context);line.setBackgroundColor(theme.line);

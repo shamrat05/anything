@@ -330,6 +330,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             if(widgetDestination==AnythingWidgetProvider.FILES)focusWidgetFiles();
         }
         index.load();
+        String localQuery=AnythingNavigation.takeSearch(getIntent());
+        if(localQuery!=null)applyWorkspaceDestination(AnythingWidgetProvider.SEARCH,null,localQuery);
         if(!acceptIncomingFile(getIntent())){
             if(widgetTools==null||widgetTools.folder!=null)ui.post(this::offerFileAccess);
             else openWidgetTool(widgetTools);
@@ -344,7 +346,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         }
         WidgetToolsRouteActivity.Launch widgetTools=WidgetToolsRouteActivity.take(this,intent);
         int destination=widgetTools!=null?AnythingWidgetProvider.FILES:AnythingWidgetProvider.destination(intent);
+        String localQuery=AnythingNavigation.takeSearch(intent);
+        if(localQuery!=null)destination=AnythingWidgetProvider.SEARCH;
         if(destination==AnythingWidgetProvider.NONE)return;
+        applyWorkspaceDestination(destination,widgetTools,localQuery);
+    }
+    private void applyWorkspaceDestination(int destination,WidgetToolsRouteActivity.Launch widgetTools,String localQuery){
+        if(localQuery!=null&&activeSheet!=null)activeSheet.dismiss();
         if(analysisResults!=null&&!leaveAnalysis())analysisResults=null;
         widgetSearchFocus=destination==AnythingWidgetProvider.SEARCH;
         saveHistory();
@@ -359,6 +367,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             folderHistory.clear();browseRestore=null;
             multiTypes=0;subtype=null;subtypeCategory=destination==AnythingWidgetProvider.FILES?FILE_MANAGER:0;
             category.setSelection(subtypeCategory);
+            if(localQuery!=null)query.setText(localQuery,false);
         }finally{restoringWorkspace=false;}
         optionsButton.setVisibility(View.VISIBLE);sortButton.setVisibility(View.VISIBLE);
         replaceResults();persistWidgetMode();runSearch();saveBrowseLocation();
@@ -703,6 +712,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(activeSheet!=null)activeSheet.dismiss();
         AppSheet tools=new AppSheet(this,"Anything tools");
         activeSheet=tools;tools.setOnDismissListener(d->{if(activeSheet==tools)activeSheet=null;});
+        ImageButton toolHome=AnythingNavigation.button(this,tools.theme);
+        toolHome.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        toolHome.setOnClickListener(view->tools.dismiss());
+        tools.headerAction(toolHome);
         toolHeading(tools,"Create & study");
         toolRow(tools,"Scan documents","Capture or import pages and save a PDF copy.",R.drawable.ic_document,
                 GroupedSurface.START,()->startActivity(DocumentScanActivity.openFrom(this,folderScope)));

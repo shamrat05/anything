@@ -83,7 +83,10 @@ public final class HomeWebSearchProbe extends Instrumentation {
                 }
             });
             verifySearchBarPosition(screen);
-            result.putString("result", "PASS direct search, sidebar destinations, and movable Top/Bottom search row");
+            removeMonitor(browser);
+            browser=null;
+            verifyBrowserLocalSearch(app,screen);
+            result.putString("result", "PASS web/local search handoff, browser return, sidebar, and movable search row");
             result.putInt("screenWidthDp", app.getResources().getConfiguration().screenWidthDp);
             status = Activity.RESULT_OK;
         } catch (Throwable failure) {
@@ -98,6 +101,60 @@ public final class HomeWebSearchProbe extends Instrumentation {
             if (browser != null) removeMonitor(browser);
             finish(status, result);
         }
+    }
+
+    private void verifyBrowserLocalSearch(Context app,Activity screen) {
+        Activity actual=startActivitySync(BrowserActivity.openBrowser(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            onUi(()->{
+                String label=actual.getString(R.string.navigation_back_to_anything);
+                View back=byDescription(actual.getWindow().getDecorView(),label);
+                require(back!=null&&back.isShown()&&back.getMinimumHeight()<=back.getHeight(),
+                        "browser exposes a direct return to Anything");
+                ViewGroup addressChrome=(ViewGroup)field(actual,"addressChrome");
+                require(addressChrome!=null,"real browser toolbar available");
+                EditText address=(EditText)field(actual,"address");
+                address.requestFocus();
+                address.setText("synthetic file handoff.pdf");
+                View local=byText(actual.getWindow().getDecorView(),actual.getString(R.string.navigation_search_device_files));
+                require(local!=null&&local.isShown()&&local.performClick(),"typed browser text can be searched locally");
+            });
+            waitForIdleSync();
+            onUi(()->{
+                EditText query=screen.findViewById(R.id.query);
+                require("synthetic file handoff.pdf".contentEquals(query.getText()),"Anything receives the exact file query");
+                require(field(screen,"folderScope")==null,"browser file search is not scoped to a folder");
+                require(!actual.isFinishing(),"browser stays open for return");
+                require(AnythingNavigation.takeSearch(new Intent().putExtra("anything_internal_search_token","forged"))==null,
+                        "external extras do not grant local search");
+            });
+        } finally {
+            runOnMainSync(actual::finish);
+        }
+    }
+
+    private static View byDescription(View view,String name) {
+        if(name.contentEquals(view.getContentDescription()==null?"":view.getContentDescription()))return view;
+        if(view instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                View match=byDescription(group.getChildAt(i),name);
+                if(match!=null)return match;
+            }
+        }
+        return null;
+    }
+
+    private static View byText(View view,String name) {
+        if(view instanceof android.widget.TextView && name.contentEquals(((android.widget.TextView)view).getText()))return view;
+        if(view instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                View match=byText(group.getChildAt(i),name);
+                if(match!=null)return match;
+            }
+        }
+        return null;
     }
 
     private void verifySearchBarPosition(Activity screen) {
@@ -193,7 +250,7 @@ public final class HomeWebSearchProbe extends Instrumentation {
 
     private static Object field(Activity home,String name) {
         try {
-            java.lang.reflect.Field field=MainActivity.class.getDeclaredField(name);
+            java.lang.reflect.Field field=home.getClass().getDeclaredField(name);
             field.setAccessible(true);
             return field.get(home);
         } catch (ReflectiveOperationException error) {

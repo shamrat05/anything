@@ -258,7 +258,8 @@ public final class DocumentScanActivity extends Activity {
         header.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
         options=icon(R.drawable.ic_more,"Scanner options");
         options.setOnClickListener(this::openScanOptions);
-        header.addView(options,new LinearLayout.LayoutParams(dp(52),dp(52)));root.addView(header);
+        header.addView(options,new LinearLayout.LayoutParams(dp(52),dp(52)));
+        AnythingNavigation.addHome(header,this,theme);root.addView(header);
         LinearLayout body=column();body.setPaddingRelative(dp(14),dp(8),dp(14),dp(7));
         LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);
         stageName=text("",14,theme.ink);stageName.setTypeface(getResources().getFont(R.font.inter_semibold));
