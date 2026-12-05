@@ -481,10 +481,10 @@ public final class DocumentScanProbe extends Instrumentation {
         deadline=android.os.SystemClock.uptimeMillis()+5000;
         java.util.concurrent.atomic.AtomicBoolean corrected=new java.util.concurrent.atomic.AtomicBoolean();
         while(!corrected.get()&&android.os.SystemClock.uptimeMillis()<deadline){
-            runOnMainSync(()->corrected.set(first.tuning.cropped()&&named(scanner.getWindow().getDecorView(),"Undo crops")!=null));
+            runOnMainSync(()->corrected.set(first.tuning.cropped()&&first.tuning.mode==ScanPageTuning.Mode.COLOR&&named(scanner.getWindow().getDecorView(),"Undo crops")!=null));
             if(!corrected.get())android.os.SystemClock.sleep(35);
         }
-        require(corrected.get(),"clear photographed page crops automatically and keeps Undo");
+        require(corrected.get(),"clear photographed page crops, gets gentle color cleanup and keeps Undo");
         boolean[] choice={true,true};
         java.util.concurrent.atomic.AtomicBoolean confirmed=new java.util.concurrent.atomic.AtomicBoolean();
         runOnMainSync(()->{

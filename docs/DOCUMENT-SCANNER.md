@@ -25,7 +25,7 @@ page count, writes only a new empty local document, and checks the bytes it
 saved. If an export fails after Files creates the destination, an empty or
 partial copy may remain; the original images stay unchanged.
 
-Supported camera captures and imported photos get a reversible automatic crop when four straight page edges are confidently detected. Uncertain pages keep the original framing. In Save PDF copy, open Choose pages to review thumbnails and include any pages in their original order. Automatic shutter capture and curved-page flattening are not included.
+Supported camera captures and imported photos get a reversible automatic crop, perspective correction, and gentle color cleanup when four straight page edges are confidently detected. The image processing does not depend on the text language. Uncertain pages keep the original framing. In Save PDF copy, open Choose pages to review thumbnails and include any pages in their original order. Automatic shutter capture and curved-page flattening are not included.
 
 ## Crop and cleanup
 On any page tap **Crop & cleanup**. The full-photo guide shows the crop

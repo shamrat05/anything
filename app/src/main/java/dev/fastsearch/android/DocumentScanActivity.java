@@ -765,7 +765,7 @@ public final class DocumentScanActivity extends Activity {
                     if(pages.contains(page)&&page.tuning==found.base&&!manualRecipe.contains(page)){
                         smartFindings.put(page,found);
                         if(!repeat&&!busy&&photo==null&&found.crop!=null&&found.crop.canApplyAutomatically()){
-                            ScanPageTuning.Recipe next=found.crop.applyTo(found.base,false);
+                            ScanPageTuning.Recipe next=found.crop.applyTo(found.base,true);
                             if(next!=found.base)automatic.add(new SmartEdit(page,found.base,next));
                         }
                     }
