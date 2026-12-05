@@ -435,24 +435,43 @@ public class BrowserActivity extends Activity {
         refreshCapturedMedia();
     }
 
+    private boolean compactDownloadChrome(){
+        android.content.res.Configuration window=getResources().getConfiguration();
+        return window.screenWidthDp<390||window.fontScale>=1.2f;
+    }
+
     private void createDownloadChrome(){
         downloadChrome=new LinearLayout(this);
         downloadChrome.setGravity(Gravity.CENTER_VERTICAL);
         downloadChrome.setPaddingRelative(dp(4),0,dp(8),0);
         downloadChrome.setVisibility(View.GONE);
         downloadChrome.addView(iconButton(getString(R.string.browser_workspace_back_to_browser),R.drawable.ic_back,false,v->setQueue(false)),
-                new LinearLayout.LayoutParams(dp(44),dp(48)));
+                new LinearLayout.LayoutParams(dp(48),dp(48)));
         TextView title=label(getString(R.string.browser_workspace_downloads),theme.ink,20);
         title.setTypeface(getResources().getFont(R.font.inter_medium));
+        title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);
+        title.setPaddingRelative(dp(5),0,dp(4),0);
         downloadChrome.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        downloadChrome.addView(iconButton(getString(R.string.browser_workspace_filter_downloads),R.drawable.ic_sort,false,v->downloadFilters()),
-                new LinearLayout.LayoutParams(dp(44),dp(48)));
-        downloadChrome.addView(iconButton(getString(R.string.browser_workspace_browse_downloads),R.drawable.ic_folder,false,
-                v->startActivity(MainActivity.browseDownloads(this))),new LinearLayout.LayoutParams(dp(44),dp(48)));
-        Button add=button(getString(R.string.browser_workspace_add_download),v->showAddDownload());promote(add);
-        downloadChrome.addView(add,new LinearLayout.LayoutParams(-2,dp(40)));
-        downloadChrome.addView(iconButton(getString(R.string.browser_workspace_download_menu),R.drawable.ic_more,false,v->showDownloadSettings()),
-                new LinearLayout.LayoutParams(dp(44),dp(48)));
+
+        LinearLayout actions=new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setBackground(DesignSystem.iconGroupSurface(this,theme));
+        actions.setPadding(0,0,0,0);
+        ImageButton filter=iconButton(getString(R.string.browser_workspace_filter_downloads),R.drawable.ic_sort,false,v->downloadFilters());
+        DesignSystem.groupIcon(filter,theme);
+        actions.addView(filter,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        if(!compactDownloadChrome()){
+            ImageButton folder=iconButton(getString(R.string.browser_workspace_browse_downloads),R.drawable.ic_folder,false,
+                    v->startActivity(MainActivity.browseDownloads(this)));
+            DesignSystem.groupIcon(folder,theme);
+            actions.addView(folder,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        }
+        ImageButton settings=iconButton(getString(R.string.browser_workspace_download_menu),R.drawable.ic_nav_more,false,v->showDownloadSettings());
+        DesignSystem.groupIcon(settings,theme);
+        actions.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        downloadChrome.addView(actions,new LinearLayout.LayoutParams(-2,dp(48)));
+        ImageButton add=iconButton(getString(R.string.browser_workspace_add_download),R.drawable.ic_viewer_zoom_in,true,v->showAddDownload());
+        downloadChrome.addView(add,new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(downloadChrome,new LinearLayout.LayoutParams(-1,dp(54)));
     }
 
@@ -2140,6 +2159,9 @@ public class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_download_settings));
         addMenuBack(sheet,this::showPageActions);
         EditText search=addSettingsSearch(sheet);
+        if(showingQueue&&compactDownloadChrome())
+            sheetRow(sheet,getString(R.string.browser_workspace_browse_downloads),R.drawable.ic_folder,GroupedSurface.SINGLE,false,
+                    ()->{sheet.dismiss();startActivity(MainActivity.browseDownloads(this));});
         if(BrowserDownloadService.managedQueueAvailable(this))
             sheetRow(sheet,getString(R.string.browser_managed_queue_title),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                     ()->{sheet.dismiss();showManagedQueueSettings();});

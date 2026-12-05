@@ -952,6 +952,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         query.setPadding(dp(48),0,dp(6),0);
         query.setBackground(theme.searchFieldBackground(dp(24),dp(1)));query.setTextColor(INK);query.setHintTextColor(MUTED);
         FrameLayout searchField=new FrameLayout(this);searchField.addView(query,new FrameLayout.LayoutParams(-1,-1));
+        SearchAccentWash searchWash=new SearchAccentWash(this,theme);
+        searchField.addView(searchWash,new FrameLayout.LayoutParams(dp(120),-1,Gravity.START|Gravity.TOP));
+        query.setOnFocusChangeListener((v,focused)->searchWash.focus(focused));
+        searchWash.focus(query.hasFocus());
         locationsButton=icon(R.drawable.ic_sidebar,"Open sidebar");locationsButton.setId(R.id.browse_locations);locationsButton.setOnClickListener(this::showLocations);
         DesignSystem.groupIcon(locationsButton,theme);
         searchField.addView(locationsButton,new FrameLayout.LayoutParams(dp(48),-1,Gravity.START));
@@ -1141,7 +1145,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 replaceResults();optionsButton.setVisibility(isDeviceCategory(position)?View.GONE:View.VISIBLE);
                 sortButton.setVisibility(isDeviceCategory(position)?View.GONE:View.VISIBLE);runSearch();}});
         query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}
-            public void onTextChanged(CharSequence s,int a,int b,int c){if(restoringWorkspace)return;updateWebSuggestion();if(incomingSearchName!=null&&!hasIncomingSearch())incomingSearchName=null;clearSelection();if(storageMap&&!mapSearchResults&&Objects.equals(mapRowsScope,mapScope())){applyMapOrder(orderedMapTiles,true);updateSearchControls();}else if(!storageMap||mapSearchResults||!searchRunning)runSearch();}public void afterTextChanged(Editable value){}});
+            public void onTextChanged(CharSequence s,int a,int b,int c){if(restoringWorkspace)return;if(query.hasFocus())searchWash.typed();updateWebSuggestion();if(incomingSearchName!=null&&!hasIncomingSearch())incomingSearchName=null;clearSelection();if(storageMap&&!mapSearchResults&&Objects.equals(mapRowsScope,mapScope())){applyMapOrder(orderedMapTiles,true);updateSearchControls();}else if(!storageMap||mapSearchResults||!searchRunning)runSearch();}public void afterTextChanged(Editable value){}});
         query.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEARCH){saveHistory();query.dismissDropDown();runSearch();return true;}return false;});refreshHistory();
     }
     private void setSearchBarPosition(boolean bottom){

@@ -124,8 +124,7 @@ final class UiTheme {
             android.graphics.drawable.Drawable artwork,int type){
         if(artwork==null)return null;
         artwork=artwork.mutate();
-        int color=actionColor(context.getSharedPreferences("ui",0).getInt(ACTION_COLOR_PREFERENCE,0));
-        ColorStateList tint=color==0?fileTint(context,type):ColorStateList.valueOf(iconAccent(color,dark(context)));
+        ColorStateList tint=displayGlyphTint(context,type);
         if(tint!=null)artwork.setColorFilter(new android.graphics.PorterDuffColorFilter(
                 tint.getDefaultColor(),android.graphics.PorterDuff.Mode.SRC_IN));
         return artwork;
@@ -136,6 +135,10 @@ final class UiTheme {
     static int fileIcon(Context context,dev.fastsearch.core.FileEntry entry){
         int type=FileTypes.category(entry);
         return fileIcon(context,type,(type==1||type==4||type==5)?FileSubtypes.extension(entry):"");
+    }
+    static ColorStateList displayGlyphTint(Context context,int type){
+        int color=actionColor(context.getSharedPreferences("ui",0).getInt(ACTION_COLOR_PREFERENCE,0));
+        return color==0?fileTint(context,type):ColorStateList.valueOf(iconAccent(color,dark(context)));
     }
     static android.content.res.ColorStateList fileTint(Context context,int type){
         // File vectors have authored colors. Only the universal filter glyph is tinted.

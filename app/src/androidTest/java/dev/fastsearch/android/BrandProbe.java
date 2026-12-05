@@ -92,6 +92,19 @@ public final class BrandProbe extends Instrumentation {
                                 check(action.getPixel(80,24)==colors.keyActionFill()
                                         &&colors.primaryFill()==colors.keyActionFill(),"tool primary actions use the accent fill");
                                 action.recycle();
+                                try(ThumbnailLoader loader=new ThumbnailLoader(context)){
+                                    android.widget.ImageView rowIcon=new android.widget.ImageView(context);
+                                    rowIcon.setImageTintList(android.content.res.ColorStateList.valueOf(Color.RED));
+                                    int edge=DesignSystem.dp(context,48);
+                                    for(boolean directory:new boolean[]{true,false}){
+                                        String path=directory?"/Download/QA folder":"/Download/QA.zip";
+                                        loader.bind(rowIcon,new dev.fastsearch.core.FileEntry(path,directory,0,0),edge,false);
+                                        Bitmap bound=paint(rowIcon.getDrawable(),edge,edge);
+                                        check(hasColor(bound,colors.glyphInk()),
+                                                directory?"real folder placeholder keeps its accent":"real ZIP placeholder keeps its accent");
+                                        bound.recycle();
+                                    }
+                                }
                                 Bitmap folderMark=paintBound(context,UiTheme.fileGlyph(context,2));
                                 Bitmap fileMark=paintBound(context,UiTheme.fileGlyph(context,1));
                                 Bitmap pdfMark=paintBound(context,UiTheme.fileGlyph(context,4,"pdf"));
@@ -196,6 +209,12 @@ public final class BrandProbe extends Instrumentation {
                         &&end.getPixel(80,24)==palette.selected,
                 "last selected row rounds only the bottom");
         end.recycle();
+    }
+
+    private static boolean hasColor(Bitmap bitmap,int color){
+        for(int y=0;y<bitmap.getHeight();y++)for(int x=0;x<bitmap.getWidth();x++)
+            if(bitmap.getPixel(x,y)==color)return true;
+        return false;
     }
 
     private static Bitmap paintBound(Context context,Drawable source){

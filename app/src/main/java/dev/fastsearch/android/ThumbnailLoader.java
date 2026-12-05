@@ -64,14 +64,19 @@ final class ThumbnailLoader implements AutoCloseable {
         if(Long.valueOf(placeholder).equals(view.getTag(R.id.thumbnail_placeholder)))return;
         view.setTag(R.id.thumbnail_placeholder,placeholder);
         view.setImageTintList(null);
-        Drawable icon=UiTheme.styleFileGlyph(context,context.getDrawable(resource),category);android.graphics.drawable.LayerDrawable sized=new android.graphics.drawable.LayerDrawable(new Drawable[]{icon});
+        Drawable icon=context.getDrawable(resource).mutate();
+        android.graphics.drawable.LayerDrawable sized=new android.graphics.drawable.LayerDrawable(new Drawable[]{icon});
         sized.setLayerSize(0,iconEdge,iconEdge);
-        view.setImageDrawable(sized);view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        view.setImageDrawable(sized);
+        android.content.res.ColorStateList tint=UiTheme.displayGlyphTint(context,category);
+        if(tint==null)view.clearColorFilter();
+        else view.setColorFilter(tint.getDefaultColor(),android.graphics.PorterDuff.Mode.SRC_IN);
+        view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     }
     void bindApp(ImageView view,String packageName){if(closed)return;watch(view);String key="app:"+packageName;boolean same=key.equals(view.getTag());view.setTag(key);
         bindings.put(view,new Request(key,null,128,false,false,true,false,packageName));Bitmap cached=ThumbnailStore.get(key);
-        if(cached!=null)apply(view,cached,true);else if(!same){view.setTag(R.id.thumbnail_placeholder,null);view.setImageTintList(null);view.setImageDrawable(UiTheme.fileGlyph(context,9));view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);}viewportChanged();}
-    void clearBinding(ImageView view){view.setTag(null);if(bindings.remove(view)!=null)viewportChanged();}
+        if(cached!=null)apply(view,cached,true);else if(!same){view.setTag(R.id.thumbnail_placeholder,null);view.setImageTintList(null);view.clearColorFilter();view.setImageDrawable(UiTheme.fileGlyph(context,9));view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);}viewportChanged();}
+    void clearBinding(ImageView view){view.setTag(null);view.clearColorFilter();if(bindings.remove(view)!=null)viewportChanged();}
     private static final class Watch implements android.view.View.OnAttachStateChangeListener,android.view.View.OnLayoutChangeListener {
         final WeakReference<ThumbnailLoader> owner;Watch(ThumbnailLoader loader){owner=new WeakReference<>(loader);}
         void changed(){ThumbnailLoader loader=owner.get();if(loader!=null)loader.viewportChanged();}
@@ -205,7 +210,7 @@ final class ThumbnailLoader implements AutoCloseable {
         } catch (Exception | OutOfMemoryError | StackOverflowError unavailable) { return null; }
     }
 
-    private static void apply(ImageView view,Bitmap bitmap,boolean fitted){view.setTag(R.id.thumbnail_placeholder,null);view.setImageTintList(null);view.setScaleType(fitted?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);view.setImageBitmap(bitmap);}
+    private static void apply(ImageView view,Bitmap bitmap,boolean fitted){view.setTag(R.id.thumbnail_placeholder,null);view.setImageTintList(null);view.clearColorFilter();view.setScaleType(fitted?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);view.setImageBitmap(bitmap);}
     void pause(){paused=true;cancelJobs();}
     void resume(){paused=false;viewportChanged();}
     private void cancelJobs(){main.removeCallbacksAndMessages(null);scheduled=false;for(Job job:jobs.values())job.cancel();jobs.clear();workers.getQueue().clear();}
