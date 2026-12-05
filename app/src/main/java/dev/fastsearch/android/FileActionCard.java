@@ -110,6 +110,7 @@ final class FileActionCard extends LinearLayout {
 
         metadata = text(12, theme.muted);
         metadata.setPaddingRelative(dp(9),dp(7),dp(9),dp(7));
+        metadata.setCompoundDrawablePadding(dp(7));
         metadata.setBackground(rounded(GroupedSurface.fill(theme,false),10));
         LayoutParams footer = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         footer.topMargin = dp(4);
@@ -126,7 +127,14 @@ final class FileActionCard extends LinearLayout {
             path.setText(entry.parent.isEmpty() ? "File location unavailable" : entry.path());
             name.setContentDescription("Copy filename: "+entry.name);
             path.setContentDescription(entry.parent.isEmpty()?"File location unavailable":"Copy full path: "+entry.path());
-            metadata.setText(details(entry,null));
+            Drawable fileIcon=UiTheme.fileGlyph(getContext(),entry);
+            if(fileIcon!=null){
+                fileIcon=fileIcon.mutate();
+                fileIcon.setTint(theme.glyphInk());
+                fileIcon.setBounds(0,0,dp(17),dp(17));
+            }
+            metadata.setCompoundDrawablesRelative(fileIcon,null,null,null);
+            updateDetails(entry,null);
             bound = entry;
         }
 
@@ -308,14 +316,16 @@ final class FileActionCard extends LinearLayout {
     }
 
     void setFolderSize(FileEntry entry,String label){
-        if(bound==entry&&entry.directory)metadata.setText(details(entry,label));
+        if(bound==entry&&entry.directory)updateDetails(entry,label);
     }
 
-    private String details(FileEntry entry,String measured) {
-        String size = measured!=null?measured:entry.directory && entry.size <= 0 ? "Calculating size…"
+    private void updateDetails(FileEntry entry,String measured) {
+        String size = measured!=null?measured:entry.directory && entry.size <= 0 ? "Calculating size"
                 : entry.size < 0 ? "Size unavailable" : Formatter.formatShortFileSize(getContext(), entry.size);
-        String modified = entry.modified > 0 ? "Modified " + dates.format(new Date(entry.modified)) : "Modified date unavailable";
-        return StorageMapView.typeLabel(entry) + "  ·  " + size + "  ·  " + modified;
+        String modified = entry.modified > 0 ? dates.format(new Date(entry.modified)) : "";
+        metadata.setText(modified.isEmpty()?size:size+"  ·  "+modified);
+        metadata.setContentDescription(StorageMapView.typeLabel(entry)+", "+size
+                +(modified.isEmpty()?"":", modified "+modified));
     }
 
     private GradientDrawable rounded(int color, int radius) {
