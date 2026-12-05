@@ -169,10 +169,10 @@ public final class BrowserHlsTransferTest {
         BrowserHlsTransfer.save(observedPlan,capturedClient,genericStage,RUN,(done,total,size)->{});
         require(genericStage.committed&&Arrays.equals(A,genericStage.bytes.toByteArray()),
                 "captured media is validated by its packet bytes even with a generic response type");
-        ByteArrayOutputStream png=new ByteArrayOutputStream();
-        require(javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(1,1,java.awt.image.BufferedImage.TYPE_INT_ARGB),
-                "PNG",png),"fixture has a valid PNG prefix");
-        byte[] framed=concat(concat(png.toByteArray(),new byte[135]),A);
+        // Transparent 1x1 RGBA PNG, including its terminal IEND chunk.
+        byte[] png = java.util.Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=");
+        byte[] framed=concat(concat(png,new byte[135]),A);
         capturedClient.put(imageAddress,200,"image/png",framed.length,framed,"");
         Sink unwrapped=new Sink();
         BrowserHlsTransfer.save(observedPlan,capturedClient,unwrapped,RUN,(done,total,size)->{});
@@ -231,7 +231,7 @@ public final class BrowserHlsTransferTest {
         corruptPrefix[29]^=1;
         capturedClient.put(imageAddress,200,"image/png",corruptPrefix.length,corruptPrefix,"");
         assertRollback(observedPlan,capturedClient,new Sink(),RUN,(done,total,size)->{});
-        capturedClient.put(imageAddress,200,"image/png",png.size(),png.toByteArray(),"");
+        capturedClient.put(imageAddress,200,"image/png",png.length,png,"");
         assertRollback(observedPlan,capturedClient,new Sink(),RUN,(done,total,size)->{});
         capturedClient.put(imageAddress,200,"image/webp",A.length,new byte[A.length],"");
         assertRollback(observedPlan,capturedClient,new Sink(),RUN,(done,total,size)->{});
