@@ -387,13 +387,15 @@ public final class FileOperationWorker {
     }
 
     private void protectSource(String path, StructStat stat, boolean move) throws IOException {
-        if (move && dev.fastsearch.core.ProtectedMutationPaths.blocks(path,
-                request.optString("protectedData"), request.optString("protectedApk"))) {
+        String data = request.optString("protectedData");
+        String apk = request.optString("protectedApk");
+        if (move && (apk.equals(path) || (Os.geteuid() == 0 && dev.fastsearch.core.ProtectedMutationPaths.blocks(path,
+                data, apk)))) {
             throw new IOException("System and app installation or data paths cannot be moved, renamed or deleted.");
         }
         if (!OsConstants.S_ISDIR(stat.st_mode)) return;
         String active = request.optString("active");
-        if (active.startsWith(path + "/")) {
+        if (active.startsWith(path + "/") || (move && (data.equals(path) || data.startsWith(path + "/") || apk.startsWith(path + "/")))) {
             throw new IOException("The app's active data and installation roots cannot be operated on as a whole.");
         }
         if (parent(path).equals("/") || path.equals("/data/local") || path.equals("/data/user")
