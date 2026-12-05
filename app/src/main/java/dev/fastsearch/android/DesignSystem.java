@@ -50,6 +50,20 @@ final class DesignSystem {
                 dp(context,2),dp(context,4));
     }
 
+    static android.graphics.drawable.Drawable iconGroupSurface(Context context,UiTheme theme){
+        GradientDrawable shell=AppSheet.shape(theme.dark?0xFF232323:0xFFF2F2F2,dp(context,24));
+        shell.setStroke(dp(context,1),theme.line);
+        return new android.graphics.drawable.InsetDrawable(shell,dp(context,2),dp(context,4),
+                dp(context,2),dp(context,4));
+    }
+
+    static void groupIcon(View icon,UiTheme theme){
+        int start=icon.getPaddingStart(),top=icon.getPaddingTop(),end=icon.getPaddingEnd(),bottom=icon.getPaddingBottom();
+        icon.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.dark?0x2BFFFFFF:0x24000000),
+                null,AppSheet.shape(Color.WHITE,dp(icon.getContext(),24))));
+        icon.setPaddingRelative(start,top,end,bottom);
+    }
+
     static Button action(Context context, UiTheme theme, boolean primary) {
         Button button = new Button(context);
         button.setAllCaps(false);

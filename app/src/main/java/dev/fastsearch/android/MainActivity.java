@@ -919,6 +919,16 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         b.setImageTintList(ColorStateList.valueOf(INK));b.setContentDescription(description);b.setTooltipText(description);
         b.setBackground(DesignSystem.iconSurface(this,theme,false));b.setPadding(dp(12),dp(12),dp(12),dp(12));
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return b;}
+    private LinearLayout iconGroup(){
+        LinearLayout group=row();
+        group.setBackground(DesignSystem.iconGroupSurface(this,theme));
+        group.setPadding(0,0,0,0);
+        return group;
+    }
+    private void addGroupedIcon(LinearLayout group,ImageButton button){
+        DesignSystem.groupIcon(button,theme);
+        group.addView(button);
+    }
     private Button button(String value){Button b=DesignSystem.action(this,theme,false);b.setText(value);return b;}
     private void haptic(View v){if(prefs.getBoolean("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);}
     private void buildUi(){
@@ -943,22 +953,26 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         query.setBackground(theme.searchFieldBackground(dp(24),dp(1)));query.setTextColor(INK);query.setHintTextColor(MUTED);
         FrameLayout searchField=new FrameLayout(this);searchField.addView(query,new FrameLayout.LayoutParams(-1,-1));
         locationsButton=icon(R.drawable.ic_sidebar,"Open sidebar");locationsButton.setId(R.id.browse_locations);locationsButton.setOnClickListener(this::showLocations);
+        DesignSystem.groupIcon(locationsButton,theme);
         searchField.addView(locationsButton,new FrameLayout.LayoutParams(dp(48),-1,Gravity.START));
         clearSearch=icon(R.drawable.ic_close,"Clear search");clearSearch.setId(R.id.clear_search);
         clearSearch.setVisibility(View.GONE);clearSearch.setOnClickListener(v->clearSearchOrFolder());
         clearSearch.setOnLongClickListener(v->{showClearOptions();return true;});
+        DesignSystem.groupIcon(clearSearch,theme);
         searchField.addView(clearSearch,new FrameLayout.LayoutParams(dp(48),-1,Gravity.END));
         search.addView(searchField,new LinearLayout.LayoutParams(0,dp(48),1));
+        LinearLayout searchActions=iconGroup();
         refresh=icon(R.drawable.ic_refresh,"Refresh index");refresh.setId(R.id.refresh);
         refresh.setOnClickListener(v->{haptic(v);rootWatchFailedScope=null;if(isFolderView()&&!mapSearchResults)updateFiles();
             else if(isDeviceCategory(category.getSelectedItemPosition())){deviceSearch.invalidateApps();runSearch();}
-            else if(state.scanning)index.cancelScan();else startIndexing();});search.addView(refresh);
+            else if(state.scanning)index.cancelScan();else startIndexing();});addGroupedIcon(searchActions,refresh);
         ImageButton windows=icon(R.drawable.ic_windows,"Switch windows");windows.setId(R.id.workspace_switcher);
         windows.setOnClickListener(this::showWorkspaceMenu);
         boolean windowInTools=getResources().getConfiguration().screenWidthDp>=392;
-        if(!windowInTools)search.addView(windows);
+        if(!windowInTools)addGroupedIcon(searchActions,windows);
         ImageButton overflow=icon(R.drawable.ic_nav_more,"More actions");overflow.setId(R.id.overflow);
-        overflow.setOnClickListener(this::showOverflow);search.addView(overflow);
+        overflow.setOnClickListener(this::showOverflow);addGroupedIcon(searchActions,overflow);
+        search.addView(searchActions,new LinearLayout.LayoutParams(-2,dp(48)));
         if(!searchBarAtBottom)root.addView(search,new LinearLayout.LayoutParams(-1,-2));
         webSuggestion=icon(R.drawable.ic_web_search,getString(R.string.home_search_google));
         webSuggestion.setId(R.id.home_web_search);
@@ -970,6 +984,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         });
         FrameLayout.LayoutParams webAction=new FrameLayout.LayoutParams(dp(48),-1,Gravity.END);
         webAction.setMarginEnd(dp(48));
+        DesignSystem.groupIcon(webSuggestion,theme);
         searchField.addView(webSuggestion,webAction);
         workspaceStrip=new HorizontalScrollView(this);workspaceStrip.setHorizontalScrollBarEnabled(false);
         workspaceTabs=row();workspaceStrip.addView(workspaceTabs,new FrameLayout.LayoutParams(-2,dp(48)));
@@ -992,10 +1007,12 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         category.setOnLongClickListener(v->{chooseTypes();return true;});controls.addView(category,new LinearLayout.LayoutParams(0,dp(48),1));
         subtypeButton=icon(R.drawable.ic_subtype,"File extensions");subtypeButton.setId(R.id.file_subtypes);subtypeButton.setVisibility(View.GONE);
         subtypeButton.setOnClickListener(v->showSubtypes(false));controls.addView(subtypeButton);
-        viewMode=icon(R.drawable.ic_list,"Change view");viewMode.setId(R.id.view_mode);viewMode.setOnClickListener(v->chooseView());controls.addView(viewMode);
-        sortButton=icon(R.drawable.ic_sort,"Sort results");sortButton.setId(R.id.sort);sortButton.setOnClickListener(this::showSort);controls.addView(sortButton);
-        optionsButton=icon(R.drawable.ic_options,"Search options");optionsButton.setId(R.id.search_options);optionsButton.setOnClickListener(v->searchOptions());controls.addView(optionsButton);updateSearchOptionsBadge();
-        pasteButton=icon(R.drawable.ic_paste,"Paste files");pasteButton.setId(R.id.paste);pasteButton.setOnClickListener(v->paste());if(windowInTools)controls.addView(windows);controls.addView(pasteButton);root.addView(controls);
+        LinearLayout toolActions=iconGroup();
+        viewMode=icon(R.drawable.ic_list,"Change view");viewMode.setId(R.id.view_mode);viewMode.setOnClickListener(v->chooseView());addGroupedIcon(toolActions,viewMode);
+        sortButton=icon(R.drawable.ic_sort,"Sort results");sortButton.setId(R.id.sort);sortButton.setOnClickListener(this::showSort);addGroupedIcon(toolActions,sortButton);
+        optionsButton=icon(R.drawable.ic_options,"Search options");optionsButton.setId(R.id.search_options);optionsButton.setOnClickListener(v->searchOptions());addGroupedIcon(toolActions,optionsButton);updateSearchOptionsBadge();
+        pasteButton=icon(R.drawable.ic_paste,"Paste files");pasteButton.setId(R.id.paste);pasteButton.setOnClickListener(v->paste());if(windowInTools)addGroupedIcon(toolActions,windows);addGroupedIcon(toolActions,pasteButton);
+        controls.addView(toolActions,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(controls);
         selectionBar=row();selectionBar.setId(R.id.selection_bar);selectionBar.setBackgroundColor(CHROME);selectionBar.setVisibility(View.GONE);
         ImageButton close=icon(R.drawable.ic_close,"Clear selection");close.setOnClickListener(v->clearSelection());selectionBar.addView(close);
         selectionCount=text("",14);selectionCount.setId(R.id.selection_count);selectionCount.setSingleLine();selectionBar.addView(selectionCount,new LinearLayout.LayoutParams(0,dp(48),1));

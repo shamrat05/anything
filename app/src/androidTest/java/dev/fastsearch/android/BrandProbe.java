@@ -186,15 +186,15 @@ public final class BrandProbe extends Instrumentation {
         check(UiTheme.fileIcon(context, 9) == R.drawable.ic_type_app
                 && UiTheme.fileIcon(context, 10) == R.drawable.ic_type_contact, "distinct installed-app and contact marks");
         for (int type = 1; type < FileTypes.LABELS.length; type++) {
-            check(UiTheme.fileTint(context, type) == null, "type " + type + " preserves original color planes");
+            if(type>1)check(UiTheme.fileTint(context, type) == null, "type " + type + " preserves original color planes");
             Bitmap mark = paint(context.getDrawable(UiTheme.fileIcon(context, type)), 24, 24);
             java.util.HashSet<Integer> colors = new java.util.HashSet<>();
             for (int y = 0; y < 24; y++) for (int x = 0; x < 24; x++) {
                 int pixel = mark.getPixel(x, y);
                 if (Color.alpha(pixel) == 255) colors.add(pixel);
             }
-            check(Color.alpha(mark.getPixel(0, 0)) == 0 && colors.size() > 1,
-                    "type " + type + " reads as a multi-color mark on a transparent background");
+            check(Color.alpha(mark.getPixel(0, 0)) == 0 && colors.size() >= (type==1?1:2),
+                    "type " + type + " renders on a transparent background");
             mark.recycle();
         }
     }

@@ -37,12 +37,16 @@ public final class HomeWebSearchProbe extends Instrumentation {
             home = startActivitySync(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             Activity screen = home;
             ActivityMonitor launch = browser;
-            runOnMainSync(() -> {
+            onUi(() -> {
                 EditText query = screen.findViewById(R.id.query);
                 View web = screen.findViewById(R.id.home_web_search);
                 View clear = screen.findViewById(R.id.clear_search);
                 ViewGroup field = (ViewGroup) query.getParent();
                 require(field == web.getParent() && field == clear.getParent(), "actions share existing search row");
+                require(screen.findViewById(R.id.refresh).getParent()==screen.findViewById(R.id.overflow).getParent(),
+                        "refresh and overflow share one capsule");
+                require(screen.findViewById(R.id.sort).getParent()==screen.findViewById(R.id.search_options).getParent(),
+                        "view controls share one capsule");
                 query.setText("");
                 require(web.getVisibility() == View.GONE, "empty query hides web action");
                 require(screen.findViewById(R.id.refresh).getVisibility() == View.VISIBLE, "refresh is initially visible");
@@ -101,13 +105,13 @@ public final class HomeWebSearchProbe extends Instrumentation {
         boolean previous=prefs.getBoolean("searchBarAtBottom",false);
         try {
             setSearchPosition(screen,R.string.home_search_bar_top);
-            runOnMainSync(() -> {
+            onUi(() -> {
                 require(parent.indexOfChild(row)==0,"top setting places the search row first");
                 search.setText("Keep this local phrase");
             });
             setSearchPosition(screen,R.string.home_search_bar_bottom);
             waitForIdleSync();
-            runOnMainSync(() -> {
+            onUi(() -> {
                 require(parent.indexOfChild(row)==parent.getChildCount()-1,"bottom setting places the same row last");
                 require(screen.findViewById(R.id.query)==search&&"Keep this local phrase".contentEquals(search.getText()),
                         "same field and query survive moving the toolbar");
@@ -130,27 +134,43 @@ public final class HomeWebSearchProbe extends Instrumentation {
 
     private void clickMenu(Activity screen,int label) {
         waitForIdleSync();
-        runOnMainSync(() -> {
+        onUi(() -> {
             android.app.Dialog menu=(android.app.Dialog)field(screen,"navigationMenu");
             require(menu!=null&&menu.isShowing(),"appearance menu is visible");
-            View view=findLabel(menu.getWindow().getDecorView(),screen.getString(label));
-            while(view!=null&&!view.isClickable())
-                view=view.getParent() instanceof View?(View)view.getParent():null;
-            require(view!=null&&view.performClick(),"activate "+screen.getString(label));
+            android.widget.AbsListView list=(android.widget.AbsListView)listIn(menu.getWindow().getDecorView());
+            require(list!=null,"appearance menu has its native list");
+            String target=screen.getString(label);
+            android.widget.ListAdapter adapter=list.getAdapter();
+            for(int position=0;position<adapter.getCount();position++){
+                Object item=adapter.getItem(position);
+                if(item instanceof android.view.MenuItem&&target.contentEquals(((android.view.MenuItem)item).getTitle())){
+                    View visible=list.getChildAt(position-list.getFirstVisiblePosition());
+                    require(list.performItemClick(visible,position,adapter.getItemId(position)),"activate "+target);
+                    return;
+                }
+            }
+            throw new AssertionError("missing menu row "+target);
         });
     }
 
-    private static View findLabel(View view,String label) {
-        if(view instanceof android.widget.TextView
-                &&label.contentEquals(((android.widget.TextView)view).getText()))return view;
+    private static View listIn(View view) {
+        if(view instanceof android.widget.AbsListView)return view;
         if(view instanceof ViewGroup){
             ViewGroup group=(ViewGroup)view;
             for(int i=0;i<group.getChildCount();i++){
-                View match=findLabel(group.getChildAt(i),label);
+                View match=listIn(group.getChildAt(i));
                 if(match!=null)return match;
             }
         }
         return null;
+    }
+
+    private void onUi(Runnable action){
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure=new java.util.concurrent.atomic.AtomicReference<>();
+        runOnMainSync(() -> {
+            try{action.run();}catch(Throwable broken){failure.set(broken);}
+        });
+        if(failure.get()!=null)throw new AssertionError("Android UI probe failed",failure.get());
     }
 
     private static Object field(Activity home,String name) {

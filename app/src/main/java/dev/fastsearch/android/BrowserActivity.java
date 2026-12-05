@@ -337,11 +337,19 @@ public class BrowserActivity extends Activity {
         capturedMedia.setCompoundDrawablesRelative(captureIcon,null,null,null);
         capturedMedia.setCompoundDrawablePadding(dp(2));
         addressChrome.addView(capturedMedia,new LinearLayout.LayoutParams(-2,dp(48)));
-        if(!privateWindow())
-            addressChrome.addView(iconButton(getString(R.string.browser_workspace_downloads),R.drawable.ic_download,false,v->setQueue(!showingQueue)),
-                    new LinearLayout.LayoutParams(dp(44),dp(48)));
+        LinearLayout pageControls=new LinearLayout(this);
+        pageControls.setGravity(Gravity.CENTER_VERTICAL);
+        pageControls.setBackground(DesignSystem.iconGroupSurface(this,theme));
+        pageControls.setPadding(0,0,0,0);
+        if(!privateWindow()){
+            ImageButton downloads=iconButton(getString(R.string.browser_workspace_downloads),R.drawable.ic_download,false,v->setQueue(!showingQueue));
+            DesignSystem.groupIcon(downloads,theme);
+            pageControls.addView(downloads,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        }
         ImageButton pageActions=iconButton(getString(R.string.browser_workspace_page_actions),R.drawable.ic_nav_more,false,v->showPageActions());
-        addressChrome.addView(pageActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        DesignSystem.groupIcon(pageActions,theme);
+        pageControls.addView(pageActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        addressChrome.addView(pageControls,new LinearLayout.LayoutParams(-2,dp(48)));
         root.addView(addressChrome,new LinearLayout.LayoutParams(-1,dp(ADDRESS_CHROME_DP)));
         if(privateWindow()){
             TextView privateLabel=label(getString(R.string.browser_private_title),theme.muted,13);
