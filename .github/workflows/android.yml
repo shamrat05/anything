@@ -69,9 +69,10 @@ jobs:
       - name: Run remaining host suites
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y poppler-utils tesseract-ocr zstd python3-pil python3-openpyxl python3-pdfplumber python3-docx
-          export PATH="/usr/bin:$PATH"
-          export PATH="$JAVA_HOME/bin:$PATH"
+          sudo apt-get install -y poppler-utils tesseract-ocr zstd
+          python3 -m venv "$RUNNER_TEMP/host-suite-venv"
+          source "$RUNNER_TEMP/host-suite-venv/bin/activate"
+          python -m pip install Pillow openpyxl pdfplumber python-docx
           curl --fail --retry 2 -o "$RUNNER_TEMP/zstd-jni.jar" https://repo.maven.apache.org/maven2/com/github/luben/zstd-jni/1.6.0-1/zstd-jni-1.6.0-1.jar
           classes=app/build/intermediates/javac
           for suite in scripts/test-*.sh; do
