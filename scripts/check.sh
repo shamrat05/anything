@@ -19,6 +19,7 @@ sha256sum -c third_party/preview-sha256.txt
 javac --release 8 -Xlint:all,-options -cp "$re2j_jar" -d core/build/test-classes core/src/main/java/dev/fastsearch/core/*.java core/src/test/java/dev/fastsearch/core/*.java
 java -cp "core/build/test-classes:$re2j_jar" dev.fastsearch.core.SearchQueryTest
 java -cp "core/build/test-classes:$re2j_jar" dev.fastsearch.core.RenameRulesTest
+java -cp core/build/test-classes dev.fastsearch.core.ProtectedMutationPathsTest
 java -cp "core/build/test-classes:$re2j_jar" dev.fastsearch.core.CleanerRulesTest
 java -cp "core/build/test-classes:$re2j_jar" dev.fastsearch.core.CleanerRecommendationsTest
 java -cp "core/build/test-classes:$re2j_jar" dev.fastsearch.core.DuplicateFinderTest
