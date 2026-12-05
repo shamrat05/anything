@@ -30,7 +30,7 @@ Set the emulator serial to the confirmed disposable instance and keep the host e
 
 A host-only run can verify previously pulled files with `--verify-only <uniquely-named-evidence-subdirectory>`, but does not prove the picker itself ran. A different Files build, locale or screen layout may not expose the expected accessibility controls; stop and investigate any timeout rather than counting it as acceptance. If widening coverage, verify in Excel or LibreOffice and across distinct Files builds and supported Android versions.
 
-Design references: [Adobe Acrobat export and locale options](https://helpx.adobe.com/in/acrobat/desktop/save-export-documents/convert-to-other-formats/pdf-to-excel.html), [CamScanner PDF-to-Table limitations](https://www.camscanner.com/faq), [Tabula’s ruling and stream extraction distinctions](https://github.com/tabulapdf/tabula-java), [Android PageMatchBounds](https://developer.android.com/reference/android/graphics/pdf/models/PageMatchBounds), [AOSP flattened getTextContents implementation](https://android.googlesource.com/platform/packages/providers/MediaProvider/+/26bdd2a6d41f748a790f4bba04b524ad99c9b907/pdf/framework/java/android/graphics/pdf/PdfProcessor.java).
+Design references: [Tabula’s ruling and stream extraction distinctions](https://github.com/tabulapdf/tabula-java), [Android PageMatchBounds](https://developer.android.com/reference/android/graphics/pdf/models/PageMatchBounds), [AOSP flattened getTextContents implementation](https://android.googlesource.com/platform/packages/providers/MediaProvider/+/26bdd2a6d41f748a790f4bba04b524ad99c9b907/pdf/framework/java/android/graphics/pdf/PdfProcessor.java).
 
 ## Native isolation
 

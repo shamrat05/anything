@@ -19,6 +19,9 @@ final class ScanSmartCropProbe {
         ScanSmartCrop.Crop skewed=ScanSmartCrop.suggest(scene(new int[]{29,32,189,17,196,132,22,151}),W,H);
         check(skewed!=null&&skewed.applyTo(ScanPageTuning.ORIGINAL,false).straightened(),"genuine skew chooses perspective");
         check(skewed.outline.y(0)-skewed.outline.y(1)>50,"skewed edge stays sloped");
+        check(skewed.canApplyAutomatically(),"well-framed independent straight edges qualify for automatic crop");
+        ScanSmartCrop.Crop verySmall=ScanSmartCrop.suggest(scene(new int[]{55,44,163,44,163,118,55,118}),W,H);
+        check(verySmall==null||!verySmall.canApplyAutomatically(),"small isolated matches are not automatically cropped");
         int[] white=new int[W*H];Arrays.fill(white,PAGE);
         check(ScanSmartCrop.suggest(white,W,H)==null,"no four edges on all-white frame");
         int[] dark=new int[W*H];Arrays.fill(dark,BACKGROUND);

@@ -7,4 +7,12 @@
     <string name="scan_ui_import">ছবি যোগ করুন</string>
     <string name="scan_ui_saved_drafts">সংরক্ষিত খসড়া</string>
     <string name="scan_ui_pages">পৃষ্ঠা</string>
+    <string name="scan_ui_pick_pages">পৃষ্ঠা বাছাই করুন</string>
+    <string name="scan_ui_export_all">সব পৃষ্ঠা (%1$d)</string>
+    <string name="scan_ui_export_selected">বাছাই করা পৃষ্ঠা (%1$d)</string>
+    <string name="scan_ui_clear_pages">বাছাই বাতিল করুন</string>
+    <string name="scan_ui_select_all">সব বাছাই করুন</string>
+    <string name="scan_ui_use_selection">বাছাই করা পৃষ্ঠা ব্যবহার করুন</string>
+    <string name="scan_ui_page_number">পৃষ্ঠা %1$d</string>
+    <string name="scan_ui_pages_changed">খসড়াটি বদলেছে। আবার পৃষ্ঠা বাছাই করুন।</string>
 </resources>

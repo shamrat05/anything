@@ -180,6 +180,7 @@ public final class DocumentScanProbe extends Instrumentation {
                             &&(save==null||save.getVisibility()==View.GONE)&&named(root,"Saved drafts")!=null);
                 });
                 require(controls.get(),"camera and import controls visible; cannot save zero pages");
+                verifyAutomaticCropAndExportSelection(scanner,directory,blue);
                 checkAdjustmentControls(cleanup,recipe);
                 checkTextReview(cleanup,directory);
 
@@ -438,6 +439,69 @@ public final class DocumentScanProbe extends Instrumentation {
             }finally{thumbnail.recycle();}
         }
     }
+    @SuppressWarnings("unchecked")
+    private void verifyAutomaticCropAndExportSelection(Activity scanner,File directory,ScanPdf.Page another)throws Exception{
+        File image=new File(directory,"well-framed-crop.png");
+        Bitmap fixture=Bitmap.createBitmap(220,172,Bitmap.Config.ARGB_8888);
+        fixture.eraseColor(0xff213047);
+        android.graphics.Canvas canvas=new android.graphics.Canvas(fixture);
+        android.graphics.Paint ink=new android.graphics.Paint();
+        ink.setColor(0xfff6f6e9);
+        canvas.drawRect(24,20,194,150,ink);
+        ink.setColor(0xff324054);
+        for(int y=45;y<133;y+=13)canvas.drawRect(54,y,154,y+2,ink);
+        try(FileOutputStream out=new FileOutputStream(image)){
+            require(fixture.compress(Bitmap.CompressFormat.PNG,100,out),"write owned crop fixture");
+        }finally{fixture.recycle();}
+        ScanPdf.Page first;
+        try(FileInputStream in=new FileInputStream(image)){first=ScanDocuments.snapshot(in,directory);}
+        java.lang.reflect.Field pages=DocumentScanActivity.class.getDeclaredField("pages");
+        java.lang.reflect.Field busy=DocumentScanActivity.class.getDeclaredField("busy");
+        java.lang.reflect.Field workspace=DocumentScanActivity.class.getDeclaredField("workspace");
+        java.lang.reflect.Method detect=DocumentScanActivity.class.getDeclaredMethod("findSmartCrops",boolean.class);
+        java.lang.reflect.Method picker=DocumentScanActivity.class.getDeclaredMethod("selectExportPages",java.util.List.class,boolean[].class,Runnable.class);
+        for(java.lang.reflect.AccessibleObject member:new java.lang.reflect.AccessibleObject[]{pages,busy,workspace,detect,picker})member.setAccessible(true);
+        long deadline=android.os.SystemClock.uptimeMillis()+5000;
+        java.util.concurrent.atomic.AtomicBoolean ready=new java.util.concurrent.atomic.AtomicBoolean();
+        while(!ready.get()&&android.os.SystemClock.uptimeMillis()<deadline){
+            runOnMainSync(()->{
+                try{ready.set(workspace.get(scanner)!=null&&!busy.getBoolean(scanner));}
+                catch(ReflectiveOperationException e){throw new AssertionError(e);}
+            });
+            if(!ready.get())android.os.SystemClock.sleep(30);
+        }
+        require(ready.get(),"private scanner workspace ready for synthetic input");
+        runOnMainSync(()->{
+            try{
+                java.util.List<ScanPdf.Page> draft=(java.util.List<ScanPdf.Page>)pages.get(scanner);
+                draft.add(first);
+                detect.invoke(scanner,false);
+            }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        });
+        deadline=android.os.SystemClock.uptimeMillis()+5000;
+        java.util.concurrent.atomic.AtomicBoolean corrected=new java.util.concurrent.atomic.AtomicBoolean();
+        while(!corrected.get()&&android.os.SystemClock.uptimeMillis()<deadline){
+            runOnMainSync(()->corrected.set(first.tuning.cropped()&&named(scanner.getWindow().getDecorView(),"Undo crops")!=null));
+            if(!corrected.get())android.os.SystemClock.sleep(35);
+        }
+        require(corrected.get(),"clear photographed page crops automatically and keeps Undo");
+        boolean[] choice={true,true};
+        java.util.concurrent.atomic.AtomicBoolean confirmed=new java.util.concurrent.atomic.AtomicBoolean();
+        runOnMainSync(()->{
+            try{
+                AppSheet sheet=(AppSheet)picker.invoke(scanner,Arrays.asList(first,another),choice,(Runnable)()->confirmed.set(true));
+                try{
+                    View root=sheet.getWindow().getDecorView();
+                    View second=named(root,"Page 2");
+                    View use=named(root,"Use selection");
+                    require(second instanceof android.widget.CheckBox&&second.performClick(),"tap thumbnail row to exclude one page");
+                    require(use!=null&&use.performClick(),"confirm visual selection");
+                }finally{sheet.dismiss();}
+            }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        });
+        require(confirmed.get()&&choice[0]&&!choice[1],"only selected source pages are returned");
+    }
+
     private static View named(View root,String label){
         if(root instanceof TextView&&label.contentEquals(((TextView)root).getText()))return root;
         if(root instanceof ViewGroup){

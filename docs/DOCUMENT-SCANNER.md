@@ -25,11 +25,7 @@ page count, writes only a new empty local document, and checks the bytes it
 saved. If an export fails after Files creates the destination, an empty or
 partial copy may remain; the original images stay unchanged.
 
-This candidate does not do smart capture, automatic perspective correction,
-searchable PDFs, certificate-based digital signatures,
-or splitting/combining existing PDF files. Combining
-a set of selected photos into one PDF is supported. CamScanner is a product
-reference, not a dependency, copied implementation, or performance claim.
+Supported camera captures and imported photos get a reversible automatic crop when four straight page edges are confidently detected. Uncertain pages keep the original framing. In Save PDF copy, open Choose pages to review thumbnails and include any pages in their original order. Automatic shutter capture and curved-page flattening are not included.
 
 ## Crop and cleanup
 On any page tap **Crop & cleanup**. The full-photo guide shows the crop
@@ -139,12 +135,9 @@ Java source compilation. This does not add perspective correction.
 
 ## Official references
 
-- [CamScanner FAQ](https://www.camscanner.com/faq) for product workflow context.
 - [Android camera intents](https://developer.android.com/guide/components/intents-common#Camera),
   [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files),
   and [PdfDocument](https://developer.android.com/reference/android/graphics/pdf/PdfDocument).
-- [Google ML Kit document scanner](https://developers.google.com/ml-kit/vision/doc-scanner/android)
-  documents on-device scanning and first-use resource delivery through Google
   Play Services. It is intentionally not required for this offline candidate.
   [ML Kit OCR's language list](https://developers.google.com/ml-kit/vision/text-recognition/v2/languages)
   needs separate evaluation; do not infer language support from the scanner.

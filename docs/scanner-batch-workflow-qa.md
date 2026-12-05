@@ -2,7 +2,7 @@
 
 ## Workflow reference
 
-[CamScanner's official help](https://www.camscanner.com/faq) documents per-page filters, applying one filter to all or selected pages, and batch rotation. This implementation is original and entirely local. It addresses the qualified workflows below rather than claiming compatibility or full CamScanner feature parity.
+The scanner applies filters and rotation to all or selected pages. All processing is local.
 
 ## Device acceptance
 
@@ -19,4 +19,4 @@ The filter applies its preset parameters to selected pages but preserves the sou
 
 ## Host coverage
 
-`bash scripts/test-scan-batch-edit.sh` covers immutable recipe handling, normalizing quarter turns, no-op detection, filter defaults, custom-setting replacement when explicitly selecting a preset, crop/perspective preservation, and actual cutoff pixels. It does not cover physical dialog navigation, tap behavior, PDF rendering, cancel races on Android, or complete CamScanner parity.
+`bash scripts/test-scan-batch-edit.sh` covers immutable recipe handling, normalizing quarter turns, no-op detection, filter defaults, custom-setting replacement when explicitly selecting a preset, crop/perspective preservation, and actual cutoff pixels. It does not cover physical dialog navigation, tap behavior, PDF rendering, cancel races on Android, or comparative performance.

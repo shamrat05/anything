@@ -41,7 +41,7 @@ Android regression checks use only app-owned synthetic ZIPs.
 
 ## ZIP workspace (private editing with backups)
 
-Open **Sidebar → ZIP workspace**, then **Import ZIP copy** in Android Files.
+Open **Sidebar > Anything tools > Advanced ZIP tools**, then **Import ZIP copy** in Android Files.
 Choose a local ordinary ZIP. Anything only reads the selected source; it does
 not keep its URI or request a write grant. Rename or deletion of the source
 after import cannot touch the workspace. The workspace uses Android's private

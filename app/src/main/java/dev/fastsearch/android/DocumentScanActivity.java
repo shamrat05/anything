@@ -758,14 +758,21 @@ public final class DocumentScanActivity extends Activity {
             ScanDocuments.checkInterrupted();
             int deferred=entries.size()-checked.size();
             return new SmartOutcome(()->{
+                List<SmartEdit> automatic=new ArrayList<>();
                 for(java.util.Map.Entry<ScanPdf.Page,SmartFinding> entry:checked.entrySet()){
                     ScanPdf.Page page=entry.getKey();
                     SmartFinding found=entry.getValue();
-                    if(pages.contains(page)&&page.tuning==found.base&&!manualRecipe.contains(page))
+                    if(pages.contains(page)&&page.tuning==found.base&&!manualRecipe.contains(page)){
                         smartFindings.put(page,found);
+                        if(!repeat&&!busy&&photo==null&&found.crop!=null&&found.crop.canApplyAutomatically()){
+                            ScanPageTuning.Recipe next=found.crop.applyTo(found.base,false);
+                            if(next!=found.base)automatic.add(new SmartEdit(page,found.base,next));
+                        }
+                    }
                 }
                 smartProgress=deferred==0?null:deferred+" not checked yet. Choose Find smart crops to continue.";
-                render();
+                if(automatic.isEmpty())render();
+                else prepareSmartEdits(automatic,false);
             },()->{});
         });
     }
@@ -835,6 +842,7 @@ public final class DocumentScanActivity extends Activity {
                         SmartEdit change=edits.get(i);
                         change.page.installAdjustment(change.target,previews.get(i));
                         smartFindings.remove(change.page);
+                        if(undo)manualRecipe.add(change.page);
                     }
                     lastSmartBatch=undo?Collections.emptyList():edits;
                     dirty=true;
@@ -1518,13 +1526,17 @@ public final class DocumentScanActivity extends Activity {
     private void savePdf(){
         if(busy||pages.isEmpty()||workspace==null)return;
         AppSheet sheet=new AppSheet(this,"Save PDF copy");
-        EditText range=new EditText(this);
-        range.setSingleLine(true);range.setTextColor(theme.ink);range.setHintTextColor(theme.muted);
-        range.setHint("All "+pages.size()+" pages");
-        range.setContentDescription("Page range, or leave blank for all pages");
-        range.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
-        range.setMinHeight(dp(48));sheet.content.addView(range);
-        sheet.content.addView(sheet.text("Leave blank for all pages, or enter a number or range.",13,theme.muted));
+        List<ScanPdf.Page> source=new ArrayList<>(pages);
+        boolean[] exportPages=new boolean[source.size()];
+        java.util.Arrays.fill(exportPages,true);
+        Button pageChoice=DesignSystem.action(this,theme,false);
+        GroupedSurface.bind(pageChoice,sheet.theme,GroupedSurface.SINGLE,false);
+        pageChoice.setText(getString(R.string.scan_ui_export_all,source.size()));
+        pageChoice.setOnClickListener(view->selectExportPages(source,exportPages,()->{
+            int count=0;for(boolean selected:exportPages)if(selected)count++;
+            pageChoice.setText(getString(count==source.size()?R.string.scan_ui_export_all:R.string.scan_ui_export_selected,count));
+        }));
+        sheet.content.addView(pageChoice);
         android.widget.Spinner paper=exportChoice(sheet,"Paper size",ScanExportPlan.Paper.values(),0);
         android.widget.Spinner quality=exportChoice(sheet,"Image detail",ScanExportPlan.Quality.values(),1);
         android.widget.CheckBox wide=new android.widget.CheckBox(this);
@@ -1541,17 +1553,64 @@ public final class DocumentScanActivity extends Activity {
         sheet.action("Cancel",false,false,null);
         Button choose=sheet.action("Choose location",true,false,null);
         choose.setOnClickListener(v->{
-            ScanExportPlan plan;
-            try{plan=ScanExportPlan.create(range.getText().toString(),pages.size(),
-                    (ScanExportPlan.Paper)paper.getSelectedItem(),(ScanExportPlan.Quality)quality.getSelectedItem(),wide.isChecked());}
-            catch(IllegalArgumentException invalid){range.setError(invalid.getMessage());range.requestFocus();return;}
+            if(!source.equals(pages)){sheet.dismiss();status.setText(R.string.scan_ui_pages_changed);return;}
+            List<ScanPdf.Page> selectedPages=new ArrayList<>();
+            for(int i=0;i<source.size();i++)if(exportPages[i])selectedPages.add(source.get(i));
+            if(selectedPages.isEmpty())return;
+            ScanExportPlan plan=ScanExportPlan.create("",selectedPages.size(),
+                    (ScanExportPlan.Paper)paper.getSelectedItem(),(ScanExportPlan.Quality)quality.getSelectedItem(),wide.isChecked());
             int selected=format==null?0:format.getSelectedItemPosition();
             OfflineOcr.Language language=selected==1?OfflineOcr.Language.ENGLISH:
                     selected==2?OfflineOcr.Language.BENGALI:null;
-            sheet.dismiss();stagePdf(plan,language);
+            sheet.dismiss();stagePdf(plan,language,selectedPages);
         });
         sheet.show();
     }
+    private AppSheet selectExportPages(List<ScanPdf.Page> source,boolean[] chosen,Runnable applied){
+        AppSheet picker=new AppSheet(this,getString(R.string.scan_ui_pick_pages));
+        boolean[] draft=chosen.clone();
+        List<android.widget.CheckBox> boxes=new ArrayList<>();
+        Button all=DesignSystem.action(this,picker.theme,false);
+        picker.content.addView(all);
+        Runnable updateAll=()->{
+            boolean every=true;
+            for(boolean selected:draft)if(!selected){every=false;break;}
+            all.setText(every?R.string.scan_ui_clear_pages:R.string.scan_ui_select_all);
+        };
+        picker.action(getString(android.R.string.cancel),false,false,null);
+        Button use=picker.action(getString(R.string.scan_ui_use_selection),true,false,()->{
+            System.arraycopy(draft,0,chosen,0,draft.length);
+            applied.run();
+        });
+        for(int i=0;i<source.size();i++){
+            int index=i;
+            android.widget.CheckBox box=new android.widget.CheckBox(this);
+            box.setText(getString(R.string.scan_ui_page_number,i+1));
+            box.setTextColor(picker.theme.ink);
+            box.setMinHeight(dp(48));
+            android.graphics.drawable.BitmapDrawable preview=new android.graphics.drawable.BitmapDrawable(getResources(),source.get(i).displayThumbnail());
+            preview.setBounds(0,0,dp(42),dp(42));
+            box.setCompoundDrawablesRelative(null,null,preview,null);
+            box.setCompoundDrawablePadding(dp(8));
+            box.setChecked(draft[i]);
+            box.setOnCheckedChangeListener((button,selected)->{
+                draft[index]=selected;
+                boolean any=false;for(boolean item:draft)if(item){any=true;break;}
+                use.setEnabled(any);
+                updateAll.run();
+            });
+            boxes.add(box);
+            picker.content.addView(box);
+        }
+        all.setOnClickListener(view->{
+            boolean every=true;for(boolean selected:draft)if(!selected){every=false;break;}
+            for(android.widget.CheckBox box:boxes)box.setChecked(!every);
+        });
+        updateAll.run();
+        picker.show();
+        return picker;
+    }
+
     private android.widget.Spinner exportChoice(AppSheet sheet,String label,Object[] options,int selected){
         TextView title=sheet.text(label,13,theme.muted);
         title.setPadding(0,dp(8),0,0);sheet.content.addView(title);
@@ -1563,12 +1622,12 @@ public final class DocumentScanActivity extends Activity {
         sheet.content.addView(choice,new LinearLayout.LayoutParams(-1,dp(48)));
         return choice;
     }
-    private void stagePdf(ScanExportPlan plan,OfflineOcr.Language language){
+    private void stagePdf(ScanExportPlan plan,OfflineOcr.Language language,List<ScanPdf.Page> selectedPages){
         if(busy||pages.isEmpty()||workspace==null)return;
         Intent picker=ScanDocuments.picker(this,true);
         if(picker==null){status.setText(R.string.ui_no_trusted_local_files_picker_is_available);return;}
-        List<ScanPdf.Page> snapshot=new ArrayList<>(pages);
-        final boolean allPages=plan.all(snapshot.size());
+        List<ScanPdf.Page> snapshot=new ArrayList<>(selectedPages);
+        final boolean allPages=snapshot.equals(pages);
         if(language==null){
             runTask("Building and verifying "+plan.count()+(plan.count()==1?" PDF page…":" PDF pages…"),()->{
                 File staged=ScanPdf.stage(snapshot,workspace,plan);

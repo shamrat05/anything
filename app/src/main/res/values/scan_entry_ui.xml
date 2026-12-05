@@ -7,4 +7,12 @@
     <string name="scan_ui_import">Import images</string>
     <string name="scan_ui_saved_drafts">Saved drafts</string>
     <string name="scan_ui_pages">Pages</string>
+    <string name="scan_ui_pick_pages">Choose pages</string>
+    <string name="scan_ui_export_all">All pages (%1$d)</string>
+    <string name="scan_ui_export_selected">Selected pages (%1$d)</string>
+    <string name="scan_ui_clear_pages">Clear selection</string>
+    <string name="scan_ui_select_all">Select all</string>
+    <string name="scan_ui_use_selection">Use selection</string>
+    <string name="scan_ui_page_number">Page %1$d</string>
+    <string name="scan_ui_pages_changed">The draft changed. Choose the pages again.</string>
 </resources>
