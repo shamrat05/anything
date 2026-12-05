@@ -109,6 +109,173 @@ final class ArchiveEditedCopy {
         }
     }
 
+    static final class DirectUnavailable extends IOException {
+        DirectUnavailable(String message, Throwable cause) { super(message, cause); }
+    }
+
+    static final class Saved {
+        final String path, backup;
+        Saved(String path, String backup) { this.path = path; this.backup = backup; }
+    }
+
+    /**
+     * Two durable no-clobber moves, not an atomic exchange. The original moves to a
+     * unique sibling backup first. If a concurrent writer occupies either name,
+     * never overwrite it. After a crash the backup can survive with the old name vacant.
+     */
+    static synchronized Saved saveWithBackup(Context app, Draft draft, String edited) throws Exception {
+        byte[] bytes = draft.edited(edited);
+        if (edited.equals(draft.text)) throw new IOException("There are no changes to save.");
+        File path = new File(FileOperationWorker.requirePath(draft.path)), parent = path.getParentFile();
+        if (parent == null || !parent.getPath().equals(parent.getCanonicalPath())) throw changed();
+        try {
+            NativeMoves.load(new File(app.getApplicationInfo().nativeLibraryDir, "libfileops.so").getPath());
+        } catch (IOException unavailable) {
+            throw new DirectUnavailable("This device cannot safely save in place. Save a separate copy instead.", unavailable);
+        }
+
+        File privateStage = File.createTempFile("archive-direct-edit-", ".zip", app.getCacheDir());
+        try (ParcelFileDescriptor source = SafeFileAccess.openLocal(draft.path);
+             ParcelFileDescriptor.AutoCloseInputStream input = new ParcelFileDescriptor.AutoCloseInputStream(
+                     ParcelFileDescriptor.dup(source.getFileDescriptor()));
+             RandomAccessFile prepared = new RandomAccessFile(privateStage, "rw");
+             ParcelFileDescriptor pinnedParent = directory(parent)) {
+            verifyDirectory(parent, pinnedParent);
+            verifySource(draft.path, draft.identity, source);
+            try {
+                syncDirectory(pinnedParent);
+            } catch (ErrnoException unsupported) {
+                throw new DirectUnavailable("This folder doesn't support a durable backup. Save a separate copy instead.", unsupported);
+            }
+            FileChannel original = input.getChannel(), candidate = prepared.getChannel();
+            if (!draft.originalSha256.equals(ZipTextEditStage.sha256(original, original.size()))) throw changed();
+            ZipTextEditStage.write(original, candidate, draft.member, bytes);
+            String nextHash = ZipTextEditStage.sha256(candidate, candidate.size());
+            if (!draft.originalSha256.equals(ZipTextEditStage.sha256(original, original.size()))) throw changed();
+            verifySource(draft.path, draft.identity, source);
+            return publishWithBackup(parent, path.getName(), pinnedParent, candidate, nextHash, draft, source, original);
+        } finally {
+            privateStage.delete();
+        }
+    }
+
+    private static Saved publishWithBackup(File parent, String name, ParcelFileDescriptor folder,
+            FileChannel candidate, String expected, Draft draft, ParcelFileDescriptor source,
+            FileChannel original) throws Exception {
+        String prefix = fdPath(folder) + "/";
+        String stem = safeStem(name);
+        String extension = name.substring(name.length() - 4);
+        String stagingName = "." + stem + " - pending edit " + java.util.UUID.randomUUID() + extension;
+        String staging = prefix + stagingName;
+        int flags = OsConstants.O_RDWR | OsConstants.O_CREAT | OsConstants.O_EXCL | OsConstants.O_NOFOLLOW;
+        if (android.os.Build.VERSION.SDK_INT >= 27) flags |= OsConstants.O_CLOEXEC;
+        verifyDirectory(parent, folder);
+        FileDescriptor fresh;
+        try {
+            fresh = Os.open(staging, flags, 0600);
+        } catch (ErrnoException denied) {
+            throw new DirectUnavailable("Could not create a safe draft in this folder. The original wasn't changed.", denied);
+        }
+        String backupName = null;
+        boolean moved = false, published = false;
+        try (ParcelFileDescriptor.AutoCloseOutputStream sink = new ParcelFileDescriptor.AutoCloseOutputStream(
+                     ParcelFileDescriptor.dup(fresh));
+             ParcelFileDescriptor.AutoCloseInputStream check = new ParcelFileDescriptor.AutoCloseInputStream(
+                     ParcelFileDescriptor.dup(fresh))) {
+            transfer(candidate, sink.getChannel());
+            requireSameName(staging, fresh);
+            checkHash(check.getChannel(), expected);
+            // Persist the named candidate before risking any change to the original pathname.
+            syncDirectory(folder);
+            verifyDirectory(parent, folder);
+            verifySource(draft.path, draft.identity, source);
+            PreviewText.cancelled();
+            for (int copy = 1; copy <= 32; copy++) {
+                backupName = stem + " - backup" + (copy == 1 ? "" : " (" + copy + ")") + extension;
+                verifySource(draft.path, draft.identity, source);
+                int error = move(prefix + name, prefix + backupName);
+                if (error == OsConstants.EEXIST || error == OsConstants.ENOTEMPTY) continue;
+                if (error != 0) {
+                    throw new DirectUnavailable("This folder didn't allow a safe rename. The original wasn't changed. "
+                            + "A draft named " + stagingName + " was retained.", new ErrnoException("rename", error));
+                }
+                moved = true;
+                break;
+            }
+            if (!moved) throw new DirectUnavailable("No free backup name. The original wasn't changed. A draft named "
+                    + stagingName + " was retained.", null);
+
+            String backup = prefix + backupName;
+            requireSameName(backup, source.getFileDescriptor());
+            checkHash(original, draft.originalSha256);
+            syncDirectory(folder);
+            verifyDirectory(parent, folder);
+            requireSameName(staging, fresh);
+            checkHash(check.getChannel(), expected);
+            int error = move(staging, prefix + name);
+            if (error != 0) throw new IOException("The edited ZIP couldn't be published safely.", new ErrnoException("rename", error));
+            published = true;
+            requireSameName(prefix + name, fresh);
+            requireSameName(backup, source.getFileDescriptor());
+            checkHash(check.getChannel(), expected);
+            checkHash(original, draft.originalSha256);
+            syncDirectory(folder);
+            verifyDirectory(parent, folder);
+            return new Saved(draft.path, new File(parent, backupName).getPath());
+        } catch (Exception failed) {
+            if (!moved) {
+                if (failed instanceof DirectUnavailable) throw failed;
+                throw new IOException("The original wasn't changed. A draft named " + stagingName + " may remain.", failed);
+            }
+            if (!published) {
+                // Restoration also requires an empty original name; never replace a
+                // file that appeared there meanwhile. Never delete a retained draft.
+                try {
+                    requireSameName(prefix + backupName, source.getFileDescriptor());
+                    if (move(prefix + backupName, prefix + name) == 0) {
+                        syncDirectory(folder);
+                        throw new Restored("The original name was restored. The unsaved draft is " + stagingName + ".", failed);
+                    }
+                } catch (Restored verified) { throw verified; }
+                catch (Exception restoreFailed) { failed.addSuppressed(restoreFailed); }
+                throw new IOException("The edit wasn't published. Check " + backupName + " and " + stagingName
+                        + " before retrying. Nothing was overwritten.", failed);
+            }
+            throw new IOException("The edit may have been saved. Check the ZIP and " + backupName + " before retrying.", failed);
+        } finally { Os.close(fresh); }
+    }
+
+    private static final class Restored extends IOException {
+        Restored(String message, Throwable cause) { super(message, cause); }
+    }
+
+    private static int move(String source, String destination) {
+        return NativeMoves.renameNoReplace(source.getBytes(StandardCharsets.UTF_8), destination.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void syncDirectory(ParcelFileDescriptor folder) throws ErrnoException {
+        Os.fsync(folder.getFileDescriptor());
+    }
+
+    private static void checkHash(FileChannel channel, String hash) throws IOException {
+        if (!hash.equals(ZipTextEditStage.sha256(channel, channel.size()))) throw changed();
+    }
+
+    // Renames can advance ctime; use device/inode for object identity after moving and
+    // independently check the entire byte stream before trusting either archive.
+    private static void requireSameName(String path, FileDescriptor expected) throws Exception {
+        StructStat descriptor = Os.fstat(expected), visible = Os.lstat(path);
+        if (!OsConstants.S_ISREG(visible.st_mode) || visible.st_ino != descriptor.st_ino
+                || visible.st_dev != descriptor.st_dev) throw changed();
+    }
+
+    private static String safeStem(String archive) {
+        String stem = archive.substring(0, archive.length() - 4);
+        while (stem.getBytes(StandardCharsets.UTF_8).length > 150)
+            stem = stem.substring(0, stem.offsetByCodePoints(stem.length(), -1));
+        return stem.isEmpty() ? "Archive" : stem;
+    }
+
     private static String publish(File parent, String sourceName, ParcelFileDescriptor pinnedParent, FileChannel candidate,
                                   String expectedHash, Draft draft, ParcelFileDescriptor original) throws Exception {
         String stem = sourceName.substring(0, sourceName.length() - 4);

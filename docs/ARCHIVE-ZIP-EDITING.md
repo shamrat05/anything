@@ -1,24 +1,32 @@
 # Editing a file inside a ZIP
 
-For a directly accessible ordinary ZIP opened locally, open a supported text
-member and choose **Edit text in ZIP**. **Save revised copy** writes a verified
-` - edited.zip` beside the original. An existing copy is never overwritten.
-The original is not replaced and serves as the untouched original. Android 15
-shared storage does not promise atomic exchange; in-place replacement with
-automatic backup is not offered. If a copy fails after exclusive creation,
-an incomplete copy may remain under the reported name; the original stays
-unchanged. No member is extracted by this workflow.
+Open a local ZIP from Anything's normal file results, then tap a supported text
+entry. The editor opens directly, with **Preview** available if you only want to
+read the entry. Nothing is extracted. **Save ZIP** keeps the edited archive at
+its original name and the preceding archive as a verified sibling such as
+`Example - backup.zip`. Further saves use a free numbered name such as
+`Example - backup (2).zip` without overwriting prior backups.
 
-`ZipTextEditStage` can prepare two outputs from an open ZIP: a verified
-byte-for-byte backup and a verified edited archive. The original is read-only.
-Untouched member records, compressed data, comments and recognized metadata
-are copied without recompression. Central-directory offsets are relocated
-as necessary; only the selected member gets new data, size and CRC.
-Its original compression method is retained. This changes neither the quality
-nor the bytes of other media in the archive. In the staged copy, every
-member is checked against its CRC; the edited member is also compared against
-its exact supplied bytes. The backup and staged copy receive independent
-SHA-256 receipts.
+Direct save requires an ordinary non-root local path and a filesystem that
+supports both no-clobber rename and directory sync. The app verifies its
+staged ZIP, moves the original into a unique backup name and syncs the folder,
+then publishes the edited ZIP without replacing any file that arrived at the
+old name meanwhile. These are two moves, not an atomic exchange. After a
+power interruption the old name can briefly be absent; the backup is the
+recoverable original. If a move cannot be completed, Anything attempts a
+no-clobber restore when possible and reports the names to check. No member
+names are used as filesystem paths.
+
+If the filesystem refuses safe writeback, the editor offers **Save copy**.
+That writes a verified ` - edited.zip` sibling without changing the original.
+If an exclusive write fails after creating a name, a draft or incomplete copy
+may remain under the reported name. No root or URI fallback is used for writing.
+
+`ZipTextEditStage` checks the ZIP structure and every entry CRC. Untouched
+member records, compressed data, comments and recognized metadata are preserved;
+only the selected member gets new data, size and CRC. UTF-8 BOM and a consistent
+CRLF convention are retained. This changes neither the bytes nor the quality
+of other media in the archive.
 
 Scope is one existing UTF-8 text member (128 KiB), in an ordinary single-volume
 ZIP (128 MiB compressed, 256 MiB expanded, 2,000 entries). Encryption, ZIP64,
@@ -29,27 +37,7 @@ A standalone format such as APK, EPUB, or OOXML should never be treated as
 a generic writable ZIP merely because the container looks like ZIP. RAR, 7z,
 nested archive writeback and binary editor workflows are not included.
 
-Before enabling in-place Save with a separate backup:
-
-- Accept writes only to an ordinary `.zip` whose parent and archived inode
-  were verified, never implicitly to a URI read grant, nested preview, or a
-  privileged root-only path. Disallow signed document/package layouts.
-- Create uncrowded staging files securely in the same directory, but never
-  honor an entry-derived path. Bound disk usage and fail closed on lack of
-  room, permission loss, cancellation or unsupported filesystem semantics.
-- Before replacing the path, revalidate the original file and parent identity
-  against the opened descriptors, compare state and content, and durably
-  publish a unique, verified backup next to the original without clobbering
-  another backup. Use a filesystem-supported transaction that cannot discard
-  another writer's bytes during a race. A check followed by an unconditional
-  rename is not a compare-and-swap; do not use it as if it were. Test explicit
-  backup recovery after an interruption. If the required guarantees cannot
-  be made, refuse to overwrite and offer a verified copy under a new name.
-- Retain original newline convention and BOM when saving UTF-8 text. After
-  success update the index and invalidate stale archive views. Give the user
-  the actual backup filename in the save result.
-
-Host regression checks use only temporary, synthetic ZIPs.
+Android regression checks use only app-owned synthetic ZIPs.
 
 ## ZIP workspace (private editing with backups)
 
@@ -85,9 +73,4 @@ fails instead of falling back to an unsafe overwrite. A late sync failure
 reports uncertainty and asks you to reopen the workspace; the verified
 backup was durably published first.
 
-**Shared folders still use Save revised copy.** The private workspace has a
-single app-owned writer, exclusive names, no writable grants, independent
-SHA-256 checks, synced backup before atomically renaming over its private
-active path, and no root route. It never replaces the source chosen in
-Android Files. This deliberately does not promise identity-conditional
-replacement of files in shared storage or cloud providers.
+Use the private workspace only when you want an isolated copy or its private version history. Normal ZIP editing does not require it.

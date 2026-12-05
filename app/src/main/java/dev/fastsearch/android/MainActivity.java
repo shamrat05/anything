@@ -687,7 +687,6 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         drawer.action("Storage map",R.drawable.ic_grid,storageMap&&!mapSearchResults,()->selectBrowseMode(2));
         drawer.action("Two-pane Files",R.drawable.ic_workspaces,false,this::showDualPane);
         drawer.action("Workspace tabs",R.drawable.ic_list,false,()->showWorkspaceMenu(anchor));
-        drawer.action("ZIP workspace",R.drawable.ic_folder,false,()->startActivity(new Intent(this,ZipWorkspaceActivity.class)));
         drawer.section("Storage");
         drawer.action("Storage overview",R.drawable.ic_locations,false,this::showStorageOverview);
         drawer.action("Cleaner",R.drawable.ic_cleaner,false,()->showCleaner(CleanerSheet.Mode.TEMP_CACHE));
@@ -735,7 +734,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         toolRow(tools,"Browser and downloads","Search Google, open HTTPS pages, and manage downloads.",R.drawable.ic_archive,
                 GroupedSurface.START,()->startActivity(BrowserActivity.openBrowser(this)));
         toolRow(tools,"Connected folders","Grant access to a storage folder through Android Files.",R.drawable.ic_folder,
-                GroupedSurface.END,()->showConnectedFolders(null,false));
+                GroupedSurface.SOFT,()->showConnectedFolders(null,false));
+        toolRow(tools,"Advanced ZIP tools","Open saved archive work and manage recovery copies.",R.drawable.ic_archive,
+                GroupedSurface.END,()->startActivity(new Intent(this,ZipWorkspaceActivity.class)));
         toolHeading(tools,"On this device");
         toolRow(tools,"Device info","Check charging, battery readings, storage and hardware.",R.drawable.ic_options,
                 GroupedSurface.START,this::openDeviceInfo);

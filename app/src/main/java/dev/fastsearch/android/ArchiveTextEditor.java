@@ -24,18 +24,18 @@ import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 
-/** User-confirmed, non-overwriting text edit of an existing UTF-8 ZIP member. */
+/** Direct UTF-8 ZIP member editor; writeback keeps a sibling backup. */
 final class ArchiveTextEditor {
     private ArchiveTextEditor() {}
 
     static AppSheet open(Activity activity, ExecutorService worker, String path, String identity, String member,
-                         Consumer<AppSheet> dismissed) {
+                         Consumer<AppSheet> dismissed, Runnable preview, Runnable reloaded) {
         Context context = activity.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
         AppSheet sheet = new AppSheet(activity, "Edit ZIP text");
         TextView memberLabel = sheet.text(ZipDirectory.safeLabel(member), 14, sheet.theme.ink);
         memberLabel.setMaxLines(2); sheet.content.addView(memberLabel);
-        TextView description = sheet.text("Save a revised ZIP beside the original. The original stays unchanged.", 13, sheet.theme.muted);
+        TextView description = sheet.text("Saving keeps the previous ZIP as a backup beside it.", 13, sheet.theme.muted);
         description.setPadding(0, sheet.dp(5), 0, sheet.dp(9)); sheet.content.addView(description);
         TextView status = sheet.text("Checking the archive…", 13, sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -64,9 +64,16 @@ final class ArchiveTextEditor {
         });
         sheet.content.addView(editor, new LinearLayout.LayoutParams(-1, -2));
         sheet.content.setFocusableInTouchMode(true); sheet.content.requestFocus();
-        sheet.action("Close", false, false, null);
-        Button save = sheet.action("Save revised copy", true, false, null);
+        Button previewButton = sheet.action("Preview", false, false, null);
+        Button save = sheet.action("Save ZIP", true, false, null);
         save.setEnabled(false);
+        sheet.setCanceledOnTouchOutside(false);
+        ArchiveEditedCopy.Draft[] current = new ArchiveEditedCopy.Draft[1];
+        boolean[] busy = {false};
+        Runnable close = () -> leave(activity, sheet, editor, current[0], busy[0], null);
+        sheet.setUserCloseAction(close);
+        sheet.setBackNavigation(() -> { close.run(); return true; });
+        previewButton.setOnClickListener(view -> leave(activity, sheet, editor, current[0], busy[0], preview));
         Window window = sheet.getWindow();
         if (window != null) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -77,9 +84,10 @@ final class ArchiveTextEditor {
                     ArchiveEditedCopy.Draft draft = ArchiveEditedCopy.open(path, identity, member);
                     main.post(() -> {
                         if (!sheet.isShowing() || activity.isDestroyed()) return;
-                        status.setText("");
+                        current[0] = draft;
+                        status.setVisibility(View.GONE);
                         editor.setText(draft.text); editor.setVisibility(View.VISIBLE); save.setEnabled(true);
-                        save.setOnClickListener(view -> save(context, worker, main, sheet, editor, status, save, draft));
+                        save.setOnClickListener(view -> save(context, worker, main, sheet, editor, status, save, draft, false, busy, reloaded));
                     });
                 } catch (Exception failure) {
                     main.post(() -> { if (sheet.isShowing()) status.setText(reason(failure, "This ZIP text can't be edited here.")); });
@@ -96,32 +104,62 @@ final class ArchiveTextEditor {
         return sheet;
     }
 
+    private static void leave(Activity activity, AppSheet sheet, EditText editor,
+                              ArchiveEditedCopy.Draft draft, boolean busy, Runnable next) {
+        if (busy) return;
+        Runnable commit = () -> {
+            sheet.dismiss();
+            if (next != null) next.run();
+        };
+        if (draft != null && !draft.text.contentEquals(editor.getText())) {
+            new android.app.AlertDialog.Builder(activity).setTitle("Discard ZIP changes?")
+                    .setNegativeButton("Keep editing", null)
+                    .setPositiveButton("Discard", (dialog, which) -> commit.run()).show();
+        } else commit.run();
+    }
+
     private static void save(Context context, ExecutorService worker, Handler main, AppSheet sheet, EditText editor,
-                             TextView status, Button save, ArchiveEditedCopy.Draft draft) {
+                             TextView status, Button save, ArchiveEditedCopy.Draft draft, boolean copy, boolean[] busy,
+                             Runnable reloaded) {
         String text = editor.getText().toString();
+        status.setVisibility(View.VISIBLE);
         if (text.equals(draft.text)) { status.setText(R.string.ui_no_changes_to_save); return; }
         status.setText(R.string.ui_writing_and_checking_the_revised_zip);
+        busy[0] = true;
         save.setEnabled(false); editor.setEnabled(false);
         try {
             worker.execute(() -> {
                 try {
-                    String output = ArchiveEditedCopy.save(context, draft, text);
-                    try { FileIndex.get(context).reconcilePaths(Collections.singletonList(output)); }
-                    catch (RuntimeException unavailable) { /* A saved copy is not undone by an unavailable index. */ }
-                    String name = new File(output).getName();
+                    ArchiveEditedCopy.Saved replacement = copy ? null : ArchiveEditedCopy.saveWithBackup(context, draft, text);
+                    String output = copy ? ArchiveEditedCopy.save(context, draft, text) : replacement.path;
+                    try { FileIndex.get(context).reconcilePaths(copy ? Collections.singletonList(output)
+                            : java.util.Arrays.asList(output, replacement.backup)); }
+                    catch (RuntimeException unavailable) { /* The archive is already saved. */ }
+                    String message = copy ? "Saved " + new File(output).getName() + " beside the original."
+                            : "ZIP saved. Backup: " + new File(replacement.backup).getName();
                     main.post(() -> {
-                        Toast.makeText(context, "Saved " + name + " beside the original.", Toast.LENGTH_LONG).show();
+                        busy[0] = false;
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show();
                         if (sheet.isShowing()) sheet.dismiss();
+                        if (!copy) reloaded.run();
                     });
                 } catch (Exception failure) {
                     main.post(() -> {
-                        String message = reason(failure, "The revised copy wasn't saved. The original wasn't changed.");
-                        if (sheet.isShowing()) { status.setText(message); save.setEnabled(true); editor.setEnabled(true); }
-                        else Toast.makeText(context, message, Toast.LENGTH_LONG).show();
+                        busy[0] = false;
+                        String message = reason(failure, "The ZIP save did not finish.");
+                        if (sheet.isShowing()) {
+                            status.setText(message); save.setEnabled(true); editor.setEnabled(true);
+                            if (!copy && failure instanceof ArchiveEditedCopy.DirectUnavailable) {
+                                save.setText("Save copy");
+                                save.setOnClickListener(view -> save(context, worker, main, sheet, editor, status, save, draft,
+                                        true, busy, reloaded));
+                            }
+                        } else Toast.makeText(context, message, Toast.LENGTH_LONG).show();
                     });
                 }
             });
         } catch (RejectedExecutionException unavailable) {
+            busy[0] = false;
             status.setText(R.string.audio_join_busy);
             save.setEnabled(true); editor.setEnabled(true);
         }

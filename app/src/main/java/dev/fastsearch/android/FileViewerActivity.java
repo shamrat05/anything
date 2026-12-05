@@ -2373,6 +2373,22 @@ public final class FileViewerActivity extends Activity {
 
     private void showArchiveEntry(ZipDirectory.Entry entry) {
         if (shown == null) return;
+        if (!cleanerReview && session != null && shown.localArchive && uri == null
+                && shown.size <= ZipTextEditStage.MAX_ARCHIVE_BYTES && ArchiveEditedCopy.eligible(path, entry)) {
+            if (activeSheet != null) activeSheet.dismiss();
+            String archive = path, identity = shown.identity;
+            int expected = generation;
+            activeSheet = ArchiveTextEditor.open(this, PREVIEWS, archive, identity, entry.rawName,
+                    closed -> { if (activeSheet == closed) activeSheet = null; },
+                    () -> { if (generation == expected && archive.equals(path)) previewArchiveEntry(entry); },
+                    () -> { if (generation == expected && archive.equals(path)) load(); });
+            return;
+        }
+        previewArchiveEntry(entry);
+    }
+
+    private void previewArchiveEntry(ZipDirectory.Entry entry) {
+        if (shown == null) return;
         if (activeSheet != null) activeSheet.dismiss();
         String entryName = entry.name.substring(entry.name.lastIndexOf('/') + 1);
         Kind format = kindFor(entryName, mimeFor(entryName));
@@ -2397,17 +2413,6 @@ public final class FileViewerActivity extends Activity {
         Context context = getApplicationContext();
         CancellationSignal signal = new CancellationSignal();
         ArchivePdfReader reader = format == Kind.PDF ? new ArchivePdfReader(sheet, status, entryName) : null;
-        if (!cleanerReview && !root && archiveUri == null && shown.size <= ZipTextEditStage.MAX_ARCHIVE_BYTES
-                && ArchiveEditedCopy.eligible(archivePath, entry)) {
-            ImageButton edit = actionIcon(R.drawable.ic_rename, "Edit text in ZIP", View.NO_ID);
-            edit.setOnClickListener(view -> {
-                if (!isCurrentSheet(sheet)) return;
-                sheet.dismiss();
-                activeSheet = ArchiveTextEditor.open(this, PREVIEWS, archivePath, identity, entry.rawName,
-                        closed -> { if (activeSheet == closed) activeSheet = null; });
-            });
-            sheet.headerAction(edit);
-        }
         if (!cleanerReview && !entry.encrypted && (entry.method == 0 || entry.method == 8) && entry.size <= ArchiveEntryFile.MAX_BYTES) {
             ImageButton share = actionIcon(R.drawable.ic_share, "Share archive entry", View.NO_ID);
             share.setOnClickListener(v -> {
@@ -3848,6 +3853,7 @@ public final class FileViewerActivity extends Activity {
         OfficePreview.Worksheet worksheet;
         boolean transportStream;
         ZipDirectory.Listing archive;
+        boolean localArchive;
         TarArchiveListing.Listing tar;
         SevenZipArchive.Listing sevenZip;
         ApkInstallAction.Details apk;
@@ -3907,7 +3913,18 @@ public final class FileViewerActivity extends Activity {
                     result.error = otherPreviewMessage(ext);
                     return result;
                 }
-                file = uri==null&&entry!=null?SafeFileAccess.open(context,entry.path(),allowRoot):context.getContentResolver().openFileDescriptor(uri, "r", signal);
+                if (uri == null && entry != null && kind == Kind.ZIP && !readOnlyReview) {
+                    try {
+                        file = SafeFileAccess.openLocal(entry.path());
+                        result.localArchive = true;
+                    } catch (Exception unavailable) {
+                        if (!allowRoot) throw unavailable;
+                        checkCancelled();
+                        file = SafeFileAccess.open(context,entry.path(),true);
+                    }
+                } else {
+                    file = uri==null&&entry!=null?SafeFileAccess.open(context,entry.path(),allowRoot):context.getContentResolver().openFileDescriptor(uri, "r", signal);
+                }
                 if (file == null) throw new IOException("File access is unavailable.");
                 checkCancelled(); result.size = file.getStatSize();
                 if (result.size < 0) throw new IOException("This file does not support a seekable preview.");
