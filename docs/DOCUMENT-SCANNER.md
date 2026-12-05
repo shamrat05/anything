@@ -25,7 +25,7 @@ page count, writes only a new empty local document, and checks the bytes it
 saved. If an export fails after Files creates the destination, an empty or
 partial copy may remain; the original images stay unchanged.
 
-Supported camera captures and imported photos get a reversible automatic crop, perspective correction, and gentle color cleanup when four straight page edges are confidently detected. The image processing does not depend on the text language. Uncertain pages keep the original framing. In Save PDF copy, open Choose pages to review thumbnails and include any pages in their original order. Automatic shutter capture and curved-page flattening are not included.
+Supported camera captures and imported photos get a reversible automatic crop, perspective correction, and gentle color cleanup when four straight page edges are confidently detected. The image processing does not depend on the text language. Still WebP is available on Android 9 or later, and HEIF is available on Android 10 or later when the device supports its codec. Animated or invalid photos are not imported. Soft focus and uncertain boundaries keep the original framing. Uncertain pages keep the original framing. In Save PDF copy, open Choose pages to review thumbnails and include any pages in their original order. Automatic shutter capture and curved-page flattening are not included.
 
 ## Crop and cleanup
 On any page tap **Crop & cleanup**. The full-photo guide shows the crop
@@ -239,7 +239,7 @@ or the behavior of OEM camera/picker apps.
 
 In **Save PDF copy**, keep **Image PDF** for an image-only document or choose
 **Searchable PDF · English** or **Searchable PDF · Bengali (বাংলা)**. Choose one
-recognition language for the selected page range. The existing 64-bit offline OCR
+recognition language for the chosen pages. The existing 64-bit offline OCR
 engine reads the cropped, straightened, tuned and rotated page on the device; no
 upload is required. Searchable export keeps paper size, image detail, orientation,
 page order and visual marks. Marks are not redaction and do not remove underlying

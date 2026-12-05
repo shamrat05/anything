@@ -824,7 +824,7 @@ public final class DocumentScanActivity extends Activity {
         prepareSmartEdits(edits,undo,null,null);
     }
 
-    private void prepareSmartEdits(List<SmartEdit> edits,boolean undo,List<SmartEdit> batchHistory,Runnable next){
+    private void prepareSmartEdits(List<SmartEdit> edits,boolean undo,List<SmartEdit> batchHistory,Runnable continuation){
         if(edits.isEmpty()){smartProgress="No matching pages changed.";render();return;}
         runSmart(undo?"Restoring page previews…":"Preparing the cropped page previews…",true,()->{
             List<android.graphics.Bitmap> previews=new ArrayList<>();
@@ -863,7 +863,7 @@ public final class DocumentScanActivity extends Activity {
                     dirty=true;
                     smartProgress=(undo?"Restored ":"Applied crops to ")+updated+(updated==1?" page.":" pages.");
                     render();
-                    if(next!=null)next.run();
+                    if(continuation!=null)continuation.run();
                 },discard);
             }finally{if(!ready)discard.run();}
         });
