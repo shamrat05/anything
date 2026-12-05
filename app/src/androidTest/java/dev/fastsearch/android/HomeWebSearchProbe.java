@@ -130,18 +130,22 @@ public final class HomeWebSearchProbe extends Instrumentation {
                         actual.getString(R.string.navigation_back_to_anything))!=null,
                         "Back to Anything is inside the four-circle menu");
                 menu.dismiss();
+            });
+            awaitWindow(actual::hasWindowFocus,"browser focus returns after closing four-circle menu");
+            onUi(()->{
                 ViewGroup addressChrome=(ViewGroup)field(actual,"addressChrome");
                 require(addressChrome!=null,"real browser toolbar available");
                 EditText address=(EditText)field(actual,"address");
-                address.requestFocus();
+                require(address.requestFocus(),"browser address accepts text focus");
                 address.setText("synthetic file handoff.pdf");
                 View local=byText(actual.getWindow().getDecorView(),actual.getString(R.string.navigation_search_device_files));
                 require(local!=null&&local.isShown()&&local.performClick(),"typed browser text can be searched locally");
             });
-            waitForIdleSync();
-            onUi(()->{
+            awaitWindow(()->{
                 EditText query=screen.findViewById(R.id.query);
-                require("synthetic file handoff.pdf".contentEquals(query.getText()),"Anything receives the exact file query");
+                return screen.hasWindowFocus()&&"synthetic file handoff.pdf".contentEquals(query.getText());
+            },"Anything receives the exact file query after Android brings the existing window forward");
+            onUi(()->{
                 require(field(screen,"folderScope")==null,"browser file search is not scoped to a folder");
                 require(!actual.isFinishing(),"browser stays open for return");
                 require(AnythingNavigation.takeSearch(new Intent().putExtra("anything_internal_search_token","forged"))==null,
@@ -150,6 +154,17 @@ public final class HomeWebSearchProbe extends Instrumentation {
         } finally {
             runOnMainSync(actual::finish);
         }
+    }
+
+    private void awaitWindow(java.util.function.BooleanSupplier condition,String message){
+        long deadline=android.os.SystemClock.uptimeMillis()+4000;
+        while(android.os.SystemClock.uptimeMillis()<deadline){
+            java.util.concurrent.atomic.AtomicBoolean ready=new java.util.concurrent.atomic.AtomicBoolean();
+            onUi(()->ready.set(condition.getAsBoolean()));
+            if(ready.get())return;
+            android.os.SystemClock.sleep(40);
+        }
+        throw new AssertionError(message);
     }
 
     private void callBrowserAccentRefresh(Activity browser){
