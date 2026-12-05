@@ -21,6 +21,7 @@ import android.widget.TextView;
 final class AppSheet extends Dialog {
     final UiTheme theme;
     final LinearLayout content, actions;
+    private View scrollBody;
     private final LinearLayout panel;
     private final LinearLayout heading;
     private final TextView titleLabel;
@@ -52,7 +53,7 @@ final class AppSheet extends Dialog {
             panel.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         }else{
             ScrollView scroll=new EdgeFastScroll.Document(activity){@Override protected void onMeasure(int width,int height){int maximum=(int)(getResources().getDisplayMetrics().heightPixels*.55f);if(View.MeasureSpec.getMode(height)!=View.MeasureSpec.UNSPECIFIED)maximum=Math.min(maximum,View.MeasureSpec.getSize(height));super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(maximum,View.MeasureSpec.AT_MOST));}};
-            scroll.setFillViewport(false);scroll.addView(content);panel.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
+            scroll.setFillViewport(false);scroll.addView(content);scrollBody=scroll;panel.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
         }
         actions=new LinearLayout(activity);actions.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);panel.addView(actions);
         setContentView(panel);setCanceledOnTouchOutside(true);
@@ -92,6 +93,14 @@ final class AppSheet extends Dialog {
         titleLabel.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         closeButton.setContentDescription(getContext().getText(closeDescription));
         if(android.os.Build.VERSION.SDK_INT>=28)titleLabel.setAccessibilityHeading(true);
+    }
+
+    void reviewList(View list,int height){
+        if(scrollBody==null)throw new IllegalStateException("Review list needs a compact sheet");
+        int index=panel.indexOfChild(scrollBody);
+        panel.removeViewAt(index);
+        panel.addView(list,index,new LinearLayout.LayoutParams(-1,height));
+        scrollBody=list;
     }
 
     void fixedFooter(View footer){

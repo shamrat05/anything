@@ -77,6 +77,8 @@ public final class BrandProbe extends Instrumentation {
                                     &&contrast(colors.featuredActionFill(),colors.featuredActionInk())>=4.5,
                                     "each action palette has readable control text");
                             check(colors.surface==palette.surface,"changing action color leaves the page neutral");
+                            if(option==0)check(colors.keyActionFill()==colors.accent,
+                                    "default tools and review buttons do not use a hardcoded blue");
                             if(option>0){
                                 android.view.ContextThemeWrapper toolContext=new android.view.ContextThemeWrapper(context,
                                         colors.dark?R.style.DarkAppTheme:R.style.AppTheme);

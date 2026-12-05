@@ -127,7 +127,7 @@
     <string name="browser_interface_hls_no_observed_playlist">দেখা অনুরোধগুলোতে ডাউনলোডযোগ্য প্লেলিস্ট পাওয়া যায়নি।</string>
     <string name="browser_interface_hls_check_playlist">HLS প্লেলিস্ট পরীক্ষা করা হচ্ছে</string>
     <string name="browser_interface_hls_choose_quality">HLS ভিডিওর মান বেছে নিন</string>
-    <string name="browser_interface_hls_save_review">HLS ভিডিও সংরক্ষণ করবেন?</string>
+    <string name="browser_interface_hls_save_review">ভিডিও সংরক্ষণ করবেন?</string>
     <string name="browser_interface_hls_video_audio">ভিডিও ও অডিও · MP4</string>
     <string name="browser_interface_hls_fragmented_video_only">শুধু ভিডিও। এই প্লেলিস্টে আলাদাভাবে নির্বাচিত কোনো অডিও ট্র্যাক নেই।</string>
     <string name="browser_interface_hls_public_retry">পাবলিক প্লেলিস্ট যাচাই করুন</string>

@@ -48,7 +48,7 @@ final class UiTheme {
             case 4:return dark?0xFFE5E5E5:0xFF343434;
             default:
                 if(accent!=(dark?0xFFE5E5E5:0xFF343434))return accent;
-                return featured?0xFFF5C400:dark?0xFF8DB5FF:0xFF1857C1;
+                return featured?0xFFF5C400:accent;
         }
     }
     private static int contrastingInk(int fill){
@@ -58,6 +58,10 @@ final class UiTheme {
     int featuredActionFill(){return actionFill(true);}
     int featuredActionInk(){return contrastingInk(featuredActionFill());}
     int keyActionFill(){return actionFill(false);}
+    boolean sameActionPalette(UiTheme other){
+        return other!=null&&dark==other.dark&&glyphInk()==other.glyphInk()
+                &&keyActionFill()==other.keyActionFill()&&accent==other.accent;
+    }
     int keyActionInk(){return contrastingInk(keyActionFill());}
     int primaryFill(){return actionColor!=0?keyActionFill():dark?accent:ink;}
     int primaryInk(){return actionColor!=0?keyActionInk():dark?surface:android.graphics.Color.WHITE;}
@@ -84,7 +88,7 @@ final class UiTheme {
             case 2:overlay=dark?R.style.AccentBlueDark:R.style.AccentBlueLight;break;
             case 3:overlay=dark?R.style.AccentSageDark:R.style.AccentSageLight;break;
             case 4:overlay=dark?R.style.AccentGraphiteDark:R.style.AccentGraphiteLight;break;
-            default:return;
+            default:overlay=dark?R.style.AccentGraphiteDark:R.style.AccentGraphiteLight;break;
         }
         context.getTheme().applyStyle(overlay,true);
     }

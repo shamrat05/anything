@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="delete_review_title"><item quantity="one">Delete %d item?</item><item quantity="other">Delete %d items?</item></plurals>
+    <string name="delete_review_permanent_files">This can’t be undone.</string>
+    <string name="delete_review_permanent_folders">This also deletes the contents of selected folders. It can’t be undone.</string>
+    <string name="delete_review_checking">Checking files…</string>
+    <string name="media_review_quality">%1$dp</string>
+    <string name="media_review_video_only">Video only</string>
+    <string name="media_review_video_audio">Video + audio</string>
+    <string name="media_review_summary">%1$s · %2$s</string>
+    <item name="browser_primary_icon" type="id" />
+</resources>

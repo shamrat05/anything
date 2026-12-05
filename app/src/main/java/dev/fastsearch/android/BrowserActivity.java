@@ -353,9 +353,7 @@ public class BrowserActivity extends Activity {
         ImageButton pageActions=iconButton(getString(R.string.browser_workspace_page_actions),R.drawable.ic_nav_more,false,v->showPageActions());
         DesignSystem.groupIcon(pageActions,theme);
         pageControls.addView(pageActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        ImageButton anythingHome=AnythingNavigation.button(this,theme);
-        DesignSystem.groupIcon(anythingHome,theme);
-        pageControls.addView(anythingHome,0,new LinearLayout.LayoutParams(dp(48),dp(48)));
+
         addressChrome.addView(pageControls,new LinearLayout.LayoutParams(-2,dp(48)));
         root.addView(addressChrome,new LinearLayout.LayoutParams(-1,dp(ADDRESS_CHROME_DP)));
         if(privateWindow()){
@@ -455,7 +453,7 @@ public class BrowserActivity extends Activity {
         title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPaddingRelative(dp(5),0,dp(4),0);
         downloadChrome.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        AnythingNavigation.addHome(downloadChrome,this,theme);
+
 
         LinearLayout actions=new LinearLayout(this);
         actions.setGravity(Gravity.CENTER_VERTICAL);
@@ -1655,6 +1653,7 @@ public class BrowserActivity extends Activity {
         titles.add(getString(R.string.browser_interface_clipboard_links));glyphs.add(R.drawable.ic_paste);actions.add(()->reviewLinks(readClipboard(),true));
         titles.add(getString(R.string.browser_interface_copy_tab_links));glyphs.add(R.drawable.ic_copy);actions.add(this::copyOpenTabAddresses);
         }
+        if(!tools)anywhereHomeRow(sheet);
         for(int i=0;i<actions.size();i++){
             Runnable action=actions.get(i);
             sheetRow(sheet,titles.get(i),glyphs.get(i),GroupedSurface.position(i,actions.size()),false,
@@ -1665,8 +1664,14 @@ public class BrowserActivity extends Activity {
         sheet.show();
     }
 
+    private void anywhereHomeRow(AppSheet sheet){
+        sheetRow(sheet,getString(R.string.navigation_back_to_anything),R.drawable.ic_all,GroupedSurface.SINGLE,false,
+                ()->{sheet.dismiss();AnythingNavigation.home(this);});
+    }
+
     private void showPrivatePageActions(){
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_private_title));
+        anywhereHomeRow(sheet);
         PageContext page=currentPage();
         if(web!=null&&(progress.getVisibility()==View.VISIBLE||BrowserRules.browsingHttps(web.getUrl())!=null))
             addPageNavigation(sheet);
@@ -2179,6 +2184,7 @@ public class BrowserActivity extends Activity {
     private void showDownloadSettings(){
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_download_settings));
         addMenuBack(sheet,this::showPageActions);
+        anywhereHomeRow(sheet);
         EditText search=addSettingsSearch(sheet);
         if(showingQueue&&compactDownloadChrome())
             sheetRow(sheet,getString(R.string.browser_workspace_browse_downloads),R.drawable.ic_folder,GroupedSurface.SINGLE,false,
@@ -3653,11 +3659,12 @@ public class BrowserActivity extends Activity {
         Button row=button(title,v->action.run());
         row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         row.setPaddingRelative(dp(12),0,dp(12),0);
-        row.setTextColor(actionInk());
+        row.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
+                new int[]{sheet.theme.muted,sheet.theme.ink}));
         android.graphics.drawable.Drawable icon=getDrawable(glyph).mutate();
-        icon.setBounds(0,0,dp(22),dp(22));icon.setTint(theme.accent);
+        icon.setBounds(0,0,dp(22),dp(22));icon.setTint(sheet.theme.glyphInk());
         row.setCompoundDrawablesRelative(icon,null,null,null);row.setCompoundDrawablePadding(dp(12));
-        GroupedSurface.bind(row,theme,edges,selected);
+        GroupedSurface.bind(row,sheet.theme,edges,selected);
         LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-1,dp(48));space.bottomMargin=dp(2);
         sheet.content.addView(row,space);
         return row;
@@ -4140,12 +4147,18 @@ public class BrowserActivity extends Activity {
         String destination=refresh==null?BrowserRules.preferredDownloadName(
                 label+".mp4",token):refresh.name();
         long seconds=plan.durationUs/1_000_000;
-        review.content.addView(review.text(destination,15,theme.ink));
-        int segments=plan.segments.size()+(includesAudio?plan.audio.segments.size():0);
-        review.content.addView(review.text(getString(R.string.browser_interface_hls_plan, variant==null?"HLS":hlsQuality(variant), segments, seconds),13,theme.muted));
-        if(includesAudio)review.content.addView(review.text(getString(R.string.browser_interface_hls_video_audio),13,theme.muted));
-        else if(plan.fragmented()&&!plan.captured)review.content.addView(review.text(
-                getString(R.string.browser_interface_hls_fragmented_video_only),13,theme.muted));
+        TextView filename=review.text(destination,15,review.theme.ink);
+        filename.setMaxLines(2);filename.setEllipsize(TextUtils.TruncateAt.END);
+        review.content.addView(filename);
+        List<String> summary=new ArrayList<>();
+        if(variant!=null&&variant.height>0)summary.add(getString(R.string.media_review_quality,variant.height));
+        if(seconds>0)summary.add(android.text.format.DateUtils.formatElapsedTime(seconds));
+        summary.add("MP4");
+        if(includesAudio)summary.add(getString(R.string.media_review_video_audio));
+        else if(plan.fragmented()&&!plan.captured)summary.add(getString(R.string.media_review_video_only));
+        TextView details=review.text(android.text.TextUtils.join(" · ",summary),13,review.theme.muted);
+        details.setPadding(0,dp(4),0,dp(8));
+        review.content.addView(details);
         if(refresh==null&&playback!=null){
             sheetRow(review,getString(R.string.browser_interface_hls_play),R.drawable.ic_play,GroupedSurface.SINGLE,false,()->{
                 review.dismiss();
@@ -5915,6 +5928,7 @@ public class BrowserActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         if(root==null)return;
+        refreshSharedAccent();
         foreground=true;
         if(!privateWindow()){
             BrowserDownloadService.setResultListener(downloadResultListener);
@@ -6122,12 +6136,51 @@ public class BrowserActivity extends Activity {
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),theme.primaryAction(dp(24)),null));
     }
 
+    private void refreshSharedAccent(){
+        UiTheme current=UiTheme.resolve(this);
+        if(theme.sameActionPalette(current)||theme.dark!=current.dark)return;
+        theme=current;
+        current.applyAccent(this);
+        restyleChrome(addressChrome);
+        restyleChrome(downloadChrome);
+        address.setBackground(current.searchFieldBackground(dp(24),dp(1)));
+        address.setPadding(dp(12),0,dp(12),0);
+        tabsButton.setBackground(DesignSystem.iconSurface(this,current,false));
+        tabsButton.setTextColor(nativeControlInk(current.glyphInk()));
+        android.graphics.drawable.Drawable[] icons=capturedMedia.getCompoundDrawablesRelative();
+        if(icons[0]!=null)icons[0].setTint(current.glyphInk());
+        if(progress!=null)progress.setProgressTintList(ColorStateList.valueOf(current.glyphInk()));
+    }
+
+    private void restyleChrome(android.view.ViewGroup panel){
+        if(panel==null)return;
+        for(int index=0;index<panel.getChildCount();index++){
+            View child=panel.getChildAt(index);
+            if(child instanceof ImageButton){
+                Object role=child.getTag(R.id.browser_primary_icon);
+                if(!(role instanceof Boolean))continue;
+                boolean primary=(Boolean)role;
+                ImageButton icon=(ImageButton)child;
+                icon.setImageTintList(nativeControlInk(primary?theme.keyActionInk():theme.glyphInk()));
+                if(panel==addressChrome||panel==downloadChrome)
+                    icon.setBackground(DesignSystem.iconSurface(this,theme,primary));
+                else DesignSystem.groupIcon(icon,theme);
+                icon.setPadding(dp(13),dp(13),dp(13),dp(13));
+            }else if(child instanceof android.view.ViewGroup)restyleChrome((android.view.ViewGroup)child);
+        }
+    }
+
+    private ColorStateList nativeControlInk(int tint){
+        return new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
+                new int[]{(tint&0x00ffffff)|0x66000000,tint});
+    }
+
     private ImageButton iconButton(String description,int glyph,boolean primary,View.OnClickListener click){
         ImageButton v=new ImageButton(this,null,android.R.attr.borderlessButtonStyle);
         v.setImageResource(glyph);v.setContentDescription(description);v.setTooltipText(description);
         int tint=primary?theme.keyActionInk():theme.glyphInk();
-        v.setImageTintList(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
-                new int[]{(tint&0x00ffffff)|0x66000000,tint}));
+        v.setTag(R.id.browser_primary_icon,primary);
+        v.setImageTintList(nativeControlInk(tint));
         v.setBackground(DesignSystem.iconSurface(this,theme,primary));
         v.setPadding(dp(13),dp(13),dp(13),dp(13));v.setOnClickListener(click);
         return v;

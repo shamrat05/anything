@@ -86,6 +86,7 @@ public final class HomeWebSearchProbe extends Instrumentation {
             removeMonitor(browser);
             browser=null;
             verifyBrowserLocalSearch(app,screen);
+            verifyDeleteReview(screen);
             result.putString("result", "PASS web/local search handoff, browser return, sidebar, and movable search row");
             result.putInt("screenWidthDp", app.getResources().getConfiguration().screenWidthDp);
             status = Activity.RESULT_OK;
@@ -107,10 +108,14 @@ public final class HomeWebSearchProbe extends Instrumentation {
         Activity actual=startActivitySync(BrowserActivity.openBrowser(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
             onUi(()->{
-                String label=actual.getString(R.string.navigation_back_to_anything);
-                View back=byDescription(actual.getWindow().getDecorView(),label);
-                require(back!=null&&back.isShown()&&back.getMinimumHeight()<=back.getHeight(),
-                        "browser exposes a direct return to Anything");
+                View fourCircles=byDescription(actual.getWindow().getDecorView(),
+                        actual.getString(R.string.browser_workspace_page_actions));
+                require(fourCircles!=null&&fourCircles.performClick(),"four-circle page actions open");
+                AppSheet menu=(AppSheet)field(actual,"pagePicker");
+                require(menu!=null&&menu.isShowing()&&byText(menu.content,
+                        actual.getString(R.string.navigation_back_to_anything))!=null,
+                        "Back to Anything is inside the four-circle menu");
+                menu.dismiss();
                 ViewGroup addressChrome=(ViewGroup)field(actual,"addressChrome");
                 require(addressChrome!=null,"real browser toolbar available");
                 EditText address=(EditText)field(actual,"address");
@@ -130,6 +135,34 @@ public final class HomeWebSearchProbe extends Instrumentation {
             });
         } finally {
             runOnMainSync(actual::finish);
+        }
+    }
+
+    private void verifyDeleteReview(Activity activity) {
+        final AppSheet[] sheet=new AppSheet[1];
+        final android.widget.ListView[] list=new android.widget.ListView[1];
+        try {
+            onUi(()->{
+                java.util.List<dev.fastsearch.core.FileEntry> chosen=new java.util.ArrayList<>();
+                for(int i=1;i<=6;i++)chosen.add(new dev.fastsearch.core.FileEntry("/storage/emulated/0/QA folder "+i
+                        +"/Same name "+i+".mp4",false,0,0));
+                sheet[0]=new AppSheet(activity,"Synthetic review only");
+                list[0]=FileDeletion.reviewList(sheet[0],chosen);
+                sheet[0].reviewList(list[0],sheet[0].dp(204));
+                sheet[0].show();
+            });
+            waitForIdleSync();
+            onUi(()->{
+                require(list[0].getCount()==6,"the full selection is in the review list");
+                list[0].setSelectionFromTop(5,0);
+            });
+            waitForIdleSync();
+            onUi(()->{
+                require(byText(list[0],"Same name 6.mp4")!=null&&byText(list[0],"/storage/emulated/0/QA folder 6")!=null,
+                        "scrolling reveals the last file and its location");
+            });
+        }finally{
+            if(sheet[0]!=null)runOnMainSync(sheet[0]::dismiss);
         }
     }
 

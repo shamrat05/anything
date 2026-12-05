@@ -127,7 +127,7 @@
     <string name="browser_interface_hls_no_observed_playlist">The observed requests did not return a downloadable playlist.</string>
     <string name="browser_interface_hls_check_playlist">Checking HLS playlist</string>
     <string name="browser_interface_hls_choose_quality">Choose HLS quality</string>
-    <string name="browser_interface_hls_save_review">Save HLS video?</string>
+    <string name="browser_interface_hls_save_review">Save video?</string>
     <string name="browser_interface_hls_video_audio">Video and audio · MP4</string>
     <string name="browser_interface_hls_fragmented_video_only">Video only. This playlist has no separately selected audio track.</string>
     <string name="browser_interface_hls_public_retry">Check public playlist</string>
