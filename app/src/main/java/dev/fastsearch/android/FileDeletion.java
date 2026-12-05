@@ -38,7 +38,7 @@ final class FileDeletion {
         sheet.fixedFooter(details);
         SelectionPreparation preparation=new SelectionPreparation();
         android.widget.ProgressBar preparing=new android.widget.ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);preparing.setIndeterminate(true);preparing.setContentDescription(activity.getText(R.string.delete_review_checking));details.addView(preparing,new android.widget.LinearLayout.LayoutParams(-1,sheet.dp(2)));
-        sheet.action(activity.getString(android.R.string.cancel),false,false,null);android.widget.Button confirm=sheet.action("Checking files…",true,true,null);
+        sheet.action(activity.getString(android.R.string.cancel),false,false,null);android.widget.Button confirm=sheet.action(activity.getString(R.string.delete_review_checking),true,true,null);
         confirm.setOnClickListener(view->{try{
             if(!canDelete.getAsBoolean())throw new java.io.IOException("File access changed. Select the items again.");
             if(preparation.snapshot==null)throw new java.io.IOException("The selection has not been verified.");

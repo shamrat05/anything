@@ -110,7 +110,21 @@ public final class HomeWebSearchProbe extends Instrumentation {
             onUi(()->{
                 View fourCircles=byDescription(actual.getWindow().getDecorView(),
                         actual.getString(R.string.browser_workspace_page_actions));
-                require(fourCircles!=null&&fourCircles.performClick(),"four-circle page actions open");
+                require(fourCircles instanceof android.widget.ImageButton,"browser actions use a native image button");
+                android.content.SharedPreferences palette=actual.getSharedPreferences("ui",Context.MODE_PRIVATE);
+                boolean saved=palette.contains(UiTheme.ACTION_COLOR_PREFERENCE);
+                int before=palette.getInt(UiTheme.ACTION_COLOR_PREFERENCE,0);
+                try {
+                    palette.edit().putInt(UiTheme.ACTION_COLOR_PREFERENCE,before==1?3:1).apply();
+                    callBrowserAccentRefresh(actual);
+                    require(((android.widget.ImageButton)fourCircles).getImageTintList().getDefaultColor()
+                            ==UiTheme.resolve(actual).glyphInk(),"the retained browser refreshes the shared icon accent");
+                } finally {
+                    if(saved)palette.edit().putInt(UiTheme.ACTION_COLOR_PREFERENCE,before).apply();
+                    else palette.edit().remove(UiTheme.ACTION_COLOR_PREFERENCE).apply();
+                    callBrowserAccentRefresh(actual);
+                }
+                require(fourCircles.performClick(),"four-circle page actions open");
                 AppSheet menu=(AppSheet)field(actual,"pagePicker");
                 require(menu!=null&&menu.isShowing()&&byText(menu.content,
                         actual.getString(R.string.navigation_back_to_anything))!=null,
@@ -135,6 +149,16 @@ public final class HomeWebSearchProbe extends Instrumentation {
             });
         } finally {
             runOnMainSync(actual::finish);
+        }
+    }
+
+    private void callBrowserAccentRefresh(Activity browser){
+        try {
+            java.lang.reflect.Method method=BrowserActivity.class.getDeclaredMethod("refreshSharedAccent");
+            method.setAccessible(true);
+            method.invoke(browser);
+        } catch(ReflectiveOperationException failure) {
+            throw new AssertionError("browser accent refresh",failure);
         }
     }
 
