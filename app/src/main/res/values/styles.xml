@@ -2,7 +2,7 @@
 <resources>
     <style name="BaseAppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:colorAccent">#155CCE</item>
+        <item name="android:colorAccent">#343434</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">#EDEDED</item>
         <item name="android:navigationBarColor">#FAFAFA</item>
@@ -21,7 +21,7 @@
     <style name="AppTheme" parent="BaseAppTheme" />
     <style name="DarkAppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:colorAccent">#9DAAFF</item>
+        <item name="android:colorAccent">#E5E5E5</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">#000000</item>
         <item name="android:navigationBarColor">#000000</item>
@@ -34,7 +34,7 @@
         <item name="android:fastScrollTrackDrawable">@drawable/fast_scroll_track</item>
         <item name="android:fastScrollPreviewBackgroundLeft">@drawable/menu_surface_dark</item>
         <item name="android:fastScrollPreviewBackgroundRight">@drawable/menu_surface_dark</item>
-        <item name="android:fastScrollTextColor">#F2F3F8</item>
+        <item name="android:fastScrollTextColor">#F1F1F1</item>
         <item name="android:fastScrollOverlayPosition">atThumb</item>
     </style>
     <style name="LightAppAlert" parent="android:style/Theme.Material.Light.Dialog.Alert">
@@ -42,26 +42,26 @@
         <item name="android:fontFamily">@font/inter</item>
         <item name="android:textColorPrimary">#181818</item>
         <item name="android:textColorSecondary">#515151</item>
-        <item name="android:colorAccent">#155CCE</item>
-        <item name="android:colorControlHighlight">#24155CCE</item>
+        <item name="android:colorAccent">#343434</item>
+        <item name="android:colorControlHighlight">#22343434</item>
     </style>
     <style name="DarkAppAlert" parent="android:style/Theme.Material.Dialog.Alert">
         <item name="android:windowBackground">@drawable/menu_surface_dark</item>
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textColorPrimary">#F2F3F8</item>
-        <item name="android:textColorSecondary">#ACB1C1</item>
-        <item name="android:colorAccent">#9DAAFF</item>
-        <item name="android:colorControlHighlight">#249DAAFF</item>
+        <item name="android:textColorPrimary">#F1F1F1</item>
+        <item name="android:textColorSecondary">#B6B6B6</item>
+        <item name="android:colorAccent">#E5E5E5</item>
+        <item name="android:colorControlHighlight">#28FFFFFF</item>
     </style>
     <style name="LightPopupTheme" parent="AppTheme">
         <item name="android:popupMenuStyle">@style/LightPopupMenu</item>
         <item name="android:textColorPrimary">#181818</item>
-        <item name="android:colorControlHighlight">#24155CCE</item>
+        <item name="android:colorControlHighlight">#22343434</item>
     </style>
     <style name="DarkPopupTheme" parent="DarkAppTheme">
         <item name="android:popupMenuStyle">@style/DarkPopupMenu</item>
-        <item name="android:textColorPrimary">#F2F3F8</item>
-        <item name="android:colorControlHighlight">#249DAAFF</item>
+        <item name="android:textColorPrimary">#F1F1F1</item>
+        <item name="android:colorControlHighlight">#28FFFFFF</item>
     </style>
     <style name="LightPopupMenu" parent="android:style/Widget.Material.Light.PopupMenu">
         <item name="android:popupBackground">@drawable/menu_surface_light</item>
@@ -71,16 +71,16 @@
     </style>
     <style name="LightMenuDialog" parent="android:style/Theme.Material.Light.Dialog.NoActionBar">
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:colorAccent">#155CCE</item>
-        <item name="android:colorControlHighlight">#24155CCE</item>
+        <item name="android:colorAccent">#343434</item>
+        <item name="android:colorControlHighlight">#22343434</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowMinWidthMajor">0dp</item>
         <item name="android:windowMinWidthMinor">0dp</item>
     </style>
     <style name="DarkMenuDialog" parent="android:style/Theme.Material.Dialog.NoActionBar">
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:colorAccent">#9DAAFF</item>
-        <item name="android:colorControlHighlight">#249DAAFF</item>
+        <item name="android:colorAccent">#E5E5E5</item>
+        <item name="android:colorControlHighlight">#28FFFFFF</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowMinWidthMajor">0dp</item>
         <item name="android:windowMinWidthMinor">0dp</item>

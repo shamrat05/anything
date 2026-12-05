@@ -17,7 +17,14 @@ final class LoadingSkeleton extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int style;
     private ValueAnimator sweep;
+    private final android.graphics.Matrix shimmerPosition = new android.graphics.Matrix();
+    private LinearGradient shimmer;
     private float phase;
+    @Override protected void onSizeChanged(int width,int height,int oldWidth,int oldHeight) {
+        super.onSizeChanged(width,height,oldWidth,oldHeight);
+        shimmer=width<=0?null:new LinearGradient(0,0,width,height*.2f,
+                new int[]{theme.skeleton,theme.highlight,theme.skeleton},null,Shader.TileMode.CLAMP);
+    }
     private boolean visible;
     private final UiTheme theme;
     private final Drawable brandMark;
@@ -53,8 +60,10 @@ final class LoadingSkeleton extends View {
             drawBrand(canvas, width / 2, height * .42f);
             return;
         }
-        paint.setShader(new LinearGradient(x, 0, x + width, height * .2f,
-                new int[]{theme.skeleton,theme.highlight,theme.skeleton}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP));
+        if(shimmer==null)return;
+        shimmerPosition.setTranslate(x,0);
+        shimmer.setLocalMatrix(shimmerPosition);
+        paint.setShader(shimmer);
         if (style == PREVIEW) {
             float edge = Math.min(width - dp(32), height * .64f);
             block(canvas, (width - edge) / 2, (height - edge) / 2, (width + edge) / 2, (height + edge) / 2, dp(8));

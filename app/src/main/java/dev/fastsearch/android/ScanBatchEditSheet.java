@@ -207,6 +207,7 @@ final class ScanBatchEditSheet {
         });
     }
     private final class Preview extends View{
+        private final RectF frame=new RectF();
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         Bitmap bitmap;
         int turns;
@@ -228,7 +229,7 @@ final class ScanBatchEditSheet {
             if(scale<=0)return;
             int state=canvas.save();
             canvas.translate(getWidth()/2f,getHeight()/2f);canvas.rotate(turns*90);canvas.scale(scale,scale);
-            paint.setColor(0xffffffff);RectF frame=new RectF(-w/2f,-h/2f,w/2f,h/2f);
+            paint.setColor(0xffffffff);frame.set(-w/2f,-h/2f,w/2f,h/2f);
             canvas.drawRect(frame,paint);canvas.drawBitmap(bitmap,null,frame,paint);canvas.restoreToCount(state);
         }
     }

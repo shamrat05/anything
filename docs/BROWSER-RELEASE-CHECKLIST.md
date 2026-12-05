@@ -14,6 +14,13 @@ On December 2, build 8 downloaded two public MP4 fixtures on the Android 15 Real
 
 ## Continue development
 
+### Dec 5 production continuation
+
+- Scope: publish only verified features. Keep unfinished rows unchecked and leave issue [#3](https://github.com/shamrat05/anything/issues/3) open until the candidate passes the release gates.
+- CI baseline: the production run at `f0e1bfa` stopped in the download life-cycle host harness because its standalone Java classpath lacked the API annotation. The compile-only test marker now ships with the host harness, not the app. The local host run passed the download life-cycle assertions and the protected mutation path regression.
+- Candidate UI: direct Google and website actions in the existing search field, neutral unified file rows and file artwork, compact touch feedback, and blue limited to deliberate primary actions. The new one-tap probe blocks outbound dispatch and uses synthetic queries on a separate Android package.
+- Publish only after the exact candidate has clean lint and compiler checks, full GitHub test runs, verified signing and both edition upgrade paths, and Android acceptance. Earlier successful jobs are evidence for their own revisions, not this candidate.
+
 ### Dec 4 desktop continuation
 
 - Start from the existing desktop checkout of `anything-browser-downloads` at `08171c4`. Codex stopped after committing private browsing, with uncommitted large-MP4 guard and page-translation work still present. Its full-size Android remux retest was not confirmed, and the Realme Wi-Fi recovery test was not run in the final turn.

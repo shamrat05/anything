@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_tools" android:previewLayout="@layout/widget_tools"
+    android:previewImage="@drawable/widget_tools_preview"
+    android:description="@string/widget_tools_description"
+    android:configure="dev.fastsearch.android.WidgetToolsConfigureActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:minWidth="210dp" android:minHeight="112dp"
+    android:minResizeWidth="210dp" android:minResizeHeight="112dp"
+    android:targetCellWidth="4" android:targetCellHeight="2"
+    android:resizeMode="horizontal" android:updatePeriodMillis="1800000" android:widgetCategory="home_screen" />

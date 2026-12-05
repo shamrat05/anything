@@ -10,15 +10,20 @@ import android.widget.ListView;
 /** Connected rows: rounded ends, quiet inner corners and spacing instead of bright rules. */
 final class GroupedSurface {
     static final int START=1, END=2, SOFT=0, SINGLE=START|END;
+    static final int FILE_ROW_RADIUS_DP=10;
+    private static final int FILE_ROW=4;
     static int position(int index,int count){
         return (index==0?START:0)|(index==count-1?END:0);
     }
     static int fill(UiTheme theme,boolean selected){
-        return selected?theme.selected:(theme.dark?0xFF101722:0xFFF0F3F8);
+        return selected?theme.selected:(theme.dark?0xFF171717:0xFFF0F0F0);
     }
     static void list(ListView list,UiTheme theme){
         list.setDivider(new ColorDrawable(theme.surface));
         list.setDividerHeight(dp(list,2));
+    }
+    static void fileRow(View row,UiTheme theme,boolean selected){
+        bind(row,theme,FILE_ROW,selected);
     }
     static void bind(View row,UiTheme theme,int edges,boolean selected){
         State state=(State)row.getTag(R.id.grouped_surface_state);
@@ -31,9 +36,12 @@ final class GroupedSurface {
         }
         if(state.edges!=edges){
             state.edges=edges;
-            state.fill.setCornerRadii(radii(dp(row,17),dp(row,4),edges));
+            if(edges==FILE_ROW)state.fill.setCornerRadius(dp(row,FILE_ROW_RADIUS_DP));
+            else state.fill.setCornerRadii(radii(dp(row,17),dp(row,4),edges));
         }
-        int color=fill(theme,selected);
+        int color=edges==FILE_ROW&&!selected
+                ?androidx.core.graphics.ColorUtils.blendARGB(theme.surface,theme.ink,theme.dark?.078f:.045f)
+                :fill(theme,selected);
         if(state.color!=color){state.color=color;state.fill.setColor(color);}
     }
     static float[] radii(float outer,float inner,int edges){
@@ -50,7 +58,7 @@ final class GroupedSurface {
         int edges=-1,color;
         State(UiTheme theme){
             this.theme=theme;
-            background=new RippleDrawable(ColorStateList.valueOf(theme.dark?0x306FA9F6:0x24155CCE),fill,null);
+            background=new RippleDrawable(ColorStateList.valueOf(theme.dark?0x26FFFFFF:0x20000000),fill,null);
         }
     }
     private GroupedSurface(){}

@@ -679,7 +679,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         drawer.section("Storage");
         drawer.action("Storage overview",R.drawable.ic_locations,false,this::showStorageOverview);
         drawer.action("Cleaner",R.drawable.ic_cleaner,false,()->showCleaner(CleanerSheet.Mode.TEMP_CACHE));
-        drawer.action("Anything tools",R.drawable.ic_options,false,this::showAnythingTools);
+        drawer.primaryAction("Anything tools",R.drawable.ic_storage_drawer_tools,this::showAnythingTools);
         drawer.action("Duplicate finder",R.drawable.ic_copy,false,()->showCleaner(CleanerSheet.Mode.DUPLICATES));
         addDrawerVolume(drawer,"Internal storage",internalStoragePath(),Environment.getExternalStorageDirectory().getAbsolutePath());
         for(Map.Entry<String,String> volume:removableLocations().entrySet())addDrawerVolume(drawer,volume.getKey(),volume.getValue(),volume.getValue());
@@ -910,9 +910,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private GradientDrawable background(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private ImageButton icon(int resource,String description){ImageButton b=new ImageButton(this);b.setImageResource(resource);
         b.setImageTintList(ColorStateList.valueOf(INK));b.setContentDescription(description);b.setTooltipText(description);
-        b.setBackgroundResource(android.R.drawable.list_selector_background);b.setPadding(dp(12),dp(12),dp(12),dp(12));
+        b.setBackground(DesignSystem.iconSurface(this,theme,false));b.setPadding(dp(12),dp(12),dp(12),dp(12));
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return b;}
-    private Button button(String value){Button b=new Button(this);b.setText(value);b.setAllCaps(false);b.setMinHeight(dp(48));return b;}
+    private Button button(String value){Button b=DesignSystem.action(this,theme,false);b.setText(value);return b;}
     private void haptic(View v){if(prefs.getBoolean("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);}
     private void buildUi(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(theme.surface);
@@ -941,12 +941,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         windows.setOnClickListener(this::showWorkspaceMenu);
         boolean windowInTools=getResources().getConfiguration().screenWidthDp>=392;
         if(!windowInTools)search.addView(windows);
-        ImageButton overflow=icon(R.drawable.ic_more,"More actions");overflow.setId(R.id.overflow);
+        ImageButton overflow=icon(R.drawable.ic_nav_more,"More actions");overflow.setId(R.id.overflow);
         overflow.setOnClickListener(this::showOverflow);search.addView(overflow);root.addView(search);
-        webSuggestion=icon(R.drawable.ic_browser_external,getString(R.string.home_search_google));
+        webSuggestion=icon(R.drawable.ic_web_search,getString(R.string.home_search_google));
+        webSuggestion.setId(R.id.home_web_search);
+        webSuggestion.setImageTintList(ColorStateList.valueOf(theme.accent));
         webSuggestion.setVisibility(View.GONE);
         webSuggestion.setOnClickListener(v->{
-            java.net.URI target=BrowserRules.homeSuggestion(query.getText().toString());
+            java.net.URI target=currentWebSuggestion();
             if(target!=null){query.dismissDropDown();startActivity(BrowserActivity.openAddress(this,target));}
         });
         FrameLayout.LayoutParams webAction=new FrameLayout.LayoutParams(dp(48),-1,Gravity.END);
@@ -1690,14 +1692,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         return true;
     }
     private void showOverflow(View anchor){PopupMenu p=theme.popup(this,anchor);Menu m=p.getMenu();
-        java.net.URI webTarget=currentWebSuggestion();
-        if(webTarget!=null && webSuggestion.getVisibility()!=View.VISIBLE){
-            m.add(webSuggestionLabel(webTarget)).setIcon(R.drawable.ic_browser_external)
-                    .setOnMenuItemClickListener(item->{
-                        query.dismissDropDown();
-                        startActivity(BrowserActivity.openAddress(this,webTarget));
-                        return true;
-                    });
+        if(refresh.getVisibility()!=View.VISIBLE){
+            boolean indexing=state.scanning&&(!isFolderView()||mapSearchResults);
+            m.add(refresh.getContentDescription()).setIcon(indexing?R.drawable.ic_stop:R.drawable.ic_refresh)
+                    .setOnMenuItemClickListener(item->refresh.performClick());
         }
         SubMenu search=m.addSubMenu("Search");
         if(!isDeviceCategory(category.getSelectedItemPosition()))addSearchMatching(search);
@@ -2008,9 +2006,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(webSuggestion==null||query==null)return;
         java.net.URI address=currentWebSuggestion();
         android.content.res.Configuration config=getResources().getConfiguration();
-        boolean inline=address!=null && config.screenWidthDp/config.fontScale>=400;
-        webSuggestion.setVisibility(inline?View.VISIBLE:View.GONE);
-        if(inline){
+        boolean showWeb=address!=null;
+        webSuggestion.setVisibility(showWeb?View.VISIBLE:View.GONE);
+        // Keep two 48dp actions inside the field without squeezing out query text on compact phones.
+        // Refresh/Stop stays available from More actions while the direct web action is visible.
+        refresh.setVisibility(showWeb&&config.screenWidthDp<376?View.GONE:View.VISIBLE);
+        if(showWeb){
+            webSuggestion.setImageResource(BrowserRules.typedGoogleSearch(address)
+                    ?R.drawable.ic_web_search:R.drawable.ic_browser_external);
             String label=webSuggestionLabel(address);
             webSuggestion.setContentDescription(label);
             webSuggestion.setTooltipText(label);
@@ -2666,7 +2669,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         else if(c==11&&!DeviceSearch.hasSms(this)){emptyText.setText(R.string.ui_search_sms_by_sender_or_message);emptyAction.setText(R.string.ui_allow_sms);emptyAction.setVisibility(View.VISIBLE);}
         else if(c>=9)emptyText.setText(searchRunning?"Searching":"No results");
         else if(!state.loaded)emptyText.setText(R.string.ui_loading_index);else if(state.scanning)emptyText.setText(R.string.ui_building_file_index);
-        else if(state.entries.isEmpty()){emptyText.setText(state.error!=null&&!state.error.isEmpty()?state.error:"Find files and folders on this device");emptyAction.setText(index.isRootEnabled()||FileIndex.hasAccess(this)?"Build index":"Allow file access");emptyAction.setVisibility(View.VISIBLE);}
+        else if(state.entries.isEmpty()){emptyText.setText(state.error!=null&&!state.error.isEmpty()?state.error:getString(R.string.ui_no_files_indexed));emptyAction.setText(index.isRootEnabled()||FileIndex.hasAccess(this)?"Build index":"Allow file access");emptyAction.setVisibility(View.VISIBLE);}
         else emptyText.setText(R.string.ui_no_results);}
     private boolean isSelected(FileEntry e){return allSelected!=selection.contains(e.path());}
     private int gridTilePixels(){int width=results==null?getResources().getDisplayMetrics().widthPixels:results.getWidth();
@@ -3421,12 +3424,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                     h.root.setForeground(marked?h.selectionOutline:null);
                 }
             }
-            if(h.card==null){
-                int section=getSectionForPosition(pos);
-                boolean first=pos==0||getSectionForPosition(pos-1)!=section;
-                boolean last=pos==getCount()-1||getSectionForPosition(pos+1)!=section;
-                GroupedSurface.bind(h.root,theme,(first?GroupedSurface.START:0)|(last?GroupedSurface.END:0),marked||revealed);
-            }
+            if(h.card==null)GroupedSurface.fileRow(h.root,theme,marked||revealed);
             if(e!=null){h.name.setText(e.name);if (activeLayout==1) h.path.setText(displayFolderPath(e.parent));
                 Long mappedSize=storageMap?mapBytes(e):null;
                 String formatted=mappedSize!=null?(mappedSize<0?"Unknown size":size(mappedSize)):e.directory?"":size(e.size);
@@ -3465,7 +3463,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             h.picture.addView(h.image,new FrameLayout.LayoutParams(-1,-1));
             h.appOwner=AppOwnerBadges.overlay(MainActivity.this);
             int ownerEdge=dp(style==3?16:12);
-            h.picture.addView(h.appOwner,new FrameLayout.LayoutParams(ownerEdge,ownerEdge,Gravity.RIGHT|Gravity.BOTTOM));
+            h.picture.addView(h.appOwner,new FrameLayout.LayoutParams(ownerEdge,ownerEdge,Gravity.END|Gravity.BOTTOM));
             pictureFrame.ownerMark(h.appOwner);
             h.check=new ImageView(MainActivity.this);h.check.setId(R.id.file_selection_mark);
             h.check.setImageDrawable(FileSelectionMark.create(MainActivity.this,theme));
@@ -3490,7 +3488,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 return true;
             });
             int badge=dp(style==3?14:12);
-            h.picture.addView(h.check,new FrameLayout.LayoutParams(badge,badge,Gravity.RIGHT|Gravity.TOP));
+            h.picture.addView(h.check,new FrameLayout.LayoutParams(badge,badge,Gravity.END|Gravity.TOP));
             pictureFrame.marks(h.image,h.check);
             h.name=text("",14);h.name.setEllipsize(TextUtils.TruncateAt.MIDDLE);h.path=text("",11);h.path.setTextColor(MUTED);h.path.setSingleLine();h.path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             h.size=text("",11);h.date=text("",10.5f);h.size.setTextColor(MUTED);h.date.setTextColor(MUTED);
@@ -3505,7 +3503,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 LinearLayout meta=row();meta.setPadding(dp(6),0,dp(6),0);h.size.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);h.size.setSingleLine();h.date.setSingleLine();h.size.setEllipsize(TextUtils.TruncateAt.END);h.date.setEllipsize(TextUtils.TruncateAt.END);
                 int metaHeight=Math.max(dp(16),h.size.getLineHeight());meta.addView(h.size,new LinearLayout.LayoutParams(0,metaHeight,1));h.date.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);meta.addView(h.date,new LinearLayout.LayoutParams(0,metaHeight,1.5f));h.root.addView(meta);
             }else{h.root.setOrientation(LinearLayout.HORIZONTAL);h.root.setMinimumHeight(dp(style==2?48:54));
-                h.selectionOutline=FileSelectionMark.outline(theme,dp(1),dp(6));
+                h.selectionOutline=FileSelectionMark.outline(theme,dp(1),dp(GroupedSurface.FILE_ROW_RADIUS_DP));
                 h.root.addView(h.picture,new LinearLayout.LayoutParams(dp(48),dp(48)));
                 LinearLayout names=new LinearLayout(MainActivity.this);names.setOrientation(LinearLayout.VERTICAL);names.setPadding(dp(2),0,dp(6),0);h.name.setSingleLine();names.addView(h.name,new LinearLayout.LayoutParams(-1,dp(20)));if(style!=2)names.addView(h.path,new LinearLayout.LayoutParams(-1,dp(16)));
                 h.root.addView(names,new LinearLayout.LayoutParams(0,-2,1));LinearLayout meta=new LinearLayout(MainActivity.this);meta.setOrientation(LinearLayout.VERTICAL);h.size.setGravity(Gravity.END);h.date.setGravity(Gravity.END);meta.addView(h.size,new LinearLayout.LayoutParams(-1,dp(15)));meta.addView(h.date,new LinearLayout.LayoutParams(-1,dp(14)));h.root.addView(meta,new LinearLayout.LayoutParams(dp(62),-2));}

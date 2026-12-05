@@ -264,7 +264,7 @@ public final class LocationProbe extends Instrumentation {
     private void capture(String name)throws Exception{SystemClock.sleep(350);check(targetWindow(),"only capture isolated app window");Bitmap screen=getUiAutomation().takeScreenshot();check(screen!=null,"screenshot available");
         android.graphics.Rect region=onMain(()->{View root=((ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0);int[] at=new int[2];root.getLocationOnScreen(at);
             return new android.graphics.Rect(at[0]+root.getPaddingLeft(),at[1]+root.getPaddingTop(),at[0]+root.getWidth()-root.getPaddingRight(),at[1]+root.getHeight()-root.getPaddingBottom());});
-        region.intersect(0,0,screen.getWidth(),screen.getHeight());Bitmap image=Bitmap.createBitmap(screen,region.left,region.top,region.width(),region.height());
+        if (!region.intersect(0,0,screen.getWidth(),screen.getHeight())) throw new AssertionError("Expected control outside screenshot bounds");Bitmap image=Bitmap.createBitmap(screen,region.left,region.top,region.width(),region.height());
         File directory=new File(target.getExternalFilesDir(null),"location-screens");if(!directory.isDirectory()&&!directory.mkdirs())throw new java.io.IOException("Cannot create screenshot directory");
         try(FileOutputStream out=new FileOutputStream(new File(directory,name))){check(image.compress(Bitmap.CompressFormat.PNG,100,out),"screenshot saved");}
         finally{if(image!=screen)image.recycle();screen.recycle();}}

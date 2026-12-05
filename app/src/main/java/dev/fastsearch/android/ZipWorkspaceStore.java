@@ -91,6 +91,7 @@ final class ZipWorkspaceStore {
         Save(Backup backup, String revision) { this.backup = backup; this.revision = revision; }
     }
     static final class CommitUncertain extends IOException {
+        private static final long serialVersionUID = 1L;
         final Backup backup;
         CommitUncertain(Backup backup, IOException cause) {
             super("The ZIP might have changed. Open it again before retrying; the verified backup was kept.", cause);

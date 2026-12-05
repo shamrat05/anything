@@ -881,8 +881,8 @@ public final class UiProbe extends Instrumentation {
         check(onMain(()->{
             UiTheme dark=(UiTheme)field(activity,"theme");
             return dark.surface==android.graphics.Color.BLACK&&dark.chrome==android.graphics.Color.BLACK
-                    &&dark.primaryFill()==0xFF64A9F6&&dark.primaryInk()==android.graphics.Color.BLACK;
-        }),"dark activity keeps its AMOLED base and blue primary actions, even with wallpaper tint on");
+                    &&dark.primaryFill()==0xFFE5E5E5&&dark.primaryInk()==android.graphics.Color.BLACK;
+        }),"dark activity keeps its AMOLED base and monochrome primary actions, even with wallpaper tint on");
         verifyDarkSearchFocus();
         capture("ambient-dark.png");
         MainActivity old=activity;overflow("Appearance","Wallpaper tint");
@@ -909,12 +909,12 @@ public final class UiProbe extends Instrumentation {
         check(light.primaryFill()==0xFF181818&&light.primaryInk()==android.graphics.Color.WHITE
                 &&contrast(light.primaryInk(),light.primaryFill())>=4.5,
                 "graphite primary actions use accessible white labels");
-        check(light.accent==0xFF155CCE&&light.selectionLine()==light.accent,
-                "blue stays a distinct focus and selection cue");
+        check(light.accent==0xFF343434&&light.selectionLine()==light.accent,
+                "graphite remains a distinct focus and selection cue");
         for(int foreground:new int[]{light.ink,light.muted,light.accent}){
             for(int background:new int[]{light.surface,light.chrome,light.selected}){
                 check(contrast(foreground,background)>=4.5,
-                        "light text and blue controls have 4.5:1 contrast across canvas, chrome and selection");
+                        "light text and graphite controls have 4.5:1 contrast across canvas, chrome and selection");
             }
         }
         capture("ambient-light.png");
@@ -951,7 +951,7 @@ public final class UiProbe extends Instrumentation {
         try{check(getUiAutomation().injectInputEvent(down,true)&&getUiAutomation().injectInputEvent(up,true),
                 "tap the real dark search field");}finally{down.recycle();up.recycle();}
         await(()->onMain(()->searchFieldUses(((UiTheme)field(activity,"theme")).accent,true)),
-                "actual dark search has a uniform blue outline while focused and retains black fill");
+                "actual dark search has a uniform bright outline while focused and retains black fill");
         capture("ambient-dark-search-focused.png");
         blurDarkSearch();
         await(()->onMain(()->searchFieldUses(((UiTheme)field(activity,"theme")).searchOutline(),false)),
@@ -3094,7 +3094,7 @@ public final class UiProbe extends Instrumentation {
         check(screen != null,"capture display");
         android.graphics.Rect region=onMain(()->{View root=((ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0);int[] at=new int[2];root.getLocationOnScreen(at);
             return new android.graphics.Rect(at[0]+root.getPaddingLeft(),at[1]+root.getPaddingTop(),at[0]+root.getWidth()-root.getPaddingRight(),at[1]+root.getHeight()-root.getPaddingBottom());});
-        region.intersect(0,0,screen.getWidth(),screen.getHeight());
+        if (!region.intersect(0,0,screen.getWidth(),screen.getHeight())) throw new AssertionError("Expected control outside screenshot bounds");
         Bitmap screenshot=Bitmap.createBitmap(screen,region.left,region.top,region.width(),region.height());
         check(screenshot != null, "capture actual synthetic screen");
         File directory = new File(target.getExternalFilesDir(null), "probe-screens");

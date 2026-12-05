@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_drawer_close">Close sidebar</string>
+    <string name="storage_drawer_checking_space">Checking space…</string>
+</resources>

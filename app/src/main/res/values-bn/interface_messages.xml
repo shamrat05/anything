@@ -184,4 +184,5 @@
     <string name="ui_waiting_for_the_camera_to_return">ক্যামেরা থেকে ফেরার অপেক্ষায়…</string>
     <string name="ui_writing_and_checking_the_revised_zip">সংশোধিত ZIP লেখা ও যাচাই হচ্ছে…</string>
     <string name="ui_your_original_won_t_change">মূল ফাইল অক্ষত থাকবে।</string>
+    <string name="ui_no_files_indexed">ফাইল সূচিতে কিছু নেই</string>
 </resources>

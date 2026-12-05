@@ -340,7 +340,7 @@ public class BrowserActivity extends Activity {
         if(!privateWindow())
             addressChrome.addView(iconButton(getString(R.string.browser_workspace_downloads),R.drawable.ic_download,false,v->setQueue(!showingQueue)),
                     new LinearLayout.LayoutParams(dp(44),dp(48)));
-        ImageButton pageActions=iconButton(getString(R.string.browser_workspace_page_actions),R.drawable.ic_more,false,v->showPageActions());
+        ImageButton pageActions=iconButton(getString(R.string.browser_workspace_page_actions),R.drawable.ic_nav_more,false,v->showPageActions());
         addressChrome.addView(pageActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(addressChrome,new LinearLayout.LayoutParams(-1,dp(ADDRESS_CHROME_DP)));
         if(privateWindow()){
@@ -6071,11 +6071,10 @@ public class BrowserActivity extends Activity {
     private ImageButton iconButton(String description,int glyph,boolean primary,View.OnClickListener click){
         ImageButton v=new ImageButton(this,null,android.R.attr.borderlessButtonStyle);
         v.setImageResource(glyph);v.setContentDescription(description);v.setTooltipText(description);
-        int tint=primary?theme.primaryInk():theme.muted;
+        int tint=primary?theme.keyActionInk():theme.ink;
         v.setImageTintList(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
                 new int[]{(tint&0x00ffffff)|0x66000000,tint}));
-        v.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
-                primary?theme.primaryAction(dp(24)):null,AppSheet.shape(Color.WHITE,dp(24))));
+        v.setBackground(DesignSystem.iconSurface(this,theme,primary));
         v.setPadding(dp(13),dp(13),dp(13),dp(13));v.setOnClickListener(click);
         return v;
     }

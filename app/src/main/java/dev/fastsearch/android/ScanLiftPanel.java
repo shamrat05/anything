@@ -111,6 +111,7 @@ final class ScanLiftPanel extends LinearLayout {
     }
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     private final class ImagePreview extends View{
+        private final RectF imageFrame=new RectF();
         final boolean checker;Bitmap image;
         final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         ImagePreview(boolean checker){super(ScanLiftPanel.this.getContext());this.checker=checker;}
@@ -126,7 +127,8 @@ final class ScanLiftPanel extends LinearLayout {
             float scale=Math.min(getWidth()/(float)image.getWidth(),getHeight()/(float)image.getHeight());
             float x=(getWidth()-image.getWidth()*scale)/2,y=(getHeight()-image.getHeight()*scale)/2;
             brush.setStyle(Paint.Style.FILL);
-            canvas.drawBitmap(image,null,new RectF(x,y,x+image.getWidth()*scale,y+image.getHeight()*scale),brush);
+            imageFrame.set(x,y,x+image.getWidth()*scale,y+image.getHeight()*scale);
+            canvas.drawBitmap(image,null,imageFrame,brush);
             if(!checker){
                 ScanLiftPixels.Crop c=crop();
                 brush.setColor(Color.RED);brush.setStrokeWidth(dp(2));brush.setStyle(Paint.Style.STROKE);

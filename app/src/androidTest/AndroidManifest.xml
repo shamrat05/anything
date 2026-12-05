@@ -96,6 +96,7 @@
     <instrumentation android:name="dev.fastsearch.android.BrowserHlsDiscoveryProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserOfflineProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserChecklistProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.HomeWebSearchProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserPrivateWindowProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserHlsLargeMp4Probe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserServiceWorkerProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />

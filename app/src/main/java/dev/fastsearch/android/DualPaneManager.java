@@ -900,12 +900,12 @@ final class DualPaneManager {
                     badge=new ImageView(activity);
                     badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                     badge.setImageDrawable(FileSelectionMark.create(activity,theme));
-                    android.widget.FrameLayout.LayoutParams badgeLayout=new android.widget.FrameLayout.LayoutParams(dp(9),dp(9),Gravity.LEFT|Gravity.TOP);
-                    badgeLayout.leftMargin=dp(13);badgeLayout.topMargin=-dp(2);
+                    android.widget.FrameLayout.LayoutParams badgeLayout=new android.widget.FrameLayout.LayoutParams(dp(9),dp(9),Gravity.START|Gravity.TOP);
+                    badgeLayout.setMarginStart(dp(13));badgeLayout.topMargin=-dp(2);
                     artwork.addView(badge,badgeLayout);
                     ownerMark=AppOwnerBadges.overlay(activity);
-                    android.widget.FrameLayout.LayoutParams ownerLayout=new android.widget.FrameLayout.LayoutParams(dp(9),dp(9),Gravity.LEFT|Gravity.TOP);
-                    ownerLayout.leftMargin=dp(12);ownerLayout.topMargin=dp(12);artwork.addView(ownerMark,ownerLayout);
+                    android.widget.FrameLayout.LayoutParams ownerLayout=new android.widget.FrameLayout.LayoutParams(dp(9),dp(9),Gravity.START|Gravity.TOP);
+                    ownerLayout.setMarginStart(dp(12));ownerLayout.topMargin=dp(12);artwork.addView(ownerMark,ownerLayout);
                     item.addView(artwork, new LinearLayout.LayoutParams(dp(16), dp(16)));
                     title = sheet.text("", 14, theme.ink);
                     title.setSingleLine(); title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
@@ -917,7 +917,7 @@ final class DualPaneManager {
                     checked.setButtonTintList(choiceTint);
                     row.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
                     row.addView(checked, new LinearLayout.LayoutParams(dp(48), dp(48)));
-                    row.setTag(FileSelectionMark.outline(theme,dp(1),dp(5)));
+                    row.setTag(FileSelectionMark.outline(theme,dp(1),dp(GroupedSurface.FILE_ROW_RADIUS_DP)));
                 } else {
                     row = (LinearLayout) recycled; item = (LinearLayout) row.getChildAt(0);
                     checked = (CheckBox) row.getChildAt(1);
@@ -927,7 +927,7 @@ final class DualPaneManager {
                 }
                 FileEntry entry = getItem(position);
                 boolean picked = selected.containsKey(entry.path());
-                GroupedSurface.bind(row,theme,GroupedSurface.position(position,getCount()),picked);
+                GroupedSurface.fileRow(row,theme,picked);
                 row.setForeground(picked ? (android.graphics.drawable.Drawable)row.getTag() : null);
                 row.setActivated(picked);
                 badge.setVisibility(picked?View.VISIBLE:View.INVISIBLE);

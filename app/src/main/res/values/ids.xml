@@ -2,6 +2,7 @@
 <resources>
     <item type="id" name="query" />
     <item type="id" name="clear_search" />
+    <item type="id" name="home_web_search" />
     <item type="id" name="browse_locations" />
     <item type="id" name="results" />
     <item type="id" name="status" />

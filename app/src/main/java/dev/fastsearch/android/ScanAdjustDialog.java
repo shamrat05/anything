@@ -276,6 +276,7 @@ final class ScanAdjustDialog {
         private int dragCorner=-1;
         private float dragOffsetX,dragOffsetY;
         private final RectF photoBounds=new RectF();
+        private final RectF draw=new RectF(),selected=new RectF();
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path outline=new Path();
         Preview(boolean crop){super(activity);this.crop=crop;}
@@ -286,7 +287,7 @@ final class ScanAdjustDialog {
             int turns=crop?0:page.quarterTurns;
             float w=image.getWidth(),h=image.getHeight(),cx=getWidth()/2f,cy=getHeight()/2f;
             float scale=Math.min(getWidth()/((turns&1)==0?w:h),getHeight()/((turns&1)==0?h:w));
-            RectF draw=new RectF(cx-w*scale/2,cy-h*scale/2,cx+w*scale/2,cy+h*scale/2);
+            draw.set(cx-w*scale/2,cy-h*scale/2,cx+w*scale/2,cy+h*scale/2);
             paint.setStyle(Paint.Style.FILL);paint.setAlpha(255);paint.setFilterBitmap(crop||mode!=ScanPageTuning.Mode.BW);
             int layer=canvas.save();canvas.rotate(turns*90,cx,cy);
             canvas.drawBitmap(image,null,draw,paint);canvas.restoreToCount(layer);
@@ -296,7 +297,7 @@ final class ScanAdjustDialog {
             if(crop){
                 photoBounds.setEmpty();
                 ScanPageTuning.Pixels r=recipe().pixels((int)w,(int)h);
-                RectF selected=new RectF(draw.left+r.l*scale,draw.top+r.t*scale,draw.left+r.r*scale,draw.top+r.b*scale);
+                selected.set(draw.left+r.l*scale,draw.top+r.t*scale,draw.left+r.r*scale,draw.top+r.b*scale);
                 paint.setColor(0x88000000);
                 canvas.drawRect(draw.left,draw.top,draw.right,selected.top,paint);
                 canvas.drawRect(draw.left,selected.bottom,draw.right,draw.bottom,paint);

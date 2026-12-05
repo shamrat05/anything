@@ -433,12 +433,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
     }
     @SuppressWarnings("deprecation")
     private static Row query(ContentResolver resolver,Uri item,long id,String owner)throws IOException{
-        Cursor cursor;
-        if(Build.VERSION.SDK_INT>=30){
-            Bundle args=new Bundle();args.putInt(MediaStore.QUERY_ARG_MATCH_PENDING,MediaStore.MATCH_INCLUDE);
-            cursor=resolver.query(item,COLUMNS,args,null);
-        }else cursor=resolver.query(MediaStore.setIncludePending(item),COLUMNS,null,null,null);
-        try(Cursor row=cursor){
+        try(Cursor row=queryPending(resolver,item)){
             if(row==null||!row.moveToFirst()||row.getLong(0)!=id||!owner.equals(row.getString(2))
                     ||!isDownloadPath(row.getString(3))||row.isNull(4))return null;
             String name=row.getString(1);
@@ -448,6 +443,15 @@ final class BrowserDownloadDestination implements AutoCloseable {
                 return null;
             return new Row(name,path,pending==1);
         }
+    }
+    @SuppressWarnings("deprecation")
+    private static Cursor queryPending(ContentResolver resolver,Uri item){
+        if(Build.VERSION.SDK_INT>=30){
+            Bundle args=new Bundle();
+            args.putInt(MediaStore.QUERY_ARG_MATCH_PENDING,MediaStore.MATCH_INCLUDE);
+            return resolver.query(item,COLUMNS,args,null);
+        }
+        return resolver.query(MediaStore.setIncludePending(item),COLUMNS,null,null,null);
     }
     private static long exactId(Uri item){
         if(item==null||item.getQuery()!=null||item.getFragment()!=null)return -1;

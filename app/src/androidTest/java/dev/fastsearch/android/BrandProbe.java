@@ -37,7 +37,7 @@ public final class BrandProbe extends Instrumentation {
             try {
                 for (int theme : new int[]{1, 2}) {
                     prefs.edit().putInt("theme", theme).apply();
-                    check(UiTheme.fileTint(context, 2) == null, "folder gradient is not tinted");
+                    check(UiTheme.fileTint(context, 2) == null, "folder artwork keeps its authored neutral tones");
                     check(UiTheme.fileTint(context, 0) != null, "universal filter keeps its tint");
                     checkFileMarks(context);
                     UiTheme palette=UiTheme.resolve(context);
@@ -63,9 +63,9 @@ public final class BrandProbe extends Instrumentation {
                     check(icon.getPixel(7, 6) != icon.getPixel(7, 12), "front panel is distinct from the tab");
                     int left = icon.getPixel(4, 18), right = icon.getPixel(20, 12);
                     check(Color.alpha(left) == 255 && Color.alpha(right) == 255, "opaque at actual icon size");
-                    check(Color.green(left) < 120 && Color.green(right) > 155 && Color.blue(right) > 190,
+                    check(neutral(left) && neutral(right) && (theme==2?Color.red(left)>135:Color.red(right)<100),
                             String.format(java.util.Locale.ROOT,
-                                    "indigo through blue to cyan (theme %d: %08X to %08X)", theme, left, right));
+                                    "theme-appropriate graphite folder (theme %d: %08X to %08X)", theme, left, right));
                     try (java.io.FileOutputStream png = new java.io.FileOutputStream(
                             new java.io.File(context.getCacheDir(), "brand-folder-" + theme + ".png"))) {
                         check(icon.compress(Bitmap.CompressFormat.PNG, 100, png), "24dp folder render captured");
@@ -126,6 +126,7 @@ public final class BrandProbe extends Instrumentation {
         selected.recycle();
     }
 
+    private static boolean neutral(int color){return Color.red(color)==Color.green(color)&&Color.red(color)==Color.blue(color);}
     private static double contrast(int a,int b){
         double x=luminance(a),y=luminance(b);
         return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);

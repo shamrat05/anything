@@ -14,18 +14,18 @@ final class UiTheme {
     final boolean dark;
     final int ink, muted, surface, chrome, line, accent, selected, warning, skeleton, highlight;
     static final int AMOLED_BLACK=0xFF000000;
-    // Light uses paper, graphite ink and ash chrome; blue stays a semantic accent.
+    // Default controls use graphite neutrals; imported themes keep their validated accents.
     static final int LIGHT_SURFACE=0xFFFAFAFA, LIGHT_CHROME=0xFFEDEDED;
-    private UiTheme(boolean dark,boolean ambient,int tone,AppThemePackage imported){this.dark=dark;ink=dark?0xFFF0F2F5:0xFF181818;muted=dark?0xFFB3B6BD:0xFF515151;
+    private UiTheme(boolean dark,boolean ambient,int tone,AppThemePackage imported){this.dark=dark;ink=dark?0xFFF1F1F1:0xFF181818;muted=dark?0xFFB6B6B6:0xFF515151;
         // Dark canvas and chrome are OLED-off black; wallpaper tint remains a Light-theme option.
         surface=dark?AMOLED_BLACK:ambient?AmbientPalette.surface(false,tone):LIGHT_SURFACE;
-        chrome=dark?AMOLED_BLACK:ambient?AmbientPalette.chrome(false,tone):LIGHT_CHROME;line=dark?0xFF343840:0xFFB4B4B4;
-        accent=imported==null?(dark?0xFF64A9F6:0xFF155CCE):(dark?imported.darkAccent:imported.lightAccent);
-        selected=imported==null?(dark?0xFF0D1A27:0xFFE2EBFA):androidx.core.graphics.ColorUtils.blendARGB(surface,accent,0.16f);
-        warning=dark?0xFF262B3B:0xFFF1EEEA;
-        skeleton=dark?0xFF272B37:0xFFE5E5E5;highlight=dark?0xFF343A49:0xFFE9E9E9;}
+        chrome=dark?AMOLED_BLACK:ambient?AmbientPalette.chrome(false,tone):LIGHT_CHROME;line=dark?0xFF383838:0xFFB4B4B4;
+        accent=imported==null?(dark?0xFFE5E5E5:0xFF343434):(dark?imported.darkAccent:imported.lightAccent);
+        selected=imported==null?(dark?0xFF232323:0xFFE5E5E5):androidx.core.graphics.ColorUtils.blendARGB(surface,accent,0.16f);
+        warning=dark?0xFF302820:0xFFF1EEEA;
+        skeleton=dark?0xFF272727:0xFFE5E5E5;highlight=dark?0xFF363636:0xFFE9E9E9;}
     // Search needs a distinct boundary against OLED black without brightening the rest of the chrome.
-    int searchOutline(){return dark?0xFF526477:0xFF818181;}
+    int searchOutline(){return dark?0xFF666666:0xFF818181;}
     android.graphics.drawable.GradientDrawable searchFieldBackground(float radius,int strokeWidth){
         android.graphics.drawable.GradientDrawable drawable=AppSheet.shape(dark?surface:android.graphics.Color.WHITE,radius);
         if(dark){
@@ -36,7 +36,9 @@ final class UiTheme {
         }else drawable.setStroke(strokeWidth,searchOutline());
         return drawable;
     }
-    int selectionLine(){return dark?0xFF567DA5:accent;}
+    int selectionLine(){return dark&&accent==0xFFE5E5E5?0xFFA1A1A1:accent;}
+    int keyActionFill(){return accent==(dark?0xFFE5E5E5:0xFF343434)?(dark?0xFF8DB5FF:0xFF1857C1):accent;}
+    int keyActionInk(){return androidx.core.graphics.ColorUtils.calculateLuminance(keyActionFill())>.179?android.graphics.Color.BLACK:android.graphics.Color.WHITE;}
     int primaryFill(){return dark?accent:ink;}
     int primaryInk(){return dark?surface:android.graphics.Color.WHITE;}
     android.graphics.drawable.GradientDrawable primaryAction(float radius) {

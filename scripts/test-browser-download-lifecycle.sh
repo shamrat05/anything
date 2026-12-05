@@ -31,6 +31,7 @@ final class CloudDocuments {
 }
 EOF
 "${compiler[@]}" -source 8 -target 8 -Xlint:-options -cp "$sdk_jar" -d "$tmp/build" \
+  scripts/host/stubs/androidx/annotation/RequiresApi.java \
   app/src/main/java/dev/fastsearch/android/Browser{Rules,DirectDownload,DownloadProtocol,DownloadDataBudget,DownloadDataSettings,DownloadDestination,MediaTrace,FinishedDownloadReceipt,DownloadCheckpoint,DownloadFolder,DownloadRecordStore,DownloadQueuePolicy,ManagedDownloadDispatch,PublicTls,HlsMuxer,TransferRate,TransferConditions}.java \
   app/src/main/java/dev/fastsearch/android/{AacAdts,NativeDiscovery}.java \
   "$tmp/stub/dev/fastsearch/android/"{R,CloudDocuments}.java \

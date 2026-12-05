@@ -79,6 +79,8 @@ final class ScanSmartCropReview {
     }
     private static int dp(Activity app,int value){return Math.round(value*app.getResources().getDisplayMetrics().density);}
     private static final class Outline extends View{
+        private final RectF photoFrame=new RectF();
+        private final Path path=new Path();
         final Bitmap photo;final int turns;final ScanPerspective.Quad corners;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         final int outlineColor;
         Outline(Activity app,Bitmap photo,int turns,ScanPerspective.Quad corners,int tint){
@@ -91,8 +93,9 @@ final class ScanSmartCropReview {
             int save=canvas.save();canvas.translate(getWidth()/2f,getHeight()/2f);
             canvas.rotate(turns*90);canvas.scale(scale,scale);canvas.translate(-w/2f,-h/2f);
             paint.setStyle(Paint.Style.FILL);paint.setColor(0xffffffff);
-            canvas.drawBitmap(photo,null,new RectF(0,0,w,h),paint);
-            Path path=new Path();
+            photoFrame.set(0,0,w,h);
+            canvas.drawBitmap(photo,null,photoFrame,paint);
+            path.rewind();
             for(int i=0;i<4;i++){
                 float x=corners.x(i)*w/1000f,y=corners.y(i)*h/1000f;
                 if(i==0)path.moveTo(x,y);else path.lineTo(x,y);

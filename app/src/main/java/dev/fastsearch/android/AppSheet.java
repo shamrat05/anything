@@ -33,18 +33,19 @@ final class AppSheet extends Dialog {
     AppSheet(Activity activity,String title){this(activity,title,false);}
     AppSheet(Activity activity,String title,boolean reader){
         super(activity);this.reader=reader;requestWindowFeature(Window.FEATURE_NO_TITLE);theme=UiTheme.resolve(activity);
-        panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(20),dp(8),dp(20),dp(16));
+        panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(6),dp(16),dp(12));
         GradientDrawable frame=shape(theme.chrome,dp(24));
         frame.setStroke(dp(1),theme.line);
         panel.setBackground(frame);
         heading=new LinearLayout(activity);heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView label=titleLabel=text(title,18,theme.ink);label.setTypeface(activity.getResources().getFont(R.font.inter_medium));
         label.setMaxLines(2);label.setEllipsize(TextUtils.TruncateAt.END);
-        heading.addView(label,new LinearLayout.LayoutParams(0,dp(52),1));
+        label.setMinHeight(dp(DesignSystem.TOUCH_MIN_DP));
+        heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         ImageButton close=closeButton=new ImageButton(activity);close.setImageResource(R.drawable.ic_close);close.setContentDescription(activity.getText(R.string.app_sheet_close));
-        close.setImageTintList(ColorStateList.valueOf(theme.muted));close.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,shape(Color.WHITE,dp(24))));close.setPadding(dp(14),dp(14),dp(14),dp(14));close.setOnClickListener(v->{if(userClose==null)dismiss();else userClose.run();});
+        close.setImageTintList(ColorStateList.valueOf(theme.muted));close.setBackground(DesignSystem.iconSurface(activity,theme,false));close.setPadding(dp(14),dp(14),dp(14),dp(14));close.setOnClickListener(v->{if(userClose==null)dismiss();else userClose.run();});
         heading.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));panel.addView(heading);
-        content=new LinearLayout(activity);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(0,dp(4),0,dp(16));
+        content=new LinearLayout(activity);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(0,dp(4),0,dp(10));
         if(reader){
             panel.setBackgroundColor(theme.surface);
             panel.setPadding(dp(12),dp(4),dp(12),dp(8));
@@ -99,11 +100,32 @@ final class AppSheet extends Dialog {
 
     void headerAction(View action){heading.addView(action,heading.getChildCount()-1);}
     TextView text(String value,int size,int color){TextView text=new TextView(getContext());text.setText(value);text.setTextSize(size);text.setTextColor(color);text.setGravity(Gravity.CENTER_VERTICAL);text.setTypeface(getContext().getResources().getFont(R.font.inter));return text;}
-    Button action(String label,boolean primary,boolean destructive,Runnable action){Button button=new Button(getContext());button.setText(label);button.setAllCaps(false);button.setTextSize(14);button.setTypeface(getContext().getResources().getFont(R.font.inter_medium));
-        int fill=destructive?0xFFBD3046:theme.primaryFill();button.setTextColor(primary?(destructive?Color.WHITE:theme.primaryInk()):theme.ink);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),(primary&&!destructive?theme.primaryAction(dp(14)):shape(primary?fill:Color.TRANSPARENT,dp(14))),null));
-        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,dp(48),1);if(actions.getChildCount()>0)layout.leftMargin=dp(10);actions.addView(button,layout);
-        button.setOnClickListener(v->{dismiss();if(action!=null)action.run();});return button;}
+    Button action(String label,boolean primary,boolean destructive,Runnable action){
+        Button button=new Button(getContext());
+        button.setText(label);button.setAllCaps(false);button.setTextSize(14);
+        button.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+        button.setMinHeight(dp(DesignSystem.TOUCH_MIN_DP));button.setMinimumHeight(dp(DesignSystem.TOUCH_MIN_DP));
+        button.setPaddingRelative(dp(10),dp(7),dp(10),dp(7));button.setGravity(Gravity.CENTER);
+        button.setStateListAnimator(null);
+        int fill=primary?(destructive?0xFFBD3046:theme.keyActionFill()):Color.TRANSPARENT;
+        int ink=primary?(destructive?Color.WHITE:theme.keyActionInk()):theme.ink;
+        int[] disabled={-android.R.attr.state_enabled};
+        int radius=dp(DesignSystem.ACTION_RADIUS_DP);
+        button.setTextColor(new ColorStateList(new int[][]{disabled,new int[0]},new int[]{theme.muted,ink}));
+        android.graphics.drawable.StateListDrawable backgrounds=new android.graphics.drawable.StateListDrawable();
+        backgrounds.addState(disabled,shape(theme.skeleton,radius));
+        backgrounds.addState(new int[0],shape(fill,radius));
+        button.setBackground(new RippleDrawable(pressTint(ink),backgrounds,shape(Color.WHITE,radius)));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,-2,1);
+        if(actions.getChildCount()>0)layout.setMarginStart(dp(8));
+        actions.addView(button,layout);
+        button.setOnClickListener(v->{dismiss();if(action!=null)action.run();});
+        return button;
+    }
+
+    private static ColorStateList pressTint(int ink){
+        return ColorStateList.valueOf((ink&0x00FFFFFF)|0x2E000000);
+    }
     @Override public void show(){super.show();Window window=getWindow();if(window!=null){
         if(reader){window.setLayout(-1,-1);return;}
         int width=Math.min(getContext().getResources().getDisplayMetrics().widthPixels-dp(24),dp(560));window.setLayout(width,-2);WindowManager.LayoutParams layout=window.getAttributes();layout.y=dp(12);window.setAttributes(layout);}}

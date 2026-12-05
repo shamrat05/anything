@@ -37,6 +37,19 @@ final class DesignSystem {
         return view;
     }
 
+    static android.graphics.drawable.Drawable iconSurface(Context context, UiTheme theme, boolean primary) {
+        int radius=dp(context,24);
+        int ink=primary?theme.keyActionInk():theme.ink;
+        int fill=primary?theme.keyActionFill():(theme.dark?0xFF232323:0xFFF2F2F2);
+        GradientDrawable shape=AppSheet.shape(fill,radius);
+        if(!primary)shape.setStroke(dp(context,1),theme.line);
+        RippleDrawable ripple=new RippleDrawable(ColorStateList.valueOf((ink&0x00FFFFFF)|0x2B000000),
+                shape,AppSheet.shape(Color.WHITE,radius));
+        // The visible capsule is smaller than its 48dp hit target.
+        return new android.graphics.drawable.InsetDrawable(ripple,dp(context,2),dp(context,4),
+                dp(context,2),dp(context,4));
+    }
+
     static Button action(Context context, UiTheme theme, boolean primary) {
         Button button = new Button(context);
         button.setAllCaps(false);
@@ -49,14 +62,16 @@ final class DesignSystem {
                 dp(context, SPACE_LARGE_DP), dp(context, SPACE_MEDIUM_DP));
         button.setTextColor(new ColorStateList(
                 new int[][] {new int[] {-android.R.attr.state_enabled}, new int[0]},
-                new int[] {theme.muted, primary ? theme.primaryInk() : theme.ink}));
-        GradientDrawable fill = primary ? theme.primaryAction(dp(context, ACTION_RADIUS_DP))
+                new int[] {theme.muted, primary ? theme.keyActionInk() : theme.ink}));
+        GradientDrawable fill = primary ? AppSheet.shape(theme.keyActionFill(),dp(context, ACTION_RADIUS_DP))
                 : AppSheet.shape(Color.TRANSPARENT, dp(context, ACTION_RADIUS_DP));
         GradientDrawable inactive = AppSheet.shape(theme.skeleton, dp(context, ACTION_RADIUS_DP));
         android.graphics.drawable.StateListDrawable state = new android.graphics.drawable.StateListDrawable();
         state.addState(new int[] {-android.R.attr.state_enabled}, inactive);
         state.addState(new int[0], fill);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line), state, null));
+        button.setStateListAnimator(null);
+        int ink=primary?theme.keyActionInk():theme.ink;
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf((ink&0x00FFFFFF)|0x2B000000), state, AppSheet.shape(Color.WHITE,dp(context,ACTION_RADIUS_DP))));
         return button;
     }
 
