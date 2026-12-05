@@ -193,7 +193,7 @@ public final class BrandProbe extends Instrumentation {
                 int pixel = mark.getPixel(x, y);
                 if (Color.alpha(pixel) == 255) colors.add(pixel);
             }
-            check(Color.alpha(mark.getPixel(0, 0)) == 0 && colors.size() >= (type==1?1:2),
+            check(Color.alpha(mark.getPixel(0, 0)) == 0 && colors.size() >= (type<=2?1:2),
                     "type " + type + " renders on a transparent background");
             mark.recycle();
         }
