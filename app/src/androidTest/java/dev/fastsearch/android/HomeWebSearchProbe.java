@@ -120,6 +120,21 @@ public final class HomeWebSearchProbe extends Instrumentation {
                 require(row.getGlobalVisibleRect(visible)&&visible.height()>=DesignSystem.dp(screen,48),
                         "bottom toolbar remains fully touchable");
             });
+            onUi(() -> screen.findViewById(R.id.overflow).performClick());
+            waitForIdleSync();
+            onUi(() -> {
+                android.app.Dialog menu=(android.app.Dialog)field(screen,"navigationMenu");
+                require(menu!=null&&menu.isShowing(),"bottom actions menu opens");
+                View list=listIn(menu.getWindow().getDecorView());
+                int[] anchor=new int[2], panel=new int[2];
+                row.getLocationOnScreen(anchor);
+                require(list!=null&&list.getHeight()>=DesignSystem.dp(screen,4*48),
+                        "bottom actions can display at least four normal-height rows");
+                list.getLocationOnScreen(panel);
+                require(panel[1]+list.getHeight()<=anchor[1],
+                        "the tall bottom menu opens above its trigger");
+                menu.dismiss();
+            });
         } finally {
             setSearchPosition(screen,previous?R.string.home_search_bar_bottom:R.string.home_search_bar_top);
         }

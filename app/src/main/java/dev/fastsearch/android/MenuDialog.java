@@ -199,7 +199,7 @@ final class MenuDialog extends Dialog {
                 filterChanged();
                 if(item.isCheckable())list.announceForAccessibility(item.getTitle()+(item.isChecked()?", on":", off"));
             }else{String value=item.getTitle().toString();dismiss();action.accept(value);}});
-        setContentView(content);position();render();
+        setContentView(content);render();
         if(android.animation.ValueAnimator.areAnimatorsEnabled())animateFromAnchor(content);
     }
     private Button footerButton(String label,Runnable click){
@@ -301,22 +301,42 @@ final class MenuDialog extends Dialog {
         return R.drawable.ic_more;
     }
     private int dp(int value){return Math.round(value*getContext().getResources().getDisplayMetrics().density);}
-    private void position(){Rect frame=new Rect();anchor.getWindowVisibleDisplayFrame(frame);int[] at=new int[2];anchor.getLocationOnScreen(at);
-        int width=Math.min(dp(columns>1?380:272),frame.width()-dp(16));int y=Math.max(frame.top+dp(8),at[1]+anchor.getHeight());
-        // Reserve enough room even above a visible keyboard; the rows scroll on short windows.
-        y=Math.min(y,Math.max(frame.top+dp(8),frame.bottom-dp(160)));
-        maxHeight=Math.max(dp(96),frame.bottom-y-dp(8));
+    private void position(int desiredHeight,int usefulHeight){
+        Rect frame=new Rect();anchor.getWindowVisibleDisplayFrame(frame);
+        int[] at=new int[2];anchor.getLocationOnScreen(at);
+        int margin=dp(8),top=frame.top+margin,bottom=Math.max(top+1,frame.bottom-margin);
+        int edgeTop=Math.max(top,Math.min(at[1],bottom));
+        int edgeBottom=Math.max(top,Math.min(at[1]+anchor.getHeight(),bottom));
+        int above=edgeTop-top,below=bottom-edgeBottom;
+        // Prefer the anchored side that fits. Near the bottom the menu opens upward,
+        // and only overlaps the anchor if neither side can show a useful number of rows.
+        boolean opensBelow=below>=desiredHeight||above<desiredHeight&&below>=above;
+        int available=opensBelow?below:above;
+        int height=Math.min(desiredHeight,available);
+        int y;
+        if(available<Math.min(desiredHeight,usefulHeight)){
+            height=Math.min(desiredHeight,bottom-top);
+            y=opensBelow?Math.min(edgeBottom,bottom-height):Math.max(top,edgeTop-height);
+        }else{
+            y=opensBelow?edgeBottom:edgeTop-height;
+        }
+        maxHeight=Math.max(1,height);
+        int width=Math.max(1,Math.min(dp(columns>1?380:272),frame.width()-margin*2));
         int aligned=at[0]+anchor.getWidth()/2<frame.centerX()?at[0]:at[0]+anchor.getWidth()-width;
-        int left=Math.max(frame.left+dp(8),Math.min(aligned,frame.right-width-dp(8)));
+        int left=Math.max(frame.left+margin,Math.min(aligned,frame.right-width-margin));
         WindowManager.LayoutParams params=getWindow().getAttributes();params.gravity=Gravity.TOP|Gravity.LEFT;
         params.x=left-frame.left;
-        params.y=y-frame.top;params.width=width;params.height=WindowManager.LayoutParams.WRAP_CONTENT;getWindow().setAttributes(params);
+        params.y=y-frame.top;params.width=width;params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+        getWindow().setAttributes(params);
     }
     private void render(){clearPick();boolean nested=levels.size()>1;header.setVisibility(nested||applyAction!=null?View.VISIBLE:View.GONE);back.setVisibility(nested?View.VISIBLE:View.GONE);
         title.setText(titles.get(titles.size()-1));back.setContentDescription("Back to "+titles.get(Math.max(0,titles.size()-2)));
         items.clear();Menu current=levels.get(levels.size()-1);for(int n=0;n<current.size();n++)if(current.getItem(n).isVisible())items.add(current.getItem(n));
-        int space=Math.max(rowHeight,maxHeight-dp(10)-(nested||applyAction!=null?rowHeight:0)-(applyAction!=null?dp(48):0));
-        list.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.min(rowHeight*((items.size()+columns-1)/columns),space)));
+        int rows=(items.size()+columns-1)/columns;
+        int chrome=dp(10)+(nested||applyAction!=null?rowHeight:0)+(applyAction!=null?dp(48):0);
+        position(chrome+Math.max(1,rows)*rowHeight,chrome+4*rowHeight);
+        int space=Math.max(1,maxHeight-chrome);
+        list.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.min(rowHeight*rows,space)));
         list.setVisibility(items.isEmpty()?View.GONE:View.VISIBLE);empty.setVisibility(items.isEmpty()?View.VISIBLE:View.GONE);
         adapter.notifyDataSetChanged();list.setSelection(0);setTitle(titles.get(titles.size()-1));
         if(nested)back.requestFocus();else if(!items.isEmpty())list.requestFocus();
