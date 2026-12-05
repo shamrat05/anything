@@ -494,7 +494,9 @@ public final class DocumentScanProbe extends Instrumentation {
                     View root=sheet.getWindow().getDecorView();
                     View second=named(root,"Page 2");
                     View use=named(root,"Use selection");
-                    require(second instanceof android.widget.CheckBox&&second.performClick(),"tap thumbnail row to exclude one page");
+                    require(second instanceof android.widget.CheckBox,"thumbnail row is a native checkbox");
+                    second.performClick();
+                    require(!((android.widget.CheckBox)second).isChecked(),"tap thumbnail row to exclude one page");
                     require(use!=null&&use.performClick(),"confirm visual selection");
                 }finally{sheet.dismiss();}
             }catch(ReflectiveOperationException e){throw new AssertionError(e);}
