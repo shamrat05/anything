@@ -88,7 +88,7 @@ public final class LocalScriptActivity extends Activity {
         status = ui.text("Pick a .sh file from Internal storage or an SD card. For downloads, open Internal storage › Download. Nothing runs when you open it.", 14, theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (!verifiedDescriptorAvailable())
-            status.setText("Reading local scripts safely requires Android 11 or newer.");
+            status.setText(R.string.ui_reading_local_scripts_safely_requires_android_11_or_newer);
         ui.add(actions,status,8,0);
         LinearLayout links=ui.row();
         sourceJump=ui.action("Go to source",false,()->ui.reveal(file));
@@ -155,7 +155,7 @@ public final class LocalScriptActivity extends Activity {
                     DocumentsContract.buildDocumentUri(STORAGE_PROVIDER, PROBE_FOLDER));
         picking = true;
         try { startActivityForResult(picker, PICK_SCRIPT); }
-        catch (RuntimeException unavailable) { picking = false; status.setText("Android’s local file picker is unavailable."); }
+        catch (RuntimeException unavailable) { picking = false; status.setText(R.string.ui_android_s_local_file_picker_is_unavailable); }
         updateControls();
     }
 
@@ -171,10 +171,10 @@ public final class LocalScriptActivity extends Activity {
     private void read(Uri uri) {
         if (job != null || dead) return;
         program = null;
-        file.setText("Script preview");
+        file.setText(R.string.ui_script_preview);
         source.setText("");
         setOutput(null);
-        status.setText("Reading the selected script…");
+        status.setText(R.string.ui_reading_the_selected_script);
         Job reading = new Job(false);
         job = reading;
         updateControls();
@@ -222,7 +222,7 @@ public final class LocalScriptActivity extends Activity {
             main.post(() -> {
                 if (dead || job != reading) return;
                 job = null;
-                if (reading.cancelled.get()) { status.setText("Reading cancelled."); updateControls(); return; }
+                if (reading.cancelled.get()) { status.setText(R.string.ui_reading_cancelled); updateControls(); return; }
                 if (name != null) file.setText(safePreview(name));
                 if (raw != null) source.setText(safePreview(raw));
                 program = checked;
@@ -249,7 +249,7 @@ public final class LocalScriptActivity extends Activity {
     private void launch(LocalScript.Program selected) {
         Job running = new Job(true);
         job = running;
-        status.setText("Running locally…");
+        status.setText(R.string.ui_running_locally);
         setOutput(null);
         updateControls();
         worker.execute(() -> {
@@ -257,7 +257,7 @@ public final class LocalScriptActivity extends Activity {
             main.post(() -> {
                 if (dead || job != running) return;
                 job = null;
-                if (running.cancelled.get() || result.status == LocalScript.Status.CANCELLED) status.setText("Run cancelled.");
+                if (running.cancelled.get() || result.status == LocalScript.Status.CANCELLED) status.setText(R.string.ui_run_cancelled);
                 else if (result.status == LocalScript.Status.EXITED) status.setText("Finished · Exit " + result.exitCode);
                 else status.setText(result.message);
                 boolean cancelled=running.cancelled.get()||result.status==LocalScript.Status.CANCELLED;

@@ -59,17 +59,17 @@ final class ScanLiftPanel extends LinearLayout {
                 source.invalidate();schedule();
             });
         }
-        CheckBox paper=new CheckBox(context);paper.setText("Remove light paper");paper.setTextColor(theme.ink);
+        CheckBox paper=new CheckBox(context);paper.setText(R.string.ui_remove_light_paper);paper.setTextColor(theme.ink);
         paper.setChecked(true);addView(paper);
         SeekBar cutoff=slider("Paper removal",150,threshold,theme,value->{threshold=value;schedule();});
         paper.setOnCheckedChangeListener((ignored,enabled)->{clean=enabled;cutoff.setEnabled(enabled);schedule();});
         status=label("Preparing crop preview…",theme);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(status);
-        use=new Button(context);use.setAllCaps(false);use.setText("Use lifted mark");use.setTextColor(theme.accent);
+        use=new Button(context);use.setAllCaps(false);use.setText(R.string.ui_use_lifted_mark);use.setTextColor(theme.accent);
         use.setMinHeight(dp(48));use.setEnabled(false);
         use.setOnClickListener(v->{removeCallbacks(sample);if(stale)render();if(lifted!=null)finish.accept(lifted);});
         addView(use);
-        save=new Button(context);save.setAllCaps(false);save.setText("Save transparent PNG copy");
+        save=new Button(context);save.setAllCaps(false);save.setText(R.string.ui_save_transparent_png_copy);
         save.setTextColor(theme.accent);save.setMinHeight(dp(48));save.setEnabled(false);
         save.setOnClickListener(v->{removeCallbacks(sample);if(stale)render();
             if(!saving&&lifted!=null&&transparent)saveCopy.accept(lifted);});

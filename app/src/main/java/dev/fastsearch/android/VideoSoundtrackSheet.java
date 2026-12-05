@@ -70,8 +70,8 @@ final class VideoSoundtrackSheet {
                 main.post(()->{
                     if(!sheet.isShowing())return;
                     busy(false);
-                    if(found.isEmpty()){status.setText("No AAC M4A files found here. Move one beside the video first.");return;}
-                    status.setText("Choose an audio file to add, replace, or mix with the current soundtrack.");
+                    if(found.isEmpty()){status.setText(R.string.ui_no_aac_m4a_files_found_here_move_one_beside_the);return;}
+                    status.setText(R.string.ui_choose_an_audio_file_to_add_replace_or_mix_with);
                     for(String path:found)makeOption(path);
                 });
             }catch(Exception failure){failure(failure,"Couldn’t read this folder.");}
@@ -95,18 +95,18 @@ final class VideoSoundtrackSheet {
     }
     private void review(){
         String audio=selected;if(audio==null)return;
-        busy(true);status.setText("Checking both media tracks…");
+        busy(true);status.setText(R.string.ui_checking_both_media_tracks);
         start(()->{
             try{
                 VideoSoundtrack.Plan prepared=VideoSoundtrack.prepare(video,identity,audio);
                 main.post(()->{
                     if(!sheet.isShowing())return;
-                    plan=prepared;options.setVisibility(View.GONE);next.setText("Save MP4 copy");
+                    plan=prepared;options.setVisibility(View.GONE);next.setText(R.string.ui_save_mp4_copy);
                     renderReview();
                     mixing=new LinearLayout(sheet.getContext());mixing.setOrientation(LinearLayout.VERTICAL);
                     if(prepared.video.tracks.size()>1){
                         if(VideoSoundtrack.canMix(prepared)){
-                            mixMode=new Switch(sheet.getContext());mixMode.setText("Mix both audio tracks");mixMode.setMinHeight(sheet.dp(48));
+                            mixMode=new Switch(sheet.getContext());mixMode.setText(R.string.ui_mix_both_audio_tracks);mixMode.setMinHeight(sheet.dp(48));
                             mixing.addView(mixMode);
                             TextView levels=sheet.text("Original 50% · Added 50%",14,sheet.theme.ink);
                             mixing.addView(levels);
@@ -134,8 +134,8 @@ final class VideoSoundtrackSheet {
                         if(busy)return;
                         sheet.actions.removeView(change);change=null;plan=null;
                         clearMixControls();
-                        options.setVisibility(View.VISIBLE);next.setText("Review soundtrack");
-                        status.setText("Choose a different audio file.");
+                        options.setVisibility(View.VISIBLE);next.setText(R.string.ui_review_soundtrack);
+                        status.setText(R.string.ui_choose_a_different_audio_file);
                     });
                     busy(false);
                 });

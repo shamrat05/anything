@@ -145,7 +145,7 @@ final class DualPaneManager {
         activeLabel.setSingleLine(); activeLabel.setEllipsize(TextUtils.TruncateAt.END);
         toolbar.addView(activeLabel, new LinearLayout.LayoutParams(0, dp(48), 1));
         sync = new Button(activity);
-        sync.setAllCaps(false); sync.setText("Sync"); sync.setTextColor(theme.ink);
+        sync.setAllCaps(false); sync.setText(R.string.ui_sync); sync.setTextColor(theme.ink);
         sync.setMinWidth(0); sync.setMinimumWidth(0); sync.setPadding(0, 0, 0, 0);
         sync.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line), null,
                 AppSheet.shape(Color.WHITE, dp(8))));
@@ -731,7 +731,7 @@ final class DualPaneManager {
             emptyBody.setPadding(dp(12), dp(8), dp(12), dp(8));
             empty = sheet.text("", 14, theme.muted); empty.setGravity(Gravity.CENTER);
             emptyBody.addView(empty, new LinearLayout.LayoutParams(-1, -2));
-            retry = new Button(activity); retry.setText("Retry"); retry.setAllCaps(false);
+            retry = new Button(activity); retry.setText(R.string.ui_retry); retry.setAllCaps(false);
             retry.setMinHeight(dp(48)); retry.setMinWidth(dp(72)); retry.setTextColor(theme.ink); retry.setOnClickListener(v -> refresh());
             emptyBody.addView(retry, new LinearLayout.LayoutParams(-2, -2));
             panel.addView(emptyBody, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -820,7 +820,7 @@ final class DualPaneManager {
             cancellation = signal; path = next; ready = false; loading = true;
             rememberState();
             if (!keepSelected) selected.clear();
-            entries = Collections.emptyList(); empty.setText("Opening folder…");
+            entries = Collections.emptyList(); empty.setText(R.string.ui_opening_folder);
             retry.setVisibility(View.GONE); adapter.notifyDataSetChanged(); render();
             try {
                 request = worker.submit(() -> {
@@ -848,7 +848,7 @@ final class DualPaneManager {
                     });
                 });
             } catch (RejectedExecutionException ending) {
-                loading = false; empty.setText("File access is busy."); retry.setVisibility(View.VISIBLE); render();
+                loading = false; empty.setText(R.string.ui_file_access_is_busy); retry.setVisibility(View.VISIBLE); render();
             }
         }
 

@@ -86,22 +86,22 @@ public final class TerminalWorkbenchActivity extends Activity {
 
     private void fillExample(){
         if(!foreground||closed||pending!=null||prompt!=null||typed.length()!=0)return;
-        typed.setText("echo Hello from Anything");
-        status.setText("Example loaded. Review it before running.");
+        typed.setText(R.string.ui_echo_hello_from_anything);
+        status.setText(R.string.ui_example_loaded_review_it_before_running);
     }
 
     private void handoff(){
         if(!foreground||pending!=null||prompt!=null)return;
         ComponentName pinned=TerminalHandoff.target(this);
-        if(pinned==null){status.setText("Termux is not installed or available in this Android profile. No app was opened.");return;}
+        if(pinned==null){status.setText(R.string.ui_termux_is_not_installed_or_available_in_this_android_profile);return;}
         prompt=new AlertDialog.Builder(this).setTitle("Open Termux separately?")
                 .setMessage("Opens Termux in its own task. Anything sends no command, draft, file or permission. Termux controls its own startup and any permissions or root approval.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Open Termux",(d,w)->{
                     if(!foreground||closed||isFinishing())return;
                     Intent launch=pinned.equals(TerminalHandoff.target(this))?TerminalHandoff.launchIntent(pinned):null;
-                    if(launch==null){status.setText("The Termux launcher changed. Open it again from the button.");return;}
+                    if(launch==null){status.setText(R.string.ui_the_termux_launcher_changed_open_it_again_from_the_button);return;}
                     try{startActivity(launch);}
-                    catch(RuntimeException unavailable){status.setText("Android could not open Termux. No command was sent.");}
+                    catch(RuntimeException unavailable){status.setText(R.string.ui_android_could_not_open_termux_no_command_was_sent);}
                 }).create();
         prompt.setOnDismissListener(d->prompt=null);ui.showConfirmation(prompt);
     }
@@ -111,7 +111,7 @@ public final class TerminalWorkbenchActivity extends Activity {
         LocalScript.Program accepted;
         try{accepted=LocalScript.compile(source);}
         catch(LocalScript.Unsupported unsupported){status.setText("Not run. "+unsupported.getMessage());return;}
-        if(accepted.commands()==0){status.setText("Enter at least one supported command.");return;}
+        if(accepted.commands()==0){status.setText(R.string.ui_enter_at_least_one_supported_command);return;}
         LinearLayout review=ui.column();review.setPadding(dp(14),dp(4),dp(14),dp(10));
         review.addView(label("Run this exact in-memory draft once? No shell, files, root or network.",14,theme.muted));
         TextView listing=label(source,14,theme.ink);listing.setTypeface(Typeface.MONOSPACE);review.addView(listing);
@@ -125,7 +125,7 @@ public final class TerminalWorkbenchActivity extends Activity {
     }
     private void run(LocalScript.Program accepted){
         AtomicBoolean token=new AtomicBoolean();pending=token;
-        showOutput(null);status.setText("Running reviewed built-ins…");enable();
+        showOutput(null);status.setText(R.string.ui_running_reviewed_built_ins);enable();
         worker.execute(()->{
             LocalScript.Result result=accepted.run(token::get);
             runOnUiThread(()->{
@@ -141,7 +141,7 @@ public final class TerminalWorkbenchActivity extends Activity {
     }
     private void cancelWork(){
         AtomicBoolean active=pending;
-        if(active!=null){active.set(true);status.setText("Canceling the run…");}
+        if(active!=null){active.set(true);status.setText(R.string.ui_canceling_the_run);}
         enable();
     }
     private void showOutput(String result){
@@ -162,7 +162,7 @@ public final class TerminalWorkbenchActivity extends Activity {
     @Override protected void onPause(){
         foreground=false;
         if(prompt!=null)prompt.dismiss();
-        if(pending!=null){pending.set(true);pending=null;showOutput(null);status.setText("Run canceled when this screen left the foreground.");}
+        if(pending!=null){pending.set(true);pending=null;showOutput(null);status.setText(R.string.ui_run_canceled_when_this_screen_left_the_foreground);}
         enable();super.onPause();
     }
     @Override protected void onDestroy(){closed=true;worker.shutdownNow();super.onDestroy();}

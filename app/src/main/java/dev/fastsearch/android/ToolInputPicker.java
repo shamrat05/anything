@@ -600,7 +600,7 @@ public final class ToolInputPicker extends Activity {
     private void confirmSelection(){
         if(selected.isEmpty()||picking||closed)return;
         ArrayList<Selection> requested=new ArrayList<>(selected.values());
-        picking=true;updateSelection();status.setText("Verifying your selection…");
+        picking=true;updateSelection();status.setText(R.string.ui_verifying_your_selection);
         io.submit(()->{
             ArrayList<Selection> accepted=new ArrayList<>();
             ArrayList<String> revoked=new ArrayList<>();
@@ -621,7 +621,7 @@ public final class ToolInputPicker extends Activity {
         });
     }
     private void showLocations(){
-        folder=null;navigating=false;breadcrumb.setText("Locations");
+        folder=null;navigating=false;breadcrumb.setText(R.string.ui_locations);
         for(Map.Entry<String,String> volume:roots.entrySet())visible.add(new Row(volume.getKey(),volume.getValue(),true));
         String primary=primary();
         if(roots.containsKey(primary)){
@@ -658,8 +658,8 @@ public final class ToolInputPicker extends Activity {
         if(navigating||picking||closed)return;
         if(row.folder){allStorage=false;load(row.path,true);return;}
         if(selected.remove(row.path)!=null){updateSelection();status.setText("");return;}
-        if(selected.size()>=limit&&limit>1){status.setText("Selection limit reached. Remove a file before choosing another.");return;}
-        picking=true;updateSelection();status.setText("Checking this file…");
+        if(selected.size()>=limit&&limit>1){status.setText(R.string.ui_selection_limit_reached_remove_a_file_before_choosing_another);return;}
+        picking=true;updateSelection();status.setText(R.string.ui_checking_this_file);
         io.submit(()->{
             Selection accepted=null;
             try{accepted=capture(this,row.path,profile,null);}catch(Exception rejected){/* Show one stable inline error. */}

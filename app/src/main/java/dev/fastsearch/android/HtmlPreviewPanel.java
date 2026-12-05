@@ -318,7 +318,7 @@ final class HtmlPreviewPanel extends LinearLayout {
     private void loadAssets(){
         if(closed)return;
         cancelBuild();int request=turn;
-        status.setText("Reading supported folder assets…");
+        status.setText(R.string.ui_reading_supported_folder_assets);
         try {
             pending=WORK.submit(()->{
                 long deadline=System.nanoTime()+5_000_000_000L;
@@ -345,7 +345,7 @@ final class HtmlPreviewPanel extends LinearLayout {
                 });
             });
         } catch(RejectedExecutionException busy){
-            status.setText("Another preview is finishing. Try again.");
+            status.setText(R.string.ui_another_preview_is_finishing_try_again);
         }
     }
     private String word(int resource){return getContext().getString(resource);}

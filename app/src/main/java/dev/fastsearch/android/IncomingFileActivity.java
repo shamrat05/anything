@@ -41,7 +41,7 @@ public final class IncomingFileActivity extends Activity {
         super.onCreate(state);
         theme.bars(this);
         build();
-        detail.setText("Checking the file’s read access…");
+        detail.setText(R.string.ui_checking_the_file_s_read_access);
         CancellationSignal workerSignal=new CancellationSignal();
         Intent incoming=getIntent();
         android.content.Context app=getApplicationContext();
@@ -51,7 +51,7 @@ public final class IncomingFileActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(theme.chrome);
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_VERTICAL);content.setPadding(dp(23),dp(24),dp(23),dp(24));
-        title=new TextView(this);title.setText("Open in Anything");title.setTextSize(24);title.setTextColor(theme.ink);
+        title=new TextView(this);title.setText(R.string.browser_transfer_ui_open_anything);title.setTextSize(24);title.setTextColor(theme.ink);
         title.setMaxLines(3);title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
         content.addView(title,new LinearLayout.LayoutParams(-1,-2));
@@ -67,8 +67,8 @@ public final class IncomingFileActivity extends Activity {
     private void showFile(IncomingFile.Verified file){
         verified=file;
         title.setText(file.name);buttons.removeAllViews();
-        if(file.path!=null)detail.setText("Anything verified the exact file in shared storage.");
-        else detail.setText("The other app didn’t reveal a verifiable location. Search by name can show other files with the same name.");
+        if(file.path!=null)detail.setText(R.string.ui_anything_verified_the_exact_file_in_shared_storage);
+        else detail.setText(R.string.ui_the_other_app_didn_t_reveal_a_verifiable_location_search);
         if(file.path!=null)addButton("Locate in Anything",()->navigate(file,true));
         if(file.canPreview())addButton("Preview read-only",()->preview(file));
         else detail.append("\n\nNo read-only preview is available for this file.");
@@ -77,7 +77,7 @@ public final class IncomingFileActivity extends Activity {
     }
     private void preview(IncomingFile.Verified file){
         if(future!=null)return;
-        detail.setText("Preparing the requested read-only preview…");
+        detail.setText(R.string.ui_preparing_the_requested_read_only_preview);
         CancellationSignal workerSignal=new CancellationSignal();
         android.content.Context app=getApplicationContext();
         run(workerSignal,()->file.openPreview(app,workerSignal),uri->{

@@ -1028,7 +1028,7 @@ final class CleanerSheet {
                 clear.setEnabled(!review.entries.isEmpty());
                 clear.setOnClickListener(v->{
                     clear.setEnabled(false);
-                    result.setText("Clearing reviewed thumbnails…");
+                    result.setText(R.string.ui_clearing_reviewed_thumbnails);
                     worker.submit(()->{
                         ThumbnailStore.CacheReceipt receipt=ThumbnailStore.clearReviewedCache(activity,review);
                         ui.post(()->{
@@ -1344,7 +1344,7 @@ final class CleanerSheet {
         View first=files.getChildAt(0);
         int top=first==null?0:first.getTop()-files.getPaddingTop();
         final TextView message=detail==null?null:previewStatus(detail);
-        if(message!=null)message.setText("Checking current file access…");
+        if(message!=null)message.setText(R.string.ui_checking_current_file_access);
         try{
             previewTask=worker.submit(()->{
                 String checked=null;
@@ -1371,7 +1371,7 @@ final class CleanerSheet {
                 });
             });
         }catch(java.util.concurrent.RejectedExecutionException busy){
-            if(message!=null)message.setText("File access is busy. Try again.");
+            if(message!=null)message.setText(R.string.audio_join_busy);
         }
     }
 

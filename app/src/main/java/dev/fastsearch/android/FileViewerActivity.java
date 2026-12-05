@@ -1825,7 +1825,7 @@ public final class FileViewerActivity extends Activity {
                     });
                 });
             } catch(java.util.concurrent.RejectedExecutionException busy) {
-                count.setText("The viewer is busy. Reopen package contents to retry.");
+                count.setText(R.string.ui_the_viewer_is_busy_reopen_package_contents_to_retry);
             }
         }
 
@@ -1883,7 +1883,7 @@ public final class FileViewerActivity extends Activity {
                         :"Only the name and type are available for this entry.");
                 return;
             }
-            status.setText("Loading read-only preview…");
+            status.setText(R.string.ui_loading_read_only_preview);
             if(format==ApkPackageContents.Format.XML||format==ApkPackageContents.Format.RESOURCE_TABLE)
                 status.setTypeface(android.graphics.Typeface.MONOSPACE);
             int ticket=++request;
@@ -1929,7 +1929,7 @@ public final class FileViewerActivity extends Activity {
                     });
                 });
             } catch(java.util.concurrent.RejectedExecutionException busy) {
-                status.setText("The viewer is busy. Go back and tap this entry to retry.");
+                status.setText(R.string.ui_the_viewer_is_busy_go_back_and_tap_this_entry);
             }
         }
 
@@ -2491,7 +2491,7 @@ public final class FileViewerActivity extends Activity {
                 if (activeSheet == sheet) activeSheet = null;
             });
         } catch (java.util.concurrent.RejectedExecutionException busy) {
-            status.setText("The preview is busy. Tap the entry again in a moment.");
+            status.setText(R.string.ui_the_preview_is_busy_tap_the_entry_again_in_a);
         }
         sheet.show();
     }
@@ -2587,7 +2587,7 @@ public final class FileViewerActivity extends Activity {
                 }))ArchivePreviewSources.release(prepared);
             }));
         }catch(java.util.concurrent.RejectedExecutionException busy){
-            status.setText("Preview is busy. Close this message and try again.");
+            status.setText(R.string.ui_preview_is_busy_close_this_message_and_try_again);
         }
     }
 

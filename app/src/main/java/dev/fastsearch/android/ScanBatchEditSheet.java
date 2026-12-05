@@ -82,7 +82,7 @@ final class ScanBatchEditSheet {
         compare=control(navigation,"Show before",()->{original=!original;refresh();});
         next=control(navigation,"Next",()->showPage(pageIndex+1));
         includeCurrent=new CheckBox(activity);
-        includeCurrent.setText("Include this page");includeCurrent.setTextColor(panel.theme.ink);
+        includeCurrent.setText(R.string.ui_include_this_page);includeCurrent.setTextColor(panel.theme.ink);
         includeCurrent.setButtonTintList(ColorStateList.valueOf(panel.theme.accent));
         body.addView(includeCurrent,new LinearLayout.LayoutParams(-1,panel.dp(48)));
         includeCurrent.setOnCheckedChangeListener((button,on)->{if(!setting)checks.get(pageIndex).setChecked(on);});

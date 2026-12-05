@@ -124,7 +124,7 @@ public final class LocalTerminalActivity extends Activity {
         ui.showConfirmation(dialog);
     }
     private void expireConfirmation(){
-        if(confirmedRoot!=null){confirmedRoot=null;notice.setText("The terminal lost focus. No shell started.");}
+        if(confirmedRoot!=null){confirmedRoot=null;notice.setText(R.string.ui_the_terminal_lost_focus_no_shell_started);}
     }
     private void startIfConfirmed(){
         if(confirmedRoot==null||!foreground||!hasWindowFocus()||isFinishing())return;
@@ -134,15 +134,15 @@ public final class LocalTerminalActivity extends Activity {
     private void start(boolean privileged){
         if(session!=null||!foreground||!hasWindowFocus())return;
         final int uid=privileged?0:android.os.Process.myUid();
-        if(!privileged&&uid<=0){notice.setText("A non-root Anything app UID is required.");return;}
+        if(!privileged&&uid<=0){notice.setText(R.string.ui_a_non_root_anything_app_uid_is_required);return;}
         String su=privileged?IndexRootScanner.suBinary():null;
         if(TerminalPolicy.launcher(privileged,su,path->new File(path).canExecute())==null){
-            notice.setText("No approved system root manager executable is available. No root session started.");return;
+            notice.setText(R.string.ui_no_approved_system_root_manager_executable_is_available_no_root);return;
         }
         final File directory=getFilesDir();
         File relay=usePty?new File(getApplicationInfo().nativeLibraryDir,"libterminalpty.so"):null;
         if(usePty&&(relay==null||!relay.isFile()||!relay.canExecute())){
-            notice.setText("The native PTY helper is missing from this lab build. No shell started.");return;
+            notice.setText(R.string.ui_the_native_pty_helper_is_missing_from_this_lab_build);return;
         }
         TerminalSession candidate=new TerminalSession(privileged,uid,usePty);session=candidate;
         sentRows=sentCols=-1;
@@ -172,10 +172,10 @@ public final class LocalTerminalActivity extends Activity {
             return;
         }
         if(shell.pty()&&command.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>4094){
-            notice.setText("Enter a command under 4,095 UTF-8 bytes.");return;
+            notice.setText(R.string.ui_enter_a_command_under_4_095_utf_8_bytes);return;
         }
         if(shell.send(command))input.setText("");
-        else notice.setText("The shell is busy or has ended. Nothing was queued.");
+        else notice.setText(R.string.ui_the_shell_is_busy_or_has_ended_nothing_was_queued);
     }
     private TerminalSession.State shownState;
     private void refresh(){

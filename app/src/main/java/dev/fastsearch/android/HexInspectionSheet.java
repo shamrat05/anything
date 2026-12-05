@@ -150,7 +150,7 @@ final class HexInspectionSheet {
                 if(!closed&&!Thread.currentThread().isInterrupted())ui.post(()->apply(result,needle));
             });
         }catch(RejectedExecutionException unavailable){
-            update(false);message.setText("The viewer is busy. Try again.");
+            update(false);message.setText(R.string.ui_the_viewer_is_busy_try_again);
         }
     }
 
@@ -201,7 +201,7 @@ final class HexInspectionSheet {
         String range=length==0?"No bytes in this file.":HexInspection.offset(page)+" to "
                 +HexInspection.offset(page+result.bytes.length-1)+"  ·  Hex and ASCII";
         String data=HexInspection.render(result.bytes,page,columns);
-        if(length==0)dump.setText("Empty file");
+        if(length==0)dump.setText(R.string.ui_empty_file);
         else{
             android.text.SpannableString styled=new android.text.SpannableString(data);
             if(result.match==null||result.match.offset>=0){
@@ -224,7 +224,7 @@ final class HexInspectionSheet {
             nextFind=result.match.scannedUntil;
             if(result.match.offset>=0)message.setText("Match at "+HexInspection.offset(result.match.offset)+"  ·  "+range);
             else if(nextFind<length)message.setText("No match in this scan. Continue from "+HexInspection.offset(nextFind)+".");
-            else{message.setText("No further match before the end of the file.");nextFind=-1;}
+            else{message.setText(R.string.ui_no_further_match_before_the_end_of_the_file);nextFind=-1;}
         }
         if(result.match==null||result.match.offset>=0){
             cursor=result.focus;

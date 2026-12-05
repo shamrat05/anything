@@ -70,7 +70,7 @@ public final class PcmWavEditorActivity extends Activity {
             PcmWavDocuments.Source loaded=PcmWavDocuments.primary(app,launch.getData(),
                     launch.getStringExtra("path"),launch.getBooleanExtra("root",false),
                     name,identity,workspace,cancel);
-            return ()->{first=loaded;render();status.setText("Ready. The original is read-only.");};
+            return ()->{first=loaded;render();status.setText(R.string.ui_ready_the_original_is_read_only);};
         });
     }
 
@@ -188,7 +188,7 @@ public final class PcmWavEditorActivity extends Activity {
     private void confirmConversion(){
         if(busy||first==null)return;
         if(!PcmAacEncoder.supports(first.layout)){
-            status.setText("AAC needs 44.1 or 48 kHz, 8- or 16-bit mono/stereo PCM, from one AAC frame to 10 minutes.");
+            status.setText(R.string.ui_aac_needs_44_1_or_48_khz_8_or_16);
             return;
         }
         AppSheet disclosure=new AppSheet(this,"Convert to AAC (M4A)");
@@ -202,7 +202,7 @@ public final class PcmWavEditorActivity extends Activity {
         if(busy||first==null)return;
         PcmWavDocuments.Source source=first;
         Intent destination=SmaliDocumentExport.localPicker(this,name.substring(0,name.length()-4)+".m4a","audio/mp4");
-        if(destination==null){status.setText("The local Files picker is not available.");return;}
+        if(destination==null){status.setText(R.string.ui_the_local_files_picker_is_not_available);return;}
         runTask("Converting and verifying AAC…",()->{
             staged=PcmAacEncoder.encode(source.file,workspace);
             return ()->picker(destination,SAVE_WAV);
@@ -212,7 +212,7 @@ public final class PcmWavEditorActivity extends Activity {
     private void pickSecond(){
         if(busy)return;
         Intent picker=PcmWavDocuments.inputPicker(this);
-        if(picker==null){status.setText("The local Files picker is not available.");return;}
+        if(picker==null){status.setText(R.string.ui_the_local_files_picker_is_not_available);return;}
         picker(picker,PICK_WAV);
     }
 
@@ -223,7 +223,7 @@ public final class PcmWavEditorActivity extends Activity {
         PcmWavDocuments.Source a=first,b=second;
         String suffix=selectedMode==MIX?"mixed":selectedMode==MERGE?"merged":selectedMode==TRIM?"trimmed":"part "+(part+1);
         Intent picker=SmaliDocumentExport.localPicker(this,name.substring(0,name.length()-4)+" - "+suffix+".wav");
-        if(picker==null){status.setText("The local Files picker is not available.");return;}
+        if(picker==null){status.setText(R.string.ui_the_local_files_picker_is_not_available);return;}
         runTask("Preparing and checking the new WAV…",()->{
             if(selectedMode==MIX){
                 if(b==null||!a.layout.compatible(b.layout))throw new IOException("Choose a second WAV with the same audio settings.");
@@ -250,7 +250,7 @@ public final class PcmWavEditorActivity extends Activity {
         try{startActivityForResult(intent,request);}
         catch(RuntimeException unavailable){
             if(request==SAVE_WAV)discardStage();
-            busy=false;updateControls();status.setText("The local Files picker could not open.");
+            busy=false;updateControls();status.setText(R.string.ui_the_local_files_picker_could_not_open);
         }
     }
 
@@ -261,7 +261,7 @@ public final class PcmWavEditorActivity extends Activity {
         Uri item=data==null?null:data.getData();
         if(result!=RESULT_OK||item==null){
             if(request==SAVE_WAV)discardStage();
-            status.setText("Canceled. Originals were not changed.");return;
+            status.setText(R.string.ui_canceled_originals_were_not_changed);return;
         }
         Context app=getApplicationContext();
         if(request==PICK_WAV){
@@ -274,7 +274,7 @@ public final class PcmWavEditorActivity extends Activity {
         }else{
             File output=staged;
             staged=null;
-            if(output==null){status.setText("The copy expired. Try exporting again.");return;}
+            if(output==null){status.setText(R.string.ui_the_copy_expired_try_exporting_again);return;}
             String other=second==null?null:second.name;
             boolean aac=output.getName().endsWith(".m4a");
             runTask("Saving and verifying the audio copy…",()->{

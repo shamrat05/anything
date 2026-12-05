@@ -226,7 +226,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
                 showPlay();
                 return;
             default:
-                status.setText("Opening quick preview…");
+                status.setText(R.string.ui_opening_quick_preview);
         }
         try {
             task=worker.submit(()->{
@@ -303,7 +303,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         }
         preparing=true;
         play.setVisibility(View.INVISIBLE);
-        status.setText("Preparing playback…");
+        status.setText(R.string.ui_preparing_playback);
         main.postDelayed(prepareTimeout,15000);
         if(format==FileViewerActivity.QuickKind.VIDEO) {
             texture=new TextureView(getContext());
@@ -387,7 +387,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         }
         if(audio.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             abandonFocus();
-            status.setText("Audio focus unavailable. Tap Play to try again.");
+            status.setText(R.string.ui_audio_focus_unavailable_tap_play_to_try_again);
             status.setVisibility(VISIBLE);
             playState(false);
             return;

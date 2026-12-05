@@ -110,7 +110,7 @@ public final class ZipWorkspaceActivity extends Activity {
         intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/zip","application/x-zip-compressed","application/octet-stream"});
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try { picker = true; startActivityForResult(intent, OPEN_ZIP); }
-        catch (ActivityNotFoundException unavailable) { picker = false; status.setText("Android Files is unavailable."); }
+        catch (ActivityNotFoundException unavailable) { picker = false; status.setText(R.string.ui_android_files_is_unavailable); }
     }
 
     @Override protected void onActivityResult(int request,int result,Intent returned) {
@@ -121,7 +121,7 @@ public final class ZipWorkspaceActivity extends Activity {
         if (result != RESULT_OK) { showProjects("Import canceled."); return; }
         if (uri == null || !"content".equals(uri.getScheme())
                 || (returned.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0) {
-            status.setText("Android did not return a readable ZIP."); return;
+            status.setText(R.string.ui_android_did_not_return_a_readable_zip); return;
         }
         execute("Importing and checking a private copy…", () -> {
             String label = "Imported.zip";
@@ -208,7 +208,7 @@ public final class ZipWorkspaceActivity extends Activity {
         body.addView(input,new LinearLayout.LayoutParams(-1,-2));
         action("Save with backup",true,() -> {
             String value = input.getText().toString();
-            if (value.equals(shown.text)) {status.setText("No changes to save."); return;}
+            if (value.equals(shown.text)) {status.setText(R.string.ui_no_changes_to_save); return;}
             confirm("Save changes in workspace?", "A verified backup will be kept before replacing this private working copy. The imported source won’t be changed.",
                     "Save", () -> execute("Saving workspace ZIP and verifying its backup…", () -> store.save(shown,value),
                             saved -> open(shown.id,"Workspace ZIP saved. A verified backup is available."),""));
@@ -217,7 +217,7 @@ public final class ZipWorkspaceActivity extends Activity {
     }
 
     private void goBack() {
-        if (busy) { status.setText("Wait for the current ZIP operation to finish."); return; }
+        if (busy) { status.setText(R.string.ui_wait_for_the_current_zip_operation_to_finish); return; }
         if (draft != null) {
             final String id = draft.id;
             if (input != null && !input.getText().toString().equals(draft.text))

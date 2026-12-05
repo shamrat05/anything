@@ -140,7 +140,7 @@ public final class StudyActivity extends Activity {
         }
         AppSheet sheet=new AppSheet(this,"Review TSV import");
         ui.add(sheet.content,ui.text("Use two UTF-8 columns: front, then back. Nothing changes until you confirm the preview.",14,theme.muted),0);
-        CheckBox header=new CheckBox(this);header.setText("First row is a front/back header");header.setTextColor(theme.ink);
+        CheckBox header=new CheckBox(this);header.setText(R.string.ui_first_row_is_a_front_back_header);header.setTextColor(theme.ink);
         header.setMinHeight(dp(48));ui.add(sheet.content,header,6);
         sheet.action("Review cards",true,false,()->prepareIncomingImport(file,ImportSource.DELIMITED,header.isChecked()));
         sheet.show();
@@ -153,7 +153,7 @@ public final class StudyActivity extends Activity {
     private void showDecks(){
         stopReading();
         lastAnswer=null;
-        selected=null;cardQuery="";reviewing=false;name.setText("Study");operations.removeAllViews();body.removeAllViews();
+        selected=null;cardQuery="";reviewing=false;name.setText(R.string.widget_tools_study_label);operations.removeAllViews();body.removeAllViews();
         setStatus("");renderIncoming();
         LinearLayout deckActions=ui.row();
         ui.weight(deckActions,primary("New deck",this::newDeck));
@@ -461,9 +461,9 @@ public final class StudyActivity extends Activity {
     private void chooseDelimitedImport(){
         AppSheet sheet=new AppSheet(this,"Import CSV / TSV");
         ui.add(sheet.content,ui.text("Use two UTF-8 columns: front, then back. Nothing changes until you confirm the preview.",14,theme.muted),0);
-        CheckBox header=new CheckBox(this);header.setText("First row is a front/back header");header.setTextColor(theme.ink);
+        CheckBox header=new CheckBox(this);header.setText(R.string.ui_first_row_is_a_front_back_header);header.setTextColor(theme.ink);
         header.setMinHeight(dp(48));ui.add(sheet.content,header,6);
-        CheckBox androidFiles=new CheckBox(this);androidFiles.setText("Use Android Files instead");androidFiles.setTextColor(theme.ink);
+        CheckBox androidFiles=new CheckBox(this);androidFiles.setText(R.string.ui_use_android_files_instead);androidFiles.setTextColor(theme.ink);
         androidFiles.setMinHeight(dp(48));ui.add(sheet.content,androidFiles,4);
         sheet.action("Choose TSV",false,false,()->openImport('\t',header.isChecked(),ImportSource.DELIMITED,!androidFiles.isChecked()));
         sheet.action("Choose CSV",true,false,()->openImport(',',header.isChecked(),ImportSource.DELIMITED,!androidFiles.isChecked()));

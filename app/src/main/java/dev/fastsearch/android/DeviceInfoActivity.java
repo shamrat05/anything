@@ -94,7 +94,7 @@ public final class DeviceInfoActivity extends Activity {
         sampled=ui.text("Reading available system data…",12,theme.muted,false);overview.addView(sampled);
         battery.addView(overview,new LinearLayout.LayoutParams(-1,-2));
         live=new Switch(this);
-        live.setText("Live battery samples (every 2 s)");live.setTextColor(theme.ink);live.setTextSize(14);
+        live.setText(R.string.ui_live_battery_samples_every_2_s);live.setTextColor(theme.ink);live.setTextSize(14);
         live.setTypeface(getResources().getFont(R.font.inter_medium));live.setPaddingRelative(dp(6),dp(5),dp(6),dp(5));
         live.setSwitchPadding(dp(12));live.setSwitchMinWidth(dp(42));live.setMinHeight(dp(48));live.setSaveEnabled(false);
         int[][] checked={{android.R.attr.state_checked},{}};
@@ -132,7 +132,7 @@ public final class DeviceInfoActivity extends Activity {
         if(Build.VERSION.SDK_INT>=31){
             String company=known(Build.SOC_MANUFACTURER),chip=known(Build.SOC_MODEL);
             row(device,"Processor").setText(DeviceSnapshot.UNKNOWN.equals(company)?chip:company+" · "+chip);
-        }else row(device,"Processor").setText("Model unavailable before Android 12");
+        }else row(device,"Processor").setText(R.string.ui_model_unavailable_before_android_12);
         row(device,"CPU threads available to app").setText(String.valueOf(Runtime.getRuntime().availableProcessors()));
         String[] abis=Build.SUPPORTED_ABIS;
         row(device,"Supported ABIs").setText(abis==null||abis.length==0?DeviceSnapshot.UNKNOWN:String.join(", ",abis));

@@ -197,7 +197,7 @@ public final class DocumentScanActivity extends Activity {
                     }else if(restoreIssue!=null)lastKeptDraftId=null;
                     render();
                     if(selected!=null){
-                        pages.add(selected);dirty=true;render();status.setText("Image ready for offline text recognition.");
+                        pages.add(selected);dirty=true;render();status.setText(R.string.ui_image_ready_for_offline_text_recognition);
                         chooseOcrLanguage(selected,1);
                     }else if(total>0){
                         if(!initialPages.pages.isEmpty()){
@@ -213,11 +213,11 @@ public final class DocumentScanActivity extends Activity {
                         Intent result=returningLocalImport;returningLocalImport=null;finishLocalImport(RESULT_OK,result);
                     }else if(photo!=null){
                         if(cameraReturn.confirmed())acceptReturnedPhoto();
-                        else status.setText("Waiting for the camera to return.");
+                        else status.setText(R.string.ui_waiting_for_the_camera_to_return);
                     }else if(restoreIssue!=null){
                         status.setText(restoreIssue);
                     }else if(abandonedPickerRetake){
-                        status.setText("Replacement not applied after the scanner reopened. The saved draft was not changed.");
+                        status.setText(R.string.ui_replacement_not_applied_after_the_scanner_reopened_the_saved_draft);
                     }else if(!resumed.isEmpty()){
                         status.setText(state!=null&&state.getInt("priorPages")>0
                                 ?"Reopened the last saved copy. Edits made after saving were not kept."
@@ -227,7 +227,7 @@ public final class DocumentScanActivity extends Activity {
                             :"Take a photo, choose images, or reopen a saved draft.");
                 };
             }catch(Exception unavailable){
-                return ()->{releasePhoto(photo);status.setText("The private scan draft could not open. Close the scanner and try again.");};
+                return ()->{releasePhoto(photo);status.setText(R.string.ui_the_private_scan_draft_could_not_open_close_the_scanner);};
             }
         });
     }
@@ -414,7 +414,7 @@ public final class DocumentScanActivity extends Activity {
         });
     }
     private void showSavedDrafts(List<ScanDraftPacket.Summary> library){
-        if(library.isEmpty()){status.setText("No saved scan drafts yet. Use Keep a draft copy to save one.");return;}
+        if(library.isEmpty()){status.setText(R.string.ui_no_saved_scan_drafts_yet_use_keep_a_draft_copy);return;}
         AppSheet sheet=new AppSheet(this,"Saved scan drafts",true);
         savedDrafts=sheet;
         sheet.content.addView(sheet.text("These drafts stay on this device. Opening one makes a working copy.",13,theme.muted));
@@ -456,7 +456,7 @@ public final class DocumentScanActivity extends Activity {
                                 ScanDrafts.delete(getApplicationContext(),item.id);
                                 return ()->{
                                     if(item.id.equals(lastKeptDraftId))lastKeptDraftId=null;
-                                    status.setText("Saved draft deleted. Originals and exported PDFs are unchanged.");
+                                    status.setText(R.string.ui_saved_draft_deleted_originals_and_exported_pdfs_are_unchanged);
                                 };
                             });
                         }).show();
@@ -496,7 +496,7 @@ public final class DocumentScanActivity extends Activity {
                 return ()->{
                     lastKeptDraftId=saved.id;dirty=false;
                     if(close)finish();
-                    else status.setText("Draft kept on this device. Open it from Saved scan drafts.");
+                    else status.setText(R.string.ui_draft_kept_on_this_device_open_it_from_saved_scan);
                 };
             });
         });
@@ -553,7 +553,7 @@ public final class DocumentScanActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Remove page "+number+"?")
                 .setMessage("This only removes the page from this scan. The original image stays unchanged.")
                 .setNegativeButton("Keep page",null).setPositiveButton("Remove page",(dialog,which)->{
-                    int index=pages.indexOf(page);if(index>=0&&!busy){remove(index);status.setText("Page removed from the draft.");}
+                    int index=pages.indexOf(page);if(index>=0&&!busy){remove(index);status.setText(R.string.ui_page_removed_from_the_draft);}
                 }).show();
     }
     private void openBatchEditor(){
@@ -578,7 +578,7 @@ public final class DocumentScanActivity extends Activity {
     private void applyBatch(List<ScanBatchEditSheet.Edit> edits,boolean undo){
         if(edits.isEmpty()||busy||protectingSmartDraft||closed)return;
         for(ScanBatchEditSheet.Edit change:edits)if(!pages.contains(change.page)||!change.expected()){
-            status.setText("A page changed. The batch was not applied.");return;
+            status.setText(R.string.ui_a_page_changed_the_batch_was_not_applied);return;
         }
         if(smartToken!=null)cancelSmart();
         runningBatch=true;
@@ -880,13 +880,13 @@ public final class DocumentScanActivity extends Activity {
         if(busy||photo!=null||protectingSmartDraft||workspace==null||!cameraReturn.ready()
                 ||(replacement==null?pages.size()>=ScanDocuments.MAX_PAGES:!replacement.valid(pages)))return;
         Intent camera=ScanDocuments.camera(this);
-        if(camera==null){status.setText("No trusted system camera is available. Choose an image instead.");return;}
+        if(camera==null){status.setText(R.string.ui_no_trusted_system_camera_is_available_choose_an_image_instead);return;}
         try{
             photo=ScanCaptureProvider.create(this);cameraReplacement=replacement;
             camera.putExtra(MediaStore.EXTRA_OUTPUT,photo).addFlags(GRANTS);
             camera.setClipData(ClipData.newRawUri("Scan camera slot",photo));
             if(!open(camera,CAPTURE))releasePhoto(photo);
-        }catch(IOException failure){status.setText("Could not create a private camera slot.");}
+        }catch(IOException failure){status.setText(R.string.ui_could_not_create_a_private_camera_slot);}
     }
     private void releasePhoto(Uri uri){
         if(uri==null||!uri.equals(photo))return;
@@ -906,7 +906,7 @@ public final class DocumentScanActivity extends Activity {
         if(outcome!=RESULT_OK){
             if(cameraReturn.ready())busy=false;
             releasePhoto(photo);
-            status.setText("Canceled. Originals were not changed.");
+            status.setText(R.string.ui_canceled_originals_were_not_changed);
             return;
         }
         cameraReturn.returned();
@@ -937,7 +937,7 @@ public final class DocumentScanActivity extends Activity {
                     if(!slot.equals(photo)){dropReplacement(prepared);return;}
                     releasePhoto(slot);
                     if(replacement!=null){reviewReplacement(replacement,prepared);return;}
-                    pages.add(prepared);dirty=true;render();status.setText("Photo added.");
+                    pages.add(prepared);dirty=true;render();status.setText(R.string.ui_photo_added);
                     findSmartCrops(false);
                 };
             }catch(Exception invalid){
@@ -968,7 +968,7 @@ public final class DocumentScanActivity extends Activity {
         }
         busy=false;updateControls();
         if(!target.valid(pages)){
-            target.cancel();status.setText("The page changed. No replacement was applied.");return;
+            target.cancel();status.setText(R.string.ui_the_page_changed_no_replacement_was_applied);return;
         }
         if(request==REPLACE_LOCAL&&ToolInputPicker.requestedAndroidFiles(outcome,result)){
             Intent picker=ScanDocuments.picker(this,false);
@@ -980,7 +980,7 @@ public final class DocumentScanActivity extends Activity {
             return;
         }
         if(outcome!=RESULT_OK){
-            target.cancel();status.setText("No replacement applied. The current page is unchanged.");return;
+            target.cancel();status.setText(R.string.ui_no_replacement_applied_the_current_page_is_unchanged);return;
         }
         final long remaining=replacementRoom(target);
         final Uri uri;
@@ -996,10 +996,10 @@ public final class DocumentScanActivity extends Activity {
                 uri=selections.size()==1?selections.get(0):null;local=null;
             }
         }catch(IOException invalid){
-            target.cancel();status.setText("That image is unavailable. The current page is unchanged.");return;
+            target.cancel();status.setText(R.string.ui_that_image_is_unavailable_the_current_page_is_unchanged);return;
         }
         if(local==null&&uri==null){
-            target.cancel();status.setText("No image selected. The current page is unchanged.");return;
+            target.cancel();status.setText(R.string.ui_no_image_selected_the_current_page_is_unchanged);return;
         }
         runTask("Checking the replacement image…",()->{
             try{
@@ -1014,7 +1014,7 @@ public final class DocumentScanActivity extends Activity {
     }
     private void reviewReplacement(ScanPageReplacement<ScanPdf.Page> target,ScanPdf.Page candidate){
         if(!target.valid(pages)||replacementReview!=null){
-            target.cancel();dropReplacement(candidate);status.setText("Replacement not applied. The current draft is unchanged.");return;
+            target.cancel();dropReplacement(candidate);status.setText(R.string.ui_replacement_not_applied_the_current_draft_is_unchanged);return;
         }
         AppSheet sheet=new AppSheet(this,"Review replacement for page "+target.number());
         replacementReview=sheet;
@@ -1038,7 +1038,7 @@ public final class DocumentScanActivity extends Activity {
             if(replacementReview==sheet)replacementReview=null;
             if(!accepted[0]){
                 target.cancel();dropReplacement(candidate);
-                if(!closed)status.setText("Current page kept. No replacement was applied.");
+                if(!closed)status.setText(R.string.ui_current_page_kept_no_replacement_was_applied);
             }
         });
         sheet.action("Keep current",false,false,null);
@@ -1068,11 +1068,11 @@ public final class DocumentScanActivity extends Activity {
                 ScanDocuments.checkInterrupted();
             }catch(Exception|OutOfMemoryError failure){
                 return ()->{target.cancel();dropReplacement(candidate);
-                    status.setText("Couldn't prepare the replacement. The current page is unchanged.");};
+                    status.setText(R.string.ui_couldn_t_prepare_the_replacement_the_current_page_is_unchanged);};
             }
             return ()->{
                 if(!target.commit(pages,candidate)){
-                    target.cancel();dropReplacement(candidate);status.setText("The page changed. No replacement was applied.");return;
+                    target.cancel();dropReplacement(candidate);status.setText(R.string.ui_the_page_changed_no_replacement_was_applied);return;
                 }
                 forgetPageEdits(target.original);
                 if(preserve&&!candidate.tuning.unchanged())manualRecipe.add(candidate);
@@ -1093,12 +1093,12 @@ public final class DocumentScanActivity extends Activity {
     private void pickProviderImages(){
         if(busy||pages.size()>=ScanDocuments.MAX_PAGES)return;
         Intent picker=ScanDocuments.picker(this,false);
-        if(picker==null){status.setText("No trusted local Files picker is available.");return;}open(picker,IMPORT);
+        if(picker==null){status.setText(R.string.ui_no_trusted_local_files_picker_is_available);return;}open(picker,IMPORT);
     }
     private boolean open(Intent intent,int signal){
         busy=true;updateControls();
         try{startActivityForResult(intent,signal);return true;}
-        catch(RuntimeException missing){busy=false;updateControls();status.setText("Android could not open the system activity.");return false;}
+        catch(RuntimeException missing){busy=false;updateControls();status.setText(R.string.ui_android_could_not_open_the_system_activity);return false;}
     }
     private void editMark(ScanPdf.Page page,int number){
         if(busy||markEditor!=null)return;
@@ -1337,7 +1337,7 @@ public final class DocumentScanActivity extends Activity {
                 }
             });
             bindSource(preview);
-            if(preview==null)feedback.setText("Page preview unavailable. You can still review and save the text.");
+            if(preview==null)feedback.setText(R.string.ui_page_preview_unavailable_you_can_still_review_and_save_the);
             panel.content.requestFocus();
             updateActions();
         }
@@ -1463,7 +1463,7 @@ public final class DocumentScanActivity extends Activity {
         android.graphics.Bitmap image=pendingLiftPng;pendingLiftPng=null;
         busy=false;updateControls();
         if(editor==null||image==null||editor!=markEditor){
-            if(outcome==RESULT_OK)status.setText("The mark draft expired. No pixels were written. Files may have created an empty copy.");
+            if(outcome==RESULT_OK)status.setText(R.string.ui_the_mark_draft_expired_no_pixels_were_written_files_may);
             return;
         }
         Uri destination=result==null?null:result.getData();
@@ -1497,7 +1497,7 @@ public final class DocumentScanActivity extends Activity {
         android.widget.Spinner paper=exportChoice(sheet,"Paper size",ScanExportPlan.Paper.values(),0);
         android.widget.Spinner quality=exportChoice(sheet,"Image detail",ScanExportPlan.Quality.values(),1);
         android.widget.CheckBox wide=new android.widget.CheckBox(this);
-        wide.setMinHeight(dp(48));wide.setText("Landscape");wide.setTextColor(theme.ink);
+        wide.setMinHeight(dp(48));wide.setText(R.string.ui_landscape);wide.setTextColor(theme.ink);
         sheet.content.addView(wide);
         String ocrUnavailable=OfflineOcr.unavailable();
         android.widget.Spinner format=ocrUnavailable==null?exportChoice(sheet,"PDF format",
@@ -1535,7 +1535,7 @@ public final class DocumentScanActivity extends Activity {
     private void stagePdf(ScanExportPlan plan,OfflineOcr.Language language){
         if(busy||pages.isEmpty()||workspace==null)return;
         Intent picker=ScanDocuments.picker(this,true);
-        if(picker==null){status.setText("No trusted local Files picker is available.");return;}
+        if(picker==null){status.setText(R.string.ui_no_trusted_local_files_picker_is_available);return;}
         List<ScanPdf.Page> snapshot=new ArrayList<>(pages);
         final boolean allPages=plan.all(snapshot.size());
         if(language==null){
@@ -1593,7 +1593,7 @@ public final class DocumentScanActivity extends Activity {
             startActivity(FileViewerActivity.scannerCopyIntent(this,current));return;
         }
         openSaved.setVisibility(View.GONE);
-        status.setText("This saved copy is no longer available here. Open it from Files.");
+        status.setText(R.string.ui_this_saved_copy_is_no_longer_available_here_open_it);
     }
     private void discardPdf(){File stale=pdf;pdf=null;fullPdfDraft=false;pendingPdfTextNote=null;if(stale!=null)worker.execute(stale::delete);}
 
@@ -1615,13 +1615,13 @@ public final class DocumentScanActivity extends Activity {
         busy=false;updateControls();
         if(outcome!=RESULT_OK){
             if(request==CREATE)discardPdf();
-            status.setText("Canceled. Originals were not changed.");return;
+            status.setText(R.string.ui_canceled_originals_were_not_changed);return;
         }
-        if(!cameraReturn.ready()||workspace==null){status.setText("The draft expired. Try again.");return;}
+        if(!cameraReturn.ready()||workspace==null){status.setText(R.string.ui_the_draft_expired_try_again);return;}
         if(request==IMPORT){
             int slots=ScanDocuments.MAX_PAGES-pages.size();
             List<Uri> selected=photos(result,slots);
-            if(selected.isEmpty()){status.setText("No images selected or the page limit was reached.");return;}
+            if(selected.isEmpty()){status.setText(R.string.ui_no_images_selected_or_the_page_limit_was_reached);return;}
             final long occupied=sourceBytes();
             runTask("Checking the selected images…",()->acceptBatch(
                     readBatch(selected,occupied,(image,room)->ScanDocuments.importImage(this,image,workspace,room)),selected.size()));
@@ -1630,7 +1630,7 @@ public final class DocumentScanActivity extends Activity {
             File staged=pdf;pdf=null;final boolean allPages=fullPdfDraft;fullPdfDraft=false;
             String textNote=pendingPdfTextNote;pendingPdfTextNote=null;
             if(destination==null||staged==null){
-                if(staged!=null)worker.execute(staged::delete);status.setText("The PDF draft expired. Save again.");return;
+                if(staged!=null)worker.execute(staged::delete);status.setText(R.string.ui_the_pdf_draft_expired_save_again);return;
             }
             runTask("Saving and verifying the PDF copy…",()->{
                 try{
@@ -1652,11 +1652,11 @@ public final class DocumentScanActivity extends Activity {
         if(outcome==RESULT_OK&&!cameraReturn.ready()&&busy){returningLocalImport=result;return;}
         if(!cameraReturn.ready()&&busy)return;
         busy=false;updateControls();
-        if(outcome!=RESULT_OK){status.setText("No images added. The draft is unchanged.");return;}
-        if(workspace==null){status.setText("The draft expired. Choose the images again.");return;}
+        if(outcome!=RESULT_OK){status.setText(R.string.ui_no_images_added_the_draft_is_unchanged);return;}
+        if(workspace==null){status.setText(R.string.ui_the_draft_expired_choose_the_images_again);return;}
         final List<ToolInputPicker.Selection> selected;
         try{selected=ToolInputPicker.readResult(result,IMAGES,ScanDocuments.MAX_PAGES-pages.size());}
-        catch(IOException invalid){status.setText("The selected images are unavailable. Choose them again.");return;}
+        catch(IOException invalid){status.setText(R.string.ui_the_selected_images_are_unavailable_choose_them_again);return;}
         if(selected.isEmpty())return;
         lastImageFolder=new File(selected.get(0).path).getParent();
         final long occupied=sourceBytes();

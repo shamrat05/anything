@@ -116,7 +116,7 @@ public final class PdfToWordActivity extends Activity {
         next=button("Next",()->{if(draft!=null&&page+1<draft.pages.size()){page++;showPage(true);}});
         pageLabel=ui.title("",14);pageLabel.setGravity(android.view.Gravity.CENTER);
         ui.weight(nav,previous);ui.weight(nav,pageLabel);ui.weight(nav,next);ui.add(reviewControls,nav,8);
-        heading=new CheckBox(this);heading.setText("Use this page’s first line as a heading");heading.setTextColor(theme.ink);
+        heading=new CheckBox(this);heading.setText(R.string.ui_use_this_page_s_first_line_as_a_heading);heading.setTextColor(theme.ink);
         heading.setMinHeight(dp(48));
         heading.setOnClickListener(v->{if(draft!=null){headings[page]=heading.isChecked();showPage(false);}});
         ui.add(reviewControls,heading,6);ui.add(content,reviewControls,0);

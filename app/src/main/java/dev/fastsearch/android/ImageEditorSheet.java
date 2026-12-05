@@ -103,7 +103,7 @@ final class ImageEditorSheet {
         start(()->ImageEditCopy.inspect(app,source),(result,error)->{
             loading=false;
             if(error!=null){status.setText(error);updateButtons();return;}
-            info=result;status.setText("Your original won’t change.");
+            info=result;status.setText(R.string.ui_your_original_won_t_change);
             rebuild();schedulePreview();
         });
     }
@@ -260,8 +260,8 @@ final class ImageEditorSheet {
     private void aspect(double ratio){
         int[] size=info.oriented(state.edit.turn);
         ImageEditPlan.Crop chosen=ImageEditPlan.centered(size[0],size[1],ratio);
-        if(chosen!=null){setDraft(chosen);status.setText("Adjust the frame, then apply the crop.");}
-        else status.setText("This aspect ratio is too narrow for this image. Adjust the edges instead.");
+        if(chosen!=null){setDraft(chosen);status.setText(R.string.ui_adjust_the_frame_then_apply_the_crop);}
+        else status.setText(R.string.ui_this_aspect_ratio_is_too_narrow_for_this_image_adjust);
     }
 
     private void adjustEdges(){
@@ -391,7 +391,7 @@ final class ImageEditorSheet {
                 });
             });
         }catch(java.util.concurrent.RejectedExecutionException busy){
-            rendering=false;status.setText("Preview is unavailable. Close the editor and try again.");updateButtons();
+            rendering=false;status.setText(R.string.ui_preview_is_unavailable_close_the_editor_and_try_again);updateButtons();
         }
     }
     private void clearBitmap(){
@@ -402,7 +402,7 @@ final class ImageEditorSheet {
     }
     private void save(){
         if(!save.isEnabled()||!usable())return;
-        State requested=state;saving=true;updateButtons();status.setText("Saving a new copy…");
+        State requested=state;saving=true;updateButtons();status.setText(R.string.ui_saving_a_new_copy);
         start(()->ImageEditCopy.save(app,source,requested.edit,requested.format),(name,error)->{
             saving=false;
             if(error!=null)status.setText(error);
@@ -415,7 +415,7 @@ final class ImageEditorSheet {
     }
     private void requestClose(){
         if(closed)return;
-        if(saving){status.setText("Please wait for the copy to finish saving.");return;}
+        if(saving){status.setText(R.string.ui_please_wait_for_the_copy_to_finish_saving);return;}
         if(draftCrop!=null){finishCrop(false);return;}
         if(state.same(saved)){sheet.dismiss();return;}
         new AlertDialog.Builder(activity).setTitle("Discard unsaved edits?")

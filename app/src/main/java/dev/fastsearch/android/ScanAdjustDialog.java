@@ -129,7 +129,7 @@ final class ScanAdjustDialog {
         suggest.setOnClickListener(v->{
             if(suggesting)return;
             suggesting=true;suggest.setEnabled(false);
-            feedback.setText("Looking for four clear page edges…");
+            feedback.setText(R.string.ui_looking_for_four_clear_page_edges);
             int requestedAt=cropRevision;
             boolean preferCorners=perspective;
             worker.execute(()->{
@@ -144,12 +144,12 @@ final class ScanAdjustDialog {
                     if(suggestedCorners!=null){
                         cropRevision++;perspective=true;corners=suggestedCorners;selectedCorner=0;
                         syncCropMode();schedule();
-                        feedback.setText("Suggested corners. Review the preview and adjust before applying.");
+                        feedback.setText(R.string.ui_suggested_corners_review_the_preview_and_adjust_before_applying);
                     }else if(suggestion==null){
-                        feedback.setText("No clear page edges found. Keep this crop or adjust it manually.");
+                        feedback.setText(R.string.ui_no_clear_page_edges_found_keep_this_crop_or_adjust);
                     }else{
                         setInsets(suggestion);
-                        feedback.setText("Suggested crop. Check the corners and adjust before applying.");
+                        feedback.setText(R.string.ui_suggested_crop_check_the_corners_and_adjust_before_applying);
                     }
                 });
             });
@@ -159,7 +159,7 @@ final class ScanAdjustDialog {
             updating=true;mode=ScanPageTuning.Mode.ORIGINAL;modes.setSelection(mode.ordinal());
             contrast.setProgress(0);threshold.setProgress(ScanPageTuning.DEFAULT_THRESHOLD-1);
             updating=false;setInsets(new int[4]);syncCropMode();updateEnabled();
-            feedback.setText("Full photo and Original cleanup restored.");
+            feedback.setText(R.string.ui_full_photo_and_original_cleanup_restored);
         });
         straighten.setOnClickListener(v->{
             cropRevision++;perspective=!perspective;
@@ -203,7 +203,7 @@ final class ScanAdjustDialog {
     private void moveCorner(int corner,int x,int y,boolean announce){
         ScanPerspective.Quad changed=corners.move(corner,x,y);
         if(changed==null){
-            if(announce)feedback.setText("Keep the four corners apart and in order.");
+            if(announce)feedback.setText(R.string.ui_keep_the_four_corners_apart_and_in_order);
             selectCorner(corner);return;
         }
         corners=changed;cropRevision++;selectCorner(corner);schedule();
@@ -212,7 +212,7 @@ final class ScanAdjustDialog {
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try{commit.accept(recipe());dialog.dismiss();}
-            catch(IllegalArgumentException badShape){feedback.setText("Can’t use those corners. Move them apart or choose Rectangular crop.");}
+            catch(IllegalArgumentException badShape){feedback.setText(R.string.ui_can_t_use_those_corners_move_them_apart_or_choose);}
         });
     }
     void dismiss(){dialog.dismiss();}
@@ -238,7 +238,7 @@ final class ScanAdjustDialog {
         if(closed)return;
         try{output.bitmap=ScanPdf.applyTuning(page.thumbnail,recipe());}
         catch(IllegalArgumentException badShape){
-            output.bitmap=null;feedback.setText("Can’t preview those corners. Move them apart or choose Rectangular crop.");
+            output.bitmap=null;feedback.setText(R.string.ui_can_t_preview_those_corners_move_them_apart_or_choose);
         }
         source.invalidate();output.invalidate();
     }

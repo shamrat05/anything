@@ -86,16 +86,16 @@ final class ScanMarkEditor {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
                 if(image==null||importing||lifting)return;
                 if(this.apply.test(mark(),chosenPages.clone()))dialog.dismiss();
-                else status.setText("This document cannot hold more visual marks. Use a smaller mark or remove one first.");
+                else status.setText(R.string.ui_this_document_cannot_hold_more_visual_marks_use_a_smaller);
             });
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
                 if(importing||lifting)return;
                 if(page.mark!=null){
                     boolean[] current=new boolean[chosenPages.length];current[pageNumber-1]=true;
                     if(this.apply.test(null,current))dialog.dismiss();
-                    else status.setText("The mark could not be removed. Return to the page and check the draft.");
+                    else status.setText(R.string.ui_the_mark_could_not_be_removed_return_to_the_page);
                 }
-                else{image=null;design.removeAllViews();status.setText("Draft visual mark cleared.");refresh();}
+                else{image=null;design.removeAllViews();status.setText(R.string.ui_draft_visual_mark_cleared);refresh();}
             });
             refresh();
         });
@@ -104,22 +104,22 @@ final class ScanMarkEditor {
     void show(){dialog.show();}
     void dismiss(){dialog.dismiss();}
     void acceptImage(Bitmap ready){
-        importing=false;lifting=false;liftPanel=null;design.removeAllViews();image=ready;status.setText("Imported visual mark. Adjust placement or size.");
+        importing=false;lifting=false;liftPanel=null;design.removeAllViews();image=ready;status.setText(R.string.ui_imported_visual_mark_adjust_placement_or_size);
         refresh();
     }
     void reviewLift(Bitmap source){
         importing=false;lifting=true;design.removeAllViews();
         ScanLiftPanel panel=new ScanLiftPanel(activity,theme,source,mark->{
-            acceptImage(mark);status.setText("Lifted mark ready. Drag or use the sliders to place it.");
+            acceptImage(mark);status.setText(R.string.ui_lifted_mark_ready_drag_or_use_the_sliders_to_place);
         },this.saveLift);
         liftPanel=panel;design.addView(panel);
         LinearLayout buttons=row();
         button(buttons,"Cancel lift",()->{
             if(importing)return;
-            lifting=false;liftPanel=null;design.removeAllViews();status.setText("Lift canceled. No mark was added.");refresh();
+            lifting=false;liftPanel=null;design.removeAllViews();status.setText(R.string.ui_lift_canceled_no_mark_was_added);refresh();
         });
         design.addView(buttons);
-        status.setText("Choose the crop and check the transparent preview before using the mark.");
+        status.setText(R.string.ui_choose_the_crop_and_check_the_transparent_preview_before_using);
         refresh();
         panel.post(()->{
             if(panel.isAttachedToWindow()){
@@ -180,7 +180,7 @@ final class ScanMarkEditor {
         LinearLayout actions=row();design.addView(actions);
         button(actions,"Use text",()->{
             if(importing)return;
-            try{image=ScanMark.text(content.getText().toString());status.setText("Text watermark ready. Adjust placement or opacity.");refresh();}
+            try{image=ScanMark.text(content.getText().toString());status.setText(R.string.ui_text_watermark_ready_adjust_placement_or_opacity);refresh();}
             catch(IllegalArgumentException invalid){status.setText(invalid.getMessage());}
         });
     }
@@ -197,8 +197,8 @@ final class ScanMarkEditor {
         button(actions,"Use drawing",()->{
             if(importing)return;
             Bitmap signature=pad.snapshot();
-            if(signature==null){status.setText("Draw a mark first.");return;}
-            image=signature;status.setText("Drawn mark ready. Drag it to where it belongs.");refresh();
+            if(signature==null){status.setText(R.string.ui_draw_a_mark_first);return;}
+            image=signature;status.setText(R.string.ui_drawn_mark_ready_drag_it_to_where_it_belongs);refresh();
         });
     }
 

@@ -78,13 +78,13 @@ final class ArchiveIntegrityDialog {
                     if(popup==null||!popup.isShowing()||cancel.isCanceled()||label==null||bar==null||close==null)return;
                     label.setText(outcome);
                     popup.content.removeView(bar);
-                    close.setText("Done");
+                    close.setText(R.string.audio_join_done);
                 });
             });
         }catch(RejectedExecutionException busy){
-            status.setText("File access is busy. Try again.");
+            status.setText(R.string.audio_join_busy);
             sheet.content.removeView(progress);
-            done.setText("Done");
+            done.setText(R.string.audio_join_done);
         }
         return sheet;
     }

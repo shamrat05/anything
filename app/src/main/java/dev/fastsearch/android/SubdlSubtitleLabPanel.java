@@ -97,10 +97,10 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
             finally{Arrays.fill(entered,'\0');}
         }
         SubdlSubtitleProvider api=session;
-        if(api==null){notice.setText("Enter an API key from your own SubDL account.");return;}
+        if(api==null){notice.setText(R.string.ui_enter_an_api_key_from_your_own_subdl_account);return;}
         clearResults();
         long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(22);
-        notice.setText("Searching SubDL…");
+        notice.setText(R.string.ui_searching_subdl);
         submit(()->api.search(criteria,()->allow(until)),this::showMatches);
     }
     private void showMatches(List<SubdlSubtitleProvider.Candidate> matches){
@@ -116,7 +116,7 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
         if(closed||work!=null||session==null)return;
         SubdlSubtitleProvider api=session;
         long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(22);
-        notice.setText("Getting the selected plain-text subtitle…");
+        notice.setText(R.string.ui_getting_the_selected_plain_text_subtitle);
         submit(()->api.fetch(candidate,()->allow(until)),track->{
             Selection match=new Selection("SubDL · "+candidate.label,track);
             sheet.dismiss();
@@ -146,7 +146,7 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
             });
         });}catch(RejectedExecutionException busy){
             search.setEnabled(true);for(View row:transientRows)row.setEnabled(true);
-            notice.setText("A SubDL request is still finishing. Try again.");
+            notice.setText(R.string.ui_a_subdl_request_is_still_finishing_try_again);
         }
     }
     private void clearResults(){for(View row:transientRows)sheet.content.removeView(row);transientRows.clear();}

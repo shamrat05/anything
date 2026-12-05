@@ -181,7 +181,7 @@ final class MenuDialog extends Dialog {
         list.setVerticalScrollBarEnabled(false);
         // A ListView selector keeps drawing at the old position after the submenu replaces its items.
         list.setSelector(new ColorDrawable(Color.TRANSPARENT));list.setAdapter(adapter);content.addView(list);
-        empty=label(14);empty.setText("No actions available");empty.setTextColor(theme.muted);
+        empty=label(14);empty.setText(R.string.ui_no_actions_available);empty.setTextColor(theme.muted);
         empty.setPaddingRelative(dp(10),0,dp(10),0);
         content.addView(empty,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,rowHeight));
         if(applyAction!=null){

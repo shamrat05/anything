@@ -82,11 +82,11 @@ public final class PdfWorkbookActivity extends Activity {
         setContentView(content);
         if(state!=null){picking=state.getBoolean("pickerOpen");restoredDestination=state.getParcelable("pendingDestination");}
         if(android.os.Build.VERSION.SDK_INT<35){
-            status.setText("PDF table conversion needs Android 15 or newer with PDF text analysis.");return;
+            status.setText(R.string.ui_pdf_table_conversion_needs_android_15_or_newer_with_pdf);return;
         }
         if(inputPath==null||!inputPath.startsWith("/")||expected==null||page<0
                 ||!inputPath.toLowerCase(Locale.ROOT).endsWith(".pdf")){
-            status.setText("Open a local PDF in Anything Files first.");return;
+            status.setText(R.string.ui_open_a_local_pdf_in_anything_files_first);return;
         }
         reader=new PdfTableClient(this);
         io.execute(()->{
@@ -176,7 +176,7 @@ public final class PdfWorkbookActivity extends Activity {
             try{picking=true;save.setEnabled(false);startActivityForResult(choice,CREATE_COPY);return;}
             catch(RuntimeException unavailable){picking=false;save.setEnabled(true);}
         }
-        status.setText("Android's local document picker is unavailable. Nothing was exported.");
+        status.setText(R.string.ui_android_s_local_document_picker_is_unavailable_nothing_was_exported);
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -189,7 +189,7 @@ public final class PdfWorkbookActivity extends Activity {
     }
     private void saveTo(Uri output){
         Snapshot selected=ready;
-        saving=true;save.setEnabled(false);status.setText("Saving the workbook copy…");
+        saving=true;save.setEnabled(false);status.setText(R.string.ui_saving_the_workbook_copy);
         io.execute(()->{
             try{
                 if(selected==null)throw new IOException("Review the table first.");

@@ -2659,15 +2659,15 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         else if(isFolderView()&&!mapSearchResults){
             if(probeIndex!=index&&!index.isRootEnabled()&&!FileIndex.hasAccess(this)){
                 emptyText.setText(storageMap?"Allow access to map storage":"Allow access to browse files");
-                emptyAction.setText("Allow file access");emptyAction.setVisibility(View.VISIBLE);
+                emptyAction.setText(R.string.analysis_allow_file_access);emptyAction.setVisibility(View.VISIBLE);
             }else emptyText.setText(query.length()==0?"Folder is empty":"No matches in this folder");
         }
-        else if(c==10&&!DeviceSearch.hasContacts(this)){emptyText.setText("Search contacts by name or number");emptyAction.setText("Allow Contacts");emptyAction.setVisibility(View.VISIBLE);}
-        else if(c==11&&!DeviceSearch.hasSms(this)){emptyText.setText("Search SMS by sender or message");emptyAction.setText("Allow SMS");emptyAction.setVisibility(View.VISIBLE);}
+        else if(c==10&&!DeviceSearch.hasContacts(this)){emptyText.setText(R.string.ui_search_contacts_by_name_or_number);emptyAction.setText(R.string.ui_allow_contacts);emptyAction.setVisibility(View.VISIBLE);}
+        else if(c==11&&!DeviceSearch.hasSms(this)){emptyText.setText(R.string.ui_search_sms_by_sender_or_message);emptyAction.setText(R.string.ui_allow_sms);emptyAction.setVisibility(View.VISIBLE);}
         else if(c>=9)emptyText.setText(searchRunning?"Searching":"No results");
-        else if(!state.loaded)emptyText.setText("Loading index");else if(state.scanning)emptyText.setText("Building file index");
+        else if(!state.loaded)emptyText.setText(R.string.ui_loading_index);else if(state.scanning)emptyText.setText(R.string.ui_building_file_index);
         else if(state.entries.isEmpty()){emptyText.setText(state.error!=null&&!state.error.isEmpty()?state.error:"Find files and folders on this device");emptyAction.setText(index.isRootEnabled()||FileIndex.hasAccess(this)?"Build index":"Allow file access");emptyAction.setVisibility(View.VISIBLE);}
-        else emptyText.setText("No results");}
+        else emptyText.setText(R.string.ui_no_results);}
     private boolean isSelected(FileEntry e){return allSelected!=selection.contains(e.path());}
     private int gridTilePixels(){int width=results==null?getResources().getDisplayMetrics().widthPixels:results.getWidth();
         if(width<=0)width=getResources().getDisplayMetrics().widthPixels;
@@ -2767,7 +2767,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                     index.discoverOnOpen(folderScope);
                     index.checkChangesNow();
                 }else if(!state.scanning){
-                    status.setText("Build the index to search this storage");
+                    status.setText(R.string.ui_build_the_index_to_search_this_storage);
                 }
                 return true;
             }

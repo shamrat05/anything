@@ -189,7 +189,7 @@ final class FolderPathDialog {
         if (!compact) toolbar.addView(location, new LinearLayout.LayoutParams(0, dp(48), 1));
         if (allowTyped) {
             mode = compact ? compactButton("Enter path", false) : new Button(context);
-            if (!compact) { mode.setText("Type path"); mode.setAllCaps(false); }
+            if (!compact) { mode.setText(R.string.ui_type_path); mode.setAllCaps(false); }
             mode.setOnClickListener(v -> displayMode(!typed));
         } else mode = null;
         if (compact) {
@@ -220,7 +220,7 @@ final class FolderPathDialog {
             up = parentButton;
         } else {
             Button parentButton = new Button(context);
-            parentButton.setText("Parent folder");
+            parentButton.setText(R.string.browser_torrent_review_parent);
             parentButton.setAllCaps(false);
             parentButton.setOnClickListener(v -> browseParent.run());
             up = parentButton;
@@ -342,7 +342,7 @@ final class FolderPathDialog {
 
     void offerStorageOverview(Runnable action) {
         overview = new Button(context);
-        overview.setText("Storage overview");
+        overview.setText(R.string.ui_storage_overview);
         overview.setAllCaps(false);
         overview.setOnClickListener(view -> { dismiss();action.run(); });
         content.addView(overview,1,new LinearLayout.LayoutParams(-1,dp(48)));
@@ -470,7 +470,7 @@ final class FolderPathDialog {
         cancelRequest();
         if (mode != null) mode.setText(typed ? "Folder tree" : compact ? "Enter path" : "Type path");
         if (compact) {
-            locationsButton.setText("Locations");
+            locationsButton.setText(R.string.ui_locations);
             typedRow.setVisibility(typed ? View.VISIBLE : View.GONE);
             list.setVisibility(View.VISIBLE);
             locationScroll.setVisibility(View.GONE);
@@ -507,8 +507,8 @@ final class FolderPathDialog {
         typedRow.setVisibility(View.GONE);
         up.setVisibility(View.GONE);
         setStatus("");
-        if (mode != null) mode.setText("Enter path");
-        locationsButton.setText("Folder tree");
+        if (mode != null) mode.setText(R.string.ui_enter_path);
+        locationsButton.setText(R.string.ui_folder_tree);
         list.setVisibility(View.GONE);
         locationScroll.setVisibility(View.VISIBLE);
         positive().setEnabled(current != null && allowed.test(current));

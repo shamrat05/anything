@@ -60,7 +60,7 @@ final class ScanSmartCropReview {
             sheet.content.addView(row,rowSize);
         }
         CheckBox cleanup=new CheckBox(activity);
-        cleanup.setText("Also use light color cleanup on pages still set to Original");
+        cleanup.setText(R.string.ui_also_use_light_color_cleanup_on_pages_still_set_to);
         cleanup.setTextColor(sheet.theme.ink);cleanup.setButtonTintList(ColorStateList.valueOf(sheet.theme.accent));
         cleanup.setMinHeight(dp(activity,48));sheet.content.addView(cleanup);
         sheet.action("Cancel",false,false,null);

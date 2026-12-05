@@ -95,7 +95,7 @@ public final class TextEditorActivity extends Activity {
         filename.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         label.addView(title);label.addView(filename);
         heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-        save=new Button(this);save.setAllCaps(false);save.setText("Save copy");save.setEnabled(false);
+        save=new Button(this);save.setAllCaps(false);save.setText(R.string.audio_join_save);save.setEnabled(false);
         save.setTextColor(theme.accent);save.setPadding(dp(12),0,dp(12),0);
         save.setBackground(AppSheet.shape(theme.selected,dp(12)));
         save.setOnClickListener(v->pickDestination());
@@ -184,10 +184,10 @@ public final class TextEditorActivity extends Activity {
     private void pickDestination(){
         if(document==null||picking||saving)return;
         Intent picker=SmaliDocumentExport.localPicker(this,TextEditDocument.suggestedName(name));
-        if(picker==null){status.setText("A supported local Files or Downloads picker is not available.");return;}
+        if(picker==null){status.setText(R.string.ui_a_supported_local_files_or_downloads_picker_is_not_available);return;}
         // Validate the entire draft before requesting an empty document.
         String draft=edit.getText().toString();TextEditDocument encoding=document;
-        saving=true;edit.setEnabled(false);save.setEnabled(false);status.setText("Checking edited text…");
+        saving=true;edit.setEnabled(false);save.setEnabled(false);status.setText(R.string.ui_checking_edited_text);
         io.execute(()->{
             try{
                 encoding.encode(draft);
@@ -196,7 +196,7 @@ public final class TextEditorActivity extends Activity {
                     saving=false;picking=true;showEditing();
                     try{startActivityForResult(picker,CREATE_COPY);}
                     catch(RuntimeException unavailable){
-                        picking=false;showEditing();status.setText("The local file picker could not open.");
+                        picking=false;showEditing();status.setText(R.string.ui_the_local_file_picker_could_not_open);
                     }
                 });
             }catch(Exception failure){saveFailed(failure);}
@@ -216,7 +216,7 @@ public final class TextEditorActivity extends Activity {
     private void saveCopy(Uri selected){
         TextEditDocument encoding=document;String draft=edit.getText().toString();
         long device=sourceDevice,inode=sourceInode;Context app=getApplicationContext();
-        saving=true;edit.setEnabled(false);save.setEnabled(false);status.setText("Saving copy…");
+        saving=true;edit.setEnabled(false);save.setEnabled(false);status.setText(R.string.ui_saving_copy);
         io.execute(()->{
             try{
                 byte[] bytes=encoding.encode(draft);

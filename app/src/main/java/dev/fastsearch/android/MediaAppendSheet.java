@@ -64,7 +64,7 @@ final class MediaAppendSheet {
                 main.post(()->{
                     if(!sheet.isShowing())return;
                     progress.setVisibility(View.GONE);
-                    if(files.isEmpty()){status.setText("No other MP4 or M4V clips in this folder.");return;}
+                    if(files.isEmpty()){status.setText(R.string.ui_no_other_mp4_or_m4v_clips_in_this_folder);return;}
                     pick(files);
                 });
             }catch(Exception failure){report(failure,"Couldn’t read this video folder.");}
@@ -72,7 +72,7 @@ final class MediaAppendSheet {
     }
 
     private void pick(List<String> files){
-        status.setText("Both clips must be matching H.264 video without audio.");
+        status.setText(R.string.ui_both_clips_must_be_matching_h_264_video_without_audio);
         for(String path:files){
             Button row=new Button(sheet.getContext(),null,android.R.attr.borderlessButtonStyle);
             row.setText(ZipDirectory.safeLabel(new File(path).getName()));row.setTextColor(sheet.theme.ink);
@@ -92,7 +92,7 @@ final class MediaAppendSheet {
     private void review(){
         String second=selected;
         if(second==null)return;
-        setBusy(true);status.setText("Checking the frame timing and encoded video…");
+        setBusy(true);status.setText(R.string.ui_checking_the_frame_timing_and_encoded_video);
         submit(()->{
             try{
                 MediaClipAppend.Plan ready=MediaClipAppend.prepare(first,identity,second);
@@ -102,11 +102,11 @@ final class MediaAppendSheet {
                     status.setText("1. "+ZipDirectory.safeLabel(new File(first).getName())
                             +"\n2. "+ZipDirectory.safeLabel(new File(second).getName())
                             +"\n\n"+MediaEditSheet.time(ready.duration())+" total. Save a new copy beside the originals without re-encoding.");
-                    action.setText("Save copy");
+                    action.setText(R.string.audio_join_save);
                     Button back=sheet.action("Change clip",false,false,null);
                     back.setOnClickListener(v->{
                         sheet.actions.removeView(back);plan=null;choices.setVisibility(View.VISIBLE);
-                        action.setText("Review join");status.setText("Choose a different second clip.");
+                        action.setText(R.string.audio_join_review);status.setText(R.string.ui_choose_a_different_second_clip);
                     });
                 });
             }catch(Exception failure){report(failure,"Couldn’t verify this pair of clips. Neither file changed.");}
@@ -118,7 +118,7 @@ final class MediaAppendSheet {
         if(ready==null)return;
         saving=true;setBusy(true);sheet.setCancelable(false);sheet.setCanceledOnTouchOutside(false);
         for(int i=0;i<sheet.actions.getChildCount();i++)sheet.actions.getChildAt(i).setEnabled(false);
-        status.setText("Copying and verifying the encoded frames…");
+        status.setText(R.string.ui_copying_and_verifying_the_encoded_frames);
         submit(()->{
             try{
                 String output=MediaLosslessTrim.exportAppend(app,ready);

@@ -183,7 +183,7 @@ final class HelpSheet {
             description.setTextColor(sheet.theme.ink);
             description.setHintTextColor(sheet.theme.muted);
             include = new CheckBox(activity);
-            include.setText("Include optional diagnostics");
+            include.setText(R.string.ui_include_optional_diagnostics);
             include.setTextColor(sheet.theme.ink);
             preview = sheet.text("", 13, sheet.theme.ink);
             preview.setTextIsSelectable(true);

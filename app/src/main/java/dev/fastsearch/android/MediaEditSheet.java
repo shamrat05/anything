@@ -88,7 +88,7 @@ final class MediaEditSheet {
                     status.setText((source.video?"H.264 video":"AAC audio")+"  ·  "+time(source.duration)
                             +(source.video?"\nCuts snap forward to the next video keyframe.":"\nCuts snap forward to the next audio sample."));
                     fields=new LinearLayout(sheet.getContext());fields.setOrientation(LinearLayout.VERTICAL);sheet.content.addView(fields);
-                    split=new Switch(sheet.getContext());split.setText("Split into two files");split.setMinHeight(sheet.dp(48));
+                    split=new Switch(sheet.getContext());split.setText(R.string.ui_split_into_two_files);split.setMinHeight(sheet.dp(48));
                     fields.addView(split);
                     startLabel=label("Start");start=timeField("Start",0);
                     endLabel=label("End");end=timeField("End",source.duration);
@@ -123,8 +123,8 @@ final class MediaEditSheet {
         if(source==null)return;
         boolean splitNow=split.isChecked();long a,b;
         try{a=parse(start.getText().toString());b=splitNow?source.duration:parse(end.getText().toString());}
-        catch(IllegalArgumentException invalid){status.setText("Use seconds or minutes:seconds, for example 1:23.500.");return;}
-        setBusy(true);setFieldsEnabled(false);status.setText("Finding a safe cut…");
+        catch(IllegalArgumentException invalid){status.setText(R.string.ui_use_seconds_or_minutes_seconds_for_example_1_23_500);return;}
+        setBusy(true);setFieldsEnabled(false);status.setText(R.string.ui_finding_a_safe_cut);
         submit(()->{
             try{
                 MediaLosslessTrim.Plan ready=MediaLosslessTrim.plan(source,a,b,splitNow);
@@ -136,7 +136,7 @@ final class MediaEditSheet {
                             +"\n\nConfirm to save "+(ready.split?"two new files.":"a new file."));
                     Button back=sheet.action("Adjust",false,false,null);
                     back.setOnClickListener(v->{sheet.actions.removeView(back);fields.setVisibility(View.VISIBLE);setFieldsEnabled(true);
-                        plan=null;primary.setText("Review cut");status.setText("Edit the requested cut times.");});
+                        plan=null;primary.setText(R.string.ui_review_cut);status.setText(R.string.ui_edit_the_requested_cut_times);});
                     primary.setText(ready.split?"Save both":"Save clip");primary.setEnabled(true);
                 });
             }catch(Exception failure){showFailure(failure,"No compatible cut was found.");}
@@ -144,7 +144,7 @@ final class MediaEditSheet {
     }
     private void save(){
         MediaLosslessTrim.Plan approved=plan;if(approved==null)return;
-        setBusy(true);status.setText("Copying encoded samples…");
+        setBusy(true);status.setText(R.string.ui_copying_encoded_samples);
         for(int i=0;i<sheet.actions.getChildCount();i++){
             View item=sheet.actions.getChildAt(i);if(item!=primary&&i>0)item.setEnabled(false);
         }

@@ -43,7 +43,7 @@ final class ApkInspectionSheet {
                     ApkInspection.Report result=inspected;
                     host.runOnUiThread(()->{
                         if(!sheet.isShowing()||host.isDestroyed())return;
-                        if(result==null){status.setText("More details could not be read. Reopen the APK to try again.");return;}
+                        if(result==null){status.setText(R.string.ui_more_details_could_not_be_read_reopen_the_apk_to);return;}
                         status.setVisibility(View.GONE);
                         section(sheet,report,"Requested permissions",result.permissions);
                         section(sheet,report,"Signer certificate SHA-256",result.certificates);
@@ -51,7 +51,7 @@ final class ApkInspectionSheet {
                         section(sheet,report,"Split APK declarations",result.splits);
                     });
                 });
-            }catch(RejectedExecutionException busy){status.setText("Inspection is busy. Reopen this panel to retry.");}
+            }catch(RejectedExecutionException busy){status.setText(R.string.ui_inspection_is_busy_reopen_this_panel_to_retry);}
         });
         return sheet;
     }

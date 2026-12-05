@@ -114,7 +114,7 @@ public final class DexViewerActivity extends Activity {
         bar.addView(heading,new LinearLayout.LayoutParams(0, -2, 1));
         findCode = new Button(this);
         findCode.setAllCaps(false); findCode.setTextColor(theme.accent); findCode.setBackground(null);
-        findCode.setText("Find"); findCode.setContentDescription("Find in Smali");
+        findCode.setText(R.string.ui_find); findCode.setContentDescription("Find in Smali");
         findCode.setMinWidth(dp(54)); findCode.setMinHeight(dp(48));
         findCode.setVisibility(View.GONE);
         findCode.setOnClickListener(v -> {
@@ -228,7 +228,7 @@ public final class DexViewerActivity extends Activity {
         saveBytes=null; saveDigest=null;
         dexPicker.setVisibility(dexEntries.size()>1?View.VISIBLE:View.GONE);
         updateDexPicker();
-        heading.setText("DEX classes");
+        heading.setText(R.string.ui_dex_classes);
         search.setVisibility(View.VISIBLE);
         search.setEnabled(true);
         content.removeAllViews();
@@ -275,7 +275,7 @@ public final class DexViewerActivity extends Activity {
         currentClass=item;
         showingCode = true;
         selectedKey = item.key();
-        heading.setText("Smali");
+        heading.setText(R.string.ui_smali);
         dexPicker.setVisibility(View.GONE);
         saveCode.setVisibility(View.GONE);
         search.setVisibility(View.GONE);

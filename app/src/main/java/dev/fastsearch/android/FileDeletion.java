@@ -37,7 +37,7 @@ final class FileDeletion {
             FileOperationService.delete(activity,preparation.snapshot);sheet.dismiss();accepted.run();}
             catch(Exception failure){Toast.makeText(activity,failure.getMessage(),Toast.LENGTH_LONG).show();}});
         confirm.setEnabled(false);confirm.setAlpha(.4f);sheet.show();preparation.start(sheet,entries,root,executor,()->{
-            preparing.setVisibility(android.view.View.GONE);confirm.setText("Delete");confirm.setEnabled(preparation.snapshot!=null);confirm.setAlpha(preparation.snapshot!=null?1:.4f);
+            preparing.setVisibility(android.view.View.GONE);confirm.setText(R.string.ui_delete);confirm.setEnabled(preparation.snapshot!=null);confirm.setAlpha(preparation.snapshot!=null?1:.4f);
             if(preparation.error!=null)sheet.content.addView(sheet.text(preparation.error,13,sheet.theme.muted));
         });return sheet;
     }

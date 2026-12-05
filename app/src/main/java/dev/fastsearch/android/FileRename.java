@@ -26,7 +26,7 @@ final class FileRename {
         LinearLayout numbers=new LinearLayout(activity);EditText start=field(sheet,"Start"),digits=field(sheet,"Digits");sheet.content.removeView(start);sheet.content.removeView(digits);
         start.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);digits.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);start.setText("1");digits.setText("3");
         numbers.addView(start,new LinearLayout.LayoutParams(0,sheet.dp(48),1));numbers.addView(digits,new LinearLayout.LayoutParams(0,sheet.dp(48),1));sheet.content.addView(numbers);
-        CheckBox extension=new CheckBox(activity);extension.setText("Keep extension");extension.setChecked(true);extension.setTextColor(sheet.theme.ink);extension.setTypeface(activity.getResources().getFont(R.font.inter));sheet.content.addView(extension);
+        CheckBox extension=new CheckBox(activity);extension.setText(R.string.ui_keep_extension);extension.setChecked(true);extension.setTextColor(sheet.theme.ink);extension.setTypeface(activity.getResources().getFont(R.font.inter));sheet.content.addView(extension);
         TextView preview=sheet.text("",13,sheet.theme.ink);preview.setPadding(0,sheet.dp(12),0,0);sheet.content.addView(preview);
         ProgressBar preparing=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);preparing.setIndeterminate(true);preparing.setContentDescription("Preparing rename");sheet.content.addView(preparing,new LinearLayout.LayoutParams(-1,sheet.dp(2)));
         sheet.action("Cancel",false,false,null);Button apply=sheet.action("Rename",true,false,null);
