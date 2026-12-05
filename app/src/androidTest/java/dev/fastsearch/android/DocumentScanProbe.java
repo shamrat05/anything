@@ -189,8 +189,7 @@ public final class DocumentScanProbe extends Instrumentation {
 
             }
             if(sharedImport)verifyNormalBatchImport(app);
-            result.putString("stream","PASS "+checks+" document scanner checks.
-");passed=true;
+            result.putString("stream","PASS "+checks+" document scanner checks."+System.lineSeparator());passed=true;
         }catch(Throwable failure){
             java.io.StringWriter details=new java.io.StringWriter();failure.printStackTrace(new java.io.PrintWriter(details));
             result.putString("stream","FAIL after "+checks+" checks.\n"+details);
