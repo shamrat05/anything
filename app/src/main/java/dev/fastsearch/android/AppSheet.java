@@ -98,7 +98,9 @@ final class AppSheet extends Dialog {
     void reviewList(View list,int height){
         if(scrollBody==null)throw new IllegalStateException("Review list needs a compact sheet");
         int index=panel.indexOfChild(scrollBody);
+        if(scrollBody instanceof ScrollView)((ScrollView)scrollBody).removeView(content);
         panel.removeViewAt(index);
+        if(content.getChildCount()>0)panel.addView(content,index++,new LinearLayout.LayoutParams(-1,-2));
         panel.addView(list,index,new LinearLayout.LayoutParams(-1,height));
         scrollBody=list;
     }

@@ -171,7 +171,7 @@ public final class HomeWebSearchProbe extends Instrumentation {
                 for(int i=1;i<=6;i++)chosen.add(new dev.fastsearch.core.FileEntry("/storage/emulated/0/QA folder "+i
                         +"/Same name "+i+".mp4",false,0,0));
                 sheet[0]=new AppSheet(activity,"Synthetic review only");
-                list[0]=FileDeletion.reviewList(sheet[0],chosen);
+                list[0]=FileSelectionReview.list(sheet[0],chosen);
                 sheet[0].reviewList(list[0],sheet[0].dp(204));
                 sheet[0].show();
             });

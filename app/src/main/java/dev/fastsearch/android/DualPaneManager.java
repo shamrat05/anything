@@ -480,22 +480,14 @@ final class DualPaneManager {
         String count = picked.size() == 1 ? "1 item" : picked.size() + " items";
         confirmation = new AppSheet(activity, (moveFiles ? "Move " : "Copy ") + count + "?");
         AppSheet prompt = confirmation;
-        StringBuilder names = new StringBuilder();
-        for (int i = 0; i < Math.min(3, picked.size()); i++) {
-            if (i > 0) names.append('\n');
-            names.append(picked.get(i).name);
-        }
-        if (picked.size() > 3) names.append("\n+").append(picked.size() - 3).append(" more");
-        TextView itemNames = prompt.text(names.toString(), 14, theme.ink);
-        itemNames.setMaxLines(4); itemNames.setEllipsize(TextUtils.TruncateAt.END);
-        prompt.content.addView(itemNames, new LinearLayout.LayoutParams(-1, -2));
         addConfirmationPath(prompt, "From", sourcePath);
         addConfirmationPath(prompt, "To", target);
         String safety = moveFiles ? "Existing files are never replaced. Use Copy to transfer between volumes."
                 : "Existing files are never replaced.";
         TextView safetyLabel = prompt.text(safety, 12, theme.muted);
         safetyLabel.setPadding(0, dp(12), 0, 0);
-        prompt.content.addView(safetyLabel, new LinearLayout.LayoutParams(-1, -2));
+        FileSelectionReview.attach(prompt,picked);
+        prompt.fixedFooter(safetyLabel);
         prompt.action("Cancel", false, false, null);
         prompt.action(moveFiles ? "Move here" : "Copy here", true, false, () -> {
             if (closed) return;
