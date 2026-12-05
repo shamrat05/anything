@@ -4,10 +4,8 @@
     <string name="html_preview_show_preview">HTML প্রিভিউ দেখুন</string>
     <string name="html_preview_code">কোড</string>
     <string name="html_preview_show_code">HTML কোড দেখুন</string>
-    <string name="html_preview_options">বিকল্প</string>
     <string name="html_preview_options_title">প্রিভিউয়ের বিকল্প</string>
     <string name="html_preview_show_options">HTML প্রিভিউয়ের বিকল্প</string>
-    <string name="html_preview_copy">কপি</string>
     <string name="html_preview_copy_desc">প্রদর্শিত HTML কোড কপি করুন</string>
     <string name="html_preview_viewport">পর্দার ধরন</string>
     <string name="html_preview_mobile">মোবাইল</string>

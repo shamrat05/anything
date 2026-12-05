@@ -1,6 +1,5 @@
 package dev.fastsearch.android;
 
-import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -680,8 +679,8 @@ final class BrowserTorrentReceiveRuntimeSheet {
         @Override public void onActivityDestroyed(Activity activity) { if (this.activity == activity) close(); }
     }
 
-    @androidx.annotation.RequiresApi(MIN_API)
     private static byte[] parseNumeric(String host) throws IOException {
+        if(Build.VERSION.SDK_INT < MIN_API)throw new IOException("Numeric peer review requires Android 10.");
         if (host == null || host.length() > 45 || !host.matches("[0-9A-Fa-f:.]+"))
             throw new IOException("A plain numeric address is required.");
         boolean v6 = host.indexOf(':') >= 0;

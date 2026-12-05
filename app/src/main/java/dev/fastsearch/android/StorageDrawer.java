@@ -154,11 +154,11 @@ final class StorageDrawer extends Dialog {
     void primaryAction(String text,int icon,Runnable callback){
         Button entry=new Button(owner);
         entry.setText(text);entry.setAllCaps(false);entry.setTextSize(14);
-        entry.setTypeface(owner.getResources().getFont(R.font.inter_medium));entry.setTextColor(theme.keyActionInk());
+        entry.setTypeface(owner.getResources().getFont(R.font.inter_medium));entry.setTextColor(theme.featuredActionInk());
         entry.setStateListAnimator(null);entry.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         entry.setMinHeight(dp(TOUCH_DP));entry.setMinimumHeight(dp(TOUCH_DP));
-        entry.setPaddingRelative(dp(15),dp(7),dp(16),dp(7));withIcon(entry,icon,theme.keyActionInk());
-        entry.setBackground(ripple(theme.keyActionFill(),theme.keyActionInk(),26));
+        entry.setPaddingRelative(dp(15),dp(7),dp(16),dp(7));withIcon(entry,icon,theme.featuredActionInk());
+        entry.setBackground(ripple(theme.featuredActionFill(),theme.featuredActionInk(),26));
         entry.setOnClickListener(view->{dismiss();callback.run();});
         actions.put(text,entry);footer.addView(entry,new LinearLayout.LayoutParams(-2,-2));
         footer.setVisibility(View.VISIBLE);

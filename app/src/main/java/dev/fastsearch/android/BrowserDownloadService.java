@@ -168,7 +168,7 @@ public final class BrowserDownloadService extends Service {
     }
 
     static void restore(Context context){
-        if(loadedCheckpoint)return;
+        if(Build.VERSION.SDK_INT<29||loadedCheckpoint)return;
         loadedCheckpoint=true;
         if(managedPreviewRequested(context)){
             try{
@@ -254,6 +254,7 @@ public final class BrowserDownloadService extends Service {
     }
 
     static boolean start(Context context,BrowserDirectDownload direct,BrowserHlsJob hls,URI page){
+        if(Build.VERSION.SDK_INT<29)return false;
         restore(context);
         if(managedPreviewRequested(context)){
             if(managedQueue==null)return false;

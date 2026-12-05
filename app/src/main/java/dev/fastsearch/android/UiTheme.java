@@ -11,12 +11,14 @@ import android.widget.PopupMenu;
 
 final class UiTheme {
     static final int DEFAULT_MODE=2;
+    static final String ACTION_COLOR_PREFERENCE="actionColor";
+    private final int actionColor;
     final boolean dark;
     final int ink, muted, surface, chrome, line, accent, selected, warning, skeleton, highlight;
     static final int AMOLED_BLACK=0xFF000000;
     // Default controls use graphite neutrals; imported themes keep their validated accents.
     static final int LIGHT_SURFACE=0xFFFAFAFA, LIGHT_CHROME=0xFFEDEDED;
-    private UiTheme(boolean dark,boolean ambient,int tone,AppThemePackage imported){this.dark=dark;ink=dark?0xFFF1F1F1:0xFF181818;muted=dark?0xFFB6B6B6:0xFF515151;
+    private UiTheme(boolean dark,boolean ambient,int tone,AppThemePackage imported,int actionColor){this.actionColor=actionColor(actionColor);this.dark=dark;ink=dark?0xFFF1F1F1:0xFF181818;muted=dark?0xFFB6B6B6:0xFF515151;
         // Dark canvas and chrome are OLED-off black; wallpaper tint remains a Light-theme option.
         surface=dark?AMOLED_BLACK:ambient?AmbientPalette.surface(false,tone):LIGHT_SURFACE;
         chrome=dark?AMOLED_BLACK:ambient?AmbientPalette.chrome(false,tone):LIGHT_CHROME;line=dark?0xFF383838:0xFFB4B4B4;
@@ -37,8 +39,26 @@ final class UiTheme {
         return drawable;
     }
     int selectionLine(){return dark&&accent==0xFFE5E5E5?0xFFA1A1A1:accent;}
-    int keyActionFill(){return accent==(dark?0xFFE5E5E5:0xFF343434)?(dark?0xFF8DB5FF:0xFF1857C1):accent;}
-    int keyActionInk(){return androidx.core.graphics.ColorUtils.calculateLuminance(keyActionFill())>.179?android.graphics.Color.BLACK:android.graphics.Color.WHITE;}
+    static int actionColor(int value){return value>=0&&value<=4?value:0;}
+    private int actionFill(boolean featured){
+        switch(actionColor){
+            case 1:return 0xFFF5C400;
+            case 2:return dark?0xFF8DB5FF:0xFF1857C1;
+            case 3:return dark?0xFF9FD4AE:0xFF2C6B47;
+            case 4:return dark?0xFFE5E5E5:0xFF343434;
+            default:
+                if(accent!=(dark?0xFFE5E5E5:0xFF343434))return accent;
+                return featured?0xFFF5C400:dark?0xFF8DB5FF:0xFF1857C1;
+        }
+    }
+    private static int contrastingInk(int fill){
+        return androidx.core.graphics.ColorUtils.calculateLuminance(fill)>.179
+                ?android.graphics.Color.BLACK:android.graphics.Color.WHITE;
+    }
+    int featuredActionFill(){return actionFill(true);}
+    int featuredActionInk(){return contrastingInk(featuredActionFill());}
+    int keyActionFill(){return actionFill(false);}
+    int keyActionInk(){return contrastingInk(keyActionFill());}
     int primaryFill(){return dark?accent:ink;}
     int primaryInk(){return dark?surface:android.graphics.Color.WHITE;}
     android.graphics.drawable.GradientDrawable primaryAction(float radius) {
@@ -54,7 +74,8 @@ final class UiTheme {
         android.content.SharedPreferences prefs=context.getSharedPreferences("ui",0);
         boolean ambient=prefs.getBoolean(AmbientPalette.PREFERENCE,true);
         return new UiTheme(dark(context,prefs.getInt("theme",DEFAULT_MODE)),ambient,
-                ambient?AmbientPalette.systemTone(context):AmbientPalette.COOL_BLUE,AppThemePackage.selected(prefs));
+                ambient?AmbientPalette.systemTone(context):AmbientPalette.COOL_BLUE,AppThemePackage.selected(prefs),
+                prefs.getInt(ACTION_COLOR_PREFERENCE,0));
     }
     static UiTheme apply(Activity activity){UiTheme theme=resolve(activity);activity.setTheme(theme.dark?R.style.DarkAppTheme:R.style.AppTheme);return theme;}
     PopupMenu popup(Context context,View anchor){return new PopupMenu(new ContextThemeWrapper(context,dark?R.style.DarkPopupTheme:R.style.LightPopupTheme),anchor);}
@@ -73,7 +94,7 @@ final class UiTheme {
     }
     static android.content.res.ColorStateList fileTint(Context context,int type){
         // File vectors have authored colors. Only the universal filter glyph is tinted.
-        return type==0?android.content.res.ColorStateList.valueOf(fileColor(context,type)):null;
+        return type==0||type==1?ColorStateList.valueOf(dark(context)?0xFFF1F1F1:0xFF292929):null;
     }
     static int fileColor(Context context,int type){int color=FileTypes.COLORS[type];if(!dark(context))return color;
         int red=(color>>16)&255,green=(color>>8)&255,blue=color&255;return 0xFF000000|((red+(255-red)/3)<<16)|((green+(255-green)/3)<<8)|(blue+(255-blue)/3);}

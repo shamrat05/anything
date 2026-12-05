@@ -32,7 +32,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Manual, foreground-only public DASH workflow in the isolated Android QA build. */
-@androidx.annotation.RequiresApi(29)
 final class BrowserDashExportSheet implements AutoCloseable, Application.ActivityLifecycleCallbacks {
     private static final long REVIEW_TIMEOUT_MS = 180_000;
     private static java.lang.ref.WeakReference<BrowserDashExportSheet> active =
@@ -99,6 +98,7 @@ final class BrowserDashExportSheet implements AutoCloseable, Application.Activit
     }
 
     private void open() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) { close(); return; }
         try {
             activity.registerActivityLifecycleCallbacks(this);
             registered = true;
@@ -499,7 +499,7 @@ final class BrowserDashExportSheet implements AutoCloseable, Application.Activit
         }
         request.cancel();
         main.removeCallbacksAndMessages(null);
-        if (registered) {
+        if (registered && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             activity.unregisterActivityLifecycleCallbacks(this);
             registered = false;
         }

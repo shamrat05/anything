@@ -42,7 +42,6 @@
     <string name="browser_torrent_direct_runtime_run_failed">The receive stopped or could not be verified. No public file was created, and no other peer was tried.</string>
     <string name="browser_torrent_direct_runtime_receipt_title">Verified private receipt</string>
     <string name="browser_torrent_direct_runtime_receipt_summary">Selected files: %1$d. Verified and staged only in private app cache: %2$s.</string>
-    <string name="browser_torrent_direct_runtime_receipt_limits">No public copy exists. Closing revokes this stage. This receipt cannot open, export or share files.</string>
     <string name="browser_torrent_direct_runtime_discard_close">Discard private stage and close</string>
     <string name="browser_torrent_direct_runtime_status">Runtime QA status</string>
     <string name="browser_torrent_direct_runtime_close">Close</string>

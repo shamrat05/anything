@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_search_bar_position">Search bar position</string>
+    <string name="home_search_bar_top">Top</string>
+    <string name="home_search_bar_bottom">Bottom</string>
+    <string name="home_action_color">Action color</string>
+    <string name="home_action_color_default">Default</string>
+    <string name="home_action_color_gold">Gold</string>
+    <string name="home_action_color_blue">Blue</string>
+    <string name="home_action_color_sage">Sage</string>
+    <string name="home_action_color_graphite">Graphite</string>
+</resources>

@@ -25,31 +25,34 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** Bounded, no-mutation mapping into Android's own media Trash confirmation. */
-@androidx.annotation.RequiresApi(30)
 final class CleanerMediaTrash {
     static final int REQUEST=1735;
 
-    private static final String[] COLUMNS={
-            MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.DISPLAY_NAME,
-            MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.GENERATION_ADDED,
-            MediaStore.MediaColumns.GENERATION_MODIFIED, MediaStore.MediaColumns.IS_PENDING,
-            MediaStore.MediaColumns.IS_TRASHED, MediaStore.MediaColumns.IS_FAVORITE,
-            MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.VOLUME_NAME};
-
-    private static final String[] TRASH_COLUMNS=java.util.Arrays.copyOf(COLUMNS,COLUMNS.length+1);
-    static {TRASH_COLUMNS[COLUMNS.length]=MediaStore.MediaColumns.DATE_EXPIRES;}
+    // Loading the guarded facade and its result types must not require the newer provider.
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private static final class Columns {
+        private static final String[] LIVE={
+                MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.GENERATION_ADDED,
+                MediaStore.MediaColumns.GENERATION_MODIFIED, MediaStore.MediaColumns.IS_PENDING,
+                MediaStore.MediaColumns.IS_TRASHED, MediaStore.MediaColumns.IS_FAVORITE,
+                MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.VOLUME_NAME};
+        private static final String[] TRASH=java.util.Arrays.copyOf(LIVE,LIVE.length+1);
+        static {TRASH[LIVE.length]=MediaStore.MediaColumns.DATE_EXPIRES;}
+    }
 
     private static final class Row {
         final long id,size,added,updated,expires;
         final int pending,trashed,favorite;
         final String path,name,mime,volume;
+        @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
         Row(Cursor c,boolean includeExpiry){
-            for(int i=0;i<COLUMNS.length;i++)if(c.isNull(i))
+            for(int i=0;i<Columns.LIVE.length;i++)if(c.isNull(i))
                 throw new IllegalArgumentException("Missing MediaStore metadata");
             id=c.getLong(0);path=c.getString(1);name=c.getString(2);size=c.getLong(3);
             added=c.getLong(4);updated=c.getLong(5);pending=c.getInt(6);trashed=c.getInt(7);
             favorite=c.getInt(8);mime=c.getString(9);volume=c.getString(10);
-            expires=includeExpiry&&!c.isNull(COLUMNS.length)?c.getLong(COLUMNS.length):0;
+            expires=includeExpiry&&!c.isNull(Columns.LIVE.length)?c.getLong(Columns.LIVE.length):0;
         }
         boolean same(Row other){
             return other!=null&&id==other.id&&size==other.size&&added==other.added&&updated==other.updated
@@ -106,7 +109,7 @@ final class CleanerMediaTrash {
     }
     private CleanerMediaTrash(){}
 
-    static boolean available(){return Build.VERSION.SDK_INT>=30;}
+    static boolean available(){return Build.VERSION.SDK_INT>=Build.VERSION_CODES.R;}
 
     /** Only already rechecked exact matches can be considered. Nothing is sent to Android yet. */
     static Plan inspect(Context context,DuplicateCleanupPreflight.Report report,BooleanSupplier cancel)throws IOException{
@@ -126,7 +129,7 @@ final class CleanerMediaTrash {
     private static Plan inspect(Context context,DuplicateCleanupPreflight.Report report,
                                 BooleanSupplier cancel,Consumer<String> trace)throws IOException{
         List<Bound> supported=new ArrayList<>();
-        if(!available())return new Plan(supported,0);
+        if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R)return new Plan(supported,0);
         int unavailable=0;
         Set<Uri> ids=new HashSet<>();
         for(DuplicateCleanupPreflight.Check check:report.checks){
@@ -150,7 +153,7 @@ final class CleanerMediaTrash {
      */
     static Request prepare(Context context,Plan plan,BooleanSupplier cancel)throws IOException{
         stop(cancel);
-        if(!available()||plan.rows.isEmpty())throw unsupported();
+        if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R||plan.rows.isEmpty())throw unsupported();
         List<DuplicateReview.Choice> choices=new ArrayList<>(plan.supported);
         for(Bound row:plan.rows)choices.add(row.choice);
         DuplicateCleanupPreflight.Report report=CleanerDuplicates.preflight(choices,cancel);
@@ -181,6 +184,7 @@ final class CleanerMediaTrash {
         }catch(RuntimeException unavailable){throw unsupported();}
     }
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
     private static boolean latest(Context context,Bound bound){
         try{
             ContentResolver resolver=context.getContentResolver();
@@ -196,6 +200,7 @@ final class CleanerMediaTrash {
     /** RESULT_OK means Android finished; count only rows whose requested transition can be confirmed. */
     static Receipt confirm(Context context,Request request,boolean approved){
         if(!approved)return new Receipt(true,request.count,0,0);
+        if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R)return new Receipt(false,request.count,0,0);
         int verified=0,keeperChanged=0;
         long verifiedBytes=0;
         Set<String> keepers=new HashSet<>();
@@ -227,10 +232,12 @@ final class CleanerMediaTrash {
         return new Receipt(false,request.count,verified,keeperChanged,verifiedBytes);
     }
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
     private static Bound tryBind(Context context,DuplicateReview.Choice choice){
         return tryBind(context,choice,null);
     }
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
     private static Bound tryBind(Context context,DuplicateReview.Choice choice,Consumer<String> trace){
         String stage="candidate_flags";
         try{
@@ -264,7 +271,7 @@ final class CleanerMediaTrash {
             Bundle selection=args(false);
             selection.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,MediaStore.MediaColumns.DATA+"=?");
             selection.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,new String[]{path});
-            try(Cursor rows=resolver.query(MediaStore.Files.getContentUri(volume),COLUMNS,selection,null)){
+            try(Cursor rows=resolver.query(MediaStore.Files.getContentUri(volume),Columns.LIVE,selection,null)){
                 listed=readUnique(rows,false);
             }
             if(listed==null)return rejected(trace,stage);
@@ -326,16 +333,19 @@ final class CleanerMediaTrash {
         if(mime.startsWith("audio/"))return MediaStore.Audio.Media.getContentUri(volume);
         return null;
     }
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
     private static Row one(ContentResolver resolver,Uri uri,boolean trashed){
-        try(Cursor rows=resolver.query(uri,trashed?TRASH_COLUMNS:COLUMNS,args(trashed),null)){
+        try(Cursor rows=resolver.query(uri,trashed?Columns.TRASH:Columns.LIVE,args(trashed),null)){
             return readUnique(rows,trashed);
         }
     }
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
     private static Row readUnique(Cursor rows,boolean includeExpiry){
         if(rows==null||!rows.moveToFirst())return null;
         Row row=new Row(rows,includeExpiry);
         return rows.moveToNext()?null:row;
     }
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
     private static Bundle args(boolean trashed){
         Bundle bundle=new Bundle();
         bundle.putInt(MediaStore.QUERY_ARG_MATCH_PENDING,MediaStore.MATCH_EXCLUDE);

@@ -1,6 +1,5 @@
 package dev.fastsearch.android;
 
-import android.annotation.TargetApi;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -30,7 +29,6 @@ import org.json.JSONObject;
 import org.json.JSONException;
 
 /** Owns only the precise newly returned pending Downloads row. No raw writes to public paths. */
-@androidx.annotation.RequiresApi(29)
 final class BrowserDownloadDestination implements AutoCloseable {
     static final String RESERVE_SPACE="reserveDownloadSpace";
     static final String ANDROID_COMPATIBILITY="preferAndroidDownloads";
@@ -39,6 +37,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
     }
 
     static boolean hasMediaSample(Path file,String prefix,BrowserDownloadProtocol.Gate gate)throws IOException{
+        if(Build.VERSION.SDK_INT<28)throw new IOException("Media verification requires Android 9 or newer.");
         MediaExtractor media=new MediaExtractor();
         try{
             gate.check();media.setDataSource(file.toString());gate.check();
@@ -88,10 +87,15 @@ final class BrowserDownloadDestination implements AutoCloseable {
         }finally{media.release();}
     }
 
-    private static final Uri COLLECTION=MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
     private static final String PATH=Environment.DIRECTORY_DOWNLOADS+"/";
-    private static final String[] COLUMNS={MediaStore.MediaColumns._ID,MediaStore.MediaColumns.DISPLAY_NAME,
-            MediaStore.MediaColumns.OWNER_PACKAGE_NAME,MediaStore.MediaColumns.RELATIVE_PATH,MediaStore.MediaColumns.IS_PENDING};
+
+    /** Avoid resolving MediaStore.Downloads when older Android only uses browser settings. */
+    @androidx.annotation.RequiresApi(29)
+    private static final class ScopedStorage {
+        static final Uri COLLECTION=MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        static final String[] COLUMNS={MediaStore.MediaColumns._ID,MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.OWNER_PACKAGE_NAME,MediaStore.MediaColumns.RELATIVE_PATH,MediaStore.MediaColumns.IS_PENDING};
+    }
     private final ContentResolver resolver;
     private final Uri item;
     private final String owner;
@@ -106,8 +110,8 @@ final class BrowserDownloadDestination implements AutoCloseable {
     BrowserFinishedDownloadReceipt savedFile(){return savedFile;}
 
     static Uri verifiedSavedUri(Context context,BrowserFinishedDownloadReceipt result){
-        if(result==null)return null;
-        Uri uri=ContentUris.withAppendedId(COLLECTION,result.rowId);
+        if(Build.VERSION.SDK_INT<29||result==null)return null;
+        Uri uri=ContentUris.withAppendedId(ScopedStorage.COLLECTION,result.rowId);
         ContentResolver resolver=context.getContentResolver();
         try{
             Row row=query(resolver,uri,result.rowId,context.getPackageName());
@@ -130,6 +134,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
     }
 
     static BrowserDownloadDestination reserve(Context context,String filename,String mime,String relativePath)throws IOException{
+        if(Build.VERSION.SDK_INT<29)throw new IOException("Managed downloads require Android 10 or newer.");
         if(!isDownloadPath(relativePath))throw new IOException("Invalid download folder.");
         ContentResolver resolver=context.getContentResolver();
         ContentValues values=new ContentValues();
@@ -137,7 +142,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
         values.put(MediaStore.MediaColumns.MIME_TYPE,mime);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH,relativePath);
         values.put(MediaStore.MediaColumns.IS_PENDING,1);
-        Uri item=resolver.insert(COLLECTION,values);
+        Uri item=resolver.insert(ScopedStorage.COLLECTION,values);
         long id=exactId(item);
         if(id<=0)throw new IOException("Android Downloads did not assign a fresh file.");
         Row row=query(resolver,item,id,context.getPackageName());
@@ -332,7 +337,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
     }
 
     void verifyCopy(File stage,long size,BrowserDownloadProtocol.Gate gate,long limit)throws Exception{
-        if(verified||committed||stage==null||size<0||size>limit)
+        if(Build.VERSION.SDK_INT<29||verified||committed||stage==null||size<0||size>limit)
             throw new IOException("Invalid private download stage.");
         gate.check();assertPending();
         if(pinned==null)prepareOwnedEmpty();
@@ -377,7 +382,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
 
     /** Explicit final commit. A missing receipt is reported as uncertain, never as success. */
     boolean publish(){
-        if(!verified||committed)throw new IllegalStateException("Unverified pending download");
+        if(Build.VERSION.SDK_INT<29||!verified||committed)throw new IllegalStateException("Unverified pending download");
         try{
             assertPending();
             if(!sameRevision(writtenStamp,Os.fstat(pinned.getFileDescriptor())))return false;
@@ -431,8 +436,8 @@ final class BrowserDownloadDestination implements AutoCloseable {
         if(row==null||!row.pending||!display.equals(row.display)||!relativePath.equals(row.path))
             throw new IOException("The pending Downloads file could not be verified.");
     }
-    @SuppressWarnings("deprecation")
     private static Row query(ContentResolver resolver,Uri item,long id,String owner)throws IOException{
+        if(Build.VERSION.SDK_INT<29)return null;
         try(Cursor row=queryPending(resolver,item)){
             if(row==null||!row.moveToFirst()||row.getLong(0)!=id||!owner.equals(row.getString(2))
                     ||!isDownloadPath(row.getString(3))||row.isNull(4))return null;
@@ -444,24 +449,26 @@ final class BrowserDownloadDestination implements AutoCloseable {
             return new Row(name,path,pending==1);
         }
     }
+    @androidx.annotation.RequiresApi(29)
     @SuppressWarnings("deprecation")
     private static Cursor queryPending(ContentResolver resolver,Uri item){
         if(Build.VERSION.SDK_INT>=30){
             Bundle args=new Bundle();
             args.putInt(MediaStore.QUERY_ARG_MATCH_PENDING,MediaStore.MATCH_INCLUDE);
-            return resolver.query(item,COLUMNS,args,null);
+            return resolver.query(item,ScopedStorage.COLUMNS,args,null);
         }
-        return resolver.query(MediaStore.setIncludePending(item),COLUMNS,null,null,null);
+        return resolver.query(MediaStore.setIncludePending(item),ScopedStorage.COLUMNS,null,null,null);
     }
     private static long exactId(Uri item){
-        if(item==null||item.getQuery()!=null||item.getFragment()!=null)return -1;
+        if(Build.VERSION.SDK_INT<29||item==null||item.getQuery()!=null||item.getFragment()!=null)return -1;
         try{
             long id=ContentUris.parseId(item);
-            return id>0&&ContentUris.withAppendedId(COLLECTION,id).equals(item)?id:-1;
+            return id>0&&ContentUris.withAppendedId(ScopedStorage.COLLECTION,id).equals(item)?id:-1;
         }catch(RuntimeException invalid){return -1;}
     }
     private static boolean regular(StructStat value){return OsConstants.S_ISREG(value.st_mode)&&value.st_nlink==1;}
     private static boolean sameInode(StructStat one,StructStat two){return one.st_dev==two.st_dev&&one.st_ino==two.st_ino;}
+    @androidx.annotation.RequiresApi(27)
     private static boolean sameRevision(StructStat one,StructStat other){
         return one!=null&&regular(other)&&sameInode(one,other)&&one.st_size==other.st_size
                 &&one.st_mtim.equals(other.st_mtim)&&one.st_ctim.equals(other.st_ctim);

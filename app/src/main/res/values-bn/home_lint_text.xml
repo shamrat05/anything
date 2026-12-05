@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_chk_storage">স্টোরেজ পরীক্ষা চলছে…</string>
+    <string name="home_chk_storage_bytes">%1$s • স্টোরেজ পরীক্ষা চলছে…</string>
+    <string name="home_count_more_results">%1$s+ ফলাফল</string>
+    <string name="home_count_similar_names">%1$s · কাছাকাছি ফাইলের নাম</string>
+    <string name="home_count_selected">%1$sটি নির্বাচিত</string>
+    <plurals name="home_count_results">
+        <item quantity="one">%1$sটি ফলাফল</item>
+        <item quantity="other">%1$sটি ফলাফল</item>
+    </plurals>
+    <plurals name="home_count_indexed_matches">
+        <item quantity="one">সূচিতে %1$sটি মিল</item>
+        <item quantity="other">সূচিতে %1$sটি মিল</item>
+    </plurals>
+    <plurals name="home_count_map_items">
+        <item quantity="one">%1$sটি আইটেম</item>
+        <item quantity="other">%1$sটি আইটেম</item>
+    </plurals>
+    <plurals name="home_count_map_visible">
+        <item quantity="one">%2$sটির মধ্যে %1$sটি</item>
+        <item quantity="other">%2$sটির মধ্যে %1$sটি</item>
+    </plurals>
+</resources>

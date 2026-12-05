@@ -917,7 +917,6 @@ final class DualPaneManager {
                     checked.setButtonTintList(choiceTint);
                     row.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
                     row.addView(checked, new LinearLayout.LayoutParams(dp(48), dp(48)));
-                    row.setTag(FileSelectionMark.outline(theme,dp(1),dp(GroupedSurface.FILE_ROW_RADIUS_DP)));
                 } else {
                     row = (LinearLayout) recycled; item = (LinearLayout) row.getChildAt(0);
                     checked = (CheckBox) row.getChildAt(1);
@@ -927,8 +926,7 @@ final class DualPaneManager {
                 }
                 FileEntry entry = getItem(position);
                 boolean picked = selected.containsKey(entry.path());
-                GroupedSurface.fileRow(row,theme,picked);
-                row.setForeground(picked ? (android.graphics.drawable.Drawable)row.getTag() : null);
+                GroupedSurface.fileRow(row,theme,GroupedSurface.position(position,getCount()),picked);
                 row.setActivated(picked);
                 badge.setVisibility(picked?View.VISIBLE:View.INVISIBLE);
                 int type=FileTypes.category(entry);

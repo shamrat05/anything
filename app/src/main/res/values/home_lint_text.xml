@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_chk_storage">Checking storage…</string>
+    <string name="home_chk_storage_bytes">%1$s • Checking storage…</string>
+    <string name="home_count_more_results">%1$s+ results</string>
+    <string name="home_count_similar_names">%1$s · Similar file names</string>
+    <string name="home_count_selected">%1$s selected</string>
+    <plurals name="home_count_results">
+        <item quantity="one">%1$s result</item>
+        <item quantity="other">%1$s results</item>
+    </plurals>
+    <plurals name="home_count_indexed_matches">
+        <item quantity="one">%1$s indexed match</item>
+        <item quantity="other">%1$s indexed matches</item>
+    </plurals>
+    <plurals name="home_count_map_items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="home_count_map_visible">
+        <item quantity="one">%1$s of %2$s item</item>
+        <item quantity="other">%1$s of %2$s items</item>
+    </plurals>
+</resources>

@@ -129,7 +129,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private LinearLayout workspaceTabs;
     private Button emptyAction;
     private ProgressBar progress;
-    private LinearLayout controls,selectionBar;
+    private static final String SEARCH_BAR_AT_BOTTOM="searchBarAtBottom";
+    private boolean searchBarAtBottom;
+    private LinearLayout searchBar,controls,selectionBar;
     private FrameLayout body;
     private AbsListView results;
     private LinearLayout empty;
@@ -246,6 +248,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 ()->prefs.getBoolean(QuickPreviewCard.PREFERENCE,false),()->index.isRootEnabled(),fileActions));
         if(BuildConfig.DEBUG&&getPackageName().endsWith(".fresh")&&getIntent().getBooleanExtra("permissionProbe",false))permissionProbe=true;
         prefs=getSharedPreferences("ui",MODE_PRIVATE);
+        searchBarAtBottom=prefs.getBoolean(SEARCH_BAR_AT_BOTTOM,false);
         boolean initialDescending=!prefs.getBoolean("descendingDefault4",false);
         if(initialDescending)prefs.edit().putBoolean("descending",true).putBoolean("descendingDefault4",true).apply();
         index=probeIndex==null?FileIndex.get(this):probeIndex;state=index.getState();
@@ -920,10 +923,19 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private void haptic(View v){if(prefs.getBoolean("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);}
     private void buildUi(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(theme.surface);
-        root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
-                insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();});
+        root.setOnApplyWindowInsetsListener((v,insets)->{
+            int bottom=insets.getSystemWindowInsetBottom();
+            if(searchBarAtBottom&&Build.VERSION.SDK_INT>=Build.VERSION_CODES.R){
+                int edges=android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.ime()
+                        |android.view.WindowInsets.Type.mandatorySystemGestures()|android.view.WindowInsets.Type.displayCutout();
+                bottom=Math.max(bottom,insets.getInsets(edges).bottom);
+            }
+            v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),bottom);
+            return insets.consumeSystemWindowInsets();
+        });
         setContentView(root);
-        LinearLayout search=row();search.setPadding(dp(8),dp(2),dp(4),dp(2));search.setBackgroundColor(CHROME);
+        LinearLayout search=searchBar=row();search.setPadding(dp(8),dp(2),dp(4),dp(2));search.setBackgroundColor(CHROME);
         query=new AutoCompleteTextView(this);query.setId(R.id.query);query.setSaveEnabled(false);query.setTextSize(16);query.setSingleLine(true);
         query.setHint("Search");query.setContentDescription(BuildConfig.SMS_ENABLED?"Search files, apps, contacts and SMS":"Search files, apps and contacts");query.setThreshold(1);
         query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -946,7 +958,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         boolean windowInTools=getResources().getConfiguration().screenWidthDp>=392;
         if(!windowInTools)search.addView(windows);
         ImageButton overflow=icon(R.drawable.ic_nav_more,"More actions");overflow.setId(R.id.overflow);
-        overflow.setOnClickListener(this::showOverflow);search.addView(overflow);root.addView(search);
+        overflow.setOnClickListener(this::showOverflow);search.addView(overflow);
+        if(!searchBarAtBottom)root.addView(search,new LinearLayout.LayoutParams(-1,-2));
         webSuggestion=icon(R.drawable.ic_web_search,getString(R.string.home_search_google));
         webSuggestion.setId(R.id.home_web_search);
         webSuggestion.setImageTintList(ColorStateList.valueOf(theme.accent));
@@ -1078,6 +1091,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         emptyText=text("Loading index",16);emptyText.setGravity(Gravity.CENTER);empty.addView(emptyText,new LinearLayout.LayoutParams(-1,-2));
         emptyAction=button("Build index");emptyAction.setOnClickListener(v->{int c=category.getSelectedItemPosition();if(c==10||c==11)requestDataAccess(c);else startIndexing();});
         LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-2,dp(48));actionParams.topMargin=dp(12);empty.addView(emptyAction,actionParams);body.addView(empty,new FrameLayout.LayoutParams(-1,-1));root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        if(searchBarAtBottom)root.addView(search,new LinearLayout.LayoutParams(-1,-2));
         status=text("Loading",11);status.setId(R.id.status);status.setSingleLine();status.setEllipsize(TextUtils.TruncateAt.END);status.setTextColor(MUTED);
         status.setPadding(dp(9),dp(5),dp(9),dp(5));status.setMaxWidth(dp(280));status.setBackground(background(CHROME,12));
         FrameLayout.LayoutParams statusParams=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END);
@@ -1112,6 +1126,20 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}
             public void onTextChanged(CharSequence s,int a,int b,int c){if(restoringWorkspace)return;updateWebSuggestion();if(incomingSearchName!=null&&!hasIncomingSearch())incomingSearchName=null;clearSelection();if(storageMap&&!mapSearchResults&&Objects.equals(mapRowsScope,mapScope())){applyMapOrder(orderedMapTiles,true);updateSearchControls();}else if(!storageMap||mapSearchResults||!searchRunning)runSearch();}public void afterTextChanged(Editable value){}});
         query.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEARCH){saveHistory();query.dismissDropDown();runSearch();return true;}return false;});refreshHistory();
+    }
+    private void setSearchBarPosition(boolean bottom){
+        if(searchBarAtBottom==bottom||!(searchBar.getParent() instanceof LinearLayout))return;
+        LinearLayout root=(LinearLayout)searchBar.getParent();
+        View focus=searchBar.findFocus();
+        // Native suggestions are anchored to the field; close an open list before relocating it.
+        query.dismissDropDown();
+        LinearLayout.LayoutParams layout=(LinearLayout.LayoutParams)searchBar.getLayoutParams();
+        searchBarAtBottom=bottom;
+        prefs.edit().putBoolean(SEARCH_BAR_AT_BOTTOM,bottom).apply();
+        root.removeView(searchBar);
+        root.addView(searchBar,bottom?root.getChildCount():0,layout);
+        if(focus!=null)focus.requestFocus();
+        root.requestApplyInsets();
     }
     private void selectBrowseMode(int mode){
         if(analysisResults!=null){
@@ -1714,7 +1742,17 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         storage.add("File access");storage.add("Index statistics");
         storage.add("Cleaner").setIcon(R.drawable.ic_cleaner);
         storage.add("Duplicate finder").setIcon(R.drawable.ic_copy);
-        SubMenu appearance=m.addSubMenu(R.string.app_appearance);appearance.add("Theme");appearance.add("Wallpaper tint").setCheckable(true).setChecked(prefs.getBoolean(AmbientPalette.PREFERENCE,true));appearance.add("Show status").setCheckable(true).setChecked(prefs.getBoolean("showStatus",true));appearance.add("Touch feedback").setCheckable(true).setChecked(prefs.getBoolean("haptics",true));
+        SubMenu appearance=m.addSubMenu(R.string.app_appearance);
+        SubMenu searchBarPosition=appearance.addSubMenu(R.string.home_search_bar_position);
+        searchBarPosition.getItem().setIcon(R.drawable.ic_search);
+        searchBarPosition.add(1,1,0,R.string.home_search_bar_top).setCheckable(true).setChecked(!searchBarAtBottom);
+        searchBarPosition.add(1,2,1,R.string.home_search_bar_bottom).setCheckable(true).setChecked(searchBarAtBottom);
+        searchBarPosition.setGroupCheckable(1,true,true);
+        appearance.add("Theme");
+        appearance.add(R.string.home_action_color).setIcon(R.drawable.ic_brightness);
+        appearance.add("Wallpaper tint").setCheckable(true).setChecked(prefs.getBoolean(AmbientPalette.PREFERENCE,true));
+        appearance.add("Show status").setCheckable(true).setChecked(prefs.getBoolean("showStatus",true));
+        appearance.add("Touch feedback").setCheckable(true).setChecked(prefs.getBoolean("haptics",true));
         appearance.add(R.string.launcher_icon_title);
         if(Build.VERSION.SDK_INT>=33)appearance.add(R.string.app_language_title);
         appearance.add(QuickPreviewCard.SETTING).setCheckable(true)
@@ -1765,6 +1803,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private void action(String value){
         if(getString(R.string.launcher_icon_title).equals(value)){showLauncherAppearance();return;}
         if(getString(R.string.app_language_title).equals(value)){AppLanguage.show(this);return;}
+        if(getString(R.string.home_search_bar_top).equals(value)){setSearchBarPosition(false);return;}
+        if(getString(R.string.home_search_bar_bottom).equals(value)){setSearchBarPosition(true);return;}
+        if(getString(R.string.home_action_color).equals(value)){showActionColor();return;}
         switch(value){
         case "Clear search":case "Clear search and folder":clearSearchAndFolder(true,true);break;
         case "Select all":selectAll();break;case "Paste":paste();break;
@@ -1818,6 +1859,41 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             if (funding != null) funding.run();
             break;
     }}
+
+    private void showActionColor(){
+        if(activeSheet!=null)activeSheet.dismiss();
+        AppSheet sheet=new AppSheet(this,getString(R.string.home_action_color));
+        activeSheet=sheet;
+        RadioGroup choices=new RadioGroup(this);
+        int current=UiTheme.actionColor(prefs.getInt(UiTheme.ACTION_COLOR_PREFERENCE,0));
+        int[] labels={R.string.home_action_color_default,R.string.home_action_color_gold,
+                R.string.home_action_color_blue,R.string.home_action_color_sage,R.string.home_action_color_graphite};
+        for(int option=0;option<labels.length;option++){
+            RadioButton choice=new RadioButton(this);
+            choice.setId(View.generateViewId());
+            choice.setTag(option);
+            choice.setText(labels[option]);
+            choice.setTextColor(theme.ink);
+            choice.setButtonTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
+                    new int[]{theme.accent,theme.muted}));
+            choice.setMinimumHeight(dp(48));
+            choice.setPaddingRelative(dp(8),0,dp(8),0);
+            choices.addView(choice,new RadioGroup.LayoutParams(-1,-2));
+            if(option==current)choices.check(choice.getId());
+        }
+        sheet.content.addView(choices);
+        sheet.action(getString(android.R.string.cancel),false,false,null);
+        sheet.action(getString(R.string.app_language_apply),true,false,()->{
+            View selected=choices.findViewById(choices.getCheckedRadioButtonId());
+            if(selected==null)return;
+            int next=UiTheme.actionColor((Integer)selected.getTag());
+            if(next==current)return;
+            prefs.edit().putInt(UiTheme.ACTION_COLOR_PREFERENCE,next).apply();
+            recreate();
+        });
+        sheet.setOnDismissListener(closed->{if(activeSheet==sheet)activeSheet=null;});
+        sheet.show();
+    }
 
     private void showLauncherAppearance(){
         if(activeSheet!=null)activeSheet.dismiss();
@@ -2328,7 +2404,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         final CancellationSignal cancellation=new CancellationSignal();deviceCancellation=cancellation;searchRunning=true;refreshResults=refreshViewport;
         List<FileEntry> previousRows=adapter.items;
         if(resultMap)status.setText(loadedScope?"Mapping indexed results…":"Loading index…");
-        else if(map)status.setText(mapTotalBytes>0?size(mapTotalBytes)+" • Checking storage…":"Checking storage…");
+        else if(map)status.setText(mapTotalBytes>0?getString(R.string.home_chk_storage_bytes,size(mapTotalBytes)):getString(R.string.home_chk_storage));
         else if(adapter.items.isEmpty()&&kind<9)status.setText(loadedScope||manager?"Loading results…":"Loading index…");
         mixedDeviceSearch=incomingAnalysis==null&&field!=RecentFiles.SORT&&!manager&&!map&&kind==0&&types==0&&scope==null&&input.trim().length()>=2&&!regex&&!input.contains(":")&&!input.contains("|");
         boolean combined=mixedDeviceSearch;boolean preserveDevices=refreshViewport&&!devicePages.isEmpty();
@@ -2489,7 +2565,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 if(map){
                     updateMapStatus();
                 }else if(manager||!state.scanning){
-                    status.setText(resultCount(matches+deviceResults.size(),deviceNext!=null)+(similarNames?" · Similar file names":""));
+                    status.setText(searchStatus(resultCount(matches+deviceResults.size(),deviceNext!=null),similarNames));
                 }
                 updateSelection();updateEmpty();displayFolderOverview();
                 if (searchKey!=null && !similarNames && state.loaded && state.entries == entries && state.error.isEmpty()) {
@@ -2520,7 +2596,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(sequence.get()!=ticket||isDestroyed()||!adapter.items.isEmpty())return;
         adapter.items=presentation.rows;adapter.sections=FileSections.EMPTY;totalFileMatches=presentation.rows.size();
         showMapTiles(scope,tiles,analysis,presentation);adapter.notifyDataSetChanged();
-        status.setText(size(mapTotalBytes)+" • Checking storage…");
+        status.setText(getString(R.string.home_chk_storage_bytes,size(mapTotalBytes)));
         updateSelection();updateEmpty();
     }
     private void showMapTiles(String scope,List<StorageMapData.Tile> tiles,StorageMapData.Analysis analysis,
@@ -2589,8 +2665,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     }
     private void updateMapStatus(){
         int shown=adapter.items.size(),total=mapTiles.size();
-        if(mapSearchResults){status.setText(format(shown)+(shown==1?" indexed match":" indexed matches")+(typoResults?" · Similar file names":""));return;}
-        status.setText(shown==total?format(total)+" items":format(shown)+" of "+format(total)+" items");
+        if(mapSearchResults){
+            String matches=getResources().getQuantityString(R.plurals.home_count_indexed_matches,shown,homeNumber(shown));
+            status.setText(searchStatus(matches,typoResults));
+            return;
+        }
+        status.setText(shown==total?getResources().getQuantityString(R.plurals.home_count_map_items,total,homeNumber(total))
+                :getResources().getQuantityString(R.plurals.home_count_map_visible,total,homeNumber(shown),homeNumber(total)));
     }
     private void displayMapOrder(String scope,List<StorageMapData.Tile> tiles,boolean fromTop){
         mapView.show(scope,tiles,mapAnalysis.scale,fromTop,e->{if(selectionMode)toggle(e,mapView);else open(e);},
@@ -2640,7 +2721,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 ArrayList<DeviceSearch.Result> rows=new ArrayList<>();for(DeviceSearch.Page part:devicePages)rows.addAll(part.results);
                 adapter.devices=rows;adapter.notifyDataSetChanged();
                 if(results instanceof ListView)((ListView)results).setSelectionFromTop(Math.max(0,first+shift),top);else results.setSelection(Math.max(0,first+shift));
-                searchRunning=false;long offset=deviceOffsets.get(firstDevicePage);status.setText(resultCount(totalFileMatches+offset+rows.size(),deviceNext!=null)+(typoResults?" · Similar file names":""));
+                searchRunning=false;long offset=deviceOffsets.get(firstDevicePage);status.setText(searchStatus(resultCount(totalFileMatches+offset+rows.size(),deviceNext!=null),typoResults));
                 ui.post(()->{restoringDeviceScroll=false;});updateEmpty();});
             }catch(android.os.OperationCanceledException ignored){}catch(Exception failure){ui.post(()->{if(isDestroyed()||sequence.get()!=ticket)return;searchRunning=false;showError(failure.getMessage());});}});
         }catch(RejectedExecutionException busy){searchRunning=false;}
@@ -2889,7 +2970,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private long selectionSize(){return allSelected?Math.max(0,totalFileMatches-selection.size()):selection.size();}
     private void toggle(FileEntry entry,View source){enterSelection();if(!selection.remove(entry.path()))selection.add(entry.path());selected=entry;haptic(source);updateSelection();adapter.notifyDataSetChanged();}
     private void clearSelection(){selectionMode=false;allSelected=false;longPressConsumed=false;selection.clear();if(selectionBar!=null){updateSelection();adapter.notifyDataSetChanged();}}
-    private void updateSelection(){if(selectionBar==null)return;selectionBar.setVisibility(selectionMode?View.VISIBLE:View.GONE);controls.setVisibility(selectionMode?View.GONE:View.VISIBLE);selectionCount.setText(format(selectionSize())+" selected");
+    private void updateSelection(){if(selectionBar==null)return;selectionBar.setVisibility(selectionMode?View.VISIBLE:View.GONE);controls.setVisibility(selectionMode?View.GONE:View.VISIBLE);selectionCount.setText(getString(R.string.home_count_selected,homeNumber(selectionSize())));
         if(results!=null)updateSection(results.getFirstVisiblePosition());
         if(mapSelection==null)return;
         if(storageMap){
@@ -3155,7 +3236,18 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private void chooseQuery(String title,String key){List<String> values=stored(key);if(values.isEmpty()){toast("No saved searches");return;}new AlertDialog.Builder(this).setTitle(title).setItems(values.toArray(new String[0]),(d,n)->query.setText(values.get(n)))
         .setNeutralButton(key.equals("history")?"Clear history":"Clear saved",(d,w)->{prefs.edit().remove(key).apply();if(key.equals("history"))query.setText("");refreshHistory();}).setNegativeButton("Close",null).show();}
     private static String format(long n){return String.format(Locale.getDefault(),"%,d",n);}
-    private static String resultCount(long count,boolean more){return format(count)+(more?"+ results":count==1?" result":" results");}
+    private String homeNumber(long count){
+        return java.text.NumberFormat.getIntegerInstance(getResources().getConfiguration().getLocales().get(0)).format(count);
+    }
+    private String resultCount(long count,boolean more){
+        String number=homeNumber(count);
+        if(more)return getString(R.string.home_count_more_results,number);
+        int quantity=(int)Math.min(count,Integer.MAX_VALUE);
+        return getResources().getQuantityString(R.plurals.home_count_results,quantity,number);
+    }
+    private String searchStatus(String count,boolean similar){
+        return similar?getString(R.string.home_count_similar_names,count):count;
+    }
     private static final String[] SIZE_UNITS = {"KB","MB","GB","TB"};
     private static final ThreadLocal<java.text.DecimalFormat> SIZE_FORMAT = ThreadLocal.withInitial(() -> {
         java.text.DecimalFormat format = new java.text.DecimalFormat("0");
@@ -3280,6 +3372,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     void launchCleanerTrash(CleanerMediaTrash.Request request,
                             java.util.function.Consumer<CleanerMediaTrash.Receipt> returned)throws Exception{
         if(isFinishing()||isDestroyed()||cleanerTrashRequest!=null)throw new java.io.IOException("Android Trash is already active.");
+        if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R)
+            throw new java.io.IOException("Android Trash isn't available for this selection.");
         if(!request.fresh())throw new java.io.IOException("The Trash check expired. Recheck the selection.");
         cleanerTrashRequest=request;cleanerTrashReturn=returned;
         try{startIntentSenderForResult(request.confirm.getIntentSender(),CleanerMediaTrash.REQUEST,null,0,0,0);}
@@ -3371,7 +3465,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private static final class Holder {
         LinearLayout root; FrameLayout picture; ImageView image, check, appOwner; TextView name, path, size, date;
         String ownerDescription,ownerActionDescription;
-        GradientDrawable card, selectionOutline;
+        GradientDrawable card;
         FileEntry entry;
         DeviceSearch.Result device;
         boolean marked,revealed;
@@ -3424,11 +3518,15 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 if (h.card != null) {
                     h.card.setColor(marked||revealed?theme.selected:theme.surface);
                     h.card.setStroke(dp(1),marked?theme.selectionLine():revealed?BLUE:LINE);
-                } else {
-                    h.root.setForeground(marked?h.selectionOutline:null);
                 }
             }
-            if(h.card==null)GroupedSurface.fileRow(h.root,theme,marked||revealed);
+            if(h.card==null){
+                int section=getSectionForPosition(pos);
+                boolean first=pos==0||getSectionForPosition(pos-1)!=section;
+                boolean last=pos==getCount()-1||getSectionForPosition(pos+1)!=section;
+                int edges=(first?GroupedSurface.START:0)|(last?GroupedSurface.END:0);
+                GroupedSurface.fileRow(h.root,theme,edges,marked||revealed);
+            }
             if(e!=null){h.name.setText(e.name);if (activeLayout==1) h.path.setText(displayFolderPath(e.parent));
                 Long mappedSize=storageMap?mapBytes(e):null;
                 String formatted=mappedSize!=null?(mappedSize<0?"Unknown size":size(mappedSize)):e.directory?"":size(e.size);
@@ -3507,7 +3605,6 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 LinearLayout meta=row();meta.setPadding(dp(6),0,dp(6),0);h.size.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);h.size.setSingleLine();h.date.setSingleLine();h.size.setEllipsize(TextUtils.TruncateAt.END);h.date.setEllipsize(TextUtils.TruncateAt.END);
                 int metaHeight=Math.max(dp(16),h.size.getLineHeight());meta.addView(h.size,new LinearLayout.LayoutParams(0,metaHeight,1));h.date.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);meta.addView(h.date,new LinearLayout.LayoutParams(0,metaHeight,1.5f));h.root.addView(meta);
             }else{h.root.setOrientation(LinearLayout.HORIZONTAL);h.root.setMinimumHeight(dp(style==2?48:54));
-                h.selectionOutline=FileSelectionMark.outline(theme,dp(1),dp(GroupedSurface.FILE_ROW_RADIUS_DP));
                 h.root.addView(h.picture,new LinearLayout.LayoutParams(dp(48),dp(48)));
                 LinearLayout names=new LinearLayout(MainActivity.this);names.setOrientation(LinearLayout.VERTICAL);names.setPadding(dp(2),0,dp(6),0);h.name.setSingleLine();names.addView(h.name,new LinearLayout.LayoutParams(-1,dp(20)));if(style!=2)names.addView(h.path,new LinearLayout.LayoutParams(-1,dp(16)));
                 h.root.addView(names,new LinearLayout.LayoutParams(0,-2,1));LinearLayout meta=new LinearLayout(MainActivity.this);meta.setOrientation(LinearLayout.VERTICAL);h.size.setGravity(Gravity.END);h.date.setGravity(Gravity.END);meta.addView(h.size,new LinearLayout.LayoutParams(-1,dp(15)));meta.addView(h.date,new LinearLayout.LayoutParams(-1,dp(14)));h.root.addView(meta,new LinearLayout.LayoutParams(dp(62),-2));}

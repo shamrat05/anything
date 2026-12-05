@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_a_non_root_anything_app_uid_is_required">রুট অনুমতি ছাড়া Anything অ্যাপের UID প্রয়োজন।</string>
+    <string name="ui_android_s_local_file_picker_is_unavailable">স্থানীয় ফাইল বাছাই করা যাচ্ছে না।</string>
+    <string name="ui_enter_a_command_under_4_095_utf_8_bytes">৪,০৯৫ UTF-8 বাইটের চেয়ে ছোট একটি কমান্ড লিখুন।</string>
+    <string name="ui_no_approved_system_root_manager_executable_is_available_no_root">অনুমোদিত সিস্টেম রুট ম্যানেজার পাওয়া যায়নি। রুট সেশন শুরু হয়নি।</string>
+    <string name="ui_reading_cancelled">পড়া বাতিল হয়েছে।</string>
+    <string name="ui_reading_local_scripts_safely_requires_android_11_or_newer">স্থানীয় স্ক্রিপ্ট নিরাপদে পড়তে অ্যান্ড্রয়েড ১১ বা পরের সংস্করণ প্রয়োজন।</string>
+    <string name="ui_reading_the_selected_script">নির্বাচিত স্ক্রিপ্ট পড়া হচ্ছে…</string>
+    <string name="ui_run_cancelled">চালানো বাতিল হয়েছে।</string>
+    <string name="ui_running_locally">ডিভাইসে চলছে…</string>
+    <string name="ui_script_preview">স্ক্রিপ্টের প্রিভিউ</string>
+    <string name="ui_testing">পরীক্ষা</string>
+    <string name="ui_the_native_pty_helper_is_missing_from_this_lab_build">এই পরীক্ষামূলক সংস্করণে নেটিভ PTY সহায়তা নেই। শেল চালু হয়নি।</string>
+    <string name="ui_the_shell_is_busy_or_has_ended_nothing_was_queued">শেল ব্যস্ত বা বন্ধ হয়ে গেছে। কোনো কমান্ড অপেক্ষায় রাখা হয়নি।</string>
+    <string name="ui_the_terminal_lost_focus_no_shell_started">টার্মিনাল সক্রিয় নেই। শেল চালু হয়নি।</string>
+</resources>

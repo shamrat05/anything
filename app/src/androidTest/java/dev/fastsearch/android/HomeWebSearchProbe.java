@@ -75,7 +75,8 @@ public final class HomeWebSearchProbe extends Instrumentation {
                     drawer.dismiss();
                 }
             });
-            result.putString("result", "PASS one-tap Google and domain actions, local query isolation, and direct sidebar destinations");
+            verifySearchBarPosition(screen);
+            result.putString("result", "PASS direct search, sidebar destinations, and movable Top/Bottom search row");
             result.putInt("screenWidthDp", app.getResources().getConfiguration().screenWidthDp);
             status = Activity.RESULT_OK;
         } catch (Throwable failure) {
@@ -89,6 +90,76 @@ public final class HomeWebSearchProbe extends Instrumentation {
             }
             if (browser != null) removeMonitor(browser);
             finish(status, result);
+        }
+    }
+
+    private void verifySearchBarPosition(Activity screen) {
+        EditText search=screen.findViewById(R.id.query);
+        View row=(View)field(screen,"searchBar");
+        ViewGroup parent=(ViewGroup)row.getParent();
+        android.content.SharedPreferences prefs=screen.getSharedPreferences("ui",Context.MODE_PRIVATE);
+        boolean previous=prefs.getBoolean("searchBarAtBottom",false);
+        try {
+            setSearchPosition(screen,R.string.home_search_bar_top);
+            runOnMainSync(() -> {
+                require(parent.indexOfChild(row)==0,"top setting places the search row first");
+                search.setText("Keep this local phrase");
+            });
+            setSearchPosition(screen,R.string.home_search_bar_bottom);
+            waitForIdleSync();
+            runOnMainSync(() -> {
+                require(parent.indexOfChild(row)==parent.getChildCount()-1,"bottom setting places the same row last");
+                require(screen.findViewById(R.id.query)==search&&"Keep this local phrase".contentEquals(search.getText()),
+                        "same field and query survive moving the toolbar");
+                require(prefs.getBoolean("searchBarAtBottom",false),"bottom setting is saved");
+                android.graphics.Rect visible=new android.graphics.Rect();
+                require(row.getGlobalVisibleRect(visible)&&visible.height()>=DesignSystem.dp(screen,48),
+                        "bottom toolbar remains fully touchable");
+            });
+        } finally {
+            setSearchPosition(screen,previous?R.string.home_search_bar_bottom:R.string.home_search_bar_top);
+        }
+    }
+
+    private void setSearchPosition(Activity screen,int destination) {
+        runOnMainSync(() -> screen.findViewById(R.id.overflow).performClick());
+        clickMenu(screen,R.string.app_appearance);
+        clickMenu(screen,R.string.home_search_bar_position);
+        clickMenu(screen,destination);
+    }
+
+    private void clickMenu(Activity screen,int label) {
+        waitForIdleSync();
+        runOnMainSync(() -> {
+            android.app.Dialog menu=(android.app.Dialog)field(screen,"navigationMenu");
+            require(menu!=null&&menu.isShowing(),"appearance menu is visible");
+            View view=findLabel(menu.getWindow().getDecorView(),screen.getString(label));
+            while(view!=null&&!view.isClickable())
+                view=view.getParent() instanceof View?(View)view.getParent():null;
+            require(view!=null&&view.performClick(),"activate "+screen.getString(label));
+        });
+    }
+
+    private static View findLabel(View view,String label) {
+        if(view instanceof android.widget.TextView
+                &&label.contentEquals(((android.widget.TextView)view).getText()))return view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                View match=findLabel(group.getChildAt(i),label);
+                if(match!=null)return match;
+            }
+        }
+        return null;
+    }
+
+    private static Object field(Activity home,String name) {
+        try {
+            java.lang.reflect.Field field=MainActivity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(home);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("Test view unavailable: "+name,error);
         }
     }
 

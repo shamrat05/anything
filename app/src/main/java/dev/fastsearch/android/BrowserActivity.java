@@ -2412,7 +2412,7 @@ public class BrowserActivity extends Activity {
     private void showWorkspaceFeedback(Runnable parent){
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_feedback));
         addMenuBack(sheet,parent);
-        android.content.pm.PackageInfo webView=WebView.getCurrentWebViewPackage();
+        android.content.pm.PackageInfo webView=androidx.webkit.WebViewCompat.getCurrentWebViewPackage(this);
         String build=getString(R.string.browser_workspace_diagnostics,BuildConfig.VERSION_NAME,
                 android.os.Build.VERSION.RELEASE,webView==null?"—":webView.versionName);
         sheet.content.addView(sheet.text(build,13,theme.muted));
@@ -2761,11 +2761,9 @@ public class BrowserActivity extends Activity {
         addMenuBack(sheet,parent);
         sheet.content.addView(sheet.text(getString(R.string.browser_workspace_about_app,
                 BuildConfig.VERSION_NAME,BuildConfig.VERSION_CODE),16,theme.ink));
-        if(Build.VERSION.SDK_INT>=26){
-            android.content.pm.PackageInfo provider=WebView.getCurrentWebViewPackage();
-            if(provider!=null)sheet.content.addView(sheet.text(getString(R.string.browser_workspace_about_webview,
-                    provider.versionName),13,theme.muted));
-        }
+        android.content.pm.PackageInfo provider=androidx.webkit.WebViewCompat.getCurrentWebViewPackage(this);
+        if(provider!=null)sheet.content.addView(sheet.text(getString(R.string.browser_workspace_about_webview,
+                provider.versionName),13,theme.muted));
         sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
@@ -4928,6 +4926,7 @@ public class BrowserActivity extends Activity {
     }
 
     private void saveBlob(PageContext page,BrowserBlobDownload file){
+        if(Build.VERSION.SDK_INT<29){hlsNotice(getString(R.string.browser_blob_unavailable));return;}
         if(!page.stillCurrent()||blobDownload!=null)return;
         blobDownload=file;
         AppSheet busy=new AppSheet(this,getString(R.string.browser_transfer_ui_downloading));

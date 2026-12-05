@@ -4,10 +4,8 @@
     <string name="html_preview_show_preview">Show HTML preview</string>
     <string name="html_preview_code">Code</string>
     <string name="html_preview_show_code">Show HTML code</string>
-    <string name="html_preview_options">Options</string>
     <string name="html_preview_options_title">Preview options</string>
     <string name="html_preview_show_options">HTML preview options</string>
-    <string name="html_preview_copy">Copy</string>
     <string name="html_preview_copy_desc">Copy displayed HTML code</string>
     <string name="html_preview_viewport">Viewport</string>
     <string name="html_preview_mobile">Mobile</string>

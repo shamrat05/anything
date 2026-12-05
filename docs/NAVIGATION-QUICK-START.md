@@ -4,10 +4,14 @@ Open the sidebar from the icon at the start of the search field. It groups views
 
 ## Search and browse
 
-- **Search** looks for content on your device. After typing a normal search phrase, tap the web icon in the search field to open Google in the built-in browser. Typing alone does not send your query to Google.
+- **Search** looks for content on your device. After typing a normal search phrase, tap the web icon in the search field to open Google in the built-in browser. Typing alone does not send your query to Google. The bar starts at the top. To move it and its icons together, choose **More actions → Appearance → Search bar position → Bottom**. Choose **Top** to move it back.
 - **Files** opens the current folder. Tap a folder to enter it, or use the breadcrumb to change locations. In the sidebar, **Folder tree** shows nested folders and **Recent & saved** shows places you've visited or bookmarked.
 - **Analysis** inspects a set of results. Use its Close control or Android Back to leave it. **Storage map** shows the relative space used by files and folders.
 - In **Two-pane Files**, open a source and destination in separate panes. Check both locations before confirming a move or copy.
+
+## Appearance
+
+Open **More actions → Appearance → Action color** to choose Default, Gold, Blue, Sage, or Graphite. Select a color and tap **Apply**. This changes key action buttons without changing neutral file rows or the light and dark modes.
 
 ## Find the right tool
 

@@ -49,6 +49,9 @@ public final class PdfTableIsolatedService extends Service {
         inNativeJob=true;lifecycle.postDelayed(deadline,11_000);
         try(ParcelFileDescriptor input=message.getData().getParcelable("input")){
             if(input==null||message.replyTo==null)throw new IOException("No read-only PDF was opened.");
+            if(android.os.Build.VERSION.SDK_INT<android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
+                    ||!android.os.Process.isIsolated())
+                throw new IOException("The private PDF parser is not available.");
             // There is no path, provider token, network or writable descriptor available here.
             int page=message.arg2;
             try(AndroidPdfWordSource source=AndroidPdfWordSource.open(input)){

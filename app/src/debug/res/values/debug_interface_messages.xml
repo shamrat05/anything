@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_a_non_root_anything_app_uid_is_required">A non-root Anything app UID is required.</string>
+    <string name="ui_android_s_local_file_picker_is_unavailable">Android’s local file picker is unavailable.</string>
+    <string name="ui_enter_a_command_under_4_095_utf_8_bytes">Enter a command under 4,095 UTF-8 bytes.</string>
+    <string name="ui_no_approved_system_root_manager_executable_is_available_no_root">No approved system root manager executable is available. No root session started.</string>
+    <string name="ui_reading_cancelled">Reading cancelled.</string>
+    <string name="ui_reading_local_scripts_safely_requires_android_11_or_newer">Reading local scripts safely requires Android 11 or newer.</string>
+    <string name="ui_reading_the_selected_script">Reading the selected script…</string>
+    <string name="ui_run_cancelled">Run cancelled.</string>
+    <string name="ui_running_locally">Running locally…</string>
+    <string name="ui_script_preview">Script preview</string>
+    <string name="ui_testing">Testing</string>
+    <string name="ui_the_native_pty_helper_is_missing_from_this_lab_build">The native PTY helper is missing from this lab build. No shell started.</string>
+    <string name="ui_the_shell_is_busy_or_has_ended_nothing_was_queued">The shell is busy or has ended. Nothing was queued.</string>
+    <string name="ui_the_terminal_lost_focus_no_shell_started">The terminal lost focus. No shell started.</string>
+</resources>

@@ -4,6 +4,7 @@ import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
+import android.os.Build;
 
 import java.io.IOException;
 import java.io.FileDescriptor;
@@ -11,7 +12,6 @@ import java.nio.ByteBuffer;
 import java.nio.file.Path;
 
 /** Writes the downloaded audio and video into one MP4 without re-encoding. */
-@androidx.annotation.RequiresApi(29)
 final class BrowserHlsMuxer {
     static final long MP4_AUTO_LIMIT=5_000_000_000L;
     private static final int MAX_SAMPLE_BYTES=16*1024*1024;
@@ -29,19 +29,23 @@ final class BrowserHlsMuxer {
 
     static void combine(Path videoFile,Path audioFile,FileDescriptor output,long expectedDurationUs,boolean requireEmbeddedAudio,
             BrowserDownloadProtocol.Gate gate)throws IOException{
+        if(Build.VERSION.SDK_INT<29)throw new IOException("Media assembly requires Android 10 or newer.");
         combine(videoFile,audioFile,null,null,output,expectedDurationUs,requireEmbeddedAudio,gate);
     }
 
     static void repairPackedAudio(FileDescriptor file,Path output,BrowserDownloadProtocol.Gate gate)throws IOException{
+        if(Build.VERSION.SDK_INT<29)throw new IOException("Media repair requires Android 10 or newer.");
         combine(null,null,file,output,null,0,false,gate);
     }
 
     static boolean hasPackedAudio(FileDescriptor file)throws IOException{
+        if(Build.VERSION.SDK_INT<29)return false;
         try(Track audio=new Track(null,file,"audio/",false)){
             return audio.adts;
         }catch(RuntimeException invalid){throw new IOException("Could not inspect the audio track.",invalid);}
     }
 
+    @androidx.annotation.RequiresApi(29)
     private static void combine(Path videoFile,Path audioFile,FileDescriptor input,Path output,FileDescriptor outputDescriptor,
             long expectedDurationUs,boolean requireEmbeddedAudio,BrowserDownloadProtocol.Gate gate)throws IOException{
         boolean includeAudio;
@@ -105,6 +109,7 @@ final class BrowserHlsMuxer {
         }
     }
 
+    @androidx.annotation.RequiresApi(29)
     private static final class Track implements AutoCloseable{
         final MediaExtractor extractor;
         private final boolean ownsExtractor;

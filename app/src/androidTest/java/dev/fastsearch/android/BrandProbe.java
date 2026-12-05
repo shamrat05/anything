@@ -38,7 +38,7 @@ public final class BrandProbe extends Instrumentation {
                 for (int theme : new int[]{1, 2}) {
                     prefs.edit().putInt("theme", theme).apply();
                     check(UiTheme.fileTint(context, 2) == null, "folder artwork keeps its authored neutral tones");
-                    check(UiTheme.fileTint(context, 0) != null, "universal filter keeps its tint");
+                    check(neutral(UiTheme.fileTint(context, 0).getDefaultColor()), "universal filter is graphite or white");
                     checkFileMarks(context);
                     UiTheme palette=UiTheme.resolve(context);
                     checkGroupedRows(context,palette);
@@ -58,14 +58,30 @@ public final class BrandProbe extends Instrumentation {
                         }finally{field.recycle();}
                     }
                     Bitmap icon = paint(context.getDrawable(UiTheme.fileIcon(context, 2)), 24, 24);
-                    check(Color.alpha(icon.getPixel(0, 0)) == 0 && Color.alpha(icon.getPixel(6, 5)) == 255
-                            && Color.alpha(icon.getPixel(19, 5)) == 0, "folder silhouette has a visible tab");
-                    check(icon.getPixel(7, 6) != icon.getPixel(7, 12), "front panel is distinct from the tab");
-                    int left = icon.getPixel(4, 18), right = icon.getPixel(20, 12);
-                    check(Color.alpha(left) == 255 && Color.alpha(right) == 255, "opaque at actual icon size");
-                    check(neutral(left) && neutral(right) && (theme==2?Color.red(left)>135:Color.red(right)<100),
-                            String.format(java.util.Locale.ROOT,
-                                    "theme-appropriate graphite folder (theme %d: %08X to %08X)", theme, left, right));
+                    check(Color.alpha(icon.getPixel(0,0))==0&&Color.alpha(icon.getPixel(7,5))>200
+                            &&Color.alpha(icon.getPixel(19,4))==0,"folder outline has a visible tab");
+                    check(Color.alpha(icon.getPixel(11,15))==0&&Color.alpha(icon.getPixel(11,10))>200,
+                            "folder center remains clear and its opening line is visible");
+                    int border=icon.getPixel(3,14);
+                    check(Color.alpha(border)>200&&neutral(border)&&contrast(border,palette.surface)>=3,
+                            "folder outline is neutral and visible on the current theme");
+                    check(neutral(UiTheme.fileTint(context,1).getDefaultColor()),
+                            "generic file outline matches the neutral navigation icons");
+                    boolean hadActionColor=prefs.contains(UiTheme.ACTION_COLOR_PREFERENCE);
+                    int previousColor=prefs.getInt(UiTheme.ACTION_COLOR_PREFERENCE,0);
+                    try{
+                        for(int option=0;option<=4;option++){
+                            prefs.edit().putInt(UiTheme.ACTION_COLOR_PREFERENCE,option).apply();
+                            UiTheme colors=UiTheme.resolve(context);
+                            check(contrast(colors.keyActionFill(),colors.keyActionInk())>=4.5
+                                    &&contrast(colors.featuredActionFill(),colors.featuredActionInk())>=4.5,
+                                    "each action palette has readable control text");
+                            check(colors.surface==palette.surface,"changing action color leaves the page neutral");
+                        }
+                    }finally{
+                        if(hadActionColor)prefs.edit().putInt(UiTheme.ACTION_COLOR_PREFERENCE,previousColor).apply();
+                        else prefs.edit().remove(UiTheme.ACTION_COLOR_PREFERENCE).apply();
+                    }
                     try (java.io.FileOutputStream png = new java.io.FileOutputStream(
                             new java.io.File(context.getCacheDir(), "brand-folder-" + theme + ".png"))) {
                         check(icon.compress(Bitmap.CompressFormat.PNG, 100, png), "24dp folder render captured");
@@ -106,10 +122,10 @@ public final class BrandProbe extends Instrumentation {
 
     private void checkGroupedRows(Context context,UiTheme palette){
         View row=new View(context);
-        float[] first=GroupedSurface.radii(17,4,GroupedSurface.START);
-        float[] middle=GroupedSurface.radii(17,4,GroupedSurface.SOFT);
-        float[] last=GroupedSurface.radii(17,4,GroupedSurface.END);
-        check(first[0]==17&&first[6]==4&&middle[0]==4&&middle[6]==4&&last[0]==4&&last[6]==17,
+        float[] first=GroupedSurface.radii(GroupedSurface.GROUP_EDGE_RADIUS_DP,0,GroupedSurface.START);
+        float[] middle=GroupedSurface.radii(GroupedSurface.GROUP_EDGE_RADIUS_DP,0,GroupedSurface.SOFT);
+        float[] last=GroupedSurface.radii(GroupedSurface.GROUP_EDGE_RADIUS_DP,0,GroupedSurface.END);
+        check(first[0]==10&&first[6]==0&&middle[0]==0&&middle[6]==0&&last[0]==0&&last[6]==10,
                 "connected rows round only the outer top and bottom");
         row.setPadding(7,2,9,3);
         GroupedSurface.bind(row,palette,GroupedSurface.START,false);
@@ -124,6 +140,22 @@ public final class BrandProbe extends Instrumentation {
         Bitmap selected=paint(reused,160,48);
         check(selected.getPixel(80,24)==palette.selected,"a rebound selection remains visibly distinct");
         selected.recycle();
+        GroupedSurface.fileRow(row,palette,GroupedSurface.SOFT,false);
+        Bitmap inner=paint(reused,160,48);
+        check(Color.alpha(inner.getPixel(0,0))==255&&Color.alpha(inner.getPixel(159,47))==255,
+                "middle rows are square without clipped corners");
+        inner.recycle();
+        GroupedSurface.fileRow(row,palette,GroupedSurface.START,false);
+        Bitmap start=paint(reused,160,48);
+        check(Color.alpha(start.getPixel(0,0))==0&&Color.alpha(start.getPixel(0,47))==255,
+                "first row rounds only the top");
+        start.recycle();
+        GroupedSurface.fileRow(row,palette,GroupedSurface.END,true);
+        Bitmap end=paint(reused,160,48);
+        check(Color.alpha(end.getPixel(0,0))==255&&Color.alpha(end.getPixel(0,47))==0
+                        &&end.getPixel(80,24)==palette.selected,
+                "last selected row rounds only the bottom");
+        end.recycle();
     }
 
     private static boolean neutral(int color){return Color.red(color)==Color.green(color)&&Color.red(color)==Color.blue(color);}
