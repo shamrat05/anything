@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigation_ocr_unavailable">অফলাইনে লেখা শনাক্ত করা যাচ্ছে না।</string>
+    <string name="navigation_word_unavailable">PDF থেকে Word তৈরি করা যাচ্ছে না।</string>
+    <string name="navigation_ocr_and_word_unavailable">অফলাইনে লেখা শনাক্ত করা ও PDF থেকে Word তৈরি করা যাচ্ছে না।</string>
+    <string name="navigation_scripts_scope">শেল বা রুট ব্যবহার হয় না</string>
+    <string name="navigation_terminal_scope">Termux-এ কমান্ড পাঠানো হয় না</string>
+    <string name="navigation_terminal_lab_scope">অ্যাপ শেল ও রুট পরীক্ষা</string>
+</resources>

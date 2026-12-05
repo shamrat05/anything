@@ -181,7 +181,7 @@ def signingProperties = new Properties()
 def signingFile = rootProject.file('release-signing.properties')
 if (signingFile.exists()) signingFile.withInputStream { signingProperties.load(it) }
 android {
-    namespace 'dev.fastsearch.android'
+    namespace = 'dev.fastsearch.android'
     compileSdk 36
     buildToolsVersion "36.0.0"
     defaultConfig {
@@ -228,7 +228,7 @@ android {
             }
         }
     } }
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig = true }
     flavorDimensions += 'distribution'
     productFlavors {
         full { dimension 'distribution'; buildConfigField 'boolean', 'SMS_ENABLED', 'true'; buildConfigField 'boolean', 'APK_INSTALL_ENABLED', 'true' }
@@ -257,14 +257,14 @@ android {
             buildConfigField 'boolean', 'TORRENT_FIXTURE_LAB', torrentFixtureLab.toString()
             buildConfigField 'boolean', 'TORRENT_INGRESS_LAB', torrentIngressLab.toString()
             // A debug APK must never replace an end user's installation, including in release CI.
-            signingConfig signingConfigs.debug
+            signingConfig = signingConfigs.debug
             if (appId == 'com.callcraftstudio.anything') {
                 applicationIdSuffix '.debug'
                 resValue 'string', 'app_name', 'Anything test'
                 manifestPlaceholders = [testedApplicationId: appId + '.debug', offlinePasswordProviderEnabled: 'false']
             }
         }
-        release { minifyEnabled false; signingConfig signingConfigs.independent }
+        release { minifyEnabled false; signingConfig = signingConfigs.independent }
     }
 }
 androidComponents {

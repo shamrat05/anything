@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigation_ocr_unavailable">Offline text recognition unavailable.</string>
+    <string name="navigation_word_unavailable">PDF to Word unavailable.</string>
+    <string name="navigation_ocr_and_word_unavailable">Offline text recognition and PDF to Word unavailable.</string>
+    <string name="navigation_scripts_scope">No shell or root</string>
+    <string name="navigation_terminal_scope">No commands sent to Termux</string>
+    <string name="navigation_terminal_lab_scope">App shell and root diagnostics</string>
+</resources>

@@ -63,8 +63,19 @@ public final class HomeWebSearchProbe extends Instrumentation {
                         "local path does not offer or launch web search");
                 query.setText("");
                 require(screen.findViewById(R.id.refresh).getVisibility() == View.VISIBLE, "clearing restores refresh");
+                require(screen.findViewById(R.id.browse_locations).performClick(), "sidebar has a direct entry");
+                StorageDrawer drawer = visibleDrawer(screen);
+                try {
+                    View tools = drawer.findAction("Anything tools");
+                    require(tools != null && tools.isShown() && tools.isClickable(), "tools stays reachable in the drawer");
+                    require(tools.getMinimumHeight() >= DesignSystem.dp(screen, 48), "primary action keeps its touch target");
+                    require(drawer.findAction("Files") != null && drawer.findAction("Search") != null,
+                            "shared storage and local search keep their destinations");
+                } finally {
+                    drawer.dismiss();
+                }
             });
-            result.putString("result", "PASS inline Google and domain actions, no extra row or implicit outbound launch");
+            result.putString("result", "PASS one-tap Google and domain actions, local query isolation, and direct sidebar destinations");
             result.putInt("screenWidthDp", app.getResources().getConfiguration().screenWidthDp);
             status = Activity.RESULT_OK;
         } catch (Throwable failure) {
@@ -78,6 +89,18 @@ public final class HomeWebSearchProbe extends Instrumentation {
             }
             if (browser != null) removeMonitor(browser);
             finish(status, result);
+        }
+    }
+
+    private static StorageDrawer visibleDrawer(Activity home) {
+        try {
+            java.lang.reflect.Field field = MainActivity.class.getDeclaredField("storageDrawer");
+            field.setAccessible(true);
+            StorageDrawer drawer = (StorageDrawer) field.get(home);
+            require(drawer != null && drawer.isShowing(), "sidebar dialog is visible");
+            return drawer;
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("sidebar state unavailable", error);
         }
     }
 

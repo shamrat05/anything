@@ -90,6 +90,8 @@ Search and Cleaner run locally. Offline OCR does not upload scan pages. Browser 
 
 ## Help and source
 
+[Navigation quick start](docs/NAVIGATION-QUICK-START.md)
+
 [User guide](GUIDE.md) · [Search syntax](core/README.md) · [Support](SUPPORT.md) · [Privacy](https://callcraftstudio.com/anything/privacy/) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 The [browser and downloads checklist](docs/BROWSER-RELEASE-CHECKLIST.md) tracks implementation, device verification, and the Windows test build setup.

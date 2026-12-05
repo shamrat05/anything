@@ -707,15 +707,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 GroupedSurface.SOFT,()->startActivity(new Intent(this,PdfToWordActivity.class)));
         toolRow(tools,"Study","Create, import and review local flashcards.",R.drawable.ic_document,
                 GroupedSurface.END,()->startActivity(new Intent(this,StudyActivity.class)));
-        boolean offlineText=OfflineOcr.unavailable()==null;
-        String recognition=offlineText
-                ? (PdfOcrRaster.supported()?"Recognize English or Bengali in scans and scanned PDFs, offline."
-                    :"Recognize English or Bengali in document scans, offline.")
-                : "Offline text recognition is unavailable on this device.";
-        if(!PdfToWordActivity.available())recognition+=" PDF to Word is also unavailable.";
-        TextView capability=tools.text(recognition,13,tools.theme.muted);
-        capability.setPaddingRelative(dp(12),dp(5),dp(12),dp(1));
-        tools.content.addView(capability);
+        boolean offlineText=OfflineOcr.unavailable()==null,wordExport=PdfToWordActivity.available();
+        if(!offlineText||!wordExport){
+            int status=!offlineText&&!wordExport?R.string.navigation_ocr_and_word_unavailable
+                    :!offlineText?R.string.navigation_ocr_unavailable:R.string.navigation_word_unavailable;
+            TextView capability=tools.text(getString(status),13,tools.theme.muted);
+            capability.setPaddingRelative(dp(12),dp(5),dp(12),dp(1));
+            tools.content.addView(capability);
+        }
         toolHeading(tools,"Browse & connect");
         toolRow(tools,"Browser and downloads","Search Google, open HTTPS pages, and manage downloads.",R.drawable.ic_archive,
                 GroupedSurface.START,()->startActivity(BrowserActivity.openBrowser(this)));
@@ -725,14 +724,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         toolRow(tools,"Device info","Check charging, battery readings, storage and hardware.",R.drawable.ic_options,
                 GroupedSurface.START,this::openDeviceInfo);
         if(LocalScriptEntry.AVAILABLE)toolRow(tools,LocalScriptEntry.LABEL,"Review and run supported built-ins. No shell or root.",R.drawable.ic_document,
-                GroupedSurface.SOFT,()->LocalScriptEntry.open(this));
+                GroupedSurface.SOFT,R.string.navigation_scripts_scope,()->LocalScriptEntry.open(this));
         toolRow(tools,TerminalWorkbenchActivity.LABEL,"Use local built-ins or open Termux without sending a command.",R.drawable.ic_options,
-                BuildConfig.DEBUG?GroupedSurface.SOFT:GroupedSurface.END,
+                BuildConfig.DEBUG?GroupedSurface.SOFT:GroupedSurface.END,R.string.navigation_terminal_scope,
                 ()->startActivity(new Intent(this,TerminalWorkbenchActivity.class)));
         if(BuildConfig.DEBUG)toolRow(tools,"Local terminal (lab)","Open an explicit foreground app shell or fixed root diagnostics.",R.drawable.ic_options,
-                GroupedSurface.END,()->startActivity(new Intent().setClassName(this,"dev.fastsearch.android.LocalTerminalActivity")));
-        TextView editing=tools.text("File actions depend on what you select. For example, long-press a JPEG or PNG and choose Scan to PDF.",13,tools.theme.muted);
-        editing.setPaddingRelative(dp(8),dp(10),dp(8),0);tools.content.addView(editing);
+                GroupedSurface.END,R.string.navigation_terminal_lab_scope,
+                ()->startActivity(new Intent().setClassName(this,"dev.fastsearch.android.LocalTerminalActivity")));
         tools.show();
     }
     private void toolHeading(AppSheet tools,String label){
@@ -742,12 +740,16 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         title.setPaddingRelative(dp(12),dp(10),dp(12),dp(6));tools.content.addView(title);
     }
     private void toolRow(AppSheet tools,String title,String description,int icon,int edges,Runnable action){
-        // One native focus/activation target for the whole row, including its disclosure.
+        toolRow(tools,title,description,icon,edges,0,action);
+    }
+    private void toolRow(AppSheet tools,String title,String description,int icon,int edges,int scope,Runnable action){
+        // The label is sufficient for everyday actions; keep scope labels for terminal tools.
+        // One native focus/activation target includes the action and its accessibility description.
         LinearLayout container=new LinearLayout(this){
             @Override public CharSequence getAccessibilityClassName(){return Button.class.getName();}
         };
         container.setGravity(Gravity.CENTER_VERTICAL);
-        container.setMinimumHeight(dp(64));
+        container.setMinimumHeight(dp(scope==0?48:60));
         container.setPaddingRelative(dp(12),dp(8),dp(10),dp(8));
         ImageView mark=new ImageView(this);mark.setImageResource(icon);
         mark.setImageTintList(ColorStateList.valueOf(tools.theme.accent));
@@ -758,9 +760,11 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         TextView name=tools.text(title,16,tools.theme.ink);
         name.setTypeface(getResources().getFont(R.font.inter_medium));
         labels.addView(name,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout.LayoutParams summary=new LinearLayout.LayoutParams(-1,-2);
-        summary.topMargin=dp(2);
-        labels.addView(tools.text(description,13,tools.theme.muted),summary);
+        if(scope!=0){
+            LinearLayout.LayoutParams summary=new LinearLayout.LayoutParams(-1,-2);
+            summary.topMargin=dp(2);
+            labels.addView(tools.text(getString(scope),12,tools.theme.muted),summary);
+        }
         labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         container.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         ImageView disclosure=new ImageView(this);

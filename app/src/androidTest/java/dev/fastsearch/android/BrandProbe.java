@@ -174,7 +174,7 @@ public final class BrandProbe extends Instrumentation {
                 context.getPackageName(), android.os.Process.myUserHandle());
         LauncherActivityInfo entry = null;
         for (LauncherActivityInfo candidate : entries) {
-            if (MainActivity.class.getName().equals(candidate.getComponentName().getClassName())) {
+            if ("dev.fastsearch.android.DefaultLauncher".equals(candidate.getComponentName().getClassName())) {
                 entry = candidate;
                 break;
             }
