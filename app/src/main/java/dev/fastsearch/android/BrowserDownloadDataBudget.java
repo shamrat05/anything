@@ -290,10 +290,17 @@ final class BrowserDownloadDataBudget {
         return calendarDay.getAsLong() > day ? 0 : daily.observed;
     }
 
-    /** The Android foreground service restores a single active checkpoint. */
+    /** Compatibility path for the current single-active-slot service. */
     synchronized void retainCheckpoint(String id) throws IOException {
+        retainCheckpoints(id == null ? Collections.emptySet() : Collections.singleton(id));
+    }
+
+    /** Startup-only cleanup after every resumable record has been validated. */
+    synchronized void retainCheckpoints(java.util.Set<String> resumableIds) throws IOException {
+        Objects.requireNonNull(resumableIds, "Resumable IDs");
         Map<String, Long> records = durableJobs();
-        if (!records.keySet().removeIf(job -> !job.equals(id))) return;
+        if (!records.keySet().retainAll(resumableIds)) return;
+        if (daily.pending != 0) throw new IOException("Cannot prune download usage during a transfer.");
         store.write(new Snapshot(day, daily.durable, records));
         jobs.keySet().retainAll(records.keySet());
     }

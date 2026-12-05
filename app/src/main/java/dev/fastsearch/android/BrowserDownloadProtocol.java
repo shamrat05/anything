@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 final class BrowserDownloadProtocol {
     static final long MAX_BYTES=5_000_000_000L;
     static final long MAX_CAPTURED_BYTES=MAX_BYTES;
+    private static final String DEFAULT_USER_AGENT="Anything-Downloads/1.0";
     static final int NETWORK_RETRIES=3;
     static final int RESUME_OVERLAP=64*1024;
     private static final Pattern RANGE=Pattern.compile("bytes ([0-9]{1,12})-([0-9]{1,12})/([0-9]{1,12})");
@@ -38,17 +39,83 @@ final class BrowserDownloadProtocol {
     }
 
     static final class PlaybackContext {
-        final String origin,userAgent;
+        final String origin,userAgent,referer;
 
         PlaybackContext(URI source,String agent){
+            this(source,agent,null);
+        }
+
+        PlaybackContext(URI source,String agent,URI observedReferer){
             URI approved=source==null?null:BrowserRules.browsingHttps(source.toASCIIString());
             origin=approved==null?null:"https://"+approved.getRawAuthority();
-            userAgent=agent!=null&&agent.matches("[ -~]{1,512}")?agent:"Anything-Downloads/1.0";
+            userAgent=userAgentOrDefault(agent);
+            URI refererAddress=observedReferer==null?null:BrowserRules.browsingHttps(observedReferer.toASCIIString());
+            String path=refererAddress==null?null:refererAddress.getRawPath();
+            referer=origin!=null&&path!=null&&!path.isEmpty()&&path.length()<=2048
+                    &&origin.equals("https://"+refererAddress.getRawAuthority())?origin+path:null;
         }
     }
 
     static URI capturedTlsAddress(URI uri){
         return URI.create("https://"+uri.getRawAuthority()+uri.getRawPath());
+    }
+
+    static boolean isRedirect(int status){
+        return status==301||status==302||status==303||status==307||status==308;
+    }
+
+    static URI redirectTarget(URI current,String location,boolean captured)throws IOException{
+        if(location==null||location.isEmpty()||location.length()>8192)
+            throw reject("The server returned an invalid download redirect.");
+        try{
+            URI resolved=current.resolve(URI.create(location));
+            URI next=captured?capturedAddress(resolved):direct(resolved.toASCIIString());
+            if(next!=null)return next;
+        }catch(IllegalArgumentException invalid){/* Address validation below also covers invalid URI syntax. */}
+        throw reject("The server returned an unsafe download redirect.");
+    }
+
+    static String mediaMime(String value){
+        if(value==null)return "";
+        String mime=value.split(";",2)[0].trim().toLowerCase(Locale.ROOT);
+        switch(mime){
+            case "application/mp4":
+            case "video/x-m4v":return "video/mp4";
+            case "audio/x-wav":return "audio/wav";
+            case "audio/x-flac":return "audio/flac";
+            case "video/mp4":case "video/webm":case "video/ogg":case "video/quicktime":
+            case "video/x-matroska":case "video/3gpp":case "audio/mpeg":case "audio/mp4":
+            case "audio/aac":case "audio/ogg":case "audio/wav":case "audio/flac":case "audio/webm":return mime;
+            default:return "";
+        }
+    }
+
+    static String mediaExtension(String mime){
+        switch(mime){
+            case "video/webm":return "webm";
+            case "audio/webm":return "weba";
+            case "video/ogg":return "ogv";
+            case "video/quicktime":return "mov";
+            case "video/x-matroska":return "mkv";
+            case "video/3gpp":return "3gp";
+            case "audio/mpeg":return "mp3";
+            case "audio/mp4":return "m4a";
+            case "audio/aac":return "aac";
+            case "audio/ogg":return "ogg";
+            case "audio/wav":return "wav";
+            case "audio/flac":return "flac";
+            default:return "mp4";
+        }
+    }
+
+    static String mediaMimeForName(String name){
+        String lower=name.toLowerCase(Locale.ROOT);
+        if(lower.endsWith(".m4v"))return "video/mp4";
+        for(String mime:new String[]{"video/mp4","video/webm","video/ogg","video/quicktime","video/x-matroska","video/3gpp",
+                "audio/mpeg","audio/mp4","audio/aac","audio/ogg","audio/wav","audio/flac","audio/webm"}){
+            if(lower.endsWith("."+mediaExtension(mime)))return mime;
+        }
+        return "";
     }
 
     static byte[] capturedRequest(URI supplied,PlaybackContext playback,boolean range,long offset,String tag)throws IOException{
@@ -59,6 +126,10 @@ final class BrowserDownloadProtocol {
         return capturedRequest(supplied,playback,false,0,-1,null,true);
     }
 
+    static byte[] capturedSizeRangeRequest(URI supplied,PlaybackContext playback)throws IOException{
+        return capturedRequest(supplied,playback,true,0,0,null,false);
+    }
+
     private static byte[] capturedRequest(URI supplied,PlaybackContext playback,boolean range,long offset,long last,String tag,
             boolean metadata)throws IOException{
         URI uri=capturedAddress(supplied);
@@ -67,7 +138,9 @@ final class BrowserDownloadProtocol {
             throw reject("Unsafe captured media request.");
         String target=uri.getRawPath();
         if(uri.getRawQuery()!=null)target+="?"+uri.getRawQuery();
-        String context=playback.origin==null?"":"Origin: "+playback.origin+"\r\nReferer: "+playback.origin+"/\r\n";
+        String referer=playback.referer!=null&&("https://"+uri.getRawAuthority()).equals(playback.origin)
+                ?playback.referer:playback.origin+"/";
+        String context=playback.origin==null?"":"Origin: "+playback.origin+"\r\nReferer: "+referer+"\r\n";
         String ranges=range?"Range: bytes="+offset+"-"+(last<0?"":last)+"\r\n"
                 +(tag==null?"":"If-Range: "+tag+"\r\n"):"";
         return ((metadata?"HEAD ":"GET ")+target+" HTTP/1.1\r\nHost: "+uri.getRawAuthority()+"\r\nUser-Agent: "+playback.userAgent
@@ -78,9 +151,18 @@ final class BrowserDownloadProtocol {
     static long mediaLength(Head head,boolean subtitle)throws IOException{
         if(head.status!=200||head.get("content-range")!=null)return -1;
         String type=head.get("content-type");
-        if(type==null||!(subtitle?type.matches("(?i)text/vtt\\s*(?:;.*)?")
-                :type.matches("(?i)video/[a-z0-9.+-]+\\s*(?:;.*)?")))return -1;
+        if(type==null||!(subtitle?type.matches("(?i)text/vtt\\s*(?:;.*)?"):!mediaMime(type).isEmpty()))return -1;
         return length(head,true,Long.MAX_VALUE);
+    }
+
+    static long mediaRangeLength(Head head,boolean subtitle)throws IOException{
+        if(head.status!=206||length(head,true,MAX_BYTES)!=1)return -1;
+        String type=head.get("content-type"),range=head.get("content-range");
+        if(type==null||range==null||!(subtitle?type.matches("(?i)text/vtt\\s*(?:;.*)?"):!mediaMime(type).isEmpty()))return -1;
+        Matcher match=RANGE.matcher(range);
+        if(!match.matches()||!"0".equals(match.group(1))||!"0".equals(match.group(2)))return -1;
+        long bytes=number(match.group(3));
+        return bytes<=MAX_BYTES?bytes:-1;
     }
     static boolean publicAddress(InetAddress address){
         if(address==null||address.isAnyLocalAddress()||address.isLoopbackAddress()||address.isLinkLocalAddress()
@@ -98,10 +180,21 @@ final class BrowserDownloadProtocol {
     }
 
     static byte[] request(URI original,long offset,String validator)throws IOException{
-        return request(original,offset,-1,validator);
+        return request(original,offset,validator,null);
     }
 
-    private static byte[] request(URI original,long offset,long last,String validator)throws IOException{
+    static byte[] request(URI original,long offset,String validator,String agent)throws IOException{
+        return request(original,offset,-1,validator,agent);
+    }
+
+    static String validUserAgent(String agent){return agent!=null&&agent.matches("[ -~]{1,512}")?agent:null;}
+
+    private static String userAgentOrDefault(String agent){
+        String valid=validUserAgent(agent);
+        return valid==null?DEFAULT_USER_AGENT:valid;
+    }
+
+    private static byte[] request(URI original,long offset,long last,String validator,String agent)throws IOException{
         URI uri=direct(original==null?null:original.toASCIIString());
         if(uri==null||offset<0||offset>=MAX_BYTES
                 ||(validator==null?offset!=0:!strong(validator)))throw reject("Unsafe download request.");
@@ -110,14 +203,18 @@ final class BrowserDownloadProtocol {
         if(!path.startsWith("/")||path.startsWith("//")||path.length()>4096)throw reject("Unsupported download path.");
         String range=validator==null?"":"Range: bytes="+offset+"-"+(last<0?"":last)+"\r\nIf-Range: "+validator+"\r\n";
         return ("GET "+path+" HTTP/1.1\r\nHost: "+uri.getHost()
-                +"\r\nUser-Agent: Anything-Downloads/1.0\r\nAccept: */*\r\nAccept-Encoding: identity"
+                +"\r\nUser-Agent: "+userAgentOrDefault(agent)+"\r\nAccept: */*\r\nAccept-Encoding: identity"
                 +"\r\nConnection: close\r\n"+range+"\r\n").getBytes(StandardCharsets.US_ASCII);
     }
 
     static byte[] rangeRequest(URI target,PlaybackContext playback,Identity file,long start,long end)throws IOException{
+        return rangeRequest(target,playback,file,start,end,null);
+    }
+
+    static byte[] rangeRequest(URI target,PlaybackContext playback,Identity file,long start,long end,String agent)throws IOException{
         if(file==null||!strong(file.tag)||start<0||end<start||end>=file.length)
             throw reject("Invalid parallel download range.");
-        return playback==null?request(target,start,end,file.tag)
+        return playback==null?request(target,start,end,file.tag,agent)
                 :capturedRequest(target,playback,true,start,end,file.tag,false);
     }
 
@@ -195,7 +292,7 @@ final class BrowserDownloadProtocol {
     static Identity initialVideo(Head head)throws IOException{
         if(head.status!=200&&head.status!=206)throw status(head.status);
         String type=head.get("content-type");
-        if(type==null||!type.matches("(?i)(?:video/mp4|application/(?:mp4|octet-stream))\\s*(?:;.*)?"))
+        if(type==null||mediaMime(type).isEmpty()&&!type.matches("(?i)application/octet-stream\\s*(?:;.*)?"))
             throw reject("The server did not return an MP4 file.");
         long size=length(head,true,MAX_CAPTURED_BYTES);
         if(head.status==206){
@@ -365,20 +462,30 @@ final class BrowserDownloadProtocol {
         }
         return true;
     }
-    private static Rejected status(int code){
+    static Rejected status(int code){
+        return status(code,null);
+    }
+
+    static Rejected status(int code,String retryAfter){
         if(code==403)
             return new Rejected("The server refused this download (HTTP 403). No credentials were sent.",code);
         if(code==401||code==407)
             return new Rejected("The server requires sign-in or proxy authentication (HTTP "+code+"). No credentials were sent.",code);
         if(code>=300&&code<400)return reject("The server redirects this link. Use a direct HTTPS file link.");
-        return new Rejected("The server could not provide the file (HTTP "+code+").",code);
+        return new Rejected("The server could not provide the file (HTTP "+code+").",code,retryAfterMillis(retryAfter));
     }
+
+    static boolean missingFile(String error){return status(404).getMessage().equals(error);}
     static Rejected reject(String message){return new Rejected(message);}
     static final class Rejected extends IOException{
         private static final long serialVersionUID=1L;
         final int status;
+        final long retryMillis;
         Rejected(String message){this(message,0);}
-        Rejected(String message,int status){super(message);this.status=status;}
+        Rejected(String message,int status){this(message,status,0);}
+        Rejected(String message,int status,long retryMillis){
+            super(message);this.status=status;this.retryMillis=retryMillis;
+        }
         boolean canRefresh(){return status==401||status==403||status==404||status==410;}
         String refreshMessage(){
             return status==401||status==403

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_network_settings">নেটওয়ার্ক সেটিংস</string>
+    <string name="browser_private_dns_active">Android প্রাইভেট DNS: সক্রিয়</string>
+    <string name="browser_private_dns_inactive">Android প্রাইভেট DNS: এই সংযোগে সক্রিয় নয়</string>
+    <string name="browser_private_dns_unavailable">Android প্রাইভেট DNS: অবস্থা জানা যায়নি</string>
+    <string name="browser_system_proxy_active">Android সিস্টেম প্রক্সি: সেট করা আছে</string>
+    <string name="browser_system_proxy_inactive">Android সিস্টেম প্রক্সি: সেট করা নেই</string>
+    <string name="browser_system_proxy_unavailable">Android সিস্টেম প্রক্সি: অবস্থা জানা যায়নি</string>
+    <string name="browser_network_settings_detail">Anything Android-এর নেটওয়ার্ক সেটিংস ব্যবহার করে। অ্যাপের নিজস্ব ডাউনলোড HTTP প্রক্সি ব্যবহার করে না। Android Compatibility ডাউনলোডের আচরণ ভিন্ন হতে পারে।</string>
+    <string name="browser_network_open_settings">Android নেটওয়ার্ক সেটিংস খুলুন</string>
+    <string name="browser_network_open_wifi">Android Wi-Fi সেটিংস খুলুন</string>
+    <string name="browser_network_settings_unavailable">Android সেটিংস খোলা যায়নি।</string>
+    <string name="browser_external_password_manager">পাসওয়ার্ড ম্যানেজার ব্যবহার করুন</string>
+    <string name="browser_external_password_detail">আপনার পাসওয়ার্ড ম্যানেজার আছে এমন একটি ব্রাউজার বেছে নিন। Anything শুধু এই সাইটের মূল HTTPS ঠিকানা খুলবে এবং আপনার পাসওয়ার্ড, পাসকি বা সাইন-ইন সেশন পাবে না।</string>
+</resources>

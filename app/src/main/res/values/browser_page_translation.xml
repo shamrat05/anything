@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_translate">Translate page</string>
+    <string name="browser_page_translate_intro">Translate readable page text with Android’s installed translation service. Choose the source and target languages.</string>
+    <string name="browser_page_translate_pair">%1$s to %2$s</string>
+    <string name="browser_page_translate_loading">Checking installed languages…</string>
+    <string name="browser_page_translate_select_pair">Select languages</string>
+    <string name="browser_page_translate_unavailable">This device has no installed translation languages available to Anything.</string>
+    <string name="browser_page_translate_start">Translate</string>
+    <string name="browser_page_translate_progress">Translating…</string>
+    <string name="browser_page_translate_failed">Android couldn’t translate this text.</string>
+    <string name="browser_page_translate_unchanged">The translation service returned the original text.</string>
+    <string name="browser_page_translate_original">Show original</string>
+    <string name="browser_page_translate_result">Show translation</string>
+    <string name="browser_page_translate_limited">This preview includes the first %1$,d characters of readable text.</string>
+</resources>

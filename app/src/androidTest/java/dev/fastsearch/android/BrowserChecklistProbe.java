@@ -57,32 +57,49 @@ import java.util.function.Predicate;
 /** Exercises browser entry points on synthetic pages in a dedicated debug installation. */
 public final class BrowserChecklistProbe extends Instrumentation {
     private static final String TEST_PACKAGE = "com.callcraftstudio.anything.browserchecklist.fresh";
+    private static final String PRIVATE_TEST_PACKAGE = "com.callcraftstudio.anything.browserprivate.fresh";
+    private static final String MEDIA_TEST_PACKAGE = "com.callcraftstudio.anything.releasecontinuation.qa";
     private static final String FIRST = "https://example.com/checklist-alpha";
     private static final String SECOND = "https://example.org/checklist-beta";
     private static final String QR_TARGET = "https://example.net/checklist-qr";
 
     private boolean fixtureAllowed;
+    private boolean mediaRepairFixture;
+    private boolean multipleSiteFixture;
     private boolean clipboardAllowed;
     private String signInProvider;
     private Activity home;
     private Activity browser;
+    private String targetPackage;
     private int checks;
 
     @Override public void onCreate(Bundle options) {
         super.onCreate(options);
         fixtureAllowed = options != null && "synthetic-browser-checklist".equals(options.getString("guard"));
+        mediaRepairFixture = options != null && "synthetic-browser-media-and-file".equals(options.getString("guard"));
+        multipleSiteFixture = options != null && "public-multiple-site-files".equals(options.getString("guard"));
         clipboardAllowed = options != null && "true".equals(options.getString("disposableClipboard"));
         signInProvider = options == null ? null : options.getString("signInProvider");
         start();
     }
 
     @Override public void onStart() {
+        if(multipleSiteFixture){
+            checkMultipleSites();
+            return;
+        }
+        if (mediaRepairFixture) {
+            checkMediaAndPageFiles();
+            return;
+        }
         Bundle result = new Bundle();
         Throwable failure = null;
         try {
             Context app = getTargetContext();
-            require(fixtureAllowed && BuildConfig.DEBUG && TEST_PACKAGE.equals(app.getPackageName())
-                    && (TEST_PACKAGE + ".test").equals(getContext().getPackageName())
+            targetPackage = app.getPackageName();
+            require(fixtureAllowed && BuildConfig.DEBUG
+                    && (TEST_PACKAGE.equals(targetPackage) || PRIVATE_TEST_PACKAGE.equals(targetPackage))
+                    && (targetPackage + ".test").equals(getContext().getPackageName())
                     && android.os.Process.myUid() == app.getApplicationInfo().uid, "isolated browser fixture");
             home = startActivitySync(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             browser = startActivitySync(new Intent(app, BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -187,6 +204,122 @@ public final class BrowserChecklistProbe extends Instrumentation {
             result.putString("stream", "FAIL after " + checks + " assertions.\n" + trace);
         }
         finish(failure == null ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
+    }
+
+    private void checkMediaAndPageFiles() {
+        Bundle result = new Bundle();
+        int status = Activity.RESULT_CANCELED;
+        try {
+            Context app = getTargetContext();
+            targetPackage = app.getPackageName();
+            require(BuildConfig.DEBUG && Build.VERSION.SDK_INT >= 29
+                    && MEDIA_TEST_PACKAGE.equals(targetPackage)
+                    && (MEDIA_TEST_PACKAGE + ".test").equals(getContext().getPackageName())
+                    && android.os.Process.myUid() == app.getApplicationInfo().uid, "isolated media fixture");
+            browser = startActivitySync(new Intent(app, BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            checkCapturedMediaTypes();
+            result.putString("stream", "PASS " + checks + " browser media and page-generated file assertions.\n");
+            status = Activity.RESULT_OK;
+        } catch (Throwable error) {
+            StringWriter trace = new StringWriter();
+            error.printStackTrace(new PrintWriter(trace));
+            result.putString("stream", "FAIL after " + checks + " assertions.\n" + trace);
+        } finally {
+            if (browser != null) onUi(() -> browser.finish());
+        }
+        finish(status,result);
+    }
+
+    private void checkMultipleSites(){
+        Bundle result=new Bundle();
+        int status=Activity.RESULT_CANCELED;
+        BrowserDownloadService.Job[] jobs=new BrowserDownloadService.Job[2];
+        SharedPreferences limits=null;
+        Map<String,?> previousLimits=null;
+        try{
+            Context app=getTargetContext();
+            require(BuildConfig.DEBUG&&Build.VERSION.SDK_INT>=29&&MEDIA_TEST_PACKAGE.equals(app.getPackageName())
+                    &&(MEDIA_TEST_PACKAGE+".test").equals(getContext().getPackageName())
+                    &&android.os.Process.myUid()==app.getApplicationInfo().uid,"isolated public file fixture");
+            browser=startActivitySync(new Intent(app,BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            limits=app.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE);
+            previousLimits=limits.getAll();
+            BrowserTransferRate.configure(app,1024,false);
+            URI first=URI.create("https://samplelib.com/mp4/sample-15s.mp4");
+            URI second=URI.create("https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4");
+            String token=java.util.UUID.randomUUID().toString();
+            onUi(()->{
+                require(BrowserDownloadService.managedPreviewReady(app)&&BrowserDownloadService.managedLimit(app)>=2,
+                        "managed queue is available for two simultaneous jobs");
+                require(BrowserDownloadService.start(browser,new BrowserDirectDownload(app,first,"parallel-a-"+token+".mp4"),null,first),
+                        "first website admitted");
+                jobs[0]=BrowserDownloadService.current();
+                require(BrowserDownloadService.start(browser,new BrowserDirectDownload(app,second,"parallel-b-"+token+".mp4"),null,second),
+                        "second website admitted before the first finishes");
+                jobs[1]=BrowserDownloadService.current();
+                require(!jobs[0].id.equals(jobs[1].id)&&BrowserDownloadService.managedJobs().containsAll(Arrays.asList(jobs)),
+                        "both sites have independent queue rows");
+            });
+            boolean overlap=false;
+            long until=SystemClock.uptimeMillis()+90_000;
+            while(SystemClock.uptimeMillis()<until&&!jobs[0].finished()&&!jobs[1].finished()){
+                overlap|=BrowserManagedDownloadDispatch.isReserved(jobs[0].id)&&BrowserManagedDownloadDispatch.isReserved(jobs[1].id);
+                if(overlap)break;
+                SystemClock.sleep(30);
+            }
+            require(overlap,"both sites acquired worker slots at the same time");
+            BrowserDownloadService.Job resumed=jobs[0];
+            while(SystemClock.uptimeMillis()<until&&!resumed.finished()&&!resumed.paused()
+                    &&(resumed.total()<=0||resumed.bytes()<resumed.total()/2)){
+                SystemClock.sleep(25);
+            }
+            require(resumed.total()==11_916_526L&&resumed.bytes()>=resumed.total()/2&&resumed.pausable(),
+                    "the first site reached halfway with an unfinished transfer");
+            onUi(()->require(BrowserDownloadService.pause(browser,resumed),"pause after halfway requested"));
+            while(SystemClock.uptimeMillis()<until&&!resumed.finished()&&!resumed.paused())SystemClock.sleep(25);
+            long saved=resumed.bytes();
+            require(resumed.paused()&&!resumed.needsLink()&&saved>=resumed.total()/2&&saved<resumed.total(),
+                    "pause kept the existing bytes and the original source");
+            onUi(()->require(BrowserDownloadService.resume(browser,resumed),"resume with the same job ID requested"));
+            boolean retained=true;
+            while(SystemClock.uptimeMillis()<until&&(!jobs[0].finished()||!jobs[1].finished())){
+                retained&=resumed.bytes()>=saved;
+                if(jobs[1].paused())break;
+                SystemClock.sleep(25);
+            }
+            require(retained,"the first site's byte count never reset during resume");
+            require(jobs[0].complete()&&jobs[1].complete(),"both HTTPS transfers published. "
+                    +jobs[0].message()+" | "+jobs[1].message());
+            require(jobs[0].completedFile().size==11_916_526L&&jobs[1].completedFile().size==1_128_375L,
+                    "both published file sizes match their source");
+            result.putString("stream","PASS "+checks+" two-site managed-download assertions.\n");
+            status=Activity.RESULT_OK;
+        }catch(Throwable error){
+            StringWriter trace=new StringWriter();error.printStackTrace(new PrintWriter(trace));
+            result.putString("stream","FAIL after "+checks+" assertions.\n"+trace);
+        }finally{
+            if(previousLimits!=null){
+                SharedPreferences.Editor restore=limits.edit();
+                if(previousLimits.get("speedLimitKiB") instanceof Integer)
+                    restore.putInt("speedLimitKiB",(Integer)previousLimits.get("speedLimitKiB"));
+                else restore.remove("speedLimitKiB");
+                if(previousLimits.get("sharedSpeedLimit") instanceof Boolean)
+                    restore.putBoolean("sharedSpeedLimit",(Boolean)previousLimits.get("sharedSpeedLimit"));
+                else restore.remove("sharedSpeedLimit");
+                restore.apply();
+            }
+            for(BrowserDownloadService.Job job:jobs)if(job!=null){
+                if(!job.finished())onUi(()->BrowserDownloadService.cancel(browser,job));
+                Uri saved=job.complete()?BrowserDownloadDestination.verifiedSavedUri(getTargetContext(),job.completedFile()):null;
+                if(saved!=null){
+                    getTargetContext().getContentResolver().delete(saved,null,null);
+                    getTargetContext().getSharedPreferences("browser-download-sources",Context.MODE_PRIVATE).edit()
+                            .remove(saved.toString()).apply();
+                }
+            }
+            if(browser!=null)onUi(()->browser.finish());
+        }
+        finish(status,result);
     }
 
     private void loadFixture(String url, String title) {
@@ -555,12 +688,33 @@ public final class BrowserChecklistProbe extends Instrumentation {
         URI signed = URI.create(page + "/signed?sig=fixture%2Bvalue&v=4");
         URI playlist = URI.create(page + "/playlist");
         URI subtitles = URI.create(page + "/subtitles?sig=fixture-captions");
+        String id = java.util.UUID.randomUUID().toString();
+        String worker = SECOND + "/worker-" + id + ".js";
+        String workerFile = "Anything-Worker-QA-" + id + ".txt";
+        String workerUrl = SECOND + "/" + workerFile;
+        String attachmentFile="Anything-Attachment-QA-"+id+".txt";
+        String attachmentUrl=SECOND+"/"+attachmentFile;
+        String attachmentBody="Anything attachment fixture";
+        AtomicBoolean attachmentExpired=new AtomicBoolean();
+        AtomicBoolean expiryObserved=new AtomicBoolean();
+        String script = "self.addEventListener('install',()=>self.skipWaiting());"
+                + "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));"
+                + "self.addEventListener('fetch',e=>{if(e.request.url==='"
+                + workerUrl + "')e.respondWith(new Response('Anything worker fixture',{headers:{"
+                + "'Content-Type':'text/plain','Content-Disposition':'attachment; filename=" + workerFile + "'}}));});";
         String manifest = "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nsegment.ts\n#EXT-X-ENDLIST\n";
         String html = "<!doctype html><title>Captured MIME fixture</title><p>Owned fixture</p>";
         java.util.Set<String> intercepted = java.util.concurrent.ConcurrentHashMap.newKeySet();
         AtomicReference<WebViewClient> original = new AtomicReference<>();
         AtomicReference<String> browserResponse = new AtomicReference<>();
         AtomicReference<String> rowDiagnostics = new AtomicReference<>();
+        androidx.webkit.ServiceWorkerControllerCompat serviceWorkers=mediaRepairFixture
+                ?androidx.webkit.ServiceWorkerControllerCompat.getInstance():null;
+        if(serviceWorkers!=null)serviceWorkers.setServiceWorkerClient(new androidx.webkit.ServiceWorkerClientCompat(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request){
+                return worker.equals(request.getUrl().toString())?mediaFixture("application/javascript",script):null;
+            }
+        });
         onUi(() -> {
             WebView view = web();
             original.set(view.getWebViewClient());
@@ -580,9 +734,24 @@ public final class BrowserChecklistProbe extends Instrumentation {
                     String address = request.getUrl().toString();
                     intercepted.add(address);
                     if (page.equals(address)) return mediaFixture("text/html", html);
-                    if (signed.toASCIIString().equals(address) || playlist.toASCIIString().equals(address)) {
+                    if(worker.equals(address))return mediaFixture("application/javascript",script);
+                    if(attachmentUrl.equals(address)){
+                        if(attachmentExpired.get()){
+                            expiryObserved.set(true);
+                            return new WebResourceResponse("text/html","UTF-8",403,"Forbidden",
+                                    Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+                        }
+                        byte[] bytes=attachmentBody.getBytes(StandardCharsets.UTF_8);
+                        Map<String,String> headers=new java.util.HashMap<>();
+                        headers.put("Content-Disposition","attachment; filename=\""+attachmentFile+"\"");
+                        headers.put("Content-Length",Integer.toString(bytes.length));
+                        return new WebResourceResponse("text/plain","UTF-8",200,"OK",
+                                headers,new ByteArrayInputStream(bytes));
+                    }
+                    if (signed.toASCIIString().equals(address)) {
                         return mediaFixture("application/vnd.apple.mpegurl", manifest);
                     }
+                    if (playlist.toASCIIString().equals(address)) return mediaFixture("image/jpeg",manifest);
                     if (subtitles.toASCIIString().equals(address)) return mediaFixture("text/vtt", "WEBVTT\n\n");
                     return new WebResourceResponse("text/plain", "UTF-8", 404, "Fixture only",
                             Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
@@ -598,9 +767,10 @@ public final class BrowserChecklistProbe extends Instrumentation {
                     && web().getProgress() == 100, "signed media fixture document commits");
             String requests = "window.fixtureMedia = [typeof window.AnythingMediaCapture, "
                     + "Boolean(window[Symbol.for('anything.media.capture.installed')])];"
-                    + "for (const uri of ['" + signed + "','" + playlist + "']) {"
-                    + "fetch(uri).then(async r => {fixtureMedia.push([r.url,r.status,r.headers.get('Content-Type'),"
-                    + "(await r.text()).length]);}).catch(e => fixtureMedia.push(e.message));}"
+                    + "fetch('" + signed + "').then(async r => {fixtureMedia.push([r.url,r.status,r.headers.get('Content-Type'),"
+                    + "(await r.text()).length]);}).catch(e => fixtureMedia.push(e.message));"
+                    + "const blobRequest=new XMLHttpRequest();blobRequest.open('GET','" + playlist + "');"
+                    + "blobRequest.responseType='blob';blobRequest.send();"
                     + "const fixtureRequest = new XMLHttpRequest();"
                     + "fixtureRequest.addEventListener('loadend', () => fixtureMedia.push([fixtureRequest.responseURL,"
                     + "fixtureRequest.status,fixtureRequest.getResponseHeader('Content-Type')]));"
@@ -621,20 +791,149 @@ public final class BrowserChecklistProbe extends Instrumentation {
                             && hasCaptured(rows, signed, BrowserMediaEvidence.Kind.HLS)
                             && hasCaptured(rows, playlist, BrowserMediaEvidence.Kind.HLS)
                             && hasCaptured(rows, subtitles, BrowserMediaEvidence.Kind.SUBTITLE);
-                }, "WebView captures extensionless MIME responses and keeps the exact signed addresses");
+                }, "WebView captures a JPEG-labelled HLS body and keeps the exact signed addresses");
             } catch (AssertionError error) {
                 throw new AssertionError("Observed fixture responses " + browserResponse.get()
                         + " with capture rows [" + rowDiagnostics.get() + "]", error);
             }
             await(() -> labeled(browser.getWindow().getDecorView(), "3 captured media items") != null,
                     "the browser toolbar counts the media responses");
+            if (mediaRepairFixture) {
+                checkPageBlob();
+                checkInlineDownload();
+                String attachmentLabel="Download attachment fixture";
+                appendFixtureDownload(attachmentLabel,attachmentFile,attachmentUrl);
+                checkPageFileReview(attachmentLabel,attachmentFile,R.string.browser_page_save_worker,attachmentBody);
+                tapPageLink(attachmentLabel);
+                String saveFromPage=browser.getString(R.string.browser_page_save_worker);
+                await(()->field("approval")!=null&&isVisibleLabel(sheet("approval"),saveFromPage),
+                        "the attachment can be reviewed a second time");
+                attachmentExpired.set(true);
+                onUi(()->click(sheet("approval"),saveFromPage));
+                await(()->expiryObserved.get()&&field("approval")==null&&field("workerFileReview")==null,
+                        "an expired attachment response ends the page transfer");
+                require(blobFixtureUri(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                        attachmentFile)==null,"HTTP 403 publishes no file");
+                checkWorkerDownload(worker,workerFile,workerUrl);
+            }
         } finally {
+            if(serviceWorkers!=null)serviceWorkers.setServiceWorkerClient(null);
             onUi(() -> {
                 web().getSettings().setBlockNetworkLoads(true);
                 web().setWebViewClient(original.get());
             });
         }
         loadFixture(SECOND, "Checklist Beta");
+    }
+
+    private void checkInlineDownload(){
+        String name="Anything-Inline-QA-"+java.util.UUID.randomUUID()+".txt";
+        appendFixtureDownload("Download inline fixture",name,"data:text/plain;base64,QStCJTI1");
+        checkPageFileReview("Download inline fixture",name,R.string.browser_download_method_use_anything,"A+B%25");
+    }
+
+    private void checkWorkerDownload(String script,String name,String url){
+        AtomicReference<String> state=new AtomicReference<>();
+        onUi(()->web().evaluateJavascript("navigator.serviceWorker.register("+org.json.JSONObject.quote(script)
+                +").catch(e=>window.workerFixtureError=String(e))",null));
+        try{
+            await(()->{
+                web().evaluateJavascript("navigator.serviceWorker.controller?'ready':window.workerFixtureError",state::set);
+                return "\"ready\"".equals(state.get());
+            },"the synthetic worker controls the WebView document");
+            appendFixtureDownload("Download worker fixture",name,url);
+            checkPageFileReview("Download worker fixture",name,R.string.browser_page_save_worker,"Anything worker fixture");
+        }catch(AssertionError error){throw new AssertionError("Worker initialization: "+state.get(),error);}
+        finally{
+            onUi(()->web().evaluateJavascript("navigator.serviceWorker.getRegistrations().then(list=>"
+                    +"list.filter(r=>r.active?.scriptURL==="+org.json.JSONObject.quote(script)
+                    +").forEach(r=>r.unregister()))",null));
+        }
+    }
+
+    private void appendFixtureDownload(String label,String name,String address){
+        onUi(()->web().evaluateJavascript("(()=>{const link=document.createElement('a');link.textContent="
+                +org.json.JSONObject.quote(label)+";link.download="+org.json.JSONObject.quote(name)
+                +";link.href="+org.json.JSONObject.quote(address)+";document.body.appendChild(document.createElement('p'))"
+                +".appendChild(link);})()",null));
+    }
+
+    private void checkPageFileReview(String label,String name,int action,String expected){
+        Uri collection=MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        try{
+            tapPageLink(label);
+            await(()->field("approval")!=null&&labeled(sheet("approval"),name)!=null
+                    &&isVisibleLabel(sheet("approval"),browser.getString(action)),"explicit page-file review for "+label);
+            onUi(()->click(sheet("approval"),browser.getString(action)));
+            await(()->Boolean.TRUE.equals(field("showingQueue")),"page-file publication for "+label);
+            Uri saved=blobFixtureUri(collection,name);
+            require(saved!=null,"owned Downloads file for "+label);
+            try(java.io.InputStream input=browser.getContentResolver().openInputStream(saved)){
+                ByteArrayOutputStream read=new ByteArrayOutputStream();
+                for(int value;(value=input.read())!=-1;){
+                    if(read.size()>=128)throw new AssertionError("Unexpectedly large page-file fixture");
+                    read.write(value);
+                }
+                require(expected.equals(new String(read.toByteArray(),StandardCharsets.UTF_8)),"exact page-file bytes for "+label);
+            }catch(java.io.IOException failure){throw new AssertionError(failure);}
+        }finally{
+            Uri saved=blobFixtureUri(collection,name);
+            if(saved!=null)browser.getContentResolver().delete(saved,null,null);
+            onUi(()->{
+                if(Boolean.TRUE.equals(field("showingQueue")))click(browser.getWindow().getDecorView(),
+                        browser.getString(R.string.browser_workspace_back_to_browser));
+            });
+        }
+    }
+
+    private static boolean isVisibleLabel(View root,String label){
+        View view=labeled(root,label);
+        return view!=null&&view.isShown();
+    }
+
+    private void checkPageBlob() {
+        String name = "Anything-Blob-QA-" + java.util.UUID.randomUUID() + ".txt";
+        String label = "Download generated fixture";
+        int size = 300_123;
+        onUi(() -> web().evaluateJavascript("const fixtureLink=document.createElement('a');"
+                + "fixtureLink.textContent='" + label + "';fixtureLink.download='" + name + "';"
+                + "fixtureLink.href=URL.createObjectURL(new File(['A'.repeat(" + size + ")],'" + name
+                + "',{type:'text/plain'}));document.body.append(fixtureLink);", null));
+        Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        try {
+            tapPageLink(label);
+            await(() -> field("approval") != null && labeled(sheet("approval"), name) != null,
+                    "a real WebView download tap opens the generated file review");
+            onUi(() -> click(sheet("approval"), browser.getString(R.string.browser_workspace_cancel)));
+            require(blobFixtureUri(collection,name)==null,"cancelling does not create a public file");
+            tapPageLink(label);
+            await(() -> field("approval") != null && labeled(sheet("approval"), name) != null,
+                    "the generated link can be reviewed again");
+            onUi(() -> click(sheet("approval"), browser.getString(R.string.browser_download_method_use_anything)));
+            await(() -> Boolean.TRUE.equals(field("showingQueue")),"confirmed Blob completes through Anything Downloads");
+            Uri saved=blobFixtureUri(collection,name);
+            require(saved!=null,"published exactly the owned generated fixture");
+            try(java.io.InputStream input=browser.getContentResolver().openInputStream(saved)){
+                require(input!=null,"reopened the generated file");
+                int count=0;
+                for(int value;(value=input.read())!=-1;count++)if(value!='A')throw new AssertionError("Blob byte mismatch");
+                require(count==size,"exact multichunk Blob bytes matched");
+            }catch(java.io.IOException failure){throw new AssertionError(failure);}
+        } finally {
+            Uri saved=blobFixtureUri(collection,name);
+            if(saved!=null)browser.getContentResolver().delete(saved,null,null);
+            onUi(()->{
+                if(Boolean.TRUE.equals(field("showingQueue")))
+                    click(browser.getWindow().getDecorView(),browser.getString(R.string.browser_workspace_back_to_browser));
+            });
+        }
+    }
+
+    private Uri blobFixtureUri(Uri collection,String name){
+        try(android.database.Cursor rows=browser.getContentResolver().query(collection,new String[]{"_id"},
+                "owner_package_name=? AND _display_name=? AND is_pending=0",new String[]{MEDIA_TEST_PACKAGE,name},null)){
+            return rows!=null&&rows.moveToFirst()?android.content.ContentUris.withAppendedId(collection,rows.getLong(0)):null;
+        }
     }
 
     private static boolean hasCaptured(List<BrowserMediaEvidence.Row> rows, URI address, BrowserMediaEvidence.Kind kind) {
@@ -1281,8 +1580,8 @@ public final class BrowserChecklistProbe extends Instrumentation {
         throw new AssertionError("Missing visible node: " + label);
     }
 
-    private static AccessibilityNodeInfo findAccessibility(AccessibilityNodeInfo node, String label, boolean clickable) {
-        if (node == null || !TEST_PACKAGE.equals(String.valueOf(node.getPackageName()))) return null;
+    private AccessibilityNodeInfo findAccessibility(AccessibilityNodeInfo node, String label, boolean clickable) {
+        if (node == null || !targetPackage.equals(String.valueOf(node.getPackageName()))) return null;
         if (node.isVisibleToUser() && (!clickable || node.isClickable() && !node.isEditable())
                 && (label.equals(String.valueOf(node.getText())) || label.equals(String.valueOf(node.getContentDescription()))
                 || label.equals(String.valueOf(node.getHintText())))) return node;

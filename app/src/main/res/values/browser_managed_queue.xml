@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_managed_queue_title">Managed download queue</string>
+    <string name="browser_managed_queue_info">Choose how many Anything downloads can run at once. This limit applies to Anything downloads. After a restart, tap Resume on the jobs you want to continue.</string>
+    <string name="browser_managed_queue_limit">Simultaneous downloads: %1$d</string>
+    <string name="browser_managed_queue_pause">Pause managed downloads</string>
+    <string name="browser_managed_queue_resume">Resume eligible managed downloads</string>
+    <string name="browser_managed_queue_unavailable">Could not change the queue. Finish any old-format transfer or review it before trying again.</string>
+    <string name="browser_managed_queue_row">%1$s (%2$s)</string>
+    <string name="browser_managed_queue_state_queued">Queued</string>
+    <string name="browser_managed_queue_state_paused">Paused</string>
+    <string name="browser_managed_queue_state_running">Downloading</string>
+    <string name="browser_managed_queue_state_stopping">Stopping</string>
+    <string name="browser_managed_queue_state_saving">Saving</string>
+    <string name="browser_managed_queue_state_finished">Finished</string>
+    <string name="browser_managed_queue_state_review">Needs review</string>
+    <string name="browser_managed_queue_state_waiting">Waiting</string>
+    <string name="browser_managed_queue_state_cancelled">Cancelled</string>
+    <string name="browser_managed_queue_state_failed">Failed</string>
+</resources>

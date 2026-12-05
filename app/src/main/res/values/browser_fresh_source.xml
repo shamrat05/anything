@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_fresh_source">Fetch fresh page source</string>
+    <string name="browser_fresh_source_detail">Fetch a new public HTML response. Anything does not send the current page’s cookies or sign-in data, and this is not a copy of the earlier navigation response.</string>
+    <string name="browser_fresh_source_fetch">Fetch public source</string>
+    <string name="browser_fresh_source_loading">Fetching public HTML…</string>
+    <string name="browser_fresh_source_result">Fresh public response, shown as text</string>
+    <string name="browser_fresh_source_unavailable">Could not read a supported public HTML response.</string>
+</resources>

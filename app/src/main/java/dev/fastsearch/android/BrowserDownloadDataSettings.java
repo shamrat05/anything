@@ -33,11 +33,24 @@ final class BrowserDownloadDataSettings {
             File record = new File(app.getNoBackupFilesDir(), "browser-download-usage.bin");
             BrowserDownloadDataBudget opened = new BrowserDownloadDataBudget(new Ledger(record), () -> get(app),
                     () -> LocalDate.now().toEpochDay());
-            org.json.JSONObject checkpoint = new BrowserDownloadCheckpoint(app).readFields();
-            opened.retainCheckpoint(checkpoint == null ? null : checkpoint.optString("id", null));
+            // If a v2 directory exists or its absence cannot be verified, retain all
+            // per-job counters until queue recovery has enumerated the actual records.
+            if (Files.notExists(app.getNoBackupFilesDir().toPath().resolve(
+                    BrowserDownloadRecordStore.DIRECTORY), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                org.json.JSONObject checkpoint = new BrowserDownloadCheckpoint(app).readFields();
+                opened.retainCheckpoint(checkpoint == null ? null : checkpoint.optString("id", null));
+            }
             budget = opened;
         }
         return budget;
+    }
+
+    /** Queue startup only, after migration and before any worker can claim a slot. */
+    static synchronized void retainQueueRecords(Context context, java.util.Set<String> validAndUnreadableIds)
+            throws IOException {
+        if (validAndUnreadableIds == null) throw new IOException("No verified queue recovery catalog.");
+        // An unreadable row might still own a resumable job. Its reservation stays conservative.
+        budget(context).retainCheckpoints(validAndUnreadableIds);
     }
 
     static BrowserDownloadDataBudget forTransfer(Context context) throws BrowserDownloadDataBudget.Unavailable {

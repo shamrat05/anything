@@ -61,7 +61,7 @@ Screenshots from 1.0.3 build 5, captured with sample files. Select an image to v
 | Text, source code and HTML | Read with line numbers and syntax coloring. Edit supported plain-text files or save a copy. Preview eligible local HTML projects with their folder assets, or switch to source, mobile, or desktop view. Local HTML preview stays offline. |
 | ZIP, JAR, CBZ, TAR, TGZ, GZIP and supported 7z | Browse or extract supported archives without overwriting existing files. Preview supported entries inside nested ZIPs. For supported text entries, save an edited ZIP copy without changing the original. Encrypted, split and other unsupported archives need a separate app. |
 | APK or DEX | Check APK details, browse package contents, and read supported DEX classes in Smali. GitHub editions can hand an APK off to Android's installer. Inspection is read-only; Anything does not run, rebuild, or sign the APK. |
-| EPUB | Read text from supported DRM-free books. This is a text reader, not a full EPUB layout engine. |
+| EPUB | Read text from supported books. This is a text reader, not a full EPUB layout engine. |
 
 **Media editing:** Trim and split supported local clips, extract compatible AAC audio, append matching H.264 clips, or join compatible AAC-LC files. The separate PCM WAV editor handles supported WAV edits. Outputs are saved as new files. Copy-only operations leave encoded samples unchanged; audio mixing re-encodes the audio. [Supported formats and limits](docs/MEDIA-EDITING.md)
 

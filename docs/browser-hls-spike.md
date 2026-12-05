@@ -42,7 +42,7 @@ playability of arbitrary input.
 
 1. List eligible direct playlist URLs declared in the visible top-level DOM.
    Respect the player's download opt-out. Do not observe traffic, probe private
-   frames, replay recorded requests, or follow DRM, login, or session flows.
+   frames, replay recorded requests, or follow login or session flows.
 2. Explicitly approve inspection of the initial URL. A variant selection only
    authorizes its manifest. Fetch no segments until final review confirms host,
    declared quality, container and size cap. Preserve the direct-file route and

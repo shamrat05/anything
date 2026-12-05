@@ -52,6 +52,15 @@
                 <data android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
         </activity>
+        <activity android:name="dev.fastsearch.android.PasswordProviderFixtureActivity"
+            android:label="Anything Offline Provider Fixture" android:enabled="${offlinePasswordProviderEnabled}" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="password-provider-fixture.example.org" android:path="/" />
+            </intent-filter>
+        </activity>
     </application>
     <instrumentation android:name="dev.fastsearch.android.WidgetProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrandProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
@@ -88,6 +97,7 @@
     <instrumentation android:name="dev.fastsearch.android.BrowserOfflineProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserChecklistProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserPrivateWindowProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserHlsLargeMp4Probe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserServiceWorkerProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.BrowserDownloadPublishProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.ConnectedEditFilesProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
@@ -100,4 +110,19 @@
     <instrumentation android:name="dev.fastsearch.android.NativeVideoControlsProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.ScannerCameraOrientationProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
     <instrumentation android:name="dev.fastsearch.android.ScannerPerspectiveProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserAdFilterRulesProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserManagedQueueProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserSharedRateProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserManagedRoutingProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserManagedLiveProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserHlsFmp4Probe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserDashExportProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserNetworkStatusProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserOfflineTranslationAcceptanceProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserPageToolsRealmeProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserTorrentReviewProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserWifiRealmeProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserBulkFinishedProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserFreshSourceHttpsProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
+    <instrumentation android:name="dev.fastsearch.android.BrowserPasswordProviderProbe" android:targetPackage="${testedApplicationId}" android:functionalTest="true" />
 </manifest>

@@ -18,12 +18,22 @@ final class BrowserHlsMuxer {
 
     private BrowserHlsMuxer(){}
 
-    static void combine(Path videoFile,Path audioFile,FileDescriptor output,BrowserDownloadProtocol.Gate gate)throws IOException{
-        combine(videoFile,audioFile,null,null,output,gate);
+    static boolean canAutoRemux(long transportBytes){
+        return transportBytes>0&&transportBytes<MP4_AUTO_LIMIT;
+    }
+
+    static void combine(Path videoFile,Path audioFile,FileDescriptor output,long expectedDurationUs,
+            BrowserDownloadProtocol.Gate gate)throws IOException{
+        combine(videoFile,audioFile,output,expectedDurationUs,false,gate);
+    }
+
+    static void combine(Path videoFile,Path audioFile,FileDescriptor output,long expectedDurationUs,boolean requireEmbeddedAudio,
+            BrowserDownloadProtocol.Gate gate)throws IOException{
+        combine(videoFile,audioFile,null,null,output,expectedDurationUs,requireEmbeddedAudio,gate);
     }
 
     static void repairPackedAudio(FileDescriptor file,Path output,BrowserDownloadProtocol.Gate gate)throws IOException{
-        combine(null,null,file,output,null,gate);
+        combine(null,null,file,output,null,0,false,gate);
     }
 
     static boolean hasPackedAudio(FileDescriptor file)throws IOException{
@@ -33,10 +43,13 @@ final class BrowserHlsMuxer {
     }
 
     private static void combine(Path videoFile,Path audioFile,FileDescriptor input,Path output,FileDescriptor outputDescriptor,
-            BrowserDownloadProtocol.Gate gate)throws IOException{
+            long expectedDurationUs,boolean requireEmbeddedAudio,BrowserDownloadProtocol.Gate gate)throws IOException{
         boolean includeAudio;
-        try(Track video=new Track(videoFile,input,"video/",true);
-                Track audio=new Track(audioFile==null?videoFile:audioFile,input,"audio/",audioFile!=null||input!=null)){
+        // Read both tracks from a shared demuxer for a self-contained source. Two TS extractors
+        // can each queue the other track until the system media extractor exhausts its memory.
+        try(Track audio=new Track(audioFile==null?videoFile:audioFile,input,"audio/",audioFile!=null||input!=null||requireEmbeddedAudio);
+                Track video=audioFile==null?new Track(audio.extractor,"video/",true)
+                        :new Track(videoFile,input,"video/",true)){
             includeAudio=audio.format!=null;
             gate.check();
             int container=MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4;
@@ -46,16 +59,30 @@ final class BrowserHlsMuxer {
                 if(includeAudio)audio.destination=mux.addTrack(audio.format);
                 mux.start();
                 ByteBuffer buffer=ByteBuffer.allocateDirect(256*1024);
-                long videoTime=video.sampleTime(),audioTime=audio.sampleTime();
-                while(videoTime>=0||audioTime>=0){
+                boolean shared=video.extractor==audio.extractor;
+                long videoTime=shared?-1:video.sampleTime(),audioTime=shared?-1:audio.sampleTime();
+                int current=shared?video.extractor.getSampleTrackIndex():-1;
+                while(current>=0||videoTime>=0||audioTime>=0){
                     gate.check();
-                    Track next=videoTime<0||audioTime>=0&&audioTime<=videoTime?audio:video;
+                    Track next;
+                    long time;
+                    if(shared){
+                        next=current==video.index?video:audio;
+                        if(current!=next.index)throw new IOException("Unexpected media track.");
+                        time=next.sampleTime();
+                    }else{
+                        next=videoTime<0||audioTime>=0&&audioTime<=videoTime?audio:video;
+                        time=next==audio?audioTime:videoTime;
+                    }
                     long size=next.extractor.getSampleSize();
-                    if(size<=0||size>MAX_SAMPLE_BYTES)throw new IOException("Unsupported media sample size.");
+                    if(time<0||size<=0||size>MAX_SAMPLE_BYTES)throw new IOException("Unsupported media sample.");
                     if(size>buffer.capacity())
                         buffer=ByteBuffer.allocateDirect((int)Math.min(MAX_SAMPLE_BYTES,Math.max(size,2L*buffer.capacity())));
-                    if(next==audio)audioTime=audio.writeSample(mux,buffer,(int)size,audioTime);
-                    else videoTime=video.writeSample(mux,buffer,(int)size,videoTime);
+                    next.writeSample(mux,buffer,(int)size,time);
+                    boolean more=next.extractor.advance();
+                    if(shared)current=more?next.extractor.getSampleTrackIndex():-1;
+                    else if(next==audio)audioTime=more?audio.sampleTime():-1;
+                    else videoTime=more?video.sampleTime():-1;
                 }
                 if(video.samples==0||includeAudio&&audio.samples==0)throw new IOException("A media track is empty.");
                 gate.check();
@@ -66,37 +93,60 @@ final class BrowserHlsMuxer {
                 Track audio=new Track(output,outputDescriptor,"audio/",includeAudio)){
             if(video.extractor.getSampleSize()<=0||includeAudio&&(audio.extractor.getSampleSize()<=0||audio.adts))
                 throw new IOException("The merged file did not contain readable video and audio.");
+            if(expectedDurationUs>0){
+                // A failed platform extractor can report end-of-input after producing valid early samples.
+                // Allow normal frame and segment rounding before rejecting a shortened publication.
+                // Cap the tolerance below a typical segment so a long file cannot lose a full tail.
+                long tolerance=Math.max(250_000L,Math.min(2_000_000L,expectedDurationUs/20));
+                long minimum=expectedDurationUs-tolerance;
+                if(video.durationUs()<minimum||includeAudio&&audio.durationUs()<minimum)
+                    throw new IOException("The merged file ended before the approved playlist.");
+            }
         }
     }
 
     private static final class Track implements AutoCloseable{
-        final MediaExtractor extractor=new MediaExtractor();
+        final MediaExtractor extractor;
+        private final boolean ownsExtractor;
+        final int index;
         final MediaFormat format;
         final MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
-        final long start;
+        long start=-1;
         final boolean adts;
         final int sampleRate;
         int destination,samples;
 
         Track(Path path,FileDescriptor file,String prefix,boolean required)throws IOException{
+            this(new MediaExtractor(),path,file,prefix,required,true);
+        }
+
+        Track(MediaExtractor extractor,String prefix,boolean required)throws IOException{
+            this(extractor,null,null,prefix,required,false);
+        }
+
+        private Track(MediaExtractor extractor,Path path,FileDescriptor file,String prefix,boolean required,
+                boolean ownsExtractor)throws IOException{
+            this.extractor=extractor;
+            this.ownsExtractor=ownsExtractor;
             try{
-                if(file!=null)extractor.setDataSource(file);
-                else extractor.setDataSource(path.toString());
-                int track=findTrack(prefix);
-                if(track<0){
+                if(ownsExtractor){
+                    if(file!=null)extractor.setDataSource(file);
+                    else extractor.setDataSource(path.toString());
+                }
+                index=findTrack(prefix);
+                if(index<0){
                     if(required)throw new IOException("The downloaded file did not contain the expected "+prefix.replace("/","")+" track.");
-                    format=null;start=-1;adts=false;sampleRate=0;
+                    format=null;adts=false;sampleRate=0;
                 }else{
-                    format=extractor.getTrackFormat(track);
-                    extractor.selectTrack(track);
-                    start=extractor.getSampleTime();
-                    if(start<0)throw new IOException("The downloaded track is empty.");
+                    format=extractor.getTrackFormat(index);
+                    extractor.selectTrack(index);
+                    if(ownsExtractor&&sampleTime()<0)throw new IOException("The downloaded track is empty.");
                     sampleRate=format.getInteger(MediaFormat.KEY_SAMPLE_RATE,0);
                     adts="audio/mp4a-latm".equals(format.getString(MediaFormat.KEY_MIME))&&sampleRate>0&&hasAdtsSample();
                     if(adts)format.removeKey(MediaFormat.KEY_IS_ADTS);
                 }
             }catch(IOException|RuntimeException invalid){
-                extractor.release();
+                if(ownsExtractor)extractor.release();
                 throw invalid;
             }
         }
@@ -115,12 +165,15 @@ final class BrowserHlsMuxer {
             return -1;
         }
 
+        long durationUs(){return format==null?0:format.getLong(MediaFormat.KEY_DURATION,0);}
+
         long sampleTime(){
             long time=format==null?-1:extractor.getSampleTime();
+            if(start<0&&time>=0)start=time;
             return time<0?-1:Math.max(0,time-start);
         }
 
-        long writeSample(MediaMuxer mux,ByteBuffer buffer,int expectedSize,long time)throws IOException{
+        void writeSample(MediaMuxer mux,ByteBuffer buffer,int expectedSize,long time)throws IOException{
             buffer.clear();
             int size=extractor.readSampleData(buffer,0);
             int flags=extractor.getSampleFlags();
@@ -141,9 +194,8 @@ final class BrowserHlsMuxer {
                 mux.writeSampleData(destination,buffer,info);
                 samples++;
             }
-            return extractor.advance()?sampleTime():-1;
         }
 
-        @Override public void close(){extractor.release();}
+        @Override public void close(){if(ownsExtractor)extractor.release();}
     }
 }

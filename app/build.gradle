@@ -8,6 +8,65 @@ dependencies {
     implementation 'androidx.media3:media3-ui:1.9.0'
 }
 def appId = providers.gradleProperty('fastsearchApplicationId').getOrElse('com.callcraftstudio.anything')
+def torrentFixtureLab = providers.gradleProperty('fastsearchTorrentFixtureLab').getOrElse('false') == 'true'
+if (torrentFixtureLab && appId != 'com.callcraftstudio.anything.torrentqa.fresh') {
+    throw new GradleException('Torrent fixture lab requires its separate .torrentqa.fresh application ID.')
+}
+
+def torrentIngressLab = providers.gradleProperty('fastsearchTorrentIngressLab').getOrElse('false') == 'true'
+if (torrentIngressLab && (!torrentFixtureLab || appId != 'com.callcraftstudio.anything.torrentqa.fresh')) {
+    throw new GradleException('Torrent ingress requires the exact .torrentqa.fresh debug app and -PfastsearchTorrentFixtureLab=true.')
+}
+// The native candidate is explicit, local and debug-only. Merely supplying it starts no session.
+def torrentNativeAar = providers.gradleProperty('fastsearchPinnedTorrentAar')
+if (torrentNativeAar.isPresent()) {
+    if (!torrentFixtureLab) {
+        throw new GradleException('The native torrent candidate requires the isolated torrent fixture lab.')
+    }
+    def candidate = file(torrentNativeAar.get())
+    def expectedDigest = 'b9f78e36175c0b94ea1df07ac18f7ead8393129dd56ba884a8efe7dfeb9ee6e0'
+    def verifiedTorrentAar = layout.buildDirectory.file('verifiedTorrent/jlibtorrent-android-2.1.3.0.aar')
+    def verifyTorrentAar = tasks.register('stageVerifiedTorrentAar') {
+        inputs.file(candidate).withPropertyName('candidate')
+        inputs.property('expectedSha256', expectedDigest)
+        outputs.file(verifiedTorrentAar)
+        doLast {
+            long size = candidate.length()
+            if (!candidate.isFile() || size < (1L << 20) || size > (96L << 20)) {
+                throw new GradleException('The pinned torrent AAR is missing or its size is outside the accepted bounds.')
+            }
+            File out = verifiedTorrentAar.get().asFile
+            java.nio.file.Files.createDirectories(out.parentFile.toPath())
+            def temporary = java.nio.file.Files.createTempFile(out.parentFile.toPath(), 'torrent-candidate-', '.aar')
+            try {
+                def sha = java.security.MessageDigest.getInstance('SHA-256')
+                long copied = 0L
+                candidate.withInputStream { input ->
+                    temporary.toFile().withOutputStream { output ->
+                        byte[] buf = new byte[64 * 1024]
+                        int read
+                        while ((read = input.read(buf)) != -1) {
+                            copied += read
+                            if (copied > size) throw new GradleException('The torrent candidate grew during staging.')
+                            sha.update(buf, 0, read)
+                            output.write(buf, 0, read)
+                        }
+                    }
+                }
+                if (copied != size) throw new GradleException('The torrent candidate changed during staging.')
+                if (sha.digest().encodeHex().toString() != expectedDigest) {
+                    throw new GradleException('Pinned torrent candidate checksum mismatch.')
+                }
+                java.nio.file.Files.move(temporary, out.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            } finally {
+                java.nio.file.Files.deleteIfExists(temporary)
+            }
+        }
+    }
+    dependencies.add('debugImplementation', files(verifiedTorrentAar).builtBy(verifyTorrentAar))
+}
 def terminalPtyLab = providers.gradleProperty('fastsearchTerminalPtyLab').getOrElse('false') == 'true'
 if (terminalPtyLab && appId != 'com.callcraftstudio.anything.terminal.pty.fresh') {
     throw new GradleException('Native PTY requires its separate .terminal.pty.fresh application ID.')
@@ -96,6 +155,28 @@ if (modernAnkiEnabled) {
     // overlays make AGP 8.13's source lint read the isolated fragment as the app DOM.
     dependencies.add(ankiConfiguration, project(':study-anki-manifest'))
 }
+// Debug-only native ingress producer. A variant requests only its generated JNI directory.
+abstract class TorrentIngressQaNativeExec extends Exec {
+    @org.gradle.api.tasks.OutputDirectory
+    abstract org.gradle.api.file.DirectoryProperty getIngressLibraries()
+}
+def torrentIngressNative = torrentIngressLab ? tasks.register('buildTorrentIngressQaNative', TorrentIngressQaNativeExec) {
+    def builder = rootProject.file('scripts/build-torrent-ingress-qa.py')
+    def python = providers.environmentVariable('ANYTHING_PYTHON').getOrElse('python3')
+    inputs.file(builder)
+    inputs.files('src/torrentQa/native/reviewed_tcp_candidate.cpp',
+            'src/torrentQa/native/reviewed_tcp_candidate.h',
+            'src/torrentQa/native/reviewed_listener_lease_jni.cpp')
+    ['ANDROID_NDK_HOME', 'ANDROID_HOME', 'ANDROID_SDK_ROOT'].each { variable ->
+        inputs.property(variable, providers.environmentVariable(variable).orElse(''))
+    }
+    inputs.property('qaApplicationId', appId)
+    ingressLibraries.set(layout.buildDirectory.dir('generated/torrentIngressQaJni'))
+    doFirst {
+        commandLine python, builder, '--qa-application-id', appId,
+                '--output', ingressLibraries.get().asFile
+    }
+} : null
 def signingProperties = new Properties()
 def signingFile = rootProject.file('release-signing.properties')
 if (signingFile.exists()) signingFile.withInputStream { signingProperties.load(it) }
@@ -105,7 +186,7 @@ android {
     buildToolsVersion "36.0.0"
     defaultConfig {
         applicationId appId
-        manifestPlaceholders = [testedApplicationId: appId]
+        manifestPlaceholders = [testedApplicationId: appId, offlinePasswordProviderEnabled: (appId == 'com.callcraftstudio.anything.passwordhandoffqa.fresh').toString()]
         buildConfigField 'boolean', 'MODERN_ANKI_ENABLED', modernAnkiEnabled.toString()
         minSdk 26
         targetSdk 36
@@ -114,10 +195,13 @@ android {
         resValue 'string', 'app_name', appId.endsWith('.fresh') ? (appId.contains('.sms.') ? 'Anything SMS test' : 'Anything test') : 'Anything'
         testInstrumentationRunner 'dev.fastsearch.android.IndexProbe'
         buildConfigField 'boolean', 'OCR_PACKAGED', offlineOcr.toString()
+        buildConfigField 'boolean', 'TORRENT_FIXTURE_LAB', 'false'
+        buildConfigField 'boolean', 'TORRENT_INGRESS_LAB', 'false'
     }
     sourceSets {
         main.java.srcDirs += '../core/src/main/java'
         main.jniLibs.srcDirs += "$buildDir/generated/jniLibs"
+        if (torrentFixtureLab) debug.java.srcDirs += 'src/torrentQa/java'
         if (terminalPtyLab) debug.jniLibs.srcDirs += "$buildDir/generated/terminalPtyJni"
         if (modernAnkiEnabled) {
             main.java.srcDirs += 'src/studyAnkiModern/java'
@@ -170,12 +254,14 @@ android {
     }
     buildTypes {
         debug {
+            buildConfigField 'boolean', 'TORRENT_FIXTURE_LAB', torrentFixtureLab.toString()
+            buildConfigField 'boolean', 'TORRENT_INGRESS_LAB', torrentIngressLab.toString()
             // A debug APK must never replace an end user's installation, including in release CI.
             signingConfig signingConfigs.debug
             if (appId == 'com.callcraftstudio.anything') {
                 applicationIdSuffix '.debug'
                 resValue 'string', 'app_name', 'Anything test'
-                manifestPlaceholders = [testedApplicationId: appId + '.debug']
+                manifestPlaceholders = [testedApplicationId: appId + '.debug', offlinePasswordProviderEnabled: 'false']
             }
         }
         release { minifyEnabled false; signingConfig signingConfigs.independent }
@@ -183,7 +269,19 @@ android {
 }
 androidComponents {
     beforeVariants(selector().withBuildType('release')) { variant ->
-        if (studyDictationLab || terminalPtyLab || modernAnkiLab) variant.enable = false
+        if (studyDictationLab || terminalPtyLab || modernAnkiLab || torrentIngressLab) variant.enable = false
+    }
+    if (torrentIngressLab) {
+        onVariants(selector().withBuildType('debug')) { variant ->
+            if (variant.applicationId.get() != 'com.callcraftstudio.anything.torrentqa.fresh') {
+                throw new GradleException('Unexpected package for the torrent ingress debug JNI target.')
+            }
+            def ingressJni = variant.sources.jniLibs
+            if (ingressJni == null) throw new GradleException('The ingress debug variant cannot register JNI sources.')
+            ingressJni.addGeneratedSourceDirectory(torrentIngressNative) { task ->
+                task.ingressLibraries
+            }
+        }
     }
 }
 def nativeMoves = tasks.register('buildFileOpsNative', Exec) {

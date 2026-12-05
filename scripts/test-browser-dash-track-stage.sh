@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname -- "$0")/.."
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+compiler=(javac)
+if ! command -v javac >/dev/null; then compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
+"${compiler[@]}" -encoding UTF-8 -d "$out" \
+  app/src/main/java/dev/fastsearch/android/{BrowserDashFragment,BrowserDashTrackStage}.java \
+  app/src/test/java/dev/fastsearch/android/{BrowserDashFragmentTest,BrowserDashTrackStageTest}.java
+java -cp "$out" dev.fastsearch.android.BrowserDashTrackStageTest

@@ -1,6 +1,7 @@
 package dev.fastsearch.android;
 
 import com.google.re2j.Pattern;
+import com.google.re2j.PatternSyntaxException;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -16,6 +17,10 @@ final class BrowserAdFilter {
     static final int MAX_RULE_TEXT = 64 * 1024;
     private static final int MAX_COMPLEX_RULES = 512;
     private static final int MAX_EXPRESSION = 512;
+    private static final int MAX_DESTINATION_DOMAINS = 32;
+    private static final int MAX_RAW_REGEX_RULES = 32;
+    private static final int MAX_RAW_REGEX_LENGTH = 160;
+    private static final int MAX_RAW_REGEX_URL = 8192;
     private static final String SEPARATOR = "(?:[^a-zA-Z0-9_%.-]|$)";
     private static final String[] DEFAULT_SELECTORS = {"[data-ad-slot]", "[data-ad-client]", "[aria-label=\"Advertisement\"]",
             "ins.adsbygoogle", "[id^=google_ads_iframe]", ".ad-banner", ".ad-slot", ".ad-popup", ".popunder-overlay"};
@@ -26,8 +31,11 @@ final class BrowserAdFilter {
     private final Set<String> blocked = new HashSet<>();
     private final Set<String> allowedHosts = new HashSet<>();
     private final Set<String> allowedPages = new TreeSet<>();
+    private final Set<String> noGenericHiding = new TreeSet<>();
+    private final Set<String> noSpecificHiding = new TreeSet<>();
     private final List<NetworkRule> network = new ArrayList<>();
     private final List<CosmeticRule> cosmetics = new ArrayList<>();
+    private int rawRegexRules;
 
     BrowserAdFilter(String customRules) {
         parse(DEFAULT_RULES);
@@ -68,10 +76,14 @@ final class BrowserAdFilter {
                     allowedPages.add(host);
                     continue;
                 }
+                if (addCosmeticException(expression)) continue;
             }
             if (network.size() < MAX_COMPLEX_RULES) {
-                NetworkRule request = NetworkRule.parse(expression, exception);
-                if (request != null) network.add(request);
+                NetworkRule request = NetworkRule.parse(expression, exception, rawRegexRules < MAX_RAW_REGEX_RULES);
+                if (request != null) {
+                    network.add(request);
+                    if (request.rawRegex) rawRegexRules++;
+                }
             }
         }
     }
@@ -104,6 +116,26 @@ final class BrowserAdFilter {
         String rule = expression.toLowerCase(Locale.ROOT);
         return rule.startsWith("||") && rule.endsWith("^$document")
                 ? validatedHost(rule.substring(2, rule.length() - "^$document".length())) : null;
+    }
+
+    private boolean addCosmeticException(String expression) {
+        String lower = expression.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("||")) return false;
+        String modifier;
+        Set<String> targets;
+        if (lower.endsWith("^$generichide")) {
+            modifier = "^$generichide";
+            targets = noGenericHiding;
+        } else if (lower.endsWith("^$specifichide")) {
+            modifier = "^$specifichide";
+            targets = noSpecificHiding;
+        } else {
+            return false;
+        }
+        String host = validatedHost(lower.substring(2, lower.length() - modifier.length()));
+        if (host == null) return false;
+        if (targets.size() < MAX_COMPLEX_RULES) targets.add(host);
+        return true;
     }
 
     Set<String> exceptions(){return new TreeSet<>(allowedPages);}
@@ -162,10 +194,12 @@ final class BrowserAdFilter {
         return "(()=>{if(window!==window.top)return;const host=location.hostname.toLowerCase();"
                 + "const applies=site=>host===site||host.endsWith('.'+site);"
                 + "if(" + jsArray(allowedPages) + ".some(applies))return;"
-                + "const selectors=new Set(" + jsArray(Arrays.asList(DEFAULT_SELECTORS)) + ");const exceptions=new Set();"
-                + "for(const [include,exclude,selector,allow] of " + custom + "){"
+                + "const generic=!" + jsArray(noGenericHiding) + ".some(applies);"
+                + "const specific=!" + jsArray(noSpecificHiding) + ".some(applies);"
+                + "const selectors=new Set(generic?" + jsArray(Arrays.asList(DEFAULT_SELECTORS)) + ":[]);"
+                + "const exceptions=new Set();for(const [include,exclude,selector,allow] of " + custom + "){"
                 + "if((include.length===0||include.some(applies))&&!exclude.some(applies))"
-                + "(allow?exceptions:selectors).add(selector);}"
+                + "if(allow||(include.length===0?generic:specific))(allow?exceptions:selectors).add(selector);}"
                 + "const hide=()=>{const style=document.createElement('style');document.documentElement.append(style);"
                 + "for(const selector of selectors){if(exceptions.has(selector))continue;"
                 + "try{style.sheet.insertRule(selector+'{display:none!important}');}catch(_){}}};"
@@ -188,9 +222,15 @@ final class BrowserAdFilter {
         final Set<String> excluded = new TreeSet<>();
 
         static Scope parse(String raw, String delimiter) {
+            return parse(raw, delimiter, 0);
+        }
+
+        static Scope parse(String raw, String delimiter, int limit) {
             Scope scope = new Scope();
             if (raw.isEmpty()) return scope;
-            for (String entry : raw.split(delimiter, -1)) {
+            String[] entries = raw.split(delimiter, limit == 0 ? -1 : limit + 1);
+            if (limit != 0 && entries.length > limit) return null;
+            for (String entry : entries) {
                 String domain = entry.trim();
                 boolean excluded = domain.startsWith("~");
                 String host = validatedHost(excluded ? domain.substring(1) : domain);
@@ -200,7 +240,7 @@ final class BrowserAdFilter {
             return scope;
         }
 
-        boolean matchesPage(String host) {
+        boolean matchesHost(String host) {
             return (included.isEmpty() || matches(included, host)) && !matches(excluded, host);
         }
     }
@@ -227,36 +267,71 @@ final class BrowserAdFilter {
     }
 
     private static final class NetworkRule {
-        final Scope scope;
+        private static final int AMBIGUOUS_RAW_END = -2;
+        final Scope source, destination;
         final String host;
         final Pattern pattern;
         final boolean exception;
+        final boolean rawRegex;
 
-        NetworkRule(Scope scope, String host, Pattern pattern, boolean exception) {
-            this.scope = scope;
+        NetworkRule(Scope source, Scope destination, String host, Pattern pattern,
+                boolean exception, boolean rawRegex) {
+            this.source = source;
+            this.destination = destination;
             this.host = host;
             this.pattern = pattern;
             this.exception = exception;
+            this.rawRegex = rawRegex;
         }
 
-        static NetworkRule parse(String expression, boolean exception) {
-            int optionStart = expression.indexOf('$');
+        static NetworkRule parse(String expression, boolean exception, boolean allowRawRegex) {
+            int regexEnd = rawRegexEnd(expression);
+            if (regexEnd == AMBIGUOUS_RAW_END || (regexEnd >= 0 && !allowRawRegex)) return null;
+            int optionStart = regexEnd < 0 ? expression.indexOf('$') : regexEnd + 1;
+            if (optionStart == expression.length()) optionStart = -1;
             String raw = optionStart < 0 ? expression : expression.substring(0, optionStart);
             // This accepts passive URL patterns. Unsupported modifiers must not broaden the rule.
             if (raw.length() < 3 || raw.length() > MAX_EXPRESSION || raw.chars().anyMatch(c -> c < 33 || c > 126)
-                    || (raw.startsWith("/") && raw.endsWith("/")) || raw.indexOf('#') >= 0) return null;
-            Scope scope = new Scope();
-            boolean hasScope = false, matchCase = false;
+                    || raw.indexOf('#') >= 0) return null;
+            Scope source = new Scope(), destination = null;
+            boolean hasSource = false, matchCase = false, hasDenyAllow = false;
             if (optionStart >= 0) for (String part : expression.substring(optionStart + 1).split(",", -1)) {
                 String option = part.toLowerCase(Locale.ROOT);
                 if (option.equals("match-case") && !matchCase) matchCase = true;
-                else if ((option.startsWith("domain=") || option.startsWith("from=")) && !hasScope) {
+                else if ((option.startsWith("domain=") || option.startsWith("from=")) && !hasSource) {
                     String domains = option.substring(option.indexOf('=') + 1);
-                    scope = Scope.parse(domains, "\\|");
-                    if (domains.isEmpty() || scope == null) return null;
-                    hasScope = true;
+                    source = Scope.parse(domains, "\\|");
+                    if (domains.isEmpty() || source == null) return null;
+                    hasSource = true;
+                } else if (option.startsWith("to=") && destination == null) {
+                    // Passive destination scope: plain hostnames (including optional exclusions) only.
+                    String domains = option.substring(3);
+                    destination = Scope.parse(domains, "\\|", MAX_DESTINATION_DOMAINS);
+                    if (domains.isEmpty() || destination == null) return null;
+                } else if (option.startsWith("denyallow=") && destination == null && !exception) {
+                    // Exempt these destinations from this blocking rule only. Never make a network allow rule.
+                    Scope exempt = Scope.parse(option.substring("denyallow=".length()), "\\|", MAX_DESTINATION_DOMAINS);
+                    if (exempt == null || exempt.included.isEmpty() || !exempt.excluded.isEmpty()) return null;
+                    destination = new Scope();
+                    destination.excluded.addAll(exempt.included);
+                    hasDenyAllow = true;
                 } else return null;
             }
+            if (hasDenyAllow && source.included.isEmpty()) return null;
+            int flags = matchCase ? 0 : Pattern.CASE_INSENSITIVE;
+            if (regexEnd >= 0) {
+                // Raw expressions must be explicitly scoped to at least one included site.
+                String body = raw.substring(1, regexEnd);
+                if (source.included.isEmpty() || !boundedRegex(body)) return null;
+                try {
+                    Pattern pattern = Pattern.compile(body, flags);
+                    return pattern.matcher("").find() ? null : new NetworkRule(source, destination, null, pattern, exception, true);
+                } catch (PatternSyntaxException unsupported) {
+                    return null;
+                }
+            }
+            // A slash-delimited candidate with an unsupported suffix is not a URL glob.
+            if (raw.startsWith("/") && raw.endsWith("/")) return null;
             String domain = null;
             boolean start = raw.startsWith("|");
             if (raw.startsWith("||")) {
@@ -281,11 +356,44 @@ final class BrowserAdFilter {
             }
             regex.append(Pattern.quote(raw.substring(literal)));
             if (finish) regex.append('$');
-            return new NetworkRule(scope, domain, Pattern.compile(regex.toString(), matchCase ? 0 : Pattern.CASE_INSENSITIVE), exception);
+            return new NetworkRule(source, destination, domain, Pattern.compile(regex.toString(), flags), exception, false);
+        }
+
+        private static int rawRegexEnd(String expression) {
+            if (!expression.startsWith("/")) return -1;
+            // A unique unescaped slash at the end or just before options is required.
+            // Never re-interpret an unsupported option as more of the raw expression.
+            int end = -1;
+            boolean escaped = false;
+            for (int i = 1; i < expression.length(); i++) {
+                char character = expression.charAt(i);
+                if (escaped) escaped = false;
+                else if (character == '\\') escaped = true;
+                else if (character == '/' && (i + 1 == expression.length() || expression.charAt(i + 1) == '$')) {
+                    if (end >= 0) return AMBIGUOUS_RAW_END;
+                    end = i;
+                }
+            }
+            return end;
+        }
+
+        private static boolean boundedRegex(String body) {
+            if (body.isEmpty() || body.length() > MAX_RAW_REGEX_LENGTH) return false;
+            // RE2/J runs in linear time. Disallow counted repeats to bound compiled size as well.
+            // Only common escapes and non-capturing groups are part of the supported subset.
+            for (int i = 0; i < body.length(); i++) {
+                char character = body.charAt(i);
+                if (character == '\\') {
+                    if (++i == body.length() || "dDwWsSbB\\/.*+?^$|()[]{}-".indexOf(body.charAt(i)) < 0) return false;
+                } else if (character == '{' || character == '}' || (character == '(' && i + 1 < body.length()
+                        && body.charAt(i + 1) == '?' && !body.startsWith("(?:", i))) return false;
+            }
+            return !body.contains("[[:");
         }
 
         boolean matches(String requestHost, String pageHost, String url, String tail) {
-            if (!scope.matchesPage(pageHost)) return false;
+            if ((rawRegex && url.length() > MAX_RAW_REGEX_URL) || !source.matchesHost(pageHost)
+                    || (destination != null && !destination.matchesHost(requestHost))) return false;
             if (host == null) return pattern.matcher(url).find();
             return (requestHost.equals(host) || requestHost.endsWith("." + host)) && pattern.matcher(tail).find();
         }

@@ -47,6 +47,23 @@ jobs:
           node scripts/test-browser-hls-discovery.js
           bash scripts/test-browser-download-lifecycle.sh
           bash scripts/test-browser-direct-tls.sh
+      - name: Check browser feature regressions
+        timeout-minutes: 4
+        run: |
+          bash scripts/test-browser-page-source.sh
+          bash scripts/test-browser-page-translation.sh
+          bash scripts/test-browser-dash-plan.sh
+          bash scripts/test-browser-dash-transport.sh
+          bash scripts/test-browser-download-queue-policy.sh
+          bash scripts/test-browser-torrent-intake.sh
+          bash scripts/test-browser-dash-fragment.sh
+          bash scripts/test-browser-dash-track-stage.sh
+          bash scripts/test-browser-download-record-store.sh
+          bash scripts/test-browser-managed-download-dispatch.sh
+          bash scripts/test-browser-finished-download-receipt.sh
+          bash scripts/test-browser-media-trace.sh
+          bash scripts/test-browser-managed-route.sh
+          bash scripts/test-browser-torrent-loopback.sh
       - name: Build APKs and run lint
         run: scripts/build.sh :app:assembleFullDebug :app:assembleFullRelease :app:assembleGithubRelease :app:bundlePlayRelease :app:assembleFullDebugAndroidTest :app:lintFullDebug :app:lintGithubRelease :app:lintPlayRelease --console=plain
       - name: Package APKs, source and checksums

@@ -20,6 +20,7 @@ final class BrowserHlsEnvelope {
     private static final long MAX_SEGMENT_BYTES=16L*1024*1024;
     private static final int MAX_IMAGE_PREFIX=64*1024, SYNCS_TO_PROBE=6;
     private static final String BAD_ADAPTATION="The MPEG-TS packet contains an invalid adaptation field";
+    private static final byte[] PLAYLIST_HEADER={'#','E','X','T','M','3','U'};
     private static final byte[] PNG_SIGNATURE={(byte)0x89,'P','N','G',13,10,26,10};
 
     private BrowserHlsEnvelope(){}
@@ -44,8 +45,21 @@ final class BrowserHlsEnvelope {
         String mime=mime(head);
         if(!("application/vnd.apple.mpegurl".equals(mime)||"audio/mpegurl".equals(mime)
                         ||"application/x-mpegurl".equals(mime)||"audio/x-mpegurl".equals(mime)
-                        ||captured&&("text/plain".equals(mime)||"application/octet-stream".equals(mime))))
+                        ||captured&&("text/plain".equals(mime)||"application/octet-stream".equals(mime)
+                                ||imageLabel(mime))))
             throw BrowserDownloadProtocol.reject("Unsupported playlist response.");
+    }
+
+    static void requireCapturedPlaylistHeader(BrowserDownloadProtocol.Head head,byte[] bytes)throws IOException {
+        if(!imageLabel(mime(head)))return;
+        int end=PLAYLIST_HEADER.length;
+        if(bytes.length>end&&Arrays.equals(PLAYLIST_HEADER,Arrays.copyOf(bytes,end))
+                &&(bytes[end]=='\n'||bytes[end]=='\r'&&bytes.length>end+1&&bytes[end+1]=='\n'))return;
+        throw BrowserDownloadProtocol.reject("Unsupported playlist response.");
+    }
+
+    private static boolean imageLabel(String mime){
+        return "image/jpeg".equals(mime)||"image/png".equals(mime);
     }
 
     static long segmentLength(BrowserDownloadProtocol.Head head,long stagedBytes)throws IOException {

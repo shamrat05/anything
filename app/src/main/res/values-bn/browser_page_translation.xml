@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_translate">পৃষ্ঠাটি অনুবাদ করুন</string>
+    <string name="browser_page_translate_intro">পৃষ্ঠার পাঠযোগ্য লেখা অনুবাদ করতে Android-এর ইনস্টল করা অনুবাদ সেবা ব্যবহার করুন। মূল ভাষা ও অনুবাদের ভাষা বেছে নিন।</string>
+    <string name="browser_page_translate_pair">%1$s থেকে %2$s</string>
+    <string name="browser_page_translate_loading">ইনস্টল করা ভাষাগুলো দেখা হচ্ছে…</string>
+    <string name="browser_page_translate_select_pair">ভাষা বেছে নিন</string>
+    <string name="browser_page_translate_unavailable">এই ডিভাইসে Anything-এর জন্য অনুবাদের কোনো ভাষা ইনস্টল করা নেই।</string>
+    <string name="browser_page_translate_start">অনুবাদ করুন</string>
+    <string name="browser_page_translate_progress">অনুবাদ হচ্ছে…</string>
+    <string name="browser_page_translate_failed">Android এই লেখাটি অনুবাদ করতে পারেনি।</string>
+    <string name="browser_page_translate_unchanged">অনুবাদ সেবা মূল লেখাটিই ফেরত দিয়েছে।</string>
+    <string name="browser_page_translate_original">মূল লেখা দেখুন</string>
+    <string name="browser_page_translate_result">অনুবাদ দেখুন</string>
+    <string name="browser_page_translate_limited">এই পূর্বরূপে পাঠযোগ্য লেখার প্রথম %1$,dটি অক্ষর রয়েছে।</string>
+</resources>

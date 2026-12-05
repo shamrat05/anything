@@ -33,7 +33,12 @@ public final class BrowserDownloadService extends Service {
     private static final int SETTLED_NOTIFICATION=7202;
     private static final String START="start-browser-download", PAUSE="pause-browser-download",
             RESUME="resume-browser-download", CANCEL="cancel-approved-browser-download", UPDATE="update-browser-download";
+    private static final String PAUSE_ALL="pause-all-managed-downloads", RESUME_ALL="resume-all-managed-downloads";
     static final String OPEN="dev.fastsearch.android.browser.DOWNLOADS";
+    static final String OPEN_SAVED="dev.fastsearch.android.browser.OPEN_SAVED_DOWNLOAD";
+    private static final String SAVED_ID="saved_download_row", SAVED_NAME="saved_download_name",
+            SAVED_PATH="saved_download_path", SAVED_DEVICE="saved_download_device", SAVED_INODE="saved_download_inode",
+            SAVED_SIZE="saved_download_size", SAVED_SECONDS="saved_download_mtime_seconds", SAVED_NANOS="saved_download_mtime_nanos";
     static final String REFRESH="dev.fastsearch.android.browser.REFRESH_LINK";
     static final String REVIEW_CANCEL="dev.fastsearch.android.browser.REVIEW_DOWNLOAD_CANCEL";
     static final String JOB_ID="browser_download_id";
@@ -49,6 +54,111 @@ public final class BrowserDownloadService extends Service {
     private long renewCpuAt;
     private WifiManager.WifiLock wifiLock;
 
+    private static final String QUEUE_PREVIEW="managedQueuePreview";
+    private static final String QUEUE_LIMIT="managedQueueLimit";
+    private static BrowserManagedQueueRuntime managedQueue;
+
+    private static final String LIVE_MANAGED_QA="com.callcraftstudio.anything.managedliveqa.fresh";
+
+    static boolean managedPreviewAvailable(Context context){
+        return BuildConfig.DEBUG&&("com.callcraftstudio.anything.releasecontinuation.qa".equals(context.getPackageName())
+                ||isLiveManagedQa(context)&&BrowserPublicTls.fixturePinsInstalled());
+    }
+
+    private static boolean isLiveManagedQa(Context context){
+        String installed=context.getPackageName();
+        return BuildConfig.APPLICATION_ID.equals(installed)&&(LIVE_MANAGED_QA.equals(installed)
+                ||"com.callcraftstudio.anything.managedliveqa.retry".equals(installed)
+                ||"com.callcraftstudio.anything.managedliveqa.settlement".equals(installed));
+    }
+
+    static AutoCloseable installLiveQaFixturePins(Context context,BrowserPublicTls.FixturePins pins)throws java.io.IOException{
+        if(!BuildConfig.DEBUG||!isLiveManagedQa(context)||BrowserManagedDownloadDispatch.hasReservations())
+            throw new java.io.IOException("QA fixture pins require the exact idle debug target.");
+        return BrowserPublicTls.installFixturePins(pins);
+    }
+
+    static boolean managedPreviewRequested(Context context){
+        return managedByDefault(context)||managedPreviewAvailable(context)&&context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
+                .getBoolean(QUEUE_PREVIEW,false);
+    }
+
+    static boolean managedQueueAvailable(Context context){
+        return managedByDefault(context)||managedPreviewAvailable(context);
+    }
+
+    private static boolean managedByDefault(Context context){
+        if(Build.VERSION.SDK_INT<29)return false;
+        String id=context.getPackageName();
+        return !BuildConfig.DEBUG||"com.callcraftstudio.anything.debug".equals(id)
+                ||"com.callcraftstudio.anything.releasecontinuation.qa".equals(id);
+    }
+
+    static boolean managedPreviewReady(Context context){
+        return managedPreviewRequested(context)&&managedQueue!=null;
+    }
+
+    static int managedLimit(Context context){
+        return BrowserDownloadQueuePolicy.activeLimit(context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE)
+                .getInt(QUEUE_LIMIT,managedByDefault(context)?2:BrowserDownloadQueuePolicy.DEFAULT_ACTIVE_LIMIT));
+    }
+
+    static boolean setManagedPreviewLimit(Context context,int limit){
+        if(!managedQueueAvailable(context)||limit!=BrowserDownloadQueuePolicy.activeLimit(limit))return false;
+        restore(context);
+        if(managedQueue==null&&current!=null&&!current.finished())return false;
+        if(!context.getSharedPreferences("browser-download-options",Context.MODE_PRIVATE).edit()
+                .putBoolean(QUEUE_PREVIEW,true).putInt(QUEUE_LIMIT,limit).commit())return false;
+        if(managedQueue==null){
+            current=null;
+            loadedCheckpoint=false;
+            restore(context);
+        }
+        return managedQueue!=null;
+    }
+
+    static java.util.List<Job> managedJobs(){
+        return managedQueue==null?java.util.Collections.emptyList():managedQueue.jobs();
+    }
+
+    static int managedJobStatusLabel(Job job){
+        BrowserManagedQueueRuntime queue=managedQueue;
+        return queue==null||job==null?0:queue.statusLabel(job);
+    }
+
+    static Job findJob(String id){
+        if(managedQueue!=null)return managedQueue.find(id);
+        return current!=null&&current.id.equals(id)?current:null;
+    }
+
+    static boolean selectJob(Job job){
+        if(job==null||findJob(job.id)!=job)return false;
+        current=job;
+        return true;
+    }
+
+    static boolean pauseManagedJobs(Context context){return signalManaged(context,PAUSE_ALL);}
+    static boolean resumeManagedJobs(Context context){return signalManaged(context,RESUME_ALL);}
+
+    private static boolean signalManaged(Context context,String action){
+        if(managedQueue==null||managedQueue.jobs().isEmpty())return false;
+        try{
+            return context.startForegroundService(new Intent(context,BrowserDownloadService.class).setAction(action))!=null;
+        }catch(RuntimeException unavailable){return false;}
+    }
+
+    static boolean refreshDirect(Context context,Job job,URI replacement,BrowserDownloadProtocol.PlaybackContext playback){
+        if(managedQueue==null)return watch(context,job)&&job.direct.refresh(replacement,playback);
+        if(!watch(context,job))return false;
+        return managedQueue.prepareRefresh(job,replacement,null,playback);
+    }
+
+    static boolean refreshHls(Context context,Job job,BrowserHlsPlan.Playlist plan,BrowserDownloadProtocol.PlaybackContext playback){
+        if(managedQueue==null)return watch(context,job)&&job.hls.refresh(plan,playback);
+        if(!watch(context,job))return false;
+        return managedQueue.prepareRefresh(job,null,plan,playback);
+    }
+
     // The Activity and Service access the registry on Android's main thread.
     static Job current(){return current;}
 
@@ -60,6 +170,19 @@ public final class BrowserDownloadService extends Service {
     static void restore(Context context){
         if(loadedCheckpoint)return;
         loadedCheckpoint=true;
+        if(managedPreviewRequested(context)){
+            try{
+                managedQueue=BrowserManagedQueueRuntime.open(context);
+                java.util.List<Job> jobs=managedQueue.jobs();
+                current=jobs.isEmpty()?null:jobs.get(0);
+            }catch(java.io.IOException|RuntimeException unavailable){
+                // Do not reopen v1 automatically after a failed or interrupted handoff.
+                managedQueue=null;
+                current=null;
+                android.util.Log.w("BrowserDownload","Managed queue restore did not complete.");
+            }
+            return;
+        }
         BrowserDownloadCheckpoint store=new BrowserDownloadCheckpoint(context);
         BrowserDownloadCheckpoint.Saved saved=store.read();
         if(saved!=null){
@@ -86,6 +209,9 @@ public final class BrowserDownloadService extends Service {
         }
 
         String name(){return direct!=null?direct.name:hls.name;}
+        BrowserFinishedDownloadReceipt completedFile(){
+            return !complete()?null:direct!=null?direct.completedFile():hls.completedFile();
+        }
         URI downloadLink(){return direct!=null?direct.downloadLink():hls.downloadLink();}
         String message(){return direct!=null?direct.message():hls.message();}
         String displayMessage(Context context){
@@ -129,6 +255,17 @@ public final class BrowserDownloadService extends Service {
 
     static boolean start(Context context,BrowserDirectDownload direct,BrowserHlsJob hls,URI page){
         restore(context);
+        if(managedPreviewRequested(context)){
+            if(managedQueue==null)return false;
+            try{
+                Job admitted=managedQueue.admit(direct,hls,page);
+                current=admitted;
+                if(!signal(context,admitted,START))managedQueue.setHeld(admitted.id,true);
+                return true;
+            }catch(java.io.IOException|RuntimeException unavailable){
+                return false;
+            }
+        }
         if(current!=null&&!current.finished())return false;
         Job previous=current;
         Job job=new Job(UUID.randomUUID().toString(),direct,hls,page);
@@ -146,18 +283,52 @@ public final class BrowserDownloadService extends Service {
     static boolean watch(Context context,Job job){return signal(context,job,UPDATE);}
 
     private static boolean signal(Context context,Job job,String action){
-        if(job==null||job!=current)return false;
+        if(job==null||(managedQueue==null?job!=current:managedQueue.find(job.id)!=job))return false;
         try{
             return context.startForegroundService(command(context,job,action))!=null;
         }catch(RuntimeException unavailable){return false;}
     }
 
+    private static android.net.Uri jobRoute(String id){
+        return android.net.Uri.fromParts("anything-browser-download",id,null);
+    }
+
+    static String routedJobId(Intent intent){
+        if(intent==null)return null;
+        String id=intent.getStringExtra(JOB_ID);
+        return id!=null&&!id.isEmpty()&&jobRoute(id).equals(intent.getData())?id:null;
+    }
+
+    static PendingIntent browserPending(Context context,Job job,String action){
+        return PendingIntent.getActivity(context,job.id.hashCode(),browserIntent(context,job,action),IMMUTABLE);
+    }
+
+    static Intent savedResultIntent(Context context,String jobId,BrowserFinishedDownloadReceipt file){
+        return new Intent(context,BrowserActivity.class).setAction(OPEN_SAVED).setData(jobRoute(jobId))
+                .putExtra(JOB_ID,jobId).putExtra(SAVED_ID,file.rowId).putExtra(SAVED_NAME,file.display)
+                .putExtra(SAVED_PATH,file.path).putExtra(SAVED_DEVICE,file.device).putExtra(SAVED_INODE,file.inode)
+                .putExtra(SAVED_SIZE,file.size).putExtra(SAVED_SECONDS,file.modifiedSeconds).putExtra(SAVED_NANOS,file.modifiedNanos)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    static BrowserFinishedDownloadReceipt routedSavedFile(Intent intent){
+        if(intent==null||!OPEN_SAVED.equals(intent.getAction())||routedJobId(intent)==null
+                ||!intent.hasExtra(SAVED_DEVICE)||!intent.hasExtra(SAVED_SECONDS))return null;
+        return BrowserFinishedDownloadReceipt.create(intent.getLongExtra(SAVED_ID,0),intent.getStringExtra(SAVED_NAME),
+                intent.getStringExtra(SAVED_PATH),intent.getLongExtra(SAVED_DEVICE,0),intent.getLongExtra(SAVED_INODE,0),
+                intent.getLongExtra(SAVED_SIZE,0),intent.getLongExtra(SAVED_SECONDS,0),intent.getLongExtra(SAVED_NANOS,-1));
+    }
+
+    static PendingIntent commandPending(Context context,Job job,String action){
+        return PendingIntent.getForegroundService(context,job.id.hashCode(),command(context,job,action),IMMUTABLE);
+    }
+
     private static Intent command(Context context,Job job,String action){
-        return new Intent(context,BrowserDownloadService.class).setAction(action).putExtra(JOB_ID,job.id);
+        return new Intent(context,BrowserDownloadService.class).setAction(action).setData(jobRoute(job.id)).putExtra(JOB_ID,job.id);
     }
 
     static Intent browserIntent(Context context,Job job,String action){
-        return new Intent(context,BrowserActivity.class).setAction(action).putExtra(JOB_ID,job.id)
+        return new Intent(context,BrowserActivity.class).setAction(action).setData(jobRoute(job.id)).putExtra(JOB_ID,job.id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
@@ -229,8 +400,9 @@ public final class BrowserDownloadService extends Service {
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         startedId=startId;
         restore(this);
+        if(managedQueue!=null)return managedCommand(intent,startId);
         Job job=current;
-        if(job==null||intent==null||!job.id.equals(intent.getStringExtra(JOB_ID))){
+        if(job==null||intent==null||!job.id.equals(routedJobId(intent))){
             // A notification can outlive the in-process transfer after Android restarts the app.
             if(job==null){promote(base().setContentText(getString(R.string.browser_download_unavailable)).build());stopSelfResult(startId);}
             else {promote(notification(job));update();}
@@ -246,7 +418,63 @@ public final class BrowserDownloadService extends Service {
         return START_NOT_STICKY;
     }
 
+    private int managedCommand(Intent intent,int startId){
+        promote(base().setContentText(getString(R.string.browser_download_channel)).build());
+        if(intent!=null){
+            String action=intent.getAction();
+            Job job=managedQueue.find(routedJobId(intent));
+            if(PAUSE_ALL.equals(action))managedQueue.pauseAll();
+            else if(RESUME_ALL.equals(action))managedQueue.resumeAll();
+            else if(job!=null){
+                if(RESUME.equals(action))managedQueue.setHeld(job.id,false);
+                else if(PAUSE.equals(action))managedQueue.setHeld(job.id,true);
+                else if(CANCEL.equals(action))job.cancel();
+            }
+        }
+        updateManaged();
+        return START_NOT_STICKY;
+    }
+
+    private void updateManaged(){
+        main.removeCallbacks(poll);
+        managedQueue.tick(managedLimit(this));
+        boolean active=BrowserManagedDownloadDispatch.hasReservations();
+        Job locking=null;
+        for(Job job:managedQueue.jobs()){
+            boolean running=BrowserManagedDownloadDispatch.isReserved(job.id);
+            active|=running;
+            if(running&&(locking==null||job.transferring()&&!locking.transferring()))locking=job;
+            String tag="browser-managed:"+job.id;
+            if(running||job.paused()||job.finished()&&showResults(this))manager().notify(tag,SETTLED_NOTIFICATION,notification(job));
+            else manager().cancel(tag,SETTLED_NOTIFICATION);
+            if(job.finished()&&!running&&!job.resultDelivered){
+                job.sourcePage=null;
+                job.resultDelivered=true;
+                if(!job.cancelled()&&resultListener!=null
+                        &&getSharedPreferences("browser-download-options",MODE_PRIVATE).getBoolean("downloadResultWindow",false))
+                    resultListener.accept(job);
+                managedQueue.retireNotified(job.id);
+                if(current==job)current=null;
+            }
+        }
+        if(current==null){
+            java.util.List<Job> jobs=managedQueue.jobs();
+            if(!jobs.isEmpty())current=jobs.get(0);
+        }
+        updatePowerLocks(locking);
+        if(active){
+            Notification aggregate=base().setContentText(getString(R.string.browser_download_channel)).build();
+            if(promoted)manager().notify(NOTIFICATION,aggregate);else promote(aggregate);
+            main.postDelayed(poll,900);
+        }else{
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            promoted=false;
+            stopSelfResult(startedId);
+        }
+    }
+
     private void update(){
+        if(managedQueue!=null){updateManaged();return;}
         main.removeCallbacks(poll);
         Job job=current;
         updatePowerLocks(job);
@@ -340,40 +568,58 @@ public final class BrowserDownloadService extends Service {
 
     private Notification notification(Job job){
         int key=job.id.hashCode();
-        Notification.Builder note=base(job.finished()).setContentTitle(job.name()).setContentText(job.displayMessage(this))
-                .setContentIntent(PendingIntent.getActivity(this,key,browserIntent(this,job,OPEN),IMMUTABLE))
-                .setOngoing(!job.finished()&&!job.paused()).setAutoCancel(job.finished());
-        if(!job.finished()){
+        boolean finished=job.finished(), complete=finished&&job.complete(), paused=!finished&&job.paused();
+        BrowserFinishedDownloadReceipt file=complete?job.completedFile():null;
+        PendingIntent open=file==null?browserPending(this,job,OPEN)
+                :PendingIntent.getActivity(this,key,savedResultIntent(this,job.id,file),IMMUTABLE);
+        Notification.Builder note=base(finished).setContentTitle(file==null?job.name():file.display)
+                .setContentText(complete?getString(R.string.browser_transfer_ui_complete):job.displayMessage(this))
+                .setContentIntent(open).setOngoing(!finished&&!paused).setAutoCancel(finished);
+        if(complete){
+            note.setSmallIcon(android.R.drawable.stat_sys_download_done);
+            if(file!=null)note.addAction(new Notification.Action.Builder(null,
+                    getString(R.string.browser_transfer_ui_open_anything),open).build());
+        }else if(finished){
+            note.setSmallIcon(job.failed()?android.R.drawable.stat_notify_error:android.R.drawable.stat_sys_download_done);
+        }
+        if(!finished){
             long total=job.total();
             int percent=total>0?(int)Math.min(100,100*job.progress()/total):0;
-            note.setProgress(100,percent,total<=0&&!job.paused())
+            note.setProgress(100,percent,total<=0&&!paused)
                     .setSubText(Formatter.formatShortFileSize(this,job.bytes()));
             if(job.pausable())note.addAction(action(job,PAUSE,R.string.browser_download_pause));
-            if(job.paused())note.addAction(action(job,RESUME,R.string.browser_download_resume));
+            if(paused)note.addAction(action(job,RESUME,R.string.browser_download_resume));
             if(job.refreshable()){
-                PendingIntent refresh=PendingIntent.getActivity(this,key,browserIntent(this,job,REFRESH),IMMUTABLE);
+                PendingIntent refresh=browserPending(this,job,REFRESH);
                 note.addAction(new Notification.Action.Builder(null,getString(R.string.browser_download_refresh),refresh).build());
             }
             if(job.cancellable()){
-                PendingIntent review=PendingIntent.getActivity(this,key,browserIntent(this,job,REVIEW_CANCEL),IMMUTABLE);
+                PendingIntent review=browserPending(this,job,REVIEW_CANCEL);
                 note.addAction(new Notification.Action.Builder(null,getString(R.string.browser_download_cancel),review).build());
             }
         }else if(showResults(this)&&wifiShortcut(this).includes(job)){
             Intent wifi=new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if(wifi.resolveActivity(getPackageManager())!=null){
-                PendingIntent open=PendingIntent.getActivity(this,key,wifi,IMMUTABLE);
-                note.addAction(new Notification.Action.Builder(null,getString(R.string.browser_download_wifi_shortcut_open),open).build());
+                PendingIntent openWifi=PendingIntent.getActivity(this,key,wifi,IMMUTABLE);
+                note.addAction(new Notification.Action.Builder(null,getString(R.string.browser_download_wifi_shortcut_open),openWifi).build());
             }
         }
         return note.build();
     }
 
     private Notification.Action action(Job job,String action,int label){
-        PendingIntent pending=PendingIntent.getForegroundService(this,job.id.hashCode(),command(this,job,action),IMMUTABLE);
+        PendingIntent pending=commandPending(this,job,action);
         return new Notification.Action.Builder(null,getString(label),pending).build();
     }
 
     @Override public void onTimeout(int startId,int type){
+        if(managedQueue!=null){
+            managedQueue.pauseAll();
+            updatePowerLocks(null);
+            stopForeground(STOP_FOREGROUND_DETACH);
+            stopSelf();
+            return;
+        }
         Job job=current;
         if(job!=null){
             if(job.pausable())job.pause();

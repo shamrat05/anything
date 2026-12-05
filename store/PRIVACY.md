@@ -1,6 +1,6 @@
 # Anything privacy policy
 
-Updated 21 November 2026.
+Updated 4 December 2026.
 
 Anything is an Android app provided by CallCraft Studio. Contact [shamrat@callcraftstudio.com](mailto:shamrat@callcraftstudio.com). Website: [callcraftstudio.com](https://callcraftstudio.com/).
 
@@ -22,7 +22,9 @@ The Google Play version does not request SMS access or provide SMS search. The s
 
 ## Collection and sharing
 
-The app has no internet permission, account, advertising, analytics or crash-reporting service. CallCraft Studio does not receive file metadata, file contents, contacts, messages, installed-app details or search terms from the app.
+Anything has internet access for features you choose to use, such as opening websites, searching the web, downloading files, and checking GitHub for updates where that option is available. Requests go to the website or service used for the action. For example, a web search sends the search text to the search provider. If you use a network-backed document provider, that provider may also use its own connection and handle your selected files under its own policy.
+
+Local file indexing and on-device previews are separate from these network features. Anything does not automatically upload your local file index, local file contents, contacts, messages, installed-app list, or local file search terms to CallCraft Studio. If you choose to send information to a website or through a support channel, the recipient receives what you submit.
 
 If you choose an external app to open or share a file, that app receives read access to the selected file. Its handling of that file is governed by its own policy. Android and your root manager can retain their own system records.
 
@@ -34,6 +36,6 @@ Revoke permissions in Android Settings. Clear recent or saved searches from thei
 
 Emailing support sends the information you include through your email provider and our email service. Do not include private file contents or contact/message details unless needed for your request. We use support correspondence to answer you and resolve the issue.
 
-The Help screen can include optional diagnostics in a report you choose to send. These include version information, counts, recent Anything events held in memory, and app exit reasons where Android provides them. Anything does not collect system logs, file paths, searches, contacts or messages for diagnostics. You can review the report before opening an email draft or copying it to the CallCraft Studio contact form. Nothing is uploaded by the app.
+The Help screen can include optional diagnostics in a report you choose to send. These include version information, counts, recent Anything events held in memory, and app exit reasons where Android provides them. Anything does not collect system logs, file paths, searches, contacts or messages for diagnostics. You can review the report before opening an email draft or copying it to the CallCraft Studio contact form. The report is not sent automatically.
 
 This notice will be updated when the app's data handling changes. The current policy is published at [callcraftstudio.com/anything/privacy/](https://callcraftstudio.com/anything/privacy/).

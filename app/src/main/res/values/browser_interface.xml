@@ -129,6 +129,10 @@
     <string name="browser_interface_hls_choose_quality">Choose HLS quality</string>
     <string name="browser_interface_hls_save_review">Save HLS video?</string>
     <string name="browser_interface_hls_video_audio">Video and audio · MP4</string>
+    <string name="browser_interface_hls_fragmented_video_only">Video only. This playlist has no separately selected audio track.</string>
+    <string name="browser_interface_hls_public_retry">Check public playlist</string>
+    <string name="browser_interface_hls_public_retry_detail">Check the exact playlist address without browser headers, cookies or sign-in. This checks the playlist only. Saving still requires confirmation.</string>
+    <string name="browser_interface_hls_public_quality_missing">The exact selected quality was not in the public playlist. Nothing was saved.</string>
     <string name="browser_interface_hls_play">Play in Anything</string>
     <string name="browser_interface_hls_save">Save video</string>
     <string name="browser_interface_size_undeclared">Size not declared</string>
@@ -158,6 +162,13 @@
     <string name="browser_interface_link_file_read_failed">Could not read the text file. Use a file of up to 64 KiB.</string>
     <string name="browser_interface_direct_rule">Only direct, public HTTPS downloads are supported.</string>
     <string name="browser_interface_download_location_default">Anything’s Downloads folder</string>
+    <string name="browser_blob_unavailable">The page could not supply this file. Try the download link again. Page-generated files can be up to 16 MB.</string>
+    <string name="browser_page_save_worker">Save from this page</string>
+    <string name="browser_player_controls">Playback options</string>
+    <string name="browser_player_fit">Fit video</string>
+    <string name="browser_player_crop">Crop to fill</string>
+    <string name="browser_player_stretch">Stretch to fill</string>
+    <string name="browser_player_speed">Speed %1$s×</string>
     <string name="browser_interface_download_review">Download file?</string>
     <string name="browser_interface_media_page_changed">Page changed. Reopen Video downloads.</string>
     <string name="browser_interface_download_slot_busy">Finish or cancel the active download first.</string>
@@ -181,4 +192,13 @@
     <string name="browser_interface_estimated_size">About %1$s</string>
     <string name="browser_interface_download_destination">From %1$s\nSave to %2$s</string>
     <string name="browser_interface_download_subfolder">Downloads / %1$s</string>
+    <string name="browser_interface_media_report_start">Start one-attempt diagnostics</string>
+    <string name="browser_interface_media_report_started">Diagnostics is on for your next choice in this picker. Nothing is sent.</string>
+    <string name="browser_interface_media_report_view">View media diagnostics</string>
+    <string name="browser_interface_media_report_title">Media diagnostics</string>
+    <string name="browser_interface_media_report_copy">Copy diagnostics</string>
+    <string name="browser_interface_media_report_clear">Clear report</string>
+    <string name="browser_interface_media_report_empty">No local report. Start one-attempt diagnostics first.</string>
+    <string name="browser_interface_hls_check_capture">Check this site’s stream</string>
+    <string name="browser_interface_hls_check_capture_detail">Review this site’s detected MP4 playlist without cookies or sign-in. Only this site may be contacted for this download. Saving still requires confirmation.</string>
 </resources>

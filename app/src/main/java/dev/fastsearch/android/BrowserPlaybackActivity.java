@@ -38,6 +38,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
+import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.PlayerView;
 
 import java.io.EOFException;
@@ -65,6 +66,8 @@ public final class BrowserPlaybackActivity extends Activity {
     private BrowserDownloadProtocol.PlaybackContext playback;
     private long position;
     private boolean shouldPlay = true;
+    private float speed = 1f;
+    private int resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT;
 
     static Intent intent(Context context, BrowserHlsPlan.Playlist plan,
             BrowserDownloadProtocol.PlaybackContext playback, String label) {
@@ -95,6 +98,8 @@ public final class BrowserPlaybackActivity extends Activity {
         if (saved != null) {
             position = saved.getLong("position");
             shouldPlay = saved.getBoolean("playing", true);
+            speed = saved.getFloat("speed", 1f);
+            resizeMode = saved.getInt("resizeMode", AspectRatioFrameLayout.RESIZE_MODE_FIT);
         }
         createView(theme);
     }
@@ -132,6 +137,13 @@ public final class BrowserPlaybackActivity extends Activity {
         backgroundAudio.setVisibility(View.GONE);
         backgroundAudio.setOnClickListener(view -> continueAsBackgroundAudio());
         toolbar.addView(backgroundAudio, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        ImageButton controls=new ImageButton(this);
+        controls.setImageResource(R.drawable.ic_options);
+        controls.setColorFilter(theme.ink);
+        controls.setBackgroundColor(theme.chrome);
+        controls.setContentDescription(getString(R.string.browser_player_controls));
+        controls.setOnClickListener(view->showPlayerControls(theme));
+        toolbar.addView(controls,new LinearLayout.LayoutParams(dp(48),dp(48)));
         if(getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)){
             pictureInPicture=new ImageButton(this);
             pictureInPicture.setImageResource(R.drawable.ic_pip);
@@ -146,6 +158,7 @@ public final class BrowserPlaybackActivity extends Activity {
 
         FrameLayout content = new FrameLayout(this);
         video = new PlayerView(this);
+        video.setResizeMode(resizeMode);
         video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
         content.addView(video, new FrameLayout.LayoutParams(-1, -1));
         message = new TextView(this);
@@ -157,6 +170,39 @@ public final class BrowserPlaybackActivity extends Activity {
         content.addView(message, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+    }
+
+    private void showPlayerControls(UiTheme theme){
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_player_controls));
+        float activeSpeed=player==null?speed:player.getPlaybackParameters().speed;
+        int[] modes={AspectRatioFrameLayout.RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                AspectRatioFrameLayout.RESIZE_MODE_FILL};
+        int[] labels={R.string.browser_player_fit,R.string.browser_player_crop,R.string.browser_player_stretch};
+        for(int i=0;i<modes.length;i++){
+            int mode=modes[i];
+            playerOption(sheet,theme,getString(labels[i]),mode==resizeMode,()->{
+                resizeMode=mode;
+                video.setResizeMode(mode);
+            });
+        }
+        for(float option:new float[]{0.5f,0.75f,1f,1.25f,1.5f,2f}){
+            String amount=java.text.NumberFormat.getNumberInstance().format(option);
+            playerOption(sheet,theme,getString(R.string.browser_player_speed,amount),option==activeSpeed,()->{
+                speed=option;
+                if(player!=null)player.setPlaybackSpeed(option);
+            });
+        }
+        sheet.action(getString(R.string.browser_workspace_done),false,false,null);
+        sheet.show();
+    }
+
+    private void playerOption(AppSheet sheet,UiTheme theme,String title,boolean selected,Runnable apply){
+        TextView row=sheet.text(title,14,theme.ink);
+        row.setPaddingRelative(dp(16),0,dp(16),0);
+        row.setSelected(selected);
+        GroupedSurface.bind(row,theme,GroupedSurface.SINGLE,selected);
+        sheet.content.addView(row,new LinearLayout.LayoutParams(-1,dp(44)));
+        row.setOnClickListener(view->{apply.run();sheet.dismiss();});
     }
 
     @Override protected void onStart() {
@@ -181,6 +227,7 @@ public final class BrowserPlaybackActivity extends Activity {
             @Override public void onVideoSizeChanged(VideoSize size) { updatePictureInPicture(); }
         });
         video.setPlayer(player);
+        player.setPlaybackSpeed(speed);
         player.setMediaSource(hlsSource(playlist, audioPlaylist), position);
         player.setPlayWhenReady(shouldPlay);
         player.prepare();
@@ -211,6 +258,8 @@ public final class BrowserPlaybackActivity extends Activity {
         rememberPlayback();
         saved.putLong("position", position);
         saved.putBoolean("playing", shouldPlay);
+        saved.putFloat("speed",speed);
+        saved.putInt("resizeMode",resizeMode);
         super.onSaveInstanceState(saved);
     }
 
@@ -227,6 +276,7 @@ public final class BrowserPlaybackActivity extends Activity {
 
     private void rememberPlayback() {
         if (player == null) return;
+        speed=player.getPlaybackParameters().speed;
         position = player.getCurrentPosition();
         shouldPlay = player.getPlayWhenReady();
     }

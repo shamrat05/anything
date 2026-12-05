@@ -54,6 +54,24 @@ final class BrowserDirectDownload implements AutoCloseable {
     private volatile BrowserDownloadProtocol.Identity identity;
     private volatile long received;
     private volatile State state=State.CONNECTING;
+    private volatile BrowserMediaTrace mediaTrace;
+    private volatile BrowserMediaTrace.Stage traceStage=BrowserMediaTrace.Stage.TRANSFER;
+
+    BrowserDirectDownload withDiagnostics(BrowserMediaTrace trace){
+        mediaTrace=trace;
+        return this;
+    }
+    private void trace(BrowserMediaTrace.Code code){
+        BrowserMediaTrace current=mediaTrace;
+        if(current!=null)current.note(traceStage,code);
+    }
+    private void traceHttp(int status){
+        BrowserMediaTrace current=mediaTrace;
+        if(current!=null)current.http(traceStage,status);
+    }
+
+    private volatile BrowserFinishedDownloadReceipt completedFile;
+    BrowserFinishedDownloadReceipt completedFile(){return completedFile;}
     private volatile String message="Connecting over HTTPS…";
     private volatile boolean pause,cancel;
     private volatile boolean needsLink;
@@ -64,6 +82,7 @@ final class BrowserDirectDownload implements AutoCloseable {
     private long deadline;
     private boolean closed;
     private BrowserDownloadCheckpoint checkpoint;
+    private boolean managed;
     private BrowserDownloadDestination.Location destination;
     private BrowserTransferRate transferRate;
     private BrowserTransferConditions conditions;
@@ -71,6 +90,7 @@ final class BrowserDirectDownload implements AutoCloseable {
     private BrowserDownloadDataBudget dataBudget;
     private URI sourcePage;
     private long durableBytes;
+    private String userAgent;
     BrowserDirectDownload(Context app,URI uri,String name){this(app,uri,name,null);}
     BrowserDirectDownload(Context app,URI uri,String name,BrowserDownloadProtocol.PlaybackContext playback){
         this(app,uri,name,playback,false);
@@ -82,16 +102,51 @@ final class BrowserDirectDownload implements AutoCloseable {
                 :playback==null?BrowserDownloadProtocol.MAX_BYTES:BrowserDownloadProtocol.MAX_CAPTURED_BYTES;
     }
 
+    BrowserDirectDownload withUserAgent(String agent){
+        userAgent=BrowserDownloadProtocol.validUserAgent(agent);
+        return this;
+    }
+
     void attachCheckpoint(String id,URI page){
+        if(managed)throw new IllegalStateException("The direct download has a managed checkpoint.");
+        attach(id,page,new BrowserDownloadCheckpoint(app));
+    }
+
+    private void attach(String id,URI page,BrowserDownloadCheckpoint store){
         destination=BrowserDownloadDestination.Location.current(app);
         transferRate=new BrowserTransferRate(app,BrowserTransferRate.configured(app));
         conditions=BrowserTransferConditions.current(app);
-        checkpoint=new BrowserDownloadCheckpoint(app);
+        checkpoint=store;
         checkpointId=id;sourcePage=page;
+    }
+
+    /** Persist a new queued job before admission; use a background I/O thread. */
+    synchronized void attachManagedCheckpoint(String id,URI page,BrowserDownloadCheckpoint store)throws IOException{
+        if(checkpoint!=null||running||closed||state!=State.CONNECTING)
+            throw new IllegalStateException("The direct download is no longer new.");
+        requireManagedCheckpoint(id,store);
+        attach(id,page,store);
+        managed=true;
+        saveCheckpoint(null,false);
+    }
+
+    static void requireManagedCheckpoint(String id,BrowserDownloadCheckpoint store){
+        if(!BrowserDownloadCheckpoint.validId(id)||store==null||store.getClass()==BrowserDownloadCheckpoint.class)
+            throw new IllegalArgumentException("A managed download requires a per-job checkpoint.");
+        // Check the bound adapter's owner without opening or creating a stage.
+        store.stage(id);
+    }
+
+    static BrowserDirectDownload restoreManaged(Context app,BrowserDownloadCheckpoint store,BrowserDownloadCheckpoint.Saved saved){
+        requireManagedCheckpoint(saved.id,store);
+        BrowserDirectDownload download=restore(app,store,saved);
+        if(download!=null)download.managed=true;
+        return download;
     }
 
     static BrowserDirectDownload restore(Context app,BrowserDownloadCheckpoint store,BrowserDownloadCheckpoint.Saved saved){
         BrowserDirectDownload download=new BrowserDirectDownload(app,saved.url,saved.name,saved.playback,saved.subtitle);
+        download.userAgent=saved.userAgent;
         if(!BrowserRules.preferredDownloadName(saved.name,"recovered").equals(saved.name)
                 ||saved.offset<0||saved.retry<0
                 ||saved.offset>0&&(saved.offset>=saved.length||saved.length>download.maxBytes
@@ -143,31 +198,61 @@ final class BrowserDirectDownload implements AutoCloseable {
     synchronized boolean acceptsManualRefresh(){return state==State.PAUSED&&playback==null;}
     boolean finished(){State now=state;return now==State.COMPLETE||now==State.CANCELLED||now==State.FAILED||now==State.REVIEW_DOWNLOADS;}
     boolean needsLink(){return state==State.PAUSED&&needsLink;}
-    synchronized void start(){
-        if(closed||running||finished()||state!=State.CONNECTING&&state!=State.PAUSED)return;
-        synchronized(LEASE){
-            if(owner!=null&&owner!=this){fail("Close the other direct download first.");return;}
-            owner=this;
-        }
+    private boolean canStart(){
+        return !closed&&!running&&!finished()&&(state==State.CONNECTING||state==State.PAUSED);
+    }
+
+    private void beginWorker(){
         pause=false;running=true;deadline=System.nanoTime()+TimeUnit.HOURS.toNanos(5);
         conditions.beginRun();
         needsLink=false;
         state=State.CONNECTING;message=received>0?"Checking the saved bytes…":"Connecting over HTTPS…";
+    }
+
+    synchronized void start(){
+        if(managed||!canStart())return;
+        synchronized(LEASE){
+            if(owner!=null&&owner!=this){fail("Close the other direct download first.");return;}
+            owner=this;
+        }
+        beginWorker();
         try{WORK.execute(this::transfer);}
         catch(java.util.concurrent.RejectedExecutionException busy){running=false;fail("Another direct download is finishing. Try again.");}
     }
+
+    synchronized boolean startManaged(BrowserManagedDownloadDispatch.Slot slot){
+        if(!managed||!canStart()||(needsLink&&replacement==null)||slot==null)return false;
+        // A successful submission crosses this monitor after beginWorker. On
+        // rejection the engine state is unchanged and the caller closes the slot.
+        if(!slot.launch(checkpointId,()->{
+            synchronized(this){if(!running)return;}
+            transfer();
+        }))return false;
+        beginWorker();
+        return true;
+    }
+
     synchronized void pause(){
         if(!pauseAvailable())return;
         pause=true;state=State.PAUSING;message="Pausing…";
         closeConnections();
     }
     synchronized boolean refresh(URI candidate,BrowserDownloadProtocol.PlaybackContext context){
+        if(managed||!prepareRefresh(candidate,context))return false;
+        start();
+        return true;
+    }
+
+    synchronized boolean prepareManagedRefresh(URI candidate,BrowserDownloadProtocol.PlaybackContext context){
+        return managed&&prepareRefresh(candidate,context);
+    }
+
+    private boolean prepareRefresh(URI candidate,BrowserDownloadProtocol.PlaybackContext context){
         if(state!=State.PAUSED||running||candidate==null||(playback==null)!=(context==null))return false;
         URI selected=context==null?BrowserDownloadProtocol.direct(candidate.toASCIIString())
                 :BrowserDownloadProtocol.capturedAddress(candidate);
         if(selected==null)return false;
         replacement=selected;replacementPlayback=context;
-        start();
         return true;
     }
     synchronized void background(){
@@ -183,6 +268,8 @@ final class BrowserDirectDownload implements AutoCloseable {
     @Override public synchronized void close(){closed=true;cancel();}
 
     private void transfer(){
+        traceStage=BrowserMediaTrace.Stage.TRANSFER;
+        trace(BrowserMediaTrace.Code.STARTED);
         Exception outcome=null;
         try{
             int consecutive=0,networkRetries=0;
@@ -229,8 +316,13 @@ final class BrowserDirectDownload implements AutoCloseable {
             save();
         }catch(Exception failure){
             outcome=failure;
+            if(failure instanceof SocketTimeoutException)trace(BrowserMediaTrace.Code.TIMED_OUT);
+            else if(failure instanceof BrowserDownloadDataBudget.LimitExceeded)trace(BrowserMediaTrace.Code.LIMIT);
+            else if(failure instanceof EOFException||failure instanceof SocketException
+                    ||failure instanceof java.net.UnknownHostException)trace(BrowserMediaTrace.Code.CONNECTION);
         }finally{
             finishTransfer(outcome,replacement!=null);
+            if(state==State.PAUSED)trace(BrowserMediaTrace.Code.PAUSED);
             if(!finished())BrowserDownloadDataSettings.flush(dataBudget,checkpointId,false);
         }
     }
@@ -287,15 +379,13 @@ final class BrowserDirectDownload implements AutoCloseable {
             }
             check();
             String tag=start==0?null:identity.tag;
-            byte[] request=requestContext==null?BrowserDownloadProtocol.request(target,requested,tag)
-                    :BrowserDownloadProtocol.capturedRequest(target,requestContext,true,requested,tag);
-            URI socketTarget=requestContext==null?target:BrowserDownloadProtocol.capturedTlsAddress(target);
-            try(BrowserPublicTls.Link socket=BrowserPublicTls.open(socketTarget,this::check,this::attachSocket,route,dataBudget,checkpointId)){
-                socket.output().write(request);
-                socket.output().flush();
-                BrowserDownloadProtocol.Head head=BrowserDownloadProtocol.readHead(new java.io.FilterInputStream(socket.input){
-                    @Override public int read()throws IOException{check();return super.read();}
-                });
+            try(BrowserPublicTls.HttpResponse response=BrowserPublicTls.openDownload(target,this::check,this::attachSocket,
+                    route,dataBudget,checkpointId,requestContext!=null,address->requestContext==null
+                            ?BrowserDownloadProtocol.request(address,requested,tag,userAgent)
+                            :BrowserDownloadProtocol.capturedRequest(address,requestContext,true,requested,tag))){
+                BrowserPublicTls.Link socket=response.link;
+                BrowserDownloadProtocol.Head head=response.head;
+                traceHttp(head.status);
                 if(head.status==429)throw new DirectRateLimit(head.get("retry-after"));
                 if(start==0){
                     boolean newFile=identity==null;
@@ -311,9 +401,17 @@ final class BrowserDirectDownload implements AutoCloseable {
                     if(newFile&&disposition!=null&&disposition.length()<=1024
                             &&disposition.toLowerCase(java.util.Locale.ROOT).contains("filename")){
                         String reported=android.webkit.URLUtil.guessFileName(
-                                target.toASCIIString(),disposition,head.get("content-type"));
+                                response.address.toASCIIString(),disposition,head.get("content-type"));
                         String token=java.util.UUID.randomUUID().toString().replace("-","").substring(0,12);
                         name=BrowserRules.preferredDownloadName(reported,token);
+                    }
+                    if(requestContext!=null&&!subtitle){
+                        String mime=BrowserDownloadProtocol.mediaMime(head.get("content-type"));
+                        if(!mime.isEmpty()&&!mime.equals(BrowserDownloadProtocol.mediaMimeForName(name))){
+                            String stem=BrowserDownloadProtocol.mediaMimeForName(name).isEmpty()?name
+                                    :name.substring(0,name.lastIndexOf('.'));
+                            name=BrowserRules.preferredDownloadName(stem+"."+BrowserDownloadProtocol.mediaExtension(mime),"media");
+                        }
                     }
                 }else BrowserDownloadProtocol.resumed(head,identity,requested,requestContext!=null);
                 reserveStageSpace();
@@ -330,7 +428,9 @@ final class BrowserDirectDownload implements AutoCloseable {
                     if(allowRanges&&identity.canPause()&&identity.length-start>=PART_BYTES*4L){
                         socket.close();
                         message="Downloading with multiple connections";
-                        copyRanges(data,target,socketTarget,requestContext,identity,start,route);
+                        URI finalAddress=response.address;
+                        URI socketTarget=requestContext==null?finalAddress:BrowserDownloadProtocol.capturedTlsAddress(finalAddress);
+                        copyRanges(data,finalAddress,socketTarget,requestContext,identity,start,route);
                     }else BrowserDownloadProtocol.append(body,data,identity,start,this::check,written->advanced(data,written));
                 }
             }
@@ -385,9 +485,11 @@ final class BrowserDirectDownload implements AutoCloseable {
                 partSockets.add(socket);
             }
         },route,dataBudget,checkpointId)){
-            link.output().write(BrowserDownloadProtocol.rangeRequest(target,context,file,start,end));
+            link.output().write(BrowserDownloadProtocol.rangeRequest(target,context,file,start,end,userAgent));
             link.output().flush();
             BrowserDownloadProtocol.Head response=BrowserDownloadProtocol.readHead(link.input);
+            traceHttp(response.status);
+            link.checkFixtureResponse(response);
             if(response.status==429)throw new DirectRateLimit(response.get("retry-after"));
             BrowserDownloadProtocol.validateRangePart(response,file,start,end,context!=null);
             byte[] bytes=new byte[(int)(end-start+1)];
@@ -442,7 +544,7 @@ final class BrowserDirectDownload implements AutoCloseable {
             else try(RandomAccessFile partial=new RandomAccessFile(stage,"rw")){partial.getFD().sync();}
         }
         checkpoint.save(checkpointId,uri,sourcePage,name,playback,subtitle,identity,offset,retryNotBefore,
-                needsLink,publishing,destination,transferRate.kibPerSecond,conditions,BrowserDownloadDataBudget.pauseCode(message));
+                needsLink,publishing,destination,transferRate.kibPerSecond,conditions,BrowserDownloadDataBudget.pauseCode(message),userAgent);
         durableBytes=offset;
     }
 
@@ -536,6 +638,10 @@ final class BrowserDirectDownload implements AutoCloseable {
     }
     private synchronized void fail(String detail){end(State.FAILED,detail,true);}
     private void end(State result,String detail,boolean cleanup){
+        if(result==State.COMPLETE)trace(BrowserMediaTrace.Code.SAVED);
+        else if(result==State.REVIEW_DOWNLOADS)trace(BrowserMediaTrace.Code.SAVE_NOT_CONFIRMED);
+        else if(result==State.CANCELLED)trace(BrowserMediaTrace.Code.CANCELLED);
+        else if(result==State.FAILED)trace(BrowserMediaTrace.Code.FAILED);
         if(cleanup&&checkpoint!=null)checkpoint.clear(checkpointId);
         if(cleanup)BrowserDownloadDataSettings.flush(dataBudget,checkpointId,true);
         if(cleanup&&stage!=null){
@@ -578,15 +684,22 @@ final class BrowserDirectDownload implements AutoCloseable {
     }
 
     private void save()throws Exception{
+        traceStage=BrowserMediaTrace.Stage.VERIFY;
+        trace(BrowserMediaTrace.Code.STARTED);
         if(stage==null||identity==null||stage.length()!=identity.length)throw new IOException("Incomplete private download.");
         check();
+        String mediaType=BrowserDownloadProtocol.mediaMimeForName(name);
         if(subtitle){
             byte[] prefix=new byte[(int)Math.min(12,stage.length())];
             try(RandomAccessFile subtitleFile=new RandomAccessFile(stage,"r")){subtitleFile.readFully(prefix);}
             if(!BrowserDownloadProtocol.isWebVtt(prefix))throw BrowserDownloadProtocol.reject("The file is not a WebVTT subtitle.");
-        }else if(playback!=null&&!BrowserDownloadDestination.hasVideoSample(stage.toPath(),this::check))
-            throw BrowserDownloadProtocol.reject("The received file could not be read as video.");
-        String mime=playback==null?"application/octet-stream":subtitle?"text/vtt":"video/mp4";
+        }else if(playback!=null&&!BrowserDownloadDestination.hasMediaSample(stage.toPath(),
+                mediaType.startsWith("audio/")?"audio/":"video/",this::check))
+            throw BrowserDownloadProtocol.reject("The received file could not be read as the selected media.");
+        trace(BrowserMediaTrace.Code.VERIFIED);
+        traceStage=BrowserMediaTrace.Stage.SAVE;
+        trace(BrowserMediaTrace.Code.STARTED);
+        String mime=playback==null?"application/octet-stream":subtitle?"text/vtt":mediaType.isEmpty()?"video/mp4":mediaType;
         try(BrowserDownloadDestination output=BrowserDownloadDestination.reserve(app,name,mime,destination.path(app,name))){
             output.verifyCopy(stage,identity.length,this::check,maxBytes);
             destination.requireFolderPermission(app);
@@ -594,6 +707,7 @@ final class BrowserDirectDownload implements AutoCloseable {
                 check();
                 saveCheckpoint(null,true);
                 if(output.publish()){
+                    completedFile=output.savedFile();
                     output.storeSource(app,downloadLink);
                     end(State.COMPLETE,"Saved to Downloads as "+output.displayName(),true);
                 }

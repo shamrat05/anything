@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_network_settings">Network settings</string>
+    <string name="browser_private_dns_active">Android Private DNS: active</string>
+    <string name="browser_private_dns_inactive">Android Private DNS: not active on this connection</string>
+    <string name="browser_private_dns_unavailable">Android Private DNS: status unavailable</string>
+    <string name="browser_system_proxy_active">Android system proxy: configured</string>
+    <string name="browser_system_proxy_inactive">Android system proxy: not configured</string>
+    <string name="browser_system_proxy_unavailable">Android system proxy: status unavailable</string>
+    <string name="browser_network_settings_detail">Anything uses Android network settings. Managed downloads do not use an HTTP proxy. Android Compatibility downloads may behave differently.</string>
+    <string name="browser_network_open_settings">Open Android network settings</string>
+    <string name="browser_network_open_wifi">Open Android Wi-Fi settings</string>
+    <string name="browser_network_settings_unavailable">Android settings could not be opened.</string>
+    <string name="browser_external_password_manager">Use a password manager</string>
+    <string name="browser_external_password_detail">Choose a browser with your password manager. Anything opens only this site’s HTTPS origin and does not receive passwords, passkeys, or your sign-in session.</string>
+</resources>

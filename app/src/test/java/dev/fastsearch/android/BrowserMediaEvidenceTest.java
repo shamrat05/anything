@@ -63,13 +63,25 @@ public final class BrowserMediaEvidenceTest {
 
         capture.setActiveFrame(document, ACTIVE_FRAME,null,100);
         List<BrowserMediaEvidence.Row> rows = capture.rows(document);
+        List<BrowserMediaEvidence.Row> fullPicker=capture.reviewRows(document);
+        capture.preferBlobPlaylist(document,ACTIVE_FRAME,child);
+        check(capture.reviewRows(document).get(0).address.equals(child)
+                        &&capture.reviewRows(document).containsAll(fullPicker),
+                "A same-frame blob match ranks the captured rendition and preserves other choices");
+        capture.preferBlobPlaylist(document,ACTIVE_FRAME,unrelated);
+        check(capture.reviewRows(document).equals(fullPicker),"Another frame's candidate cannot be promoted");
+        capture.preferBlobPlaylist(document,ACTIVE_FRAME,null);
         check(rows.size() == 13, "Exactly 13 rows for this fixture");
         check(rows.stream().filter(row -> row.kind == HLS).count() == 4, "Four HLS entries");
         check(rows.stream().filter(row -> row.kind == SUBTITLE).count() == 9, "Nine subtitle entries");
         check(rows.stream().anyMatch(row -> row.address.equals(child) && "1920x1080".equals(row.resolution)),
                 "The final master address resolves the variant and preserves the query");
         BrowserMediaEvidence.Row high=rows.stream().filter(row->row.address.equals(child)).findFirst().get();
-        check(capture.estimatedBytes(document,high)==72_500_000,"Bitrate and observed duration produce an estimate");
+        check(capture.estimatedBytes(document,high)==4_350_000,"The exact variant playlist duration takes priority for its size estimate");
+        BrowserMediaEvidence.Row mid=rows.stream().filter(row->"1280x720".equals(row.resolution)).findFirst().get();
+        capture.setActiveFrame(document,OTHER_FRAME,null,5);
+        check(capture.estimatedBytes(document,mid)==33_750_000,"Playback duration from a different frame cannot replace the estimate");
+        capture.setActiveFrame(document,ACTIVE_FRAME,null,100);
         check(rows.stream().anyMatch(row -> row.kind == HLS && row.address.equals(master) && row.adaptive && row.resolution.isEmpty()),
                 "Keep the observed master as the adaptive choice");
         check(rows.stream().anyMatch(row -> row.kind == SUBTITLE && "English, CC".equals(row.label)),
@@ -113,13 +125,72 @@ public final class BrowserMediaEvidenceTest {
         capture.rememberAllowedGet(manual, configured, embed);
         check(capture.pendingPlaylistReview(manual, embed).get(configured).equals(embed),
                 "Manual review can check an observed HLS request with its own origin before playback");
+        check(embed.equals(capture.observedReferer(manual,configured))
+                &&capture.observedReferer(manual-1,configured)==null,"Referrers belong to the observed request and document");
         check(!capture.addReviewedPlaylist(manual, configured, configured, "<html>error</html>", embed)
                 &&capture.reviewRows(manual).isEmpty(), "A refusal or error page does not produce a downloadable row");
         check(capture.addReviewedPlaylist(manual, configured, configured, VOD, embed)
                 &&capture.reviewRows(manual).size()==1&&capture.rows(manual).isEmpty(),
                 "Validated manual results appear only in the explicit picker before player attribution");
+        String origin = "https://player.example.test";
+        URI player = URI.create(origin);
+        check(capture.observedManifest(manual,configured,origin)==null,"Native probes never seed browser snapshots");
+        check(capture.observeFrameResponse(manual,ACTIVE_FRAME,configured,configured,200,HLS_MIME,VOD,player)
+                &&VOD.equals(new String(capture.observedManifest(manual,configured,origin),java.nio.charset.StandardCharsets.UTF_8)),
+                "An exact WebView playlist retains its observed body for the reviewed retry");
+        check(capture.observedManifest(manual,configured,"https://other.example.test")==null,
+                "A different frame origin cannot reuse the captured playlist");
+        URI moved = configured.resolve("moved.m3u8");
+        check(capture.observeFrameResponse(manual,ACTIVE_FRAME,configured,moved,200,HLS_MIME,VOD,player)
+                &&capture.observedManifest(manual,moved,origin)==null,"A redirect can be discovered without becoming a saved snapshot");
+        URI masterAddress=configured.resolve("retained-master.m3u8");
+        capture.rememberAllowedGet(manual,masterAddress);
+        check(capture.observeFrameResponse(manual,ACTIVE_FRAME,masterAddress,masterAddress,200,HLS_MIME,
+                "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\nquality.m3u8\n",player),"capture a reviewable master");
+        for(int i=0;i<5;i++){
+            URI variant=configured.resolve("quality-"+i+".m3u8");
+            capture.rememberAllowedGet(manual,variant);
+            check(capture.observeFrameResponse(manual,ACTIVE_FRAME,variant,variant,200,HLS_MIME,VOD,player),
+                    "capture each additional rendition");
+        }
+        check(capture.observedManifest(manual,masterAddress,origin)!=null,"New renditions keep the master available");
+        for(int i=0;i<70;i++){
+            URI subtitle=masterAddress.resolve("subtitle-"+i+".vtt");
+            capture.rememberAllowedGet(manual,subtitle);
+            capture.observeResponse(manual,ACTIVE_FRAME,subtitle,subtitle,200,"text/vtt",null,player);
+        }
+        check(capture.reviewRows(manual).stream().anyMatch(row->masterAddress.equals(row.master)
+                &&masterAddress.resolve("quality.m3u8").equals(row.address)),
+                "The picker retains the exact master-derived quality as subtitle responses rotate");
+        URI extensionlessVideo = configured.resolve("video");
+        capture.setActiveFrame(manual,ACTIVE_FRAME,player);
+        capture.rememberAllowedGet(manual,extensionlessVideo);
+        capture.observeDirectPlayback(manual,ACTIVE_FRAME,extensionlessVideo,720,20);
+        check(capture.rows(manual).stream().noneMatch(row->row.address.equals(extensionlessVideo)),
+                "An extensionless playback URL needs MP4 MIME evidence");
+        capture.observeDirectPlayback(manual,ACTIVE_FRAME,extensionlessVideo,720,20,true);
+        check(capture.rows(manual).stream().anyMatch(row->row.address.equals(extensionlessVideo)),
+                "Observed MIME and active playback identify an extensionless MP4");
+        URI dash = configured.resolve("fixture.mpd");
+        capture.rememberAllowedGet(manual,dash);
+        check(capture.observeFrameResponse(manual,ACTIVE_FRAME,dash,dash,200,"application/dash+xml",null,player)
+                &&capture.reviewRows(manual).stream().anyMatch(row->row.kind==BrowserMediaEvidence.Kind.DASH),
+                "A verified DASH response can enter manifest review");
         capture.beginNavigation();
         check(capture.reviewRows(manual).isEmpty(), "Manual results expire with their navigation");
+        check(capture.observedManifest(manual,configured,origin)==null,"Captured manifests expire with their navigation");
+        long redirected=capture.beginNavigation();
+        URI indirect=URI.create("https://media.example.test/play/908");
+        check(!capture.beginDirectProbe(redirected,indirect),"An unobserved playback address cannot trigger a probe");
+        capture.rememberMediaGet(redirected,indirect);
+        check(capture.beginDirectProbe(redirected,indirect)&&!capture.beginDirectProbe(redirected,indirect),
+                "The observed extensionless request is checked once");
+        capture.setActiveFrame(redirected,ACTIVE_FRAME,player,1439);
+        check(capture.recordDirectProbe(redirected,ACTIVE_FRAME,indirect,player,720,1439,"video/mp4",223_528_116L),
+                "A verified media response promotes the original playback address");
+        BrowserMediaEvidence.Row verified=capture.reviewRows(redirected).get(0);
+        check(indirect.equals(verified.address)&&verified.verifiedBytes==223_528_116L&&"720p".equals(verified.resolution),
+                "The picker retains the original URL, measured resolution and exact byte count");
         System.out.println("PASS " + checks + " Java capture checks");
     }
 

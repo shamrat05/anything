@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_torrent_review_title">টরেন্ট ফাইল যাচাই</string>
+    <string name="browser_torrent_review_done">সম্পন্ন</string>
+    <string name="browser_torrent_review_loading">নির্বাচিত স্থানীয় মেটাডেটা পড়া হচ্ছে…</string>
+    <string name="browser_torrent_review_local_only">অ্যান্ড্রয়েড ফাইলস বা ডাউনলোডস থেকে একটি টরেন্ট ফাইল বেছে নিন। অন্য ডকুমেন্ট প্রদানকারী সমর্থিত নয়।</string>
+    <string name="browser_torrent_review_only">শুধু যাচাই। নির্বাচন সাময়িক। কোনো ফাইল লেখা বা ডাউনলোড করা হয় না, আর কোনো পিয়ার বা ট্র্যাকারের সঙ্গে যোগাযোগ করা হয় না।</string>
+    <string name="browser_torrent_review_private">মেটাডেটা অনুযায়ী এটি একটি ব্যক্তিগত টরেন্ট।</string>
+    <string name="browser_torrent_review_invalid">এটি সমর্থিত বিটটরেন্ট v1 মেটাডেটা নয়।</string>
+    <string name="browser_torrent_review_invalid_size">নির্বাচিত মেটাডেটা বা ম্যাগনেট লিংক যাচাইয়ের আকারসীমা ছাড়িয়েছে।</string>
+    <string name="browser_torrent_review_read_failed">নির্বাচিত স্থানীয় ফাইলটি পড়া যায়নি।</string>
+    <string name="browser_torrent_review_busy">অন্য একটি স্থানীয় যাচাই এখনো বন্ধ হচ্ছে। একটু পরে আবার চেষ্টা করুন।</string>
+    <string name="browser_torrent_review_magnet_title">ম্যাগনেট লিংক যাচাই</string>
+    <string name="browser_torrent_review_magnet_hint">একটি ম্যাগনেট লিংক পেস্ট করুন</string>
+    <string name="browser_torrent_review_inspect">যাচাই করুন</string>
+    <string name="browser_torrent_review_magnet_unverified_name">যাচাই না করা নাম: %1$s</string>
+    <string name="browser_torrent_review_magnet_no_files">এই লিংকে যাচাই করা ফাইলের তালিকা নেই।</string>
+    <string name="browser_torrent_review_magnet_ignored">ট্র্যাকার, পিয়ার ও অন্যান্য অতিরিক্ত ইঙ্গিত উপেক্ষা করা হয়েছে।</string>
+    <string name="browser_torrent_review_hash">বিটটরেন্ট v1 ইনফো হ্যাশ</string>
+    <string name="browser_torrent_review_torrent_location">অবস্থান: %1$s</string>
+    <string name="browser_torrent_review_parent">আগের স্তরের ফোল্ডার</string>
+    <string name="browser_torrent_review_select_folder">ফোল্ডারের ফাইল বাছুন</string>
+    <string name="browser_torrent_review_clear_folder">ফোল্ডারের নির্বাচন বাতিল</string>
+    <string name="browser_torrent_review_page">%2$s পৃষ্ঠার মধ্যে %1$s</string>
+    <string name="browser_torrent_review_prev">আগেরটি</string>
+    <string name="browser_torrent_review_next">পরেরটি</string>
+    <string name="browser_torrent_review_open_folder">%1$s খুলুন</string>
+    <string name="browser_torrent_review_file">%1$s · %2$s</string>
+    <string name="browser_torrent_review_summary">%2$s ফাইলের মধ্যে %1$s নির্বাচিত · %3$s (%4$s বাইট)</string>
+    <string name="browser_torrent_review_toggle">অফলাইনে টরেন্ট রিভিউ চালু করুন</string>
+    <string name="browser_torrent_public_qa_title">পরীক্ষামূলক টরেন্ট স্থানান্তর পর্যালোচনা</string>
+    <string name="browser_torrent_public_qa_toggle">নেটওয়ার্ক ফিক্সচার পর্যালোচনা চালু করুন (শুধু পরীক্ষার জন্য)</string>
+    <string name="browser_torrent_public_qa_unavailable">পরীক্ষামূলক টরেন্ট স্ক্রিনটি পাওয়া যাচ্ছে না।</string>
+    <string name="browser_torrent_public_qa_magnet_title">পরীক্ষামূলক ম্যাগনেটের ফাইল তালিকা দেখুন</string>
+    <string name="browser_torrent_direct_qa_title">সরাসরি পরীক্ষামূলক টরেন্ট স্থানান্তর পর্যালোচনা</string>
+    <string name="browser_torrent_standard_qa_title">স্ট্যান্ডার্ড ট্র্যাকার ঘোষণা পর্যালোচনা (শুধু পরীক্ষা)</string>
+</resources>

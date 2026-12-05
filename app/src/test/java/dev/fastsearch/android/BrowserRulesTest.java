@@ -9,7 +9,13 @@ public final class BrowserRulesTest {
             String fixture = "##.banner\nexample.com,~safe.example.com##.sponsored\n"
                     + "example.com#@#.banner\n##[data-sample=\"Offer\"]\n##[invalid\n"
                     + "##.after-invalid\n@@||quiet.example.com^$document\n"
-                    + "example.com##+js(no-fetch-if)\nexample.com##.bad{color:red}\n";
+                    + "example.com##+js(no-fetch-if)\nexample.com##.bad{color:red}\n"
+                    + "@@||generic-off.example.com^$generichide\n"
+                    + "@@||specific-off.example.com^$specifichide\n"
+                    + "@@||both-off.example.com^$generichide\n@@||both-off.example.com^$specifichide\n"
+                    + "@@||invalid.example.com^$generichide,redirect=noop\n"
+                    + "~excluded.example.com##.generic-exclusions\n"
+                    + "specific-off.example.com#@#.generic-exclusions\n";
             System.out.print(new BrowserAdFilter(fixture).concealAdSlots());
             return;
         }
@@ -69,7 +75,15 @@ public final class BrowserRulesTest {
         check(BrowserAdFilter.removeException(siteRules,"example.com").equals(
                 "# Fixture\n@@||example.net^\n||tracker.example.org^"),
                 "Removing a site exception preserves unrelated rules and comments");
+        BrowserAdFilter cosmeticOnly = new BrowserAdFilter("||tracker.example.net^\n"
+                + "@@||ordinary.example.com^$generichide\n@@||ordinary.example.com^$specifichide\n"
+                + "@@||tracker.example.net^$generichide\n");
+        check(cosmeticOnly.blocks(URI.create("https://tracker.example.net/pixel"),
+                URI.create("https://ordinary.example.com/")),
+                "Cosmetic overrides do not become network request or page exemptions");
+        check(cosmeticOnly.exceptions().isEmpty(), "Cosmetic overrides are not whole-site allowlist entries");
         testFilterLists();
+        testDenyAllowFilterLists();
         String collisionToken="0123456789ab";
         check(BrowserRules.preferredDownloadName("Episode 12 – 720p.ts",collisionToken).equals("Episode 12 – 720p.ts")
                 &&BrowserRules.preferredDownloadName("report.pdf",collisionToken).equals("report.pdf"),
@@ -206,6 +220,154 @@ public final class BrowserRulesTest {
         }
         check(!list.blocks(URI.create("https://unrelated.net/unsafe-filter"),page),
                 "unrestricted regex filters stay outside the passive rule set");
+        testRawFilterLists();
+        testDestinationFilterLists();
+    }
+
+    private static void testDestinationFilterLists() {
+        URI page = URI.create("https://journal.example.com/");
+        URI excludedPage = URI.create("https://secure.example.com/");
+        URI unrelated = URI.create("https://example.org/");
+        BrowserAdFilter network = new BrowserAdFilter(
+                "tracked-pixel$to=cdn.example.net|media.example.net|~safe.cdn.example.net,domain=example.com|~secure.example.com\n"
+                + "@@||cdn.example.net/tracked-pixel-ok.gif|$from=example.com,to=cdn.example.net\n"
+                + "exclude-only-fixture$to=~keep.example.org\n"
+                + "/target[0-9]+[.]gif$/$from=example.com,to=cdn.example.net\n"
+                + "/without-source-fixture/$to=cdn.example.net\n"
+                + "/will-not-match/$to=/literal|ambiguous-boundary-fixture/$domain=example.com\n"
+                + "/exactly-escaped\\/$/$domain=example.com,to=cdn.example.net");
+        URI picked = URI.create("https://a.cdn.example.net/tracked-pixel.gif");
+        check(network.blocks(picked, page) && !network.blocks(picked, excludedPage) && !network.blocks(picked, unrelated),
+                "source and destination conditions must both hold");
+        check(network.blocks(URI.create("https://media.example.net/tracked-pixel.gif"), page),
+                "each included destination is supported");
+        check(!network.blocks(URI.create("https://a.safe.cdn.example.net/tracked-pixel.gif"), page)
+                        && !network.blocks(URI.create("https://cdn.example.net.example.org/tracked-pixel.gif"), page),
+                "excluded children win and matching respects DNS label boundaries");
+        check(!network.blocks(URI.create("https://cdn.example.net/tracked-pixel-ok.gif"), page)
+                        && network.blocks(URI.create("https://media.example.net/tracked-pixel-ok.gif"), page),
+                "a destination-scoped exception never allows a different destination");
+        check(network.blocks(URI.create("https://cdn.example.net/exclude-only-fixture"), unrelated)
+                        && !network.blocks(URI.create("https://sub.keep.example.org/exclude-only-fixture"), unrelated),
+                "exclusion-only destination modifiers still narrow the existing URL pattern");
+        check(network.blocks(URI.create("https://cdn.example.net/target7.gif"), page)
+                        && !network.blocks(URI.create("https://media.example.net/target7.gif"), page)
+                        && !network.blocks(URI.create("https://cdn.example.net/without-source-fixture"), page),
+                "raw expressions stay source-scoped and respect destination conditions");
+        check(!network.blocks(URI.create("https://cdn.example.net/ambiguous-boundary-fixture"), page),
+                "ambiguous slash boundaries cannot move a destination option into a raw regex alternative");
+        check(network.blocks(URI.create("https://cdn.example.net/exactly-escaped/"), page)
+                        && !network.blocks(URI.create("https://cdn.example.net/exactly-escaped/more"), page),
+                "an escaped slash before an end anchor leaves one unambiguous options boundary");
+
+        StringBuilder tooMany = new StringBuilder("to=");
+        for (int i=0; i<33; i++) {
+            if (i>0) tooMany.append('|');
+            tooMany.append("target-").append(i).append(".example.org");
+        }
+        URI malformedTarget = URI.create("https://target-0.example.org/bounded-destination");
+        for (String options : new String[]{"to=", "to=a.example.org|", "to=example.*",
+                "to=/[.]example[.]org/","to=https://example.org", "to=target-0.example.org,to=target-0.example.org",
+                "to=target-0.example.org,script", "to=target-0.example.org,redirect=fixture", tooMany.toString()}) {
+            check(!new BrowserAdFilter("bounded-destination$" + options).blocks(malformedTarget, page),
+                    "unsupported destinations or modifiers never widen their URL pattern");
+        }
+    }
+
+    private static void testDenyAllowFilterLists() {
+        URI page = URI.create("https://editor.example.org/");
+        URI excluded = URI.create("https://private.editor.example.org/");
+        URI other = URI.create("https://another.example.org/");
+        URI target = URI.create("https://media.example.net/blocked-part.gif");
+        URI exempt = URI.create("https://assets.trusted.example.net/blocked-part.gif");
+        String rule = "blocked-part$denyallow=trusted.example.net|cdn.example.net,"
+                + "domain=editor.example.org|~private.editor.example.org";
+        BrowserAdFilter filter = new BrowserAdFilter(rule);
+        check(filter.blocks(target, page) && !filter.blocks(target, excluded) && !filter.blocks(target, other),
+                "denyallow requires an included source, and honors excluded source subdomains");
+        check(!filter.blocks(exempt, page)
+                        && !filter.blocks(URI.create("https://cdn.example.net/blocked-part.gif"), page),
+                "denyallow applies only outside the listed destination host trees");
+        check(filter.blocks(URI.create("https://trusted.example.net.example.org/blocked-part.gif"), page)
+                        && !filter.blocks(URI.create("https://media.example.net/unmatched.gif"), page),
+                "denyallow keeps DNS label boundaries and never broadens the URL pattern");
+        check(new BrowserAdFilter("||trusted.example.net^\n" + rule).blocks(exempt, page),
+                "a denyallow destination does not override default or independent blocking rules");
+        check(!new BrowserAdFilter("blocked-part$from=editor.example.org,denyallow=media.example.net")
+                .blocks(target, page), "the source alias and option order still work");
+        check(new BrowserAdFilter("||media.example.net^\n@@||media.example.net^$domain=editor.example.org,"
+                + "denyallow=trusted.example.net").blocks(target, page),
+                "denyallow is not accepted on an exception and cannot loosen an existing deny");
+        StringBuilder oversized = new StringBuilder("denyallow=");
+        for (int i = 0; i < 33; i++) {
+            if (i > 0) oversized.append('|');
+            oversized.append("target-").append(i).append(".example.net");
+        }
+        for (String options : new String[]{"denyallow=trusted.example.net", "denyallow=trusted.example.net,domain=~example.com",
+                "denyallow=,domain=editor.example.org", "denyallow=~trusted.example.net,domain=editor.example.org",
+                "denyallow=example.*,domain=editor.example.org", "denyallow=/domain/,domain=editor.example.org",
+                "denyallow=trusted.example.net|,domain=editor.example.org",
+                "denyallow=trusted.example.net,denyallow=cdn.example.net,domain=editor.example.org",
+                "denyallow=trusted.example.net,to=media.example.net,domain=editor.example.org",
+                "to=media.example.net,denyallow=trusted.example.net,domain=editor.example.org",
+                "denyallow=trusted.example.net,domain=editor.example.org,redirect=noop",
+                oversized + ",domain=editor.example.org"}) {
+            check(!new BrowserAdFilter("blocked-part$" + options).blocks(target, page),
+                    "malformed or unscoped denyallow does not widen accepted filtering");
+        }
+    }
+
+    private static void testRawFilterLists() {
+        URI page = URI.create("https://example.com/article");
+        URI excluded = URI.create("https://a.login.example.com/article");
+        URI unrelated = URI.create("https://example.org/article");
+        String regex = "/[.]example[.]net\\/banner[0-9]+[.]png$/";
+        BrowserAdFilter scoped = new BrowserAdFilter(regex + "$domain=example.com|~login.example.com\n"
+                + "@@/[.]example[.]net\\/banner42[.]png$/$from=example.com\n"
+                + "/[.]example[.]net\\/Exact[.]gif$/$match-case,domain=example.com\n"
+                + "/[.]example[.]net[/]alt\\d+[.]gif$/$domain=example.com\n"
+                + "/[.]example[.]net\\/keep[.]gif$/$domain=example.com,redirect=fixture\n"
+                + "/literal(?!-excluded)/$domain=example.com\n"
+                + "/(follow)\\1/$domain=example.com\n"
+                + "/(repeat){4}/$domain=example.com\n"
+                + "/(empty)?/$domain=example.com\n"
+                + "/(?i:Embed)/$match-case,domain=example.com\n"
+                + "/unscoped/$domain=~example.org\n"
+                + "/[invalid/$domain=example.com\n"
+                + "/asset/legacy.gif");
+        URI blocked = URI.create("https://cdn.example.net/BANNER17.png");
+        check(scoped.blocks(blocked,page), "a bounded regex supports escaped slashes, anchors and default case folding");
+        check(!scoped.blocks(blocked,excluded) && !scoped.blocks(blocked,unrelated),
+                "raw regex has explicit include and exclude page scope");
+        check(!scoped.blocks(URI.create(blocked+"?variant=2"),page), "regex end anchor sees the full request URL");
+        check(!scoped.blocks(URI.create("https://cdn.example.net/banner42.png"),page),
+                "scoped regex exceptions take precedence over raw blocking rules");
+        check(scoped.blocks(URI.create("https://cdn.example.net/Exact.gif"), page)
+                        && !scoped.blocks(URI.create("https://cdn.example.net/exact.gif"),page),
+                "raw match-case passes through to RE2/J");
+        check(scoped.blocks(URI.create("https://cdn.example.net/alt9.gif"),page),
+                "slashes in character classes and digit escapes remain part of the raw expression");
+        check(scoped.blocks(URI.create("https://cdn.example.net/asset/legacy.gif"),page),
+                "legacy URL globs can begin with a slash");
+        for (String path : new String[]{"keep.gif", "literal", "followfollow", "repeatrepeatrepeatrepeat", "empty",
+                "EMBED", "unscoped", "invalid"}) {
+            check(!scoped.blocks(URI.create("https://cdn.example.net/" + path),page),
+                    "unsupported raw syntax, broad rules and modifiers fail closed: " + path);
+        }
+
+        StringBuilder limits = new StringBuilder("/marker/$domain=example.com\n");
+        for (int i=1; i<=32; i++) limits.append("/pattern-").append(i).append("$/$domain=example.com\n");
+        limits.append("/").append(new String(new char[161]).replace('\0','x')).append("/$domain=example.com");
+        BrowserAdFilter bounded = new BrowserAdFilter(limits.toString());
+        check(bounded.blocks(URI.create("https://cdn.example.net/pattern-31"),page)
+                        && !bounded.blocks(URI.create("https://cdn.example.net/pattern-32"),page),
+                "raw rule count is bounded separately from plain filters");
+        check(!new BrowserAdFilter("/" + new String(new char[161]).replace('\0','x') + "/$domain=example.com")
+                        .blocks(URI.create("https://cdn.example.net/" + new String(new char[161]).replace('\0','x')),page),
+                "raw expression body length is capped");
+        check(bounded.blocks(URI.create("https://cdn.example.net/marker"),page)
+                        && !bounded.blocks(URI.create("https://cdn.example.net/marker?" + new String(new char[8192]).replace('\0','x')),page),
+                "oversized URLs never reach raw matching");
     }
 
     private static void submitted(String input,String expected){

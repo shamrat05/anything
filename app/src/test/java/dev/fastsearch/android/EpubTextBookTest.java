@@ -137,7 +137,7 @@ final class EpubTextBookTest {
         yes(old.chapters.get(1).title.equals("Nested second")&&old.text.contains("Safe text"),"nested NCX and simple legacy entities");
         Map<String,byte[]> missing=book(true,"chapters/chapter%201.xhtml");missing.remove("mimetype");rejects(missing,"missing EPUB mimetype");
         Map<String,byte[]> wrong=book(true,"chapters/chapter%201.xhtml");wrong.put("mimetype",utf8("application/zip"));rejects(wrong,"wrong mimetype");
-        Map<String,byte[]> encrypted=book(true,"chapters/chapter%201.xhtml");encrypted.put("META-INF/encryption.xml",utf8("<encrypted/>"));rejects(encrypted,"DRM marker");
+        Map<String,byte[]> encrypted=book(true,"chapters/chapter%201.xhtml");encrypted.put("META-INF/encryption.xml",utf8("<encrypted/>"));rejects(encrypted,"EPUB encryption manifest");
         Map<String,byte[]> slip=book(true,"chapters/chapter%201.xhtml");slip.put("../external.txt",utf8("reject"));rejects(slip,"traversal ZIP");
         Map<String,byte[]> absolute=book(true,"chapters/chapter%201.xhtml");absolute.put("/external.txt",utf8("reject"));rejects(absolute,"absolute ZIP path");
         Map<String,byte[]> bad=book(true,"chapters/chapter%201.xhtml");bad.put("META-INF/container.xml",utf8("<container>"));rejects(bad,"damaged container");

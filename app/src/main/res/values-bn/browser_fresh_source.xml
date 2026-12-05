@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_fresh_source">পৃষ্ঠার নতুন সোর্স আনুন</string>
+    <string name="browser_fresh_source_detail">নতুন পাবলিক HTML রেসপন্স আনুন। Anything বর্তমান পৃষ্ঠার কুকি বা সাইন-ইন তথ্য পাঠায় না। এটি আগে লোড করা পৃষ্ঠার রেসপন্সের কপি নয়।</string>
+    <string name="browser_fresh_source_fetch">পাবলিক সোর্স আনুন</string>
+    <string name="browser_fresh_source_loading">পাবলিক HTML আনা হচ্ছে…</string>
+    <string name="browser_fresh_source_result">নতুন পাবলিক রেসপন্স, লেখা হিসেবে দেখানো হয়েছে</string>
+    <string name="browser_fresh_source_unavailable">সমর্থিত পাবলিক HTML রেসপন্স পড়া যায়নি।</string>
+</resources>

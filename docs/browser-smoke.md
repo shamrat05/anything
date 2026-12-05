@@ -48,9 +48,11 @@ Only public HTTPS URLs are supported. Explicit HTTP, local/IP/credential URLs
 and malformed URL-like input are rejected rather than forwarded to Google.
 Public high HTTPS ports are for top-level browsing and same-origin page assets,
 not direct downloads. Tab titles and drafts are kept in memory for the current
-activity only. Tabs share the app's existing WebView origin storage; they are
-not incognito profiles. This browser uses Android System WebView, not Chrome's
-extensions, sync, browser accounts, popup windows, or permission features.
+activity only. Regular tabs share the default WebView storage. **Browser tabs →
+New private window** creates an isolated session when Android System WebView
+supports profiles and full browsing-data deletion. Downloads open in regular
+tabs. Closing the last private tab clears its site data. The private window
+requests a blank Recents preview.
 
 Bookmarks are a bounded list of URLs explicitly saved on this device. They do not create a browser history or sync with Google. The toolbar is one 52dp row with an omnibox and 48dp overflow button, plus a transient 3dp progress line. Secondary actions live in Page actions.
 
@@ -63,7 +65,7 @@ tapping. Verify declared file format, actual public host when different, and qua
 only if declared. Tap a row to enter review; only **Direct download** is offered
 for detected video files. Cancel: the player stays on the page and nothing queues.
 Switch tabs or change page during inspection to check stale results are discarded.
-When the visible playing video matches a declared supported direct file, it sorts first. A player declaring nodownload is excluded. Streams, DRM, account/session credentials, signed URLs, network traffic and undeclared playback are not captured.
+When the visible playing video matches a declared supported direct file, it sorts first. A player declaring nodownload is excluded. Streams, account/session credentials, signed URLs, network traffic and undeclared playback are not captured.
 
 ### Compact browser controls
 
@@ -74,7 +76,7 @@ On a public HTTPS page long enough to scroll, press and drag up over actual page
 - **Find in page:** open Page actions on a committed page and search a word on that page. Confirm the match number and both arrows, escape with Close or Android Back, and repeat in a different tab to verify the query is not carried across tabs. Ctrl+F starts in-page search and Ctrl+L focuses the address with a hardware keyboard. This uses WebView's local rendered-page find; it does not submit a search query to a server. No draft is saved. Try typing two different phrases quickly, switching page/tab mid-search, and opening a download dialog.
 - **Desktop site:** on a finished, supported page, confirm the Desktop site request. Verify the currently selected tab requests a desktop user agent with its actual engine version and a wider viewport. Other tabs keep their own setting. Returning to the mobile layout restores the original settings. The site may still show its mobile layout, and this is not Chrome's desktop mode, extensions or sync. Use a public static page for testing; the action revisits the link and does not replay a previously submitted form.
 - **Copy/Share link:** choose from Page actions on a committed HTTPS page, inspect the explicit confirmation, cancel once, then test a harmless link. Copy uses a sensitive clipboard label where supported; Share displays the Android chooser and only shares the confirmed address. Never test on a privately signed URL. Switching tabs or navigating before confirming invalidates the old dialog.
-- No new capabilities for popups, downloads, website permissions, filesystem, uploads, history syncing, sign-in automation, DRM or arbitrary video streams. WebView's local find and desktop request are based on the installed platform engine and don't establish cross-site/device parity.
+- No new capabilities for popups, downloads, website permissions, filesystem, uploads, history syncing, sign-in automation or arbitrary video streams. WebView's local find and desktop request are based on the installed platform engine and don't establish cross-site/device parity.
 
 ### Full-browser fallback and closed tabs
 

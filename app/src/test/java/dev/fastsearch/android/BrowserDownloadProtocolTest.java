@@ -22,6 +22,16 @@ public final class BrowserDownloadProtocolTest {
         System.out.println("PASS "+checks+" browser direct download checks");
     }
     private static void capturedVideo()throws Exception{
+        URI ordinary=URI.create("https://cdn.example.com/report.zip");
+        String agent="Fixture Browser";
+        String request=new String(BrowserDownloadProtocol.request(ordinary,0,null,agent),StandardCharsets.US_ASCII);
+        String part=new String(BrowserDownloadProtocol.rangeRequest(ordinary,null,
+                new BrowserDownloadProtocol.Identity(10,"\"v1\""),0,4,agent),StandardCharsets.US_ASCII);
+        check(request.contains("User-Agent: Fixture Browser\r\n")&&part.contains("User-Agent: Fixture Browser\r\n"),
+                "Browser download user agent matches on initial and parallel range requests");
+        String unsafe=new String(BrowserDownloadProtocol.request(ordinary,0,null,"Browser\r\nCookie: x"),StandardCharsets.US_ASCII);
+        check(unsafe.contains("User-Agent: Anything-Downloads/1.0\r\n")&&!unsafe.contains("Cookie:"),
+                "Invalid user agent cannot add request headers");
         URI source=URI.create("https://cdn.example.com/clip.mp4?expiry=fixture&signature=a%2Fb");
         BrowserDownloadProtocol.PlaybackContext context=new BrowserDownloadProtocol.PlaybackContext(
                 URI.create("https://player.example.com/page?session=hidden"),"Fixture Browser");
@@ -31,11 +41,42 @@ public final class BrowserDownloadProtocolTest {
                 &&wire.contains("Range: bytes=0-")&&wire.contains("Referer: https://player.example.com/\r\n")
                 &&!wire.contains("session=")&&!wire.contains("Cookie:")&&!wire.contains("Authorization:"),
                 "only the selected file query and browser origin are sent");
+        BrowserDownloadProtocol.PlaybackContext observedReferer=new BrowserDownloadProtocol.PlaybackContext(
+                URI.create("https://player.example.com"),agent,URI.create("https://player.example.com/watch/title?secret=fixture#chapter"));
+        String sameSite=new String(BrowserDownloadProtocol.capturedRequest(
+                URI.create("https://player.example.com/quality.m3u8"),observedReferer,false,0,null),StandardCharsets.US_ASCII);
+        String crossSite=new String(BrowserDownloadProtocol.capturedRequest(source,observedReferer,true,0,null),
+                StandardCharsets.US_ASCII);
+        check(sameSite.contains("Referer: https://player.example.com/watch/title\r\n")&&!sameSite.contains("secret=")
+                &&crossSite.contains("Referer: https://player.example.com/\r\n")&&!crossSite.contains("/watch/"),
+                "Only the same origin receives the observed page path, with its query and fragment removed");
         reject(()->BrowserDownloadProtocol.capturedRequest(source,context,true,0,"\"a\r\nb\""),"reject a forged validator");
         String headers="Content-Type: video/mp4\r\nContent-Range: bytes 0-9/10\r\nVary: Origin\r\n";
         String metadata=new String(BrowserDownloadProtocol.capturedMetadataRequest(source,context),StandardCharsets.US_ASCII);
         check(metadata.startsWith("HEAD /clip.mp4?")&&!metadata.contains("Range:"),
                 "Metadata requests do not download the video body or request a range");
+        String sizeProbe=new String(BrowserDownloadProtocol.capturedSizeRangeRequest(source,context),StandardCharsets.US_ASCII);
+        check(sizeProbe.startsWith("GET /clip.mp4?")&&sizeProbe.contains("Range: bytes=0-0\r\n"),
+                "File-size fallback asks for just one byte");
+        check(BrowserDownloadProtocol.mediaRangeLength(head(206,"Content-Length: 1\r\n"
+                +"Content-Range: bytes 0-0/7123\r\nContent-Type: video/mp4\r\n"),false)==7123
+                &&BrowserDownloadProtocol.mediaRangeLength(head(206,"Content-Length: 1\r\n"
+                +"Content-Range: bytes 7-7/7123\r\nContent-Type: video/mp4\r\n"),false)==-1,
+                "File-size fallback requires the exact requested range and uses the total object length");
+        check(BrowserDownloadProtocol.redirectTarget(ordinary,"/delivery/file.mp4?sig=abc",true)
+                        .equals(URI.create("https://cdn.example.com/delivery/file.mp4?sig=abc"))
+                &&BrowserDownloadProtocol.redirectTarget(ordinary,"//media.example.org/file.mp4",true)
+                        .equals(URI.create("https://media.example.org/file.mp4")),
+                "Verified HTTPS redirects preserve the destination and exact query");
+        reject(()->BrowserDownloadProtocol.redirectTarget(ordinary,"http://cdn.example.com/clip.mp4",true),
+                "A direct capture cannot downgrade an HTTPS redirect");
+        reject(()->BrowserDownloadProtocol.redirectTarget(ordinary,"https://127.0.0.1/media.mp4",true),
+                "A direct capture cannot redirect to a private address");
+        reject(()->BrowserDownloadProtocol.redirectTarget(ordinary,"https://user@cdn.example.com/media.mp4",true),
+                "A direct capture cannot redirect with credentials");
+        check(BrowserDownloadProtocol.initialVideo(head(200,BASE+"Content-Type: video/webm\r\n")).length==10
+                &&BrowserDownloadProtocol.mediaMimeForName("recording.m4a").equals("audio/mp4"),
+                "The managed reader recognizes supported native containers independent of filename");
         check(BrowserDownloadProtocol.mediaLength(head(200,BASE+"Content-Type: video/mp4\r\n"),false)==10
                 &&BrowserDownloadProtocol.mediaLength(head(206,BASE+headers),false)==-1
                 &&BrowserDownloadProtocol.mediaLength(head(200,BASE+"Content-Type: text/html\r\n"),false)==-1,

@@ -35,6 +35,10 @@ final class BrowserDownloadDestination implements AutoCloseable {
     static final String RESERVE_SPACE="reserveDownloadSpace";
     static final String ANDROID_COMPATIBILITY="preferAndroidDownloads";
     static boolean hasVideoSample(Path file,BrowserDownloadProtocol.Gate gate)throws IOException{
+        return hasMediaSample(file,"video/",gate);
+    }
+
+    static boolean hasMediaSample(Path file,String prefix,BrowserDownloadProtocol.Gate gate)throws IOException{
         MediaExtractor media=new MediaExtractor();
         try{
             gate.check();media.setDataSource(file.toString());gate.check();
@@ -44,7 +48,7 @@ final class BrowserDownloadDestination implements AutoCloseable {
                 gate.check();
                 MediaFormat format=media.getTrackFormat(i);
                 String mime=format.getString(MediaFormat.KEY_MIME);
-                if(mime!=null&&mime.startsWith("video/")){
+                if(mime!=null&&mime.startsWith(prefix)){
                     media.selectTrack(i);
                     return media.getSampleTrackIndex()==i&&media.getSampleTime()>=0&&media.getSampleSize()>0;
                 }
@@ -97,6 +101,25 @@ final class BrowserDownloadDestination implements AutoCloseable {
     private ParcelFileDescriptor pinned;
     private StructStat writtenStamp;
     private boolean newlyEmpty,verified,committed;
+    private BrowserFinishedDownloadReceipt savedFile;
+
+    BrowserFinishedDownloadReceipt savedFile(){return savedFile;}
+
+    static Uri verifiedSavedUri(Context context,BrowserFinishedDownloadReceipt result){
+        if(result==null)return null;
+        Uri uri=ContentUris.withAppendedId(COLLECTION,result.rowId);
+        ContentResolver resolver=context.getContentResolver();
+        try{
+            Row row=query(resolver,uri,result.rowId,context.getPackageName());
+            if(row==null||!result.matchesRow(result.rowId,row.display,row.path,true,row.pending))return null;
+            try(ParcelFileDescriptor file=resolver.openFileDescriptor(uri,"r")){
+                if(file==null)return null;
+                StructStat stat=Os.fstat(file.getFileDescriptor());
+                return result.matchesFile(regular(stat),stat.st_dev,stat.st_ino,stat.st_size,
+                        stat.st_mtim.tv_sec,stat.st_mtim.tv_nsec)?uri:null;
+            }
+        }catch(IOException|android.system.ErrnoException|RuntimeException unavailable){return null;}
+    }
 
     static BrowserDownloadDestination reserve(Context context,String filename)throws IOException{
         return reserve(context,filename,"application/octet-stream");
@@ -288,13 +311,18 @@ final class BrowserDownloadDestination implements AutoCloseable {
     }
 
     void writeMergedMp4(java.nio.file.Path video,java.nio.file.Path audio,
-            BrowserDownloadProtocol.Gate gate,long limit)throws IOException,android.system.ErrnoException{
+            BrowserDownloadProtocol.Gate gate,long limit,long expectedDurationUs)throws IOException,android.system.ErrnoException{
+        writeMergedMp4(video,audio,gate,limit,expectedDurationUs,false);
+    }
+
+    void writeMergedMp4(java.nio.file.Path video,java.nio.file.Path audio,BrowserDownloadProtocol.Gate gate,long limit,
+            long expectedDurationUs,boolean requireEmbeddedAudio)throws IOException,android.system.ErrnoException{
         if(verified||committed||!newlyEmpty||pinned==null)throw new IOException("The MP4 output was not prepared.");
         gate.check();assertPending();
         java.io.FileDescriptor output=pinned.getFileDescriptor();
         StructStat initial=Os.fstat(output);
         if(!regular(initial)||initial.st_size!=0)throw new IOException("The MP4 output was not empty.");
-        BrowserHlsMuxer.combine(video,audio,output,gate);
+        BrowserHlsMuxer.combine(video,audio,output,expectedDurationUs,requireEmbeddedAudio,gate);
         gate.check();
         Os.fsync(output);
         StructStat written=Os.fstat(output);
@@ -371,6 +399,8 @@ final class BrowserDownloadDestination implements AutoCloseable {
                     if(!regular(actual)||!sameInode(writtenStamp,actual)||actual.st_size!=writtenStamp.st_size
                             ||!actual.st_mtim.equals(writtenStamp.st_mtim))return false;
                     display=row.display;
+                    savedFile=BrowserFinishedDownloadReceipt.create(id,display,relativePath,actual.st_dev,actual.st_ino,
+                            actual.st_size,actual.st_mtim.tv_sec,actual.st_mtim.tv_nsec);
                     return true;
                 }
             }

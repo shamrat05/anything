@@ -25,6 +25,7 @@ public final class BrowserDownloadDataBudgetTest {
         parallelReceipts();
         durableBoundary();
         lifecycleRetirement();
+        multiCheckpointRestart();
         System.out.println("PASS " + checks + " persistent download data budget checks");
     }
 
@@ -209,6 +210,27 @@ public final class BrowserDownloadDataBudgetTest {
                 "restart prunes orphaned job records while keeping the checkpoint and aggregate usage");
         check(BrowserDownloadDataBudget.pauseMessage(BrowserDownloadDataBudget.pauseCode(BrowserDownloadDataBudget.PAUSED_RESTART),"fallback")
                 .equals(BrowserDownloadDataBudget.PAUSED_RESTART), "quota restart pause survives checkpoint encoding");
+    }
+
+    private static void multiCheckpointRestart() throws Exception {
+        MemoryStore store = new MemoryStore();
+        BrowserDownloadDataBudget before = new BrowserDownloadDataBudget(store,
+                () -> limit(BrowserDownloadDataBudget.Scope.OFF, 0), () -> 91);
+        readAndFinish(before, "older", 4);
+        readAndFinish(before, "newer", 6);
+        readAndFinish(before, "orphan", 9);
+        before.flush("newer", false);
+        BrowserDownloadDataBudget reopened = new BrowserDownloadDataBudget(store,
+                () -> limit(BrowserDownloadDataBudget.Scope.OFF, 0), () -> 91);
+        reopened.retainCheckpoints(new java.util.HashSet<>(java.util.Arrays.asList("older", "newer")));
+        check(reopened.jobBytes("older") == 4 && reopened.jobBytes("newer") == 6,
+                "two recovered transfers retain separate byte counts");
+        check(reopened.jobBytes("orphan") == 0 && reopened.dailyBytes() == 19 && store.saved.jobs.size() == 2,
+                "orphan cleanup leaves aggregate daily accounting intact");
+        BrowserDownloadDataBudget again = new BrowserDownloadDataBudget(store,
+                () -> limit(BrowserDownloadDataBudget.Scope.OFF, 0), () -> 91);
+        check(again.jobBytes("older") == 4 && again.jobBytes("newer") == 6 && again.dailyBytes() == 19,
+                "separate counters survive a second restart");
     }
 
     private static BrowserDownloadDataBudget.Limit limit(BrowserDownloadDataBudget.Scope scope, long bytes) {

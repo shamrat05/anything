@@ -140,6 +140,7 @@
     <string name="browser_transfer_ui_hls_rate_limit">Server rate limit. Saved segments are available to resume after the retry delay.</string>
     <string name="browser_transfer_ui_hls_saved_segments_error">Couldn’t verify the saved segments. Refresh the link to continue.</string>
     <string name="browser_transfer_ui_hls_connection_stopped">Connection stopped. Tap Resume to continue.</string>
+    <string name="browser_hls_server_paused">Media server unavailable (HTTP %1$s). Saved segments were kept.</string>
     <string name="browser_transfer_ui_hls_save_failed">Could not save this HLS video. No finished file was confirmed.</string>
     <string name="browser_transfer_ui_direct_failed">Couldn’t finish this direct download. No file was published.</string>
     <string name="browser_transfer_ui_cancelled">Cancelled</string>
@@ -174,7 +175,7 @@
     <string name="browser_transfer_ui_refresh_if_link">%1$s Use Refresh link only if the site offers a new download link.</string>
     <string name="browser_transfer_ui_unsupported_tag">Unsupported HLS tag: %1$s.</string>
     <string name="browser_transfer_ui_hls_offline_optout">This playlist says not to save media for offline replay (EXT-X-ALLOW-CACHE:NO).</string>
-    <string name="browser_transfer_ui_hls_initialization">This playlist uses an initialization segment, usually fragmented MP4. This downloader currently saves MPEG-TS.</string>
+    <string name="browser_transfer_ui_hls_initialization">This fragmented HLS playlist cannot be saved from the captured stream. Use a directly accessible public playlist you are allowed to save.</string>
     <string name="browser_transfer_ui_hls_byte_range">This playlist references byte ranges inside shared files. This download mode is not supported yet.</string>
     <string name="browser_transfer_ui_hls_discontinuity">This playlist has a stream discontinuity. It cannot be joined safely by the current downloader.</string>
     <string name="browser_transfer_ui_hls_self_contained">This playlist declares separate tracks. The current downloader requires a self-contained video quality.</string>
@@ -209,4 +210,5 @@
     <string name="browser_transfer_ui_offline_make_room">Remove a saved page to make room.</string>
     <string name="browser_transfer_ui_offline_prepare_failed">Could not prepare the offline page.</string>
     <string name="browser_transfer_ui_offline_too_large">This page is too large to save offline.</string>
+    <string name="browser_transfer_ui_public_playlist_unavailable">The public playlist is unavailable (HTTP %1$d). No download started.</string>
 </resources>

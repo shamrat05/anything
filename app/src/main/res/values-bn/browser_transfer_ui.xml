@@ -174,7 +174,7 @@
     <string name="browser_transfer_ui_refresh_if_link">%1$s সাইটে নতুন ডাউনলোড লিংক পাওয়া গেলেই লিংকটি নতুন করে দিন।</string>
     <string name="browser_transfer_ui_unsupported_tag">অসমর্থিত HLS ট্যাগ: %1$s।</string>
     <string name="browser_transfer_ui_hls_offline_optout">এই প্লেলিস্টে অফলাইনে চালানোর জন্য মিডিয়া সংরক্ষণ নিষেধ (EXT-X-ALLOW-CACHE:NO)।</string>
-    <string name="browser_transfer_ui_hls_initialization">এই প্লেলিস্টে একটি প্রাথমিক খণ্ড আছে, যা সাধারণত খণ্ডিত MP4-এ ব্যবহৃত হয়। বর্তমান ডাউনলোডার MPEG-TS সংরক্ষণ করে।</string>
+    <string name="browser_transfer_ui_hls_initialization">ক্যাপচার করা স্ট্রিম থেকে এই খণ্ডিত HLS প্লেলিস্ট সংরক্ষণ করা যাবে না। সংরক্ষণের অনুমতি আছে এমন সরাসরি অ্যাক্সেসযোগ্য পাবলিক প্লেলিস্ট ব্যবহার করুন।</string>
     <string name="browser_transfer_ui_hls_byte_range">প্লেলিস্টে একই ফাইলের আলাদা বাইট সীমা ব্যবহার করা হয়েছে। এই ডাউনলোড পদ্ধতি এখনো সমর্থিত নয়।</string>
     <string name="browser_transfer_ui_hls_discontinuity">প্লেলিস্টের স্ট্রিমে বিচ্ছেদ রয়েছে। বর্তমান ডাউনলোডার অংশগুলো নিরাপদে জোড়া দিতে পারে না।</string>
     <string name="browser_transfer_ui_hls_self_contained">প্লেলিস্টে আলাদা ট্র্যাক রয়েছে। ডাউনলোডের জন্য সব ট্র্যাক একসঙ্গে থাকা একটি ভিডিও মান প্রয়োজন।</string>
@@ -209,4 +209,6 @@
     <string name="browser_transfer_ui_offline_make_room">জায়গা করতে একটি সংরক্ষিত পৃষ্ঠা সরান।</string>
     <string name="browser_transfer_ui_offline_prepare_failed">অফলাইনে দেখার জন্য পৃষ্ঠাটি প্রস্তুত করা যায়নি।</string>
     <string name="browser_transfer_ui_offline_too_large">অফলাইনে সংরক্ষণের জন্য এই পৃষ্ঠাটি অনেক বড়।</string>
+    <string name="browser_transfer_ui_public_playlist_unavailable">পাবলিক প্লেলিস্ট পাওয়া যায়নি (HTTP %1$d)। ডাউনলোড শুরু হয়নি।</string>
+    <string name="browser_hls_server_paused">মিডিয়া সার্ভার পাওয়া যায়নি (HTTP %1$s)। সেভ করা অংশগুলো রাখা হয়েছে।</string>
 </resources>

@@ -40,13 +40,13 @@ Retrieved 28 October 2026. Exact JAR digests are in `third_party/preview-sha256.
 
 The Smali viewer uses Google's unmodified [Smali 3.0.9](https://github.com/google/smali/tree/3.0.9) libraries (baksmali, dexlib2 and util) from Google Maven. The upstream notices are shipped in `assets/licenses/google-smali-LICENSE.txt`. Google Maven's Android build of [Guava 31.1](https://github.com/google/guava/tree/v31.1) is a runtime dependency; its Apache License 2.0 text is shipped in `assets/licenses/guava-LICENSE.txt`. The command-line tools are not exposed by the app.
 
-### Optional offline OCR lab only
+## Offline OCR
 
-The opt-in, non-release build can bundle Tesseract4Android 4.9.0 (Apache 2.0)
+Default Android builds bundle Tesseract4Android 4.9.0 (Apache 2.0)
 with its upstream native Tesseract 5.5.1, Leptonica 1.85.0, IJG libjpeg 9f,
 and libpng 1.6.48, plus official English and Bengali tessdata_fast 4.1.0
-(Apache 2.0). Licenses and notices are included in the lab APK's
-`ocr/licenses/` assets. See [OCR lab and provenance](docs/OFFLINE-OCR-LAB.md).
+(Apache 2.0). The OCR engine is packaged for arm64-v8a and x86_64. Licenses and notices are included in each OCR-enabled APK's
+`ocr/licenses/` assets. An explicit `-PfastsearchOfflineOcr=false` build excludes OCR. See [OCR limits and provenance](docs/OFFLINE-OCR-LAB.md).
 
 ## Optional isolated Modern Anki debug lab only
 

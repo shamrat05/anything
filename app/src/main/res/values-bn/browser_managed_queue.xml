@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_managed_queue_title">নিজস্ব ডাউনলোডের সারি</string>
+    <string name="browser_managed_queue_info">একসঙ্গে কতগুলো Anything ডাউনলোড চলবে তা বেছে নিন। এই সীমা Anything ডাউনলোডের জন্য। অ্যাপ আবার চালু হলে যে কাজগুলো চালাতে চান সেগুলোতে আবার চালু করুন চাপুন।</string>
+    <string name="browser_managed_queue_limit">একসঙ্গে ডাউনলোড: %1$d</string>
+    <string name="browser_managed_queue_pause">নিজস্ব ডাউনলোড বিরতি দিন</string>
+    <string name="browser_managed_queue_resume">চালানো যায় এমন ডাউনলোড আবার শুরু করুন</string>
+    <string name="browser_managed_queue_unavailable">সারি বদলানো যায়নি। পুরোনো ফরম্যাটের কাজ শেষ করুন বা দেখে নিয়ে আবার চেষ্টা করুন।</string>
+    <string name="browser_managed_queue_row">%1$s (%2$s)</string>
+    <string name="browser_managed_queue_state_queued">সারিতে আছে</string>
+    <string name="browser_managed_queue_state_paused">বিরতিতে</string>
+    <string name="browser_managed_queue_state_running">ডাউনলোড হচ্ছে</string>
+    <string name="browser_managed_queue_state_stopping">থামছে</string>
+    <string name="browser_managed_queue_state_saving">সেভ হচ্ছে</string>
+    <string name="browser_managed_queue_state_finished">শেষ</string>
+    <string name="browser_managed_queue_state_review">পর্যালোচনা করুন</string>
+    <string name="browser_managed_queue_state_waiting">অপেক্ষায়</string>
+    <string name="browser_managed_queue_state_cancelled">বাতিল</string>
+    <string name="browser_managed_queue_state_failed">ব্যর্থ</string>
+</resources>

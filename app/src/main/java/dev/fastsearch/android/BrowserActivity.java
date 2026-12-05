@@ -115,6 +115,8 @@ public class BrowserActivity extends Activity {
     private BrowserHlsJob hlsJob;
     private String refreshDownloadId;
     private BrowserHlsJob.Request hlsInspection;
+    private BrowserBlobDownload blobDownload;
+    private WorkerFileReview workerFileReview;
     private java.util.concurrent.Future<?> observedPlaylistReview;
     private AppSheet hlsSheet;
     private LinearLayout hlsRows;
@@ -173,6 +175,8 @@ public class BrowserActivity extends Activity {
     private Button tabsButton;
     private int downloadStatusFilter,downloadTypeFilter,downloadSort;
     private final java.util.function.Consumer<BrowserDownloadService.Job> downloadResultListener=this::showDownloadResult;
+    private BrowserMediaTrace mediaSupportTrace;
+    private Object armedMediaSupport;
     private String lastQueueJobState="";
     private String downloadSearch="";
     private volatile boolean captureMedia=true;
@@ -188,6 +192,12 @@ public class BrowserActivity extends Activity {
     private static final int SCAN_QR_CAMERA=76, SCAN_QR_IMAGE=77;
     private static final int PICK_DOWNLOAD_FOLDER=78;
     private static final int PICK_THEME_PACKAGE=79;
+    private static final int PICK_TORRENT_REVIEW=80;
+    private static final int PICK_TORRENT_PUBLIC_QA=81;
+    private static final int PICK_TORRENT_DIRECT_QA=82;
+    private static final int PICK_TORRENT_STANDARD_QA=83;
+    private static final String TORRENT_PUBLIC_QA_PREF="torrentPublicFixtureReview";
+    private static final String TORRENT_REVIEW_PREF="torrentReviewPreview";
     private EditText address;
     private boolean updatingAddress;
     private AppSheet tabPicker, pagePicker, bookmarkPicker, linkPicker, mediaPicker, historyPicker;
@@ -198,7 +208,7 @@ public class BrowserActivity extends Activity {
     private static final String VISITED_PAGES="visitedPages";
     private static final String PINNED_PAGES="pinnedPages";
     private ProgressBar progress;
-    private AppSheet approval;
+    private AppSheet approval, pageTranslationSheet;
     private boolean showingQueue, foreground, queryRunning;
     private boolean updatingDownloadFolder;
     private OnBackInvokedCallback browserBack;
@@ -207,6 +217,7 @@ public class BrowserActivity extends Activity {
     private final ExecutorService mediaWorker=Executors.newSingleThreadExecutor();
     private final ExecutorService mediaProbeWorker=new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(8),new ThreadPoolExecutor.DiscardPolicy());
+    private final ExecutorService mediaSizeWorker=Executors.newFixedThreadPool(2);
     private final Runnable poll=this::refreshDownloads;
     private LinearLayout findBar;
     private EditText findText;
@@ -250,7 +261,7 @@ public class BrowserActivity extends Activity {
         root.setFocusableInTouchMode(true);
         if(privateWindow()){
             root.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-            if(Build.VERSION.SDK_INT>=29)
+            if(Build.VERSION.SDK_INT>=30)
                 root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
         }
         viewport=new FrameLayout(this);
@@ -624,7 +635,11 @@ public class BrowserActivity extends Activity {
                 if(isActive(tab,browserView))scrollChrome.scrolled(oldY,y);
             });
             web.setDownloadListener((url,agent,disposition,mime,length)->{
-                if(isActive(tab,browserView)&&!showingQueue)offer(url,disposition,mime,length);
+                if(!isActive(tab,browserView)||showingQueue)return;
+                if(!privateWindow()&&url!=null&&url.startsWith("blob:"))offerBlob(tab,url,disposition);
+                else if(!privateWindow()&&url!=null&&url.startsWith("data:"))offerInlineFile(tab,url,disposition);
+                else offer(url,disposition,mime,length,null,null,agent,currentPage(),
+                        BrowserBlobDownload.isAttachment(disposition));
             });
             web.setVisibility(showingQueue?View.GONE:View.VISIBLE);
             body.addView(web,0,new FrameLayout.LayoutParams(-1,-1));
@@ -680,12 +695,13 @@ public class BrowserActivity extends Activity {
             for(int count;(count=input.read(chunk))!=-1;)bytes.write(chunk,0,count);
             WebViewCompat.addWebMessageListener(view,"AnythingMediaCapture",origins,
                     (sender,message,origin,isMainFrame,frame)->{
-                        if(!captureMedia||isDestroyed()||tab.view!=sender||tab.mediaToken==null||origin==null
+                        if(isDestroyed()||tab.view!=sender||tab.mediaToken==null||origin==null
                                 ||message.getType()!=WebMessageCompat.TYPE_STRING
                                 ||BrowserRules.browsingHttps(origin.toString())==null)return;
                         String raw=message.getData();
                         if("ready".equals(raw)){frame.postMessage(tab.mediaToken);return;}
-                        if(raw==null||raw.length()>BrowserMediaEvidence.MAX_BODY_BYTES*2
+                        if(!captureMedia&&!isMainFrame||raw==null
+                                ||raw.length()>BrowserMediaEvidence.MAX_BODY_BYTES*2
                                 ||!tab.mediaInspectionSlots.tryAcquire())return;
                         long generation=tab.mediaGeneration;
                         String token=tab.mediaToken;
@@ -694,12 +710,42 @@ public class BrowserActivity extends Activity {
                             try{
                                 JSONObject record=new JSONObject(raw);
                                 if(!token.equals(record.optString("documentToken")))return;
+                                if(record.optBoolean("inlineFile")){
+                                    if(isMainFrame)main.post(()->receiveInlineBlob(sender,generation,sourceOrigin,record));
+                                    return;
+                                }
+                                if(record.has("workerLink")){
+                                    if(isMainFrame)main.post(()->receiveWorkerLink(sender,generation,sourceOrigin,record));
+                                    return;
+                                }
+                                if(record.has("workerFile")){
+                                    if(isMainFrame)main.post(()->receiveWorkerFile(sender,generation,sourceOrigin,record));
+                                    return;
+                                }
+                                if(record.has("blobJob")){
+                                    if(isMainFrame)main.post(()->{
+                                        BrowserBlobDownload current=blobDownload;
+                                        if(current!=null&&tab.view==sender&&active==tab&&tab.mediaGeneration==generation)
+                                            current.receive(record.optString("blobJob"),record.optInt("blobOffset",-1),
+                                                    record.optString("blobData"));
+                                    });
+                                    return;
+                                }
+                                if(!captureMedia)return;
                                 if(record.optBoolean("playing",false)){
                                     tab.mediaEvidence.setActiveFrame(generation,frame,sourceOrigin,record.optInt("seconds"));
+                                    tab.mediaEvidence.preferBlobPlaylist(generation,frame,
+                                            BrowserRules.https(record.optString("blobPlaylist")));
                                     URI directUrl=BrowserDownloadProtocol.capturedAddress(
                                             BrowserRules.https(record.optString("directUrl")));
-                                    if(directUrl!=null)tab.mediaEvidence.observeDirectPlayback(generation,frame,
-                                            directUrl,record.optInt("videoHeight"),record.optInt("seconds"));
+                                    if(directUrl!=null){
+                                        int height=record.optInt("videoHeight"),seconds=record.optInt("seconds");
+                                        boolean audio=record.optBoolean("audio");
+                                        if(!audio)tab.mediaEvidence.observeDirectPlayback(generation,frame,directUrl,height,seconds,
+                                                record.optBoolean("mp4Response"));
+                                        main.postDelayed(()->probeDirectPlayback(tab,sender,generation,frame,sourceOrigin,
+                                                directUrl,height,seconds,audio),180);
+                                    }
                                 }else if(record.has("playlistHint")){
                                     URI hint=BrowserRules.https(record.optString("playlistHint"));
                                     if(BrowserHlsPlan.capturedAddress(hint)!=null)
@@ -708,8 +754,10 @@ public class BrowserActivity extends Activity {
                                 }else{
                                     URI request=BrowserRules.https(record.optString("requestUrl"));
                                     URI response=BrowserRules.https(record.optString("responseUrl"));
-                                    if(response==null||!response.equals(request))return;
-                                    if(!tab.mediaEvidence.observeResponse(generation,frame,request,response,
+                                    if(response==null||request==null) return;
+                                    if(!response.equals(request)&&(!response.getRawAuthority().equals(request.getRawAuthority())
+                                            ||blockAds&&adFilter.blocks(response,tab.navigationOrigin)))return;
+                                    if(!tab.mediaEvidence.observeFrameResponse(generation,frame,request,response,
                                             record.optInt("status"),record.optString("mime"),
                                             record.isNull("text")?null:record.optString("text"),sourceOrigin))return;
                                 }
@@ -727,6 +775,31 @@ public class BrowserActivity extends Activity {
         }catch(IOException|RuntimeException unavailable){
             WebViewCompat.removeWebMessageListener(view,"AnythingMediaCapture");
         }
+    }
+
+    private void probeDirectPlayback(BrowserTab tab,WebView view,long generation,Object frame,URI origin,
+            URI address,int height,int seconds,boolean audio){
+        if(!captureMedia||tab.view!=view||tab.mediaGeneration!=generation||isDestroyed()
+                ||!audio&&(height<1||height>8192)||!tab.mediaEvidence.beginDirectProbe(generation,address))return;
+        BrowserDownloadProtocol.PlaybackContext context=new BrowserDownloadProtocol.PlaybackContext(origin,
+                view.getSettings().getUserAgentString(),tab.mediaEvidence.observedReferer(generation,address));
+        mediaProbeWorker.execute(()->{
+            BrowserDownloadProtocol.Gate gate=()->{
+                if(!captureMedia||tab.view!=view||tab.mediaGeneration!=generation||Thread.currentThread().isInterrupted())
+                    throw new java.io.InterruptedIOException();
+            };
+            try{
+                BrowserDownloadProtocol.Head response=readMediaHead(address,context,gate,true);
+                String mime=BrowserDownloadProtocol.mediaMime(response.get("content-type"));
+                if(!mime.startsWith(audio?"audio/":"video/"))return;
+                long size=response.status==206?BrowserDownloadProtocol.mediaRangeLength(response,false)
+                        :BrowserDownloadProtocol.mediaLength(response,false);
+                if(size>0&&size<=BrowserDownloadProtocol.MAX_CAPTURED_BYTES
+                        &&tab.mediaEvidence.recordDirectProbe(generation,frame,address,origin,height,seconds,mime,size)){
+                    main.post(()->{if(isActive(tab,view)&&tab.mediaGeneration==generation)refreshCapturedMedia();});
+                }
+            }catch(IOException|RuntimeException unavailable){/* Playback is independent of file inspection. */}
+        });
     }
 
     private void probeObservedPlaylist(BrowserTab tab,WebView view,long generation,Object frame,URI origin,URI address){
@@ -782,6 +855,7 @@ public class BrowserActivity extends Activity {
     }
 
     private void resetMediaCapture(BrowserTab tab){
+        if(active==tab&&(blobDownload!=null||workerFileReview!=null)&&approval!=null)approval.dismiss();
         tab.mediaGeneration=tab.mediaEvidence.beginNavigation();
         tab.mediaToken=UUID.randomUUID().toString();
         if(active==tab)refreshCapturedMedia();
@@ -794,7 +868,7 @@ public class BrowserActivity extends Activity {
         }
         if(capturedMedia==null)return;
         int count=!captureMedia||active==null||active.site==null||showingQueue?0:
-                active.mediaEvidence.reviewRows(active.mediaGeneration).size();
+                reviewableMedia(active).size();
         capturedMedia.setVisibility(count==0?View.GONE:View.VISIBLE);
         if(count==0)return;
         capturedMedia.setText(String.valueOf(count));
@@ -1151,6 +1225,14 @@ public class BrowserActivity extends Activity {
         addressChrome.setVisibility(View.VISIBLE);
     }
 
+    private List<BrowserMediaEvidence.Row> reviewableMedia(BrowserTab tab){
+        List<BrowserMediaEvidence.Row> rows=new ArrayList<>(tab.mediaEvidence.reviewRows(tab.mediaGeneration));
+        boolean dashAvailable=BrowserDashExportSheet.available(this);
+        rows.removeIf(row->row.kind==BrowserMediaEvidence.Kind.DASH
+                &&(!dashAvailable||!row.address.equals(BrowserDashPlan.candidate(row.address.toASCIIString()))));
+        return rows;
+    }
+
     private class BrowserClient extends WebViewClient {
         final BrowserTab tab;
         BrowserClient(BrowserTab tab){this.tab=tab;}
@@ -1185,14 +1267,18 @@ public class BrowserActivity extends Activity {
             if(address!=null&&(req.isForMainFrame()||!blockAds||!adFilter.blocks(address,tab.navigationOrigin))){
                 if(!privateWindow()&&tab.view==view&&!req.isForMainFrame()&&"GET".equals(req.getMethod())){
                     URI initiator=null;
+                    boolean media=false;
                     for(java.util.Map.Entry<String,String> header:req.getRequestHeaders().entrySet()){
                         if(header.getKey().equalsIgnoreCase("Referer")){
                             initiator=BrowserRules.browsingHttps(header.getValue());
-                            break;
                         }
+                        if(header.getKey().equalsIgnoreCase("Range")
+                                ||header.getKey().equalsIgnoreCase("Sec-Fetch-Dest")
+                                &&("audio".equals(header.getValue())||"video".equals(header.getValue())))media=true;
                     }
                     long generation=tab.mediaGeneration;
                     tab.mediaEvidence.rememberAllowedGet(generation,address,initiator);
+                    if(media)tab.mediaEvidence.rememberMediaGet(generation,address);
                     queuePlaylistObservation(tab,view,generation,address,initiator==null?tab.navigationOrigin:initiator);
                 }
                 return null;
@@ -1273,6 +1359,10 @@ public class BrowserActivity extends Activity {
             if(isActive(tab,view))refreshBrowserBack();
         }
         @Override public void onPageFinished(WebView view,String url){
+            URI finished=BrowserRules.browsingHttps(url);
+            if(tab.view==view&&!tab.handoffBlocked&&tab.site==null&&finished!=null
+                    &&sameWebOrigin(finished,tab.navigationOrigin)&&url.equals(view.getUrl()))
+                onPageCommitVisible(view,url);
             if(isActive(tab,view))refreshBrowserBack();
         }
         @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
@@ -1459,6 +1549,8 @@ public class BrowserActivity extends Activity {
                 actions.add(()->reviewExternalPage(page));
                 titles.add(getString(R.string.browser_sign_in_external));glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->reviewExternalSignIn(page));
+                titles.add(getString(R.string.browser_external_password_manager));glyphs.add(R.drawable.ic_browser_external);
+                actions.add(()->reviewExternalSignIn(page,true));
             }
             if(Build.VERSION.SDK_INT>=29){
                 titles.add(getString(R.string.browser_interface_page_resources));glyphs.add(R.drawable.ic_list);actions.add(()->showPageResources(page));
@@ -1467,15 +1559,46 @@ public class BrowserActivity extends Activity {
             if(canPinPageShortcut(page)){
                 titles.add(getString(R.string.browser_interface_home_shortcut));glyphs.add(R.drawable.ic_bookmark);actions.add(()->pinPageShortcut(page));
             }
+            if(reviewablePage(page)&&BrowserPublicPageSource.reviewAddress(page.page)!=null){
+                titles.add(getString(R.string.browser_fresh_source));glyphs.add(R.drawable.ic_document);
+                actions.add(()->reviewFreshPageSource(page));
+            }
             titles.add(getString(R.string.browser_save_page_archive));glyphs.add(R.drawable.ic_download);
             actions.add(()->savePageArchive(page));
             if(javaScriptEnabled){
                 titles.add(getString(R.string.browser_interface_reader_mode));glyphs.add(R.drawable.ic_document);actions.add(()->readPage(page,false));
+                if(Build.VERSION.SDK_INT>=31&&reviewablePage(page)){
+                    titles.add(getString(R.string.browser_page_translate));glyphs.add(R.drawable.ic_document);
+                    actions.add(()->choosePageTranslation(page));
+                }
                 titles.add(getString(R.string.browser_interface_offline_text));glyphs.add(R.drawable.ic_download);
                 actions.add(()->extractPageText(page,false,text->saveOfflinePage(page,text)));
                 titles.add(getString(R.string.browser_interface_view_source));glyphs.add(R.drawable.ic_document);actions.add(()->readPage(page,true));
                 titles.add(getString(R.string.browser_interface_collect_links));glyphs.add(R.drawable.ic_list);actions.add(()->collectPageLinks(page));
             }
+        }
+        if(!privateWindow()&&BrowserDashExportSheet.available(this)){
+            titles.add(getString(R.string.browser_dash_title));glyphs.add(R.drawable.ic_video);
+            actions.add(()->BrowserDashExportSheet.show(this));
+        }
+        if(torrentReviewEnabled()){
+            titles.add(getString(R.string.browser_torrent_review_title));glyphs.add(R.drawable.ic_archive);
+            actions.add(this::pickLocalTorrent);
+            titles.add(getString(R.string.browser_torrent_review_magnet_title));glyphs.add(R.drawable.ic_list);
+            actions.add(()->BrowserTorrentReviewSheet.showMagnetEditor(this));
+        }
+        if(torrentPublicQaEnabled()){
+            titles.add(getString(R.string.browser_torrent_public_qa_title));glyphs.add(R.drawable.ic_archive);
+            actions.add(()->pickTorrentDocument(PICK_TORRENT_PUBLIC_QA));
+            titles.add(getString(R.string.browser_torrent_direct_qa_title));glyphs.add(R.drawable.ic_download);
+            actions.add(()->pickTorrentDocument(PICK_TORRENT_DIRECT_QA));
+            if(torrentStandardQaEnabled()){
+                titles.add(getString(R.string.browser_torrent_standard_qa_title));glyphs.add(R.drawable.ic_list);
+                actions.add(()->pickTorrentDocument(PICK_TORRENT_STANDARD_QA));
+            }
+            titles.add(getString(R.string.browser_torrent_public_qa_magnet_title));glyphs.add(R.drawable.ic_list);
+            actions.add(()->{if(!showTorrentPublicQaMagnet())
+                hlsNotice(getString(R.string.browser_torrent_public_qa_unavailable));});
         }
         titles.add(getString(R.string.browser_interface_clipboard_links));glyphs.add(R.drawable.ic_paste);actions.add(()->reviewLinks(readClipboard(),true));
         titles.add(getString(R.string.browser_interface_copy_tab_links));glyphs.add(R.drawable.ic_copy);actions.add(this::copyOpenTabAddresses);
@@ -1613,12 +1736,52 @@ public class BrowserActivity extends Activity {
         sheet.show();
     }
 
+    private void showBrowserNetworkSettings(){
+        if(privateWindow())return;
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_network_settings));
+        addMenuBack(sheet,this::showBrowserSettings);
+        int dns=R.string.browser_private_dns_unavailable,proxy=R.string.browser_system_proxy_unavailable;
+        android.net.ConnectivityManager network=getSystemService(android.net.ConnectivityManager.class);
+        if(network!=null){
+            try{
+                proxy=network.getDefaultProxy()==null
+                        ?R.string.browser_system_proxy_inactive:R.string.browser_system_proxy_active;
+                android.net.Network activeNetwork=network.getActiveNetwork();
+                if(Build.VERSION.SDK_INT>=28&&activeNetwork!=null){
+                    android.net.LinkProperties link=network.getLinkProperties(activeNetwork);
+                    if(link!=null)dns=link.isPrivateDnsActive()
+                            ?R.string.browser_private_dns_active:R.string.browser_private_dns_inactive;
+                }
+            }catch(RuntimeException inaccessible){/* Leave unavailable fields as unavailable. */}
+        }
+        sheet.content.addView(sheet.text(getString(dns),14,theme.ink));
+        sheet.content.addView(sheet.text(getString(proxy),14,theme.ink));
+        sheet.content.addView(sheet.text(getString(R.string.browser_network_settings_detail),14,theme.muted));
+        sheetRow(sheet,getString(R.string.browser_network_open_settings),R.drawable.ic_options,
+                GroupedSurface.SINGLE,false,()->{sheet.dismiss();openBrowserNetworkSystemSettings(
+                        android.provider.Settings.ACTION_WIRELESS_SETTINGS);});
+        sheetRow(sheet,getString(R.string.browser_network_open_wifi),R.drawable.ic_options,
+                GroupedSurface.SINGLE,false,()->{sheet.dismiss();openBrowserNetworkSystemSettings(
+                        android.provider.Settings.ACTION_WIFI_SETTINGS);});
+        sheet.action(getString(R.string.browser_workspace_done),true,false,null);
+        sheet.show();
+    }
+
+    private void openBrowserNetworkSystemSettings(String action){
+        try{startActivity(new Intent(action));}
+        catch(android.content.ActivityNotFoundException|SecurityException unavailable){
+            hlsNotice(getString(R.string.browser_network_settings_unavailable));
+        }
+    }
+
     private void showBrowserSettings(){
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_browser_settings));
         addMenuBack(sheet,this::showPageActions);
         EditText search=addSettingsSearch(sheet);
         sheetRow(sheet,getString(R.string.browser_page_theme),R.drawable.ic_options,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();showBrowserPageAppearance();});
+        sheetRow(sheet,getString(R.string.browser_network_settings),R.drawable.ic_options,GroupedSurface.SINGLE,false,
+                ()->{sheet.dismiss();showBrowserNetworkSettings();});
         android.widget.Switch capture=new android.widget.Switch(this);
         capture.setText(R.string.browser_workspace_capture_media);capture.setTextColor(theme.ink);capture.setChecked(captureMedia);
         capture.setMinHeight(dp(48));
@@ -1918,10 +2081,76 @@ public class BrowserActivity extends Activity {
         confirm.show();
     }
 
+    private void showManagedQueueSettings(){
+        if(privateWindow()||!BrowserDownloadService.managedQueueAvailable(this))return;
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_managed_queue_title));
+        addMenuBack(sheet,this::showDownloadSettings);
+        sheet.content.addView(sheet.text(getString(R.string.browser_managed_queue_info),14,theme.muted));
+        int configured=BrowserDownloadService.managedLimit(this);
+        boolean requested=BrowserDownloadService.managedPreviewRequested(this);
+        for(int limit=1;limit<=BrowserDownloadQueuePolicy.MAX_ACTIVE_LIMIT;limit++){
+            final int selected=limit;
+            String label=getString(R.string.browser_managed_queue_limit,selected);
+            sheetRow(sheet,label,R.drawable.ic_options,GroupedSurface.position(limit-1,
+                    BrowserDownloadQueuePolicy.MAX_ACTIVE_LIMIT),requested&&limit==configured,()->{
+                sheet.dismiss();
+                if(!BrowserDownloadService.setManagedPreviewLimit(this,selected))
+                    hlsNotice(getString(R.string.browser_managed_queue_unavailable));
+                showManagedQueueSettings();
+            });
+        }
+        List<BrowserDownloadService.Job> jobs=BrowserDownloadService.managedJobs();
+        if(!jobs.isEmpty()){
+            sheetRow(sheet,getString(R.string.browser_managed_queue_pause),R.drawable.ic_options,GroupedSurface.position(0,2),false,()->{
+                if(!BrowserDownloadService.pauseManagedJobs(this))hlsNotice(getString(R.string.browser_managed_queue_unavailable));
+                sheet.dismiss();
+            });
+            sheetRow(sheet,getString(R.string.browser_managed_queue_resume),R.drawable.ic_options,GroupedSurface.position(1,2),false,()->{
+                if(!BrowserDownloadService.resumeManagedJobs(this))hlsNotice(getString(R.string.browser_managed_queue_unavailable));
+                sheet.dismiss();
+            });
+            for(int index=0;index<jobs.size();index++){
+                BrowserDownloadService.Job job=jobs.get(index);
+                int state=BrowserDownloadService.managedJobStatusLabel(job);
+                String label=state==0?job.name():getString(R.string.browser_managed_queue_row,job.name(),getString(state));
+                sheetRow(sheet,label,R.drawable.ic_download,GroupedSurface.position(index,jobs.size()),false,()->{
+                    sheet.dismiss();
+                    if(!BrowserDownloadService.selectJob(job)){hlsNotice(getString(R.string.browser_download_unavailable));return;}
+                    showDownloadQueue();
+                });
+            }
+        }
+        sheet.action(getString(R.string.browser_workspace_done),true,false,null);
+        sheet.show();
+    }
+
     private void showDownloadSettings(){
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_workspace_download_settings));
         addMenuBack(sheet,this::showPageActions);
         EditText search=addSettingsSearch(sheet);
+        if(BrowserDownloadService.managedQueueAvailable(this))
+            sheetRow(sheet,getString(R.string.browser_managed_queue_title),R.drawable.ic_options,GroupedSurface.SINGLE,false,
+                    ()->{sheet.dismiss();showManagedQueueSettings();});
+        if(BrowserTorrentReviewSheet.available(this)){
+            android.widget.Switch torrentReview=new android.widget.Switch(this);
+            torrentReview.setText(R.string.browser_torrent_review_toggle);
+            torrentReview.setTextColor(theme.ink);
+            torrentReview.setMinHeight(dp(48));
+            torrentReview.setChecked(torrentReviewEnabled());
+            torrentReview.setOnCheckedChangeListener((button,checked)->getSharedPreferences(
+                    "browser-download-options",MODE_PRIVATE).edit().putBoolean(TORRENT_REVIEW_PREF,checked).apply());
+            sheet.content.addView(torrentReview);
+        }
+        if(torrentPublicQaAvailable()){
+            android.widget.Switch fixture=new android.widget.Switch(this);
+            fixture.setText(R.string.browser_torrent_public_qa_toggle);
+            fixture.setTextColor(theme.ink);
+            fixture.setMinHeight(dp(48));
+            fixture.setChecked(torrentPublicQaEnabled());
+            fixture.setOnCheckedChangeListener((button,checked)->getSharedPreferences(
+                    "browser-download-options",MODE_PRIVATE).edit().putBoolean(TORRENT_PUBLIC_QA_PREF,checked).apply());
+            sheet.content.addView(fixture);
+        }
         android.widget.Switch fast=new android.widget.Switch(this);
         fast.setText(R.string.browser_workspace_fast_mode);fast.setTextColor(theme.ink);
         fast.setChecked(BrowserDownloadDestination.fastMode(this));fast.setMinHeight(dp(48));
@@ -2598,6 +2827,53 @@ public class BrowserActivity extends Activity {
         sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
 
+    private void reviewFreshPageSource(PageContext page){
+        URI target=BrowserPublicPageSource.reviewAddress(page.page);
+        if(privateWindow()||target==null||!reviewablePage(page))return;
+        AppSheet review=new AppSheet(this,getString(R.string.browser_fresh_source));
+        review.content.addView(review.text(getString(R.string.browser_fresh_source_detail),14,theme.muted));
+        review.content.addView(review.text(target.toASCIIString(),14,theme.ink));
+        review.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        review.action(getString(R.string.browser_fresh_source_fetch),true,false,()->{
+            review.dismiss();
+            if(reviewablePage(page))fetchReviewedPageSource(page,target);
+        });
+        showApproval(review);
+    }
+
+    private void fetchReviewedPageSource(PageContext page,URI target){
+        BrowserPublicPageSource.Request request=new BrowserPublicPageSource.Request(target);
+        AppSheet busy=new AppSheet(this,getString(R.string.browser_fresh_source));
+        busy.content.addView(busy.text(getString(R.string.browser_fresh_source_loading),14,theme.muted));
+        busy.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        showApproval(busy,request::close);
+        try{
+            mediaWorker.execute(()->{
+                String content;
+                try{content=request.read();}
+                catch(IOException|RuntimeException unavailable){content=null;}
+                String received=content;
+                runOnUiThread(()->{
+                    if(!busy.isShowing())return;
+                    busy.dismiss();
+                    if(!reviewablePage(page))return;
+                    if(received==null){hlsNotice(getString(R.string.browser_fresh_source_unavailable));return;}
+                    AppSheet result=new AppSheet(this,getString(R.string.browser_fresh_source));
+                    result.content.addView(result.text(getString(R.string.browser_fresh_source_result),14,theme.muted));
+                    TextView body=result.text(received,12,theme.ink);
+                    body.setTypeface(android.graphics.Typeface.MONOSPACE);
+                    body.setTextIsSelectable(true);
+                    result.content.addView(body);
+                    result.action(getString(R.string.browser_workspace_done),true,false,null);
+                    showApproval(result);
+                });
+            });
+        }catch(java.util.concurrent.RejectedExecutionException unavailable){
+            busy.dismiss();
+            hlsNotice(getString(R.string.browser_fresh_source_unavailable));
+        }
+    }
+
     private void readPage(PageContext page,boolean source){
         extractPageText(page,source,text->{
             AppSheet sheet=new AppSheet(this,source?getString(R.string.browser_interface_page_source):getString(R.string.browser_interface_reader_mode));
@@ -2618,9 +2894,125 @@ public class BrowserActivity extends Activity {
         });
     }
 
+    @android.annotation.TargetApi(31)
+    private void choosePageTranslation(PageContext page){
+        if(!reviewablePage(page)||chromeSheetShowing())return;
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_page_translate));
+        sheet.content.addView(sheet.text(getString(R.string.browser_page_translate_intro),14,theme.muted));
+        TextView status=sheet.text(getString(R.string.browser_page_translate_loading),14,theme.muted);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        sheet.content.addView(status);
+        sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        Button translate=sheet.action(getString(R.string.browser_page_translate_start),true,false,null);
+        translate.setEnabled(false);
+        showTranslationApproval(sheet,null);
+        Context app=getApplicationContext();
+        worker.execute(()->{
+            List<BrowserPageTranslation.Pair> installed=BrowserPageTranslation.installed(app);
+            main.post(()->{
+                if(!sheet.isShowing()||!reviewablePage(page))return;
+                if(installed.isEmpty()){
+                    status.setText(R.string.browser_page_translate_unavailable);
+                    return;
+                }
+                java.util.Locale locale=getResources().getConfiguration().getLocales().get(0);
+                java.text.Collator order=java.text.Collator.getInstance(locale);
+                installed.sort((left,right)->{
+                    int first=order.compare(left.from.getDisplayName(locale),right.from.getDisplayName(locale));
+                    return first!=0?first:order.compare(left.to.getDisplayName(locale),right.to.getDisplayName(locale));
+                });
+                List<String> labels=new ArrayList<>();
+                labels.add(getString(R.string.browser_page_translate_select_pair));
+                for(BrowserPageTranslation.Pair pair:installed){
+                    labels.add(getString(R.string.browser_page_translate_pair,pair.from.getDisplayName(locale),
+                            pair.to.getDisplayName(locale)));
+                }
+                android.widget.Spinner options=new android.widget.Spinner(this);
+                android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,
+                        android.R.layout.simple_spinner_item,labels);
+                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                options.setAdapter(adapter);
+                options.setContentDescription(getText(R.string.browser_page_translate_select_pair));
+                options.setMinimumHeight(dp(48));
+                sheet.content.removeView(status);
+                sheet.content.addView(options);
+                options.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+                    @Override public void onItemSelected(android.widget.AdapterView<?> parent,View item,int position,long id){
+                        translate.setEnabled(position>0);
+                    }
+                    @Override public void onNothingSelected(android.widget.AdapterView<?> parent){
+                        translate.setEnabled(false);
+                    }
+                });
+                translate.setOnClickListener(v->{
+                    int selected=options.getSelectedItemPosition()-1;
+                    sheet.dismiss();
+                    if(selected<0||selected>=installed.size()||!reviewablePage(page))return;
+                    extractPageText(page,false,BrowserPageTranslationText.MAX_SOURCE+1,
+                            text->showPageTranslation(page,installed.get(selected),text));
+                });
+            });
+        });
+    }
+
+    @android.annotation.TargetApi(31)
+    private void showPageTranslation(PageContext page,BrowserPageTranslation.Pair pair,String source){
+        if(!reviewablePage(page))return;
+        BrowserPageTranslationText text=new BrowserPageTranslationText(source);
+        BrowserPageTranslation.Session session=new BrowserPageTranslation.Session();
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_page_translate));
+        TextView status=sheet.text(getString(R.string.browser_page_translate_progress),13,theme.muted);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        sheet.content.addView(status);
+        if(text.limited)sheet.content.addView(sheet.text(getString(R.string.browser_page_translate_limited,
+                BrowserPageTranslationText.MAX_SOURCE),13,theme.muted));
+        TextView body=sheet.text(text.original,16,theme.ink);
+        body.setTextIsSelectable(true);
+        body.setSaveFromParentEnabled(false);
+        body.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        body.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+        sheet.content.addView(body);
+        Button toggle=sheet.action(getString(R.string.browser_page_translate_original),false,false,null);
+        toggle.setVisibility(View.GONE);
+        sheet.action(getString(R.string.browser_workspace_done),true,false,null);
+        showTranslationApproval(sheet,session::close);
+        session.start(getApplicationContext(),pair,text,()->sheet.isShowing()&&page.stillCurrent(),translated->{
+            if(!sheet.isShowing()||!page.stillCurrent())return;
+            if(translated==null||translated.equals(text.original)){
+                status.setText(translated==null?R.string.browser_page_translate_failed:R.string.browser_page_translate_unchanged);
+                return;
+            }
+            status.setVisibility(View.GONE);
+            body.setText(translated);
+            toggle.setVisibility(View.VISIBLE);
+            toggle.setOnClickListener(v->{
+                boolean showTranslation=toggle.isSelected();
+                toggle.setSelected(!showTranslation);
+                body.setText(showTranslation?translated:text.original);
+                toggle.setText(showTranslation?R.string.browser_page_translate_original:R.string.browser_page_translate_result);
+            });
+        });
+    }
+
+    private void showTranslationApproval(AppSheet sheet,Runnable onDismiss){
+        pageTranslationSheet=sheet;
+        showApproval(sheet,()->{
+            if(pageTranslationSheet==sheet)pageTranslationSheet=null;
+            if(onDismiss!=null)onDismiss.run();
+        });
+    }
+
+    private void closePageTranslation(){
+        if(pageTranslationSheet!=null)pageTranslationSheet.dismiss();
+    }
+
     private void extractPageText(PageContext page,boolean source,java.util.function.Consumer<String> result){
+        extractPageText(page,source,BrowserSavedPages.TEXT_LIMIT,result);
+    }
+
+    private void extractPageText(PageContext page,boolean source,int limit,java.util.function.Consumer<String> result){
         if(!page.stillCurrent()||!javaScriptEnabled)return;
-        String bound=".slice(0,"+BrowserSavedPages.TEXT_LIMIT+")";
+        String bound=".slice(0,"+limit+")";
         String script=source
                 ?"(document.documentElement?.outerHTML || '')"+bound
                 :"((document.querySelector('article') || document.querySelector('main') || document.body)?.innerText || '')"+bound;
@@ -3088,12 +3480,18 @@ public class BrowserActivity extends Activity {
     }
 
     private void reviewExternalSignIn(PageContext page){
-        if(!reviewablePage(page))return;
-        String address=BrowserExternalLink.signInAddress(page.url);
+        reviewExternalSignIn(page,false);
+    }
+
+    private void reviewExternalSignIn(PageContext page,boolean passwordManager){
+        if(privateWindow()||!reviewablePage(page))return;
+        String address=passwordManager
+                ?BrowserExternalLink.signInAddress("https://"+page.page.getRawAuthority()+"/")
+                :BrowserExternalLink.signInAddress(page.url);
         if(address==null)return;
         closeFind();leaveAddress();
-        AppSheet dialog=new AppSheet(this,getString(R.string.browser_sign_in_title));
-        dialog.content.addView(dialog.text(getString(R.string.browser_sign_in_detail),14,theme.muted));
+        AppSheet dialog=new AppSheet(this,getString(passwordManager?R.string.browser_external_password_manager:R.string.browser_sign_in_title));
+        dialog.content.addView(dialog.text(getString(passwordManager?R.string.browser_external_password_detail:R.string.browser_sign_in_detail),14,theme.muted));
         dialog.content.addView(dialog.text(address,14,theme.ink));
         List<android.content.pm.ResolveInfo> browsers=BrowserExternalLink.signInBrowsers(this,address);
         if(browsers.isEmpty()){
@@ -3291,6 +3689,7 @@ public class BrowserActivity extends Activity {
     }
 
     private void switchTab(BrowserTab tab){
+        closePageTranslation();
         closeHlsReview();
         leaveWebFullscreen(true,false);closeFind();showControls();
         if(active!=tab){
@@ -3336,6 +3735,7 @@ public class BrowserActivity extends Activity {
     }
 
     private void beginNavigation(BrowserTab tab){
+        if(active==tab)closePageTranslation();
         if(active==tab){
             closeHlsReview();leaveWebFullscreen(true,false);closeFind();showControls();
             // A WebView may wait for response headers before reporting any progress.
@@ -3387,6 +3787,7 @@ public class BrowserActivity extends Activity {
     }
 
     private final class PageContext {
+        final Object mediaReportToken=new Object();
         final BrowserTab tab=active;
         final WebView view=web;
         final URI page;
@@ -3400,10 +3801,24 @@ public class BrowserActivity extends Activity {
     }
 
     private PageContext currentPage(){
-        if(!foreground||showingQueue||web==null||active.site==null)return null;
+        if(!foreground||showingQueue||web==null||active==null)return null;
         String url=web.getUrl();
         URI validated=BrowserRules.browsingHttps(url);
-        return validated!=null&&validated.equals(active.site)?new PageContext(validated,url):null;
+        if(active.site==null){
+            if(active.handoffBlocked||web.getProgress()!=100||!sameWebOrigin(validated,active.navigationOrigin))return null;
+            WebHistoryItem entry=web.copyBackForwardList().getCurrentItem();
+            if(entry==null||!url.equals(entry.getUrl()))return null;
+        }else if(!sameWebOrigin(validated,active.site))return null;
+        if(!validated.equals(active.site)){
+            active.site=validated;
+            active.loadedAddress=url;
+            storeTabs();
+        }
+        return new PageContext(validated,url);
+    }
+
+    private static boolean sameWebOrigin(URI first,URI second){
+        return first!=null&&second!=null&&first.getRawAuthority().equals(second.getRawAuthority());
     }
 
     private boolean onPageLongPress(BrowserTab tab,WebView view){
@@ -3440,7 +3855,9 @@ public class BrowserActivity extends Activity {
         }
         if(!privateWindow()){
             sheetRow(sheet,getString(R.string.browser_interface_download_link),R.drawable.ic_archive,GroupedSurface.END,false,()->{
-                sheet.dismiss();if(context.stillCurrent())offer(link.toASCIIString(),null,null,-1);
+                sheet.dismiss();
+                if(context.stillCurrent())offer(link.toASCIIString(),null,null,-1,null,null,
+                        context.view.getSettings().getUserAgentString(),context,false);
             });
             TextView note=sheet.text(getString(R.string.browser_interface_download_link_hint),12,theme.muted);
             note.setPaddingRelative(dp(8),dp(8),dp(8),0);sheet.content.addView(note);
@@ -3463,6 +3880,8 @@ public class BrowserActivity extends Activity {
             context.view.evaluateJavascript(BrowserHlsDiscovery.SCRIPT,result->{
                 if(!reviewablePage(context)||chromeSheetShowing())return;
                 List<URI> candidates=BrowserHlsDiscovery.parse(result);
+                BrowserMediaTrace trace=armedMediaSupport(context);
+                if(trace!=null)trace.count(BrowserMediaTrace.Stage.DETECTION,BrowserMediaTrace.Code.CANDIDATES,candidates.size());
                 AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_hls_video));
                 sheet.content.addView(sheet.text(candidates.isEmpty()
                         ?getString(R.string.browser_interface_hls_no_public_playlist)
@@ -3472,13 +3891,30 @@ public class BrowserActivity extends Activity {
                     sheetRow(sheet,(i+1)+". "+candidate.getHost()+" · "+hlsFilename(candidate),
                             R.drawable.ic_video,GroupedSurface.position(i,candidates.size()),false,()->{
                                 sheet.dismiss();
-                                inspectHls(context,candidate,null,null,null);
+                                inspectHls(context,candidate,null,null,null,null,
+                                        takeMediaSupport(context,BrowserMediaTrace.Code.HLS_SELECTED));
                             });
                 }
                 sheet.action(getString(R.string.browser_workspace_done),false,false,null);
                 showHlsSheet(sheet);
             });
         }catch(RuntimeException unavailable){hlsNotice(getString(R.string.browser_interface_hls_check_failed));}
+    }
+
+    private void inspectCapturedHls(PageContext page,BrowserMediaEvidence.Row row,
+            BrowserDownloadProtocol.PlaybackContext playback,BrowserMediaTrace trace){
+        if(row.master==null){
+            inspectHls(page,row.address,null,null,playback,null,trace);
+            return;
+        }
+        byte[] response=page.tab.mediaEvidence.observedManifest(page.tab.mediaGeneration,row.master,playback.origin);
+        BrowserHlsPlan.Playlist master=BrowserHlsPlan.observedMaster(row.master,response,row.address);
+        if(master==null){
+            inspectHls(page,row.master,null,null,playback,row.address,trace);
+            return;
+        }
+        if(trace!=null)trace.note(BrowserMediaTrace.Stage.INSPECT_MASTER,BrowserMediaTrace.Code.WEBVIEW_PLAYLIST);
+        inspectHls(page,row.address,master,master.variantAt(row.address),playback,null,trace);
     }
 
     private void inspectObservedPlaylists(PageContext page,java.util.Map<URI,URI> observed){
@@ -3507,6 +3943,9 @@ public class BrowserActivity extends Activity {
             int result=found;
             main.post(()->{
                 if(hlsSheet!=checking||!page.stillCurrent())return;
+                BrowserMediaTrace trace=armedMediaSupport(page);
+                if(trace!=null)trace.count(BrowserMediaTrace.Stage.DETECTION,result==0
+                        ?BrowserMediaTrace.Code.NO_OBSERVED_PLAYLIST:BrowserMediaTrace.Code.CANDIDATES,result);
                 closeHlsReview();
                 if(result==0)hlsNotice(getString(R.string.browser_interface_hls_no_observed_playlist));
                 else inspectMedia(page);
@@ -3521,40 +3960,120 @@ public class BrowserActivity extends Activity {
 
     private void inspectHls(PageContext context,URI url,BrowserHlsPlan.Playlist master,BrowserHlsPlan.Variant variant,
             BrowserDownloadProtocol.PlaybackContext playback,URI expectedQuality){
+        inspectHls(context,url,master,variant,playback,expectedQuality,null);
+    }
+
+    private void inspectHls(PageContext context,URI url,BrowserHlsPlan.Playlist master,BrowserHlsPlan.Variant variant,
+            BrowserDownloadProtocol.PlaybackContext playback,URI expectedQuality,BrowserMediaTrace trace){
+        inspectHls(context,url,master,variant,playback,expectedQuality,trace,false);
+    }
+
+    private void inspectHls(PageContext context,URI url,BrowserHlsPlan.Playlist master,BrowserHlsPlan.Variant variant,
+            BrowserDownloadProtocol.PlaybackContext playback,URI expectedQuality,BrowserMediaTrace trace,
+            boolean reviewedCapture){
         if(!reviewablePage(context))return;
         AppSheet loading=new AppSheet(this,getString(R.string.browser_interface_hls_check_playlist));
         loading.content.addView(loading.text(getString(R.string.browser_interface_hls_review_notice, url.getHost()),13,theme.muted));
-        loading.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        loading.action(getString(R.string.browser_workspace_cancel),false,false,()->{
+            if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.CANCELLED);
+        });
         showHlsSheet(loading);
-        hlsInspection=BrowserHlsJob.inspect(url,master,variant,playback,(request,plan,error)->main.post(()->{
+        long generation=context.tab.mediaGeneration;
+        java.util.function.Function<URI,byte[]> observed=reviewedCapture&&playback!=null
+                ?address->context.tab.mediaEvidence.observedManifest(generation,address,playback.origin):null;
+        hlsInspection=BrowserHlsJob.inspect(url,master,variant,playback,expectedQuality!=null,reviewedCapture,observed,trace,(request,plan,error)->main.post(()->{
             if(hlsInspection!=request)return;
             boolean show=hlsSheet==loading&&loading.isShowing()&&reviewablePage(context);
             closeHlsReview();
             if(!show)return;
-            if(plan==null){hlsNotice(BrowserDownloadMessages.display(this,error));return;}
+            if(plan==null){
+                if(!reviewedCapture&&playback!=null
+                        &&(BrowserHlsPlan.CAPTURED_FMP4_PUBLIC_ONLY.equals(error)
+                        ||BrowserDownloadProtocol.missingFile(error))
+                        &&offerReviewedHlsCapture(context,url,master,variant,playback,expectedQuality,trace))return;
+                if(playback!=null&&BrowserHlsPlan.CAPTURED_FMP4_PUBLIC_ONLY.equals(error)
+                        &&(master!=null||expectedQuality==null||url.equals(expectedQuality))
+                        &&offerPublicHlsRetry(context,url,master,variant,trace))return;
+                hlsNotice(BrowserDownloadMessages.display(this,error));return;
+            }
+            if(expectedQuality!=null&&!plan.isMaster()){
+                if(trace!=null)trace.note(BrowserMediaTrace.Stage.INSPECT_MASTER,BrowserMediaTrace.Code.NO_EXACT_PUBLIC_QUALITY);
+                hlsNotice(getString(R.string.browser_interface_hls_public_quality_missing));return;
+            }
             if(plan.isMaster()){
-                for(BrowserHlsPlan.Variant candidate:plan.variants){
-                    if(candidate.uri.equals(expectedQuality)){
-                        inspectHls(context,candidate.uri,plan,candidate,playback);
-                        return;
-                    }
+                BrowserHlsPlan.Variant exact=plan.variantAt(expectedQuality);
+                if(exact!=null){
+                    inspectHls(context,exact.uri,plan,exact,playback,null,trace,reviewedCapture);
+                    return;
+                }
+                if(expectedQuality!=null){
+                    if(trace!=null)trace.note(BrowserMediaTrace.Stage.INSPECT_MASTER,BrowserMediaTrace.Code.NO_EXACT_PUBLIC_QUALITY);
+                    hlsNotice(getString(R.string.browser_interface_hls_public_quality_missing));return;
                 }
                 AppSheet variants=new AppSheet(this,getString(R.string.browser_interface_hls_choose_quality));
                 for(int i=0;i<plan.variants.size();i++){
                     BrowserHlsPlan.Variant option=plan.variants.get(i);
                     sheetRow(variants,hlsQuality(option),R.drawable.ic_video,GroupedSurface.position(i,plan.variants.size()),false,()->{
-                        variants.dismiss();inspectHls(context,option.uri,plan,option,playback);
+                        variants.dismiss();inspectHls(context,option.uri,plan,option,playback,null,trace,reviewedCapture);
                     });
                 }
                 variants.action(getString(R.string.browser_workspace_cancel),false,false,null);
                 showHlsSheet(variants);
-            }else confirmHls(context,plan,variant,playback);
+            }else confirmHls(context,plan,variant,playback,trace);
         }));
     }
 
+    private boolean offerReviewedHlsCapture(PageContext context,URI selected,BrowserHlsPlan.Playlist master,
+            BrowserHlsPlan.Variant variant,BrowserDownloadProtocol.PlaybackContext playback,URI expectedQuality,
+            BrowserMediaTrace trace){
+        long generation=context.tab.mediaGeneration;
+        URI observedSource=master==null?selected:master.uri;
+        if(privateWindow()||!reviewablePage(context)
+                ||!BrowserHlsPlan.reviewedFragmentAddress(selected,playback.origin)
+                ||!BrowserHlsPlan.browserOriginAllowsFragment(context.page,selected,playback.origin)
+                &&context.tab.mediaEvidence.observedManifest(generation,selected,playback.origin)==null
+                &&context.tab.mediaEvidence.observedManifest(generation,observedSource,playback.origin)==null
+                ||master!=null&&(!BrowserHlsPlan.sameCanonicalPlaylistOrigin(master.uri,selected)
+                        ||variant==null||!master.variants.contains(variant)||!selected.equals(variant.uri))
+                ||expectedQuality!=null&&!BrowserHlsPlan.sameCanonicalPlaylistOrigin(selected,expectedQuality))return false;
+        AppSheet review=new AppSheet(this,getString(R.string.browser_interface_hls_check_capture));
+        review.content.addView(review.text(getString(R.string.browser_interface_hls_check_capture_detail),14,theme.muted));
+        review.content.addView(review.text(selected.getHost(),13,theme.ink));
+        review.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        review.action(getString(R.string.browser_interface_hls_check_capture),true,false,null).setOnClickListener(clicked->{
+            if(hlsSheet!=review||!review.isShowing()||privateWindow()||!reviewablePage(context))return;
+            closeHlsReview();
+            inspectHls(context,selected,master,variant,playback,expectedQuality,trace,true);
+        });
+        showHlsSheet(review);
+        return true;
+    }
+
+    private boolean offerPublicHlsRetry(PageContext context,URI selected,BrowserHlsPlan.Playlist master,
+            BrowserHlsPlan.Variant variant,BrowserMediaTrace trace){
+        if(privateWindow()||!reviewablePage(context))return false;
+        BrowserHlsPlan.PublicRetry retry=BrowserHlsPlan.publicRetry(selected,master,variant);
+        if(retry==null)return false;
+        AppSheet review=new AppSheet(this,getString(R.string.browser_interface_hls_public_retry));
+        review.content.addView(review.text(getString(R.string.browser_interface_hls_public_retry_detail),14,theme.muted));
+        review.content.addView(review.text(retry.entry.toASCIIString(),13,theme.ink));
+        if(retry.quality!=null)review.content.addView(review.text(retry.quality.toASCIIString(),13,theme.ink));
+        review.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        review.action(getString(R.string.browser_interface_hls_public_retry),true,false,null).setOnClickListener(clicked->{
+            if(hlsSheet!=review||!review.isShowing()||privateWindow()||!reviewablePage(context))return;
+            closeHlsReview();
+            // Exactly the reviewed public URL(s). Never forward captured headers, cookies or sign-in.
+            if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.PUBLIC_RETRY);
+            inspectHls(context,retry.entry,null,null,null,retry.quality,trace);
+        });
+        showHlsSheet(review);
+        return true;
+    }
+
     private void confirmHls(PageContext context,BrowserHlsPlan.Playlist plan,BrowserHlsPlan.Variant variant,
-            BrowserDownloadProtocol.PlaybackContext playback){
+            BrowserDownloadProtocol.PlaybackContext playback,BrowserMediaTrace trace){
         if(!reviewablePage(context))return;
+        if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.WAITING_CONFIRMATION);
         BrowserDownloadService.Job refresh=refreshJob(true);
         AppSheet review=new AppSheet(this,refresh==null?getString(R.string.browser_interface_hls_save_review):getString(R.string.browser_download_use_link));
         String item=hlsFilename(plan.uri);
@@ -3572,24 +4091,30 @@ public class BrowserActivity extends Activity {
         int segments=plan.segments.size()+(includesAudio?plan.audio.segments.size():0);
         review.content.addView(review.text(getString(R.string.browser_interface_hls_plan, variant==null?"HLS":hlsQuality(variant), segments, seconds),13,theme.muted));
         if(includesAudio)review.content.addView(review.text(getString(R.string.browser_interface_hls_video_audio),13,theme.muted));
+        else if(plan.fragmented()&&!plan.captured)review.content.addView(review.text(
+                getString(R.string.browser_interface_hls_fragmented_video_only),13,theme.muted));
         if(refresh==null&&playback!=null){
             sheetRow(review,getString(R.string.browser_interface_hls_play),R.drawable.ic_play,GroupedSurface.SINGLE,false,()->{
                 review.dismiss();
                 if(reviewablePage(context))startActivity(BrowserPlaybackActivity.intent(this,plan,playback,title));
             });
         }
-        review.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        review.action(getString(R.string.browser_workspace_cancel),false,false,()->{
+            if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.CANCELLED);
+        });
         review.action(refresh==null?getString(R.string.browser_interface_hls_save):getString(R.string.browser_download_use_link),true,false,()->{
             if(!reviewablePage(context)||Build.VERSION.SDK_INT<29)return;
+            if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.APPROVED);
             if(refresh!=null){
-                if(!BrowserDownloadService.watch(this,refresh)||!refresh.hls.refresh(plan,playback)){
+                if(!BrowserDownloadService.refreshHls(this,refresh,plan,playback)){
                     hlsNotice(getString(R.string.browser_download_refresh_failed));return;
                 }
                 refreshDownloadId=null;
                 showDownloadQueue();
                 return;
             }
-            startBrowserDownload(null,new BrowserHlsJob(getApplicationContext(),plan,destination,playback),context.page);
+            startBrowserDownload(null,new BrowserHlsJob(getApplicationContext(),plan,destination,playback)
+                    .withDiagnostics(trace),context.page);
         });
         showHlsSheet(review);
     }
@@ -3655,14 +4180,61 @@ public class BrowserActivity extends Activity {
                 showMediaChoices(context,BrowserMediaChoices.parse(evaluation,context.page));
             });
         }catch(RuntimeException unavailable){
-            if(context.stillCurrent())android.widget.Toast.makeText(this,
-                    getString(R.string.browser_interface_inspect_media_failed),android.widget.Toast.LENGTH_SHORT).show();
+            if(context.stillCurrent()&&!chromeSheetShowing()){
+                showMediaChoices(context,Collections.emptyList(),true);
+            }
         }
     }
 
+    private BrowserMediaTrace armedMediaSupport(PageContext context){
+        return !privateWindow()&&context.mediaReportToken==armedMediaSupport&&context.stillCurrent()
+                &&mediaSupportTrace!=null&&mediaSupportTrace.active()?mediaSupportTrace:null;
+    }
+
+    private BrowserMediaTrace takeMediaSupport(PageContext context,BrowserMediaTrace.Code code){
+        BrowserMediaTrace trace=armedMediaSupport(context);
+        if(trace==null)return null;
+        armedMediaSupport=null;
+        trace.note(BrowserMediaTrace.Stage.DETECTION,code);
+        return trace;
+    }
+
+    private void clearMediaSupport(){
+        if(mediaSupportTrace!=null)mediaSupportTrace.erase();
+        mediaSupportTrace=null;armedMediaSupport=null;
+    }
+
+    private void viewMediaSupport(){
+        BrowserMediaTrace trace=mediaSupportTrace;
+        if(privateWindow()||trace==null||!trace.active())return;
+        String report=trace.report();
+        if(report.isEmpty())return;
+        AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_media_report_title));
+        TextView body=sheet.text(report,12,theme.ink);
+        body.setTextIsSelectable(true);
+        body.setTypeface(android.graphics.Typeface.MONOSPACE);
+        sheet.content.addView(body);
+        sheetRow(sheet,getString(R.string.browser_interface_media_report_copy),R.drawable.ic_paste,
+                GroupedSurface.SINGLE,false,()->{
+                    if(privateWindow()||trace!=mediaSupportTrace||!trace.active())return;
+                    ClipboardManager clipboard=getSystemService(ClipboardManager.class);
+                    if(clipboard!=null)clipboard.setPrimaryClip(ClipData.newPlainText(
+                            getString(R.string.browser_interface_media_report_title),trace.report()));
+                });
+        sheet.action(getString(R.string.browser_interface_media_report_clear),false,false,this::clearMediaSupport);
+        sheet.action(getString(R.string.browser_workspace_done),true,false,null);
+        showHlsSheet(sheet);
+    }
+
     private void showMediaChoices(PageContext context,List<BrowserMediaChoices.Choice> choices){
+        showMediaChoices(context,choices,false);
+    }
+
+    private void showMediaChoices(PageContext context,List<BrowserMediaChoices.Choice> choices,boolean scriptFailed){
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_video_downloads));
-        List<BrowserMediaEvidence.Row> captured=context.tab.mediaEvidence.reviewRows(context.tab.mediaGeneration);
+        if(scriptFailed)sheet.content.addView(sheet.text(
+                getString(R.string.browser_interface_inspect_media_failed),13,theme.muted));
+        List<BrowserMediaEvidence.Row> captured=reviewableMedia(context.tab);
         if(captured.isEmpty()&&choices.isEmpty()){
             TextView note=sheet.text(getString(R.string.browser_interface_media_empty),13,theme.muted);
             note.setPaddingRelative(dp(8),dp(4),dp(8),dp(12));sheet.content.addView(note);
@@ -3674,34 +4246,49 @@ public class BrowserActivity extends Activity {
             }
         }
         List<BrowserMediaChoices.Choice> declared=new ArrayList<>();
+        List<Runnable> sizeChecks=new ArrayList<>();
         for(BrowserMediaChoices.Choice choice:choices){
             if(!activeVideoFiles.contains(choice.url))declared.add(choice);
         }
         for(int i=0;i<captured.size();i++){
             BrowserMediaEvidence.Row item=captured.get(i);
-            URI frameOrigin=context.tab.mediaEvidence.originForRow(context.tab.mediaGeneration,item);
+            long generation=context.tab.mediaGeneration;
+            BrowserMediaEvidence evidence=context.tab.mediaEvidence;
+            URI frameOrigin=evidence.originForRow(generation,item);
+            URI referer=evidence.observedReferer(generation,item.address);
+            if(referer==null&&item.master!=null)referer=evidence.observedReferer(generation,item.master);
             BrowserDownloadProtocol.PlaybackContext playback=frameOrigin==null?null:
-                    new BrowserDownloadProtocol.PlaybackContext(frameOrigin,context.view.getSettings().getUserAgentString());
+                    new BrowserDownloadProtocol.PlaybackContext(frameOrigin,context.view.getSettings().getUserAgentString(),referer);
             boolean hls=item.kind==BrowserMediaEvidence.Kind.HLS;
+            boolean dash=item.kind==BrowserMediaEvidence.Kind.DASH;
             String title=capturedMediaTitle(item);
-            long estimate=context.tab.mediaEvidence.estimatedBytes(context.tab.mediaGeneration,item);
-            String size=estimate>0?getString(R.string.browser_interface_estimated_size, Formatter.formatShortFileSize(this,estimate)):getString(R.string.browser_interface_size_unknown);
+            String size=item.verifiedBytes>0?Formatter.formatShortFileSize(this,item.verifiedBytes)
+                    :estimatedMediaSize(context.tab,item,captured);
             Button row=sheetRow(sheet,title+"\n"+size,R.drawable.ic_video,GroupedSurface.position(i,captured.size()),false,()->{
                 sheet.dismiss();
                 if(!context.stillCurrent())return;
                 if(hls){
+                    BrowserMediaTrace trace=takeMediaSupport(context,BrowserMediaTrace.Code.HLS_SELECTED);
                     if(Build.VERSION.SDK_INT>=29&&playback!=null&&BrowserHlsPlan.capturedAddress(item.address)!=null){
-                        if(item.master==null)inspectHls(context,item.address,null,null,playback);
-                        else inspectHls(context,item.master,null,null,playback,item.address);
-                    }else hlsNotice(getString(R.string.browser_captured_unavailable));
+                        inspectCapturedHls(context,item,playback,trace);
+                    }else{
+                        if(trace!=null)trace.note(BrowserMediaTrace.Stage.INSPECT_ENTRY,BrowserMediaTrace.Code.UNSUPPORTED);
+                        hlsNotice(getString(R.string.browser_captured_unavailable));
+                    }
+                }else if(dash){
+                    BrowserDashExportSheet.show(this,item.address,null);
                 }else if(item.kind==BrowserMediaEvidence.Kind.DIRECT){
-                    if(Build.VERSION.SDK_INT>=29&&playback!=null)confirmCapturedVideo(context,item,playback);
+                    BrowserMediaTrace trace=takeMediaSupport(context,BrowserMediaTrace.Code.DIRECT_HANDOFF);
+                    if(Build.VERSION.SDK_INT>=29&&playback!=null)confirmCapturedVideo(context,item,playback,trace);
                     else hlsNotice(getString(R.string.browser_captured_unavailable));
-                }else if(playback!=null)confirmCapturedSubtitle(context,item,playback);
-                else offer(item.address.toASCIIString(),null,"text/vtt",-1);
+                }else{
+                    BrowserMediaTrace trace=takeMediaSupport(context,BrowserMediaTrace.Code.SUBTITLE_HANDOFF);
+                    if(playback!=null)confirmCapturedSubtitle(context,item,playback,trace);
+                    else offer(item.address.toASCIIString(),null,"text/vtt",-1,context,trace);
+                }
             });
-            if(i<12&&playback!=null&&!hls)resolveMediaSize(sheet,row,title,item.address,playback,
-                    item.kind==BrowserMediaEvidence.Kind.SUBTITLE);
+            if(playback!=null&&!hls&&!dash&&item.verifiedBytes<=0)sizeChecks.add(()->resolveMediaSize(sheet,row,title,item.address,playback,
+                    item.kind==BrowserMediaEvidence.Kind.SUBTITLE));
         }
         for(int i=0;i<declared.size();i++){
             BrowserMediaChoices.Choice choice=declared.get(i);
@@ -3722,60 +4309,126 @@ public class BrowserActivity extends Activity {
             row.setFocusable(true);
             row.setOnClickListener(v->{
                 sheet.dismiss();
-                if(context.stillCurrent()&&BrowserDownloadProtocol.direct(choice.url.toASCIIString())!=null)
-                    offer(choice.url.toASCIIString(),null,choice.mime,-1,context);
+                if(context.stillCurrent()&&BrowserDownloadProtocol.direct(choice.url.toASCIIString())!=null){
+                    BrowserMediaTrace trace=takeMediaSupport(context,BrowserMediaTrace.Code.DIRECT_HANDOFF);
+                    offer(choice.url.toASCIIString(),null,choice.mime,-1,context,trace);
+                }
             });
             GroupedSurface.bind(row,theme,GroupedSurface.position(i,declared.size()),false);
             LinearLayout.LayoutParams spacing=new LinearLayout.LayoutParams(-1,-2);spacing.bottomMargin=dp(2);
             sheet.content.addView(row,spacing);
-            if(i<6)resolveMediaSize(sheet,details,description,choice.url,
-                    new BrowserDownloadProtocol.PlaybackContext(context.page,context.view.getSettings().getUserAgentString()),false);
+            BrowserDownloadProtocol.PlaybackContext playback=new BrowserDownloadProtocol.PlaybackContext(
+                    context.page,context.view.getSettings().getUserAgentString());
+            sizeChecks.add(()->resolveMediaSize(sheet,details,description,choice.url,playback,false));
         }
         if(Build.VERSION.SDK_INT>=29&&reviewablePage(context))
             sheetRow(sheet,getString(R.string.browser_interface_check_hls),R.drawable.ic_video,GroupedSurface.SINGLE,false,()->{
                 sheet.dismiss();discoverHls(context);
             });
+        if(!privateWindow()){
+            sheetRow(sheet,getString(R.string.browser_interface_media_report_start),R.drawable.ic_document,
+                    GroupedSurface.SINGLE,false,()->{
+                        if(mediaPicker!=sheet||!sheet.isShowing()||!context.stillCurrent()||privateWindow())return;
+                        clearMediaSupport();
+                        BrowserMediaTrace trace=new BrowserMediaTrace();
+                        mediaSupportTrace=trace;armedMediaSupport=context.mediaReportToken;
+                        int hlsCount=0;
+                        for(BrowserMediaEvidence.Row item:captured)if(item.kind==BrowserMediaEvidence.Kind.HLS)hlsCount++;
+                        trace.count(BrowserMediaTrace.Stage.DETECTION,BrowserMediaTrace.Code.CAPTURED_HLS,hlsCount);
+                        trace.count(BrowserMediaTrace.Stage.DETECTION,BrowserMediaTrace.Code.CAPTURED_FILES,captured.size()-hlsCount);
+                        trace.count(BrowserMediaTrace.Stage.DETECTION,BrowserMediaTrace.Code.DECLARED_FILES,declared.size());
+                        if(!javaScriptEnabled)trace.note(BrowserMediaTrace.Stage.DETECTION,BrowserMediaTrace.Code.PAGE_SCRIPT_DISABLED);
+                        if(scriptFailed)trace.note(BrowserMediaTrace.Stage.DETECTION,BrowserMediaTrace.Code.SCRIPT_FAILED);
+                        if(captured.isEmpty()&&declared.isEmpty())
+                            trace.note(BrowserMediaTrace.Stage.DETECTION,BrowserMediaTrace.Code.NO_CANDIDATES);
+                        hlsNotice(getString(R.string.browser_interface_media_report_started));
+                    });
+            sheetRow(sheet,getString(R.string.browser_interface_media_report_view),R.drawable.ic_document,
+                    GroupedSurface.SINGLE,false,()->{
+                        if(mediaSupportTrace!=null&&mediaSupportTrace.active()){
+                            sheet.dismiss();viewMediaSupport();
+                        }else hlsNotice(getString(R.string.browser_interface_media_report_empty));
+                    });
+        }
         sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         mediaPicker=sheet;
-        sheet.setOnDismissListener(d->{if(mediaPicker==sheet)mediaPicker=null;});
+        List<java.util.concurrent.Future<?>> pendingSizes=new ArrayList<>(2);
+        sheet.setOnDismissListener(d->{
+            if(mediaPicker==sheet)mediaPicker=null;
+            for(java.util.concurrent.Future<?> pending:pendingSizes)pending.cancel(true);
+        });
         sheet.show();
+        for(int lane=0;lane<Math.min(2,sizeChecks.size());lane++){
+            int start=lane;
+            pendingSizes.add(mediaSizeWorker.submit(()->{
+                for(int i=start;i<sizeChecks.size()&&!Thread.currentThread().isInterrupted();i+=2)sizeChecks.get(i).run();
+            }));
+        }
     }
 
     private String detailsWithUnknownSize(String details){return details+" · "+getString(R.string.browser_interface_size_unknown);}
 
+    private String estimatedMediaSize(BrowserTab tab,BrowserMediaEvidence.Row row,List<BrowserMediaEvidence.Row> choices){
+        long first=tab.mediaEvidence.estimatedBytes(tab.mediaGeneration,row),last=first;
+        if(row.adaptive){
+            for(BrowserMediaEvidence.Row variant:choices){
+                if(!row.address.equals(variant.master))continue;
+                long estimate=tab.mediaEvidence.estimatedBytes(tab.mediaGeneration,variant);
+                if(estimate<=0)continue;
+                if(first<=0||estimate<first)first=estimate;
+                last=Math.max(last,estimate);
+            }
+        }
+        if(first<=0)return getString(R.string.browser_interface_size_unknown);
+        String amount=Formatter.formatShortFileSize(this,first);
+        if(last>first)amount+=" – "+Formatter.formatShortFileSize(this,last);
+        return getString(R.string.browser_interface_estimated_size,amount);
+    }
+
     private void resolveMediaSize(AppSheet sheet,TextView row,String label,URI uri,
             BrowserDownloadProtocol.PlaybackContext playback,boolean subtitle){
-        java.lang.ref.WeakReference<AppSheet> pending=new java.lang.ref.WeakReference<>(sheet);
-        java.lang.ref.WeakReference<TextView> target=new java.lang.ref.WeakReference<>(row);
-        mediaProbeWorker.execute(()->{
             BrowserDownloadProtocol.Gate gate=()->{
-                if(Thread.currentThread().isInterrupted()||pending.get()==null)throw new java.io.InterruptedIOException();
+                if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException();
             };
             try{
-                byte[] request=BrowserDownloadProtocol.capturedMetadataRequest(uri,playback);
-                try(BrowserPublicTls.Link link=BrowserPublicTls.open(BrowserDownloadProtocol.capturedTlsAddress(uri),gate,socket->{})){
-                    link.output().write(request);
-                    link.output().flush();
-                    long bytes=BrowserDownloadProtocol.mediaLength(BrowserDownloadProtocol.readHead(link.input),subtitle);
-                    if(bytes<0)return;
-                    main.post(()->{
-                        AppSheet activeSheet=pending.get();
-                        TextView text=target.get();
-                        if(activeSheet!=null&&activeSheet==mediaPicker&&activeSheet.isShowing()&&text!=null)
-                            text.setText(label+(text instanceof Button?"\n":" · ")+Formatter.formatShortFileSize(this,bytes));
-                    });
+                long size;
+                try{
+                    BrowserDownloadProtocol.Head head=readMediaHead(uri,playback,gate,true);
+                    size=head.status==200?BrowserDownloadProtocol.mediaLength(head,subtitle)
+                            :BrowserDownloadProtocol.mediaRangeLength(head,subtitle);
                 }
+                catch(BrowserDownloadProtocol.Rejected unavailable){size=-1;}
+                if(size<0)size=BrowserDownloadProtocol.mediaLength(readMediaHead(uri,playback,gate,false),subtitle);
+                if(size<0)return;
+                long bytes=size;
+                main.post(()->{
+                    if(mediaPicker==sheet&&sheet.isShowing())
+                        row.setText(label+(row instanceof Button?"\n":" · ")+Formatter.formatShortFileSize(this,bytes));
+                });
             }catch(IOException|RuntimeException unavailable){/* The size is optional. */}
-        });
+    }
+
+    private BrowserDownloadProtocol.Head readMediaHead(URI uri,BrowserDownloadProtocol.PlaybackContext playback,
+            BrowserDownloadProtocol.Gate gate,boolean range)throws IOException{
+        try(BrowserPublicTls.HttpResponse response=BrowserPublicTls.openDownload(uri,gate,socket->{},null,null,null,true,
+                address->range?BrowserDownloadProtocol.capturedSizeRangeRequest(address,playback)
+                        :BrowserDownloadProtocol.capturedMetadataRequest(address,playback))){
+            return response.head;
+        }
     }
 
     private String capturedMediaTitle(BrowserMediaEvidence.Row item){
         if(item.adaptive)return getString(R.string.browser_captured_adaptive);
+        if(item.kind==BrowserMediaEvidence.Kind.DASH)return getString(R.string.browser_dash_title);
         if(item.kind==BrowserMediaEvidence.Kind.HLS){
             return item.resolution.isEmpty()?getString(R.string.browser_captured_playlist)
                     :getString(R.string.browser_captured_quality,item.resolution);
         }
         if(item.kind==BrowserMediaEvidence.Kind.DIRECT){
+            if(!"video/mp4".equals(item.mediaMime)){
+                String format=BrowserDownloadProtocol.mediaExtension(item.mediaMime).toUpperCase(java.util.Locale.ROOT);
+                return item.resolution.isEmpty()?format:format+" · "+item.resolution;
+            }
             return item.label.isEmpty()?getString(R.string.browser_captured_mp4_quality,item.resolution)
                     :getString(R.string.browser_captured_mp4_duration,item.resolution,item.label);
         }
@@ -3786,7 +4439,8 @@ public class BrowserActivity extends Activity {
     }
 
     private void confirmCapturedSubtitle(PageContext page,BrowserMediaEvidence.Row subtitle,
-            BrowserDownloadProtocol.PlaybackContext playback){
+            BrowserDownloadProtocol.PlaybackContext playback,BrowserMediaTrace trace){
+        if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.WAITING_CONFIRMATION);
         String path=subtitle.address.getPath();
         String filename=path.substring(path.lastIndexOf('/')+1);
         if(!filename.toLowerCase(java.util.Locale.ROOT).endsWith(".vtt"))
@@ -3799,8 +4453,11 @@ public class BrowserActivity extends Activity {
         sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
         sheet.action(refresh==null?getString(R.string.browser_interface_subtitle_save):getString(R.string.browser_download_use_link),true,false,()->{
             if(!page.stillCurrent())return;
-            if(refresh==null)startBrowserDownload(
-                    new BrowserDirectDownload(getApplicationContext(),subtitle.address,name,playback,true),null,page.page);
+            if(refresh==null){
+                if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.APPROVED);
+                startBrowserDownload(new BrowserDirectDownload(getApplicationContext(),subtitle.address,name,playback,true)
+                        .withDiagnostics(trace),null,page.page);
+            }
             else if(refresh.direct.isSubtitle())useRefreshedDirect(refresh,subtitle.address,playback);
             else hlsNotice(getString(R.string.browser_interface_choose_replacement_video));
         });
@@ -3808,17 +4465,28 @@ public class BrowserActivity extends Activity {
     }
 
     private void confirmCapturedVideo(PageContext context,BrowserMediaEvidence.Row item,
-            BrowserDownloadProtocol.PlaybackContext playback){
+            BrowserDownloadProtocol.PlaybackContext playback,BrowserMediaTrace trace){
+        if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.WAITING_CONFIRMATION);
         String path=item.address.getPath();
         String token=UUID.randomUUID().toString().replace("-","").substring(0,12);
-        String name=BrowserRules.preferredDownloadName(path.substring(path.lastIndexOf('/')+1),token);
+        String filename=path.substring(path.lastIndexOf('/')+1);
+        String extension="."+BrowserDownloadProtocol.mediaExtension(item.mediaMime);
+        if(!filename.toLowerCase(java.util.Locale.ROOT).endsWith(extension)){
+            String title=context.view.getTitle();
+            if(title!=null&&!title.trim().isEmpty())filename=title.trim()+(item.resolution.isEmpty()?"":" - "+item.resolution);
+            if(filename.isEmpty())filename=getString(R.string.browser_interface_video);
+            filename+=extension;
+        }
+        String name=BrowserRules.preferredDownloadName(filename,token);
         BrowserDownloadService.Job refresh=refreshJob(false);
-        AppSheet sheet=new AppSheet(this,getString(refresh==null?R.string.browser_captured_save_mp4:R.string.browser_download_use_link));
+        int review="video/mp4".equals(item.mediaMime)?R.string.browser_captured_save_mp4:R.string.browser_interface_download_review;
+        AppSheet sheet=new AppSheet(this,getString(refresh==null?review:R.string.browser_download_use_link));
         sheet.content.addView(sheet.text(capturedMediaTitle(item),15,theme.ink));
         sheet.content.addView(sheet.text(name,13,theme.muted));
+        if(item.verifiedBytes>0)sheet.content.addView(sheet.text(Formatter.formatShortFileSize(this,item.verifiedBytes),13,theme.muted));
         sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
         sheet.action(getString(refresh==null?R.string.browser_captured_save_action:R.string.browser_download_use_link),true,false,()->{
-            if(context.stillCurrent())startDirect(item.address,name,playback);
+            if(context.stillCurrent())startDirect(item.address,name,playback,trace);
         });
         showApproval(sheet);
     }
@@ -3866,6 +4534,79 @@ public class BrowserActivity extends Activity {
         sheetRow(sheet,getString(R.string.browser_interface_import_link_list),R.drawable.ic_document,GroupedSurface.END,false,
                 ()->{sheet.dismiss();chooseTextFile(IMPORT_LINKS);});
         sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);sheet.show();
+    }
+
+    boolean torrentReviewEnabled(){
+        return !privateWindow()&&BrowserTorrentReviewSheet.available(this)
+                &&getSharedPreferences("browser-download-options",MODE_PRIVATE).getBoolean(TORRENT_REVIEW_PREF,false);
+    }
+
+    private boolean torrentPublicQaAvailable(){
+        return BuildConfig.DEBUG&&BuildConfig.TORRENT_FIXTURE_LAB&&Build.VERSION.SDK_INT>=29
+                &&!privateWindow()&&"com.callcraftstudio.anything.torrentqa.fresh".equals(getPackageName());
+    }
+
+    private boolean torrentPublicQaEnabled(){
+        return torrentPublicQaAvailable()&&!isFinishing()&&!isDestroyed()
+                &&getSharedPreferences("browser-download-options",MODE_PRIVATE).getBoolean(TORRENT_PUBLIC_QA_PREF,false);
+    }
+
+    private boolean showTorrentPublicQa(Uri selected){
+        if(!torrentPublicQaEnabled())return false;
+        try{
+            Class<?> screen=Class.forName("dev.fastsearch.android.BrowserTorrentPublicQaSheet",false,getClassLoader());
+            java.lang.reflect.Method entry=screen.getDeclaredMethod("show",Activity.class,Uri.class,
+                    java.util.function.BooleanSupplier.class);
+            return Boolean.TRUE.equals(entry.invoke(null,this,selected,
+                    (java.util.function.BooleanSupplier)this::torrentPublicQaEnabled));
+        }catch(ReflectiveOperationException|LinkageError|SecurityException unavailable){
+            return false;
+        }
+    }
+
+    private boolean showTorrentPublicQaMagnet(){
+        if(!torrentPublicQaEnabled())return false;
+        try{
+            Class<?> screen=Class.forName("dev.fastsearch.android.BrowserTorrentPublicQaSheet",false,getClassLoader());
+            java.lang.reflect.Method entry=screen.getDeclaredMethod("showMagnet",Activity.class,
+                    java.util.function.BooleanSupplier.class);
+            return Boolean.TRUE.equals(entry.invoke(null,this,(java.util.function.BooleanSupplier)this::torrentPublicQaEnabled));
+        }catch(ReflectiveOperationException|LinkageError|SecurityException unavailable){
+            return false;
+        }
+    }
+
+    private boolean torrentStandardQaEnabled(){
+        return BuildConfig.TORRENT_INGRESS_LAB&&torrentPublicQaEnabled();
+    }
+
+    private boolean showTorrentStandardQa(Uri selected){
+        if(!torrentStandardQaEnabled())return false;
+        try{
+            Class<?> screen=Class.forName("dev.fastsearch.android.BrowserTorrentStandardAnnounceQaSheet",false,getClassLoader());
+            java.lang.reflect.Method entry=screen.getDeclaredMethod("show",Activity.class,Uri.class,
+                    java.util.function.BooleanSupplier.class);
+            return Boolean.TRUE.equals(entry.invoke(null,this,selected,
+                    (java.util.function.BooleanSupplier)this::torrentStandardQaEnabled));
+        }catch(ReflectiveOperationException|LinkageError|SecurityException unavailable){
+            return false;
+        }
+    }
+
+    private void pickLocalTorrent(){pickTorrentDocument(PICK_TORRENT_REVIEW);}
+
+    private void pickTorrentDocument(int request){
+        if(request==PICK_TORRENT_REVIEW){if(!torrentReviewEnabled())return;}
+        else if(request==PICK_TORRENT_PUBLIC_QA||request==PICK_TORRENT_DIRECT_QA){if(!torrentPublicQaEnabled())return;}
+        else if(request==PICK_TORRENT_STANDARD_QA){if(!torrentStandardQaEnabled())return;}
+        else return;
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*").putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+                .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/x-bittorrent","application/x-torrent","application/octet-stream"});
+        try{startActivityForResult(intent,request);}
+        catch(android.content.ActivityNotFoundException|SecurityException unavailable){
+            hlsNotice(getString(R.string.browser_torrent_review_read_failed));
+        }
     }
 
     private void chooseTextFile(int request){
@@ -3966,6 +4707,31 @@ public class BrowserActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK_TORRENT_STANDARD_QA){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null&&torrentStandardQaEnabled()
+                    &&!showTorrentStandardQa(data.getData()))
+                hlsNotice(getString(R.string.browser_torrent_public_qa_unavailable));
+            return;
+        }
+        if(request==PICK_TORRENT_DIRECT_QA){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null&&torrentPublicQaEnabled()
+                    &&!BrowserTorrentReceiveRuntimeSheet.show(this,data.getData(),this::torrentPublicQaEnabled))
+                hlsNotice(getString(R.string.browser_torrent_public_qa_unavailable));
+            return;
+        }
+        if(request==PICK_TORRENT_PUBLIC_QA){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null&&torrentPublicQaEnabled()
+                    &&!showTorrentPublicQa(data.getData()))
+                hlsNotice(getString(R.string.browser_torrent_public_qa_unavailable));
+            return;
+        }
+        if(request==PICK_TORRENT_REVIEW){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null&&torrentReviewEnabled()){
+                if(!BrowserTorrentReviewSheet.showTorrent(this,data.getData()))
+                    hlsNotice(getString(R.string.browser_torrent_review_read_failed));
+            }
+            return;
+        }
         if(request==PICK_DOWNLOAD_FOLDER){
             if(result==RESULT_OK&&data!=null&&canChangeDownloadFolder())changeDownloadFolder(data);
             else showDownloadLocation();
@@ -4010,9 +4776,16 @@ public class BrowserActivity extends Activity {
     }
 
     private void showApproval(AppSheet sheet){
+        showApproval(sheet,null);
+    }
+
+    private void showApproval(AppSheet sheet,Runnable onDismiss){
         leaveWebFullscreen(true,false);showControls();
         approval=sheet;
-        sheet.setOnDismissListener(d->{if(approval==sheet)approval=null;});
+        sheet.setOnDismissListener(d->{
+            if(approval==sheet)approval=null;
+            if(onDismiss!=null)onDismiss.run();
+        });
         sheet.show();
     }
 
@@ -4020,7 +4793,188 @@ public class BrowserActivity extends Activity {
         offer(raw,disposition,mime,length,null);
     }
 
+    private void offerBlob(BrowserTab tab,String url,String disposition){
+        PageContext page=currentPage();
+        if(page==null||page.tab!=tab||approval!=null)return;
+        if(Build.VERSION.SDK_INT<29||!tab.mediaCaptureEnabled||!BrowserBlobDownload.fromPage(url,page.page)){
+            hlsNotice(getString(R.string.browser_blob_unavailable));return;
+        }
+        page.view.evaluateJavascript(BrowserBlobDownload.inspectScript(url),response->{
+            if(!page.stillCurrent()||approval!=null)return;
+            try{
+                org.json.JSONArray info=new org.json.JSONArray(response);
+                int size=info.getInt(0);
+                if(size<0||size>BrowserBlobDownload.MAX_BYTES)throw new org.json.JSONException("Invalid size");
+                String mime=BrowserBlobDownload.mimeOrBinary(info.getString(1));
+                String name=pageFileName(page,info.getString(2),disposition,mime);
+                reviewPageFile(page,new BrowserBlobDownload(url,name,mime,size));
+            }catch(org.json.JSONException|RuntimeException unavailable){hlsNotice(getString(R.string.browser_blob_unavailable));}
+        });
+    }
+
+    private void offerInlineFile(BrowserTab tab,String url,String disposition){
+        PageContext page=currentPage();
+        if(page==null||page.tab!=tab||approval!=null)return;
+        if(Build.VERSION.SDK_INT<29){hlsNotice(getString(R.string.browser_blob_unavailable));return;}
+        worker.execute(()->{
+            try{
+                BrowserBlobDownload.InlineFile file=BrowserBlobDownload.parseDataUrl(url);
+                main.post(()->{
+                    if(page.stillCurrent()&&approval==null)
+                        reviewPageFile(page,file.named(pageFileName(page,"",disposition,file.mime)));
+                });
+            }catch(IOException|RuntimeException unavailable){
+                main.post(()->{if(page.stillCurrent())hlsNotice(getString(R.string.browser_blob_unavailable));});
+            }
+        });
+    }
+
+    private String pageFileName(PageContext page,String suggested,String disposition,String mime){
+        String filename=suggested.isEmpty()?URLUtil.guessFileName("https://"+page.page.getRawAuthority()+"/download",
+                disposition!=null&&disposition.length()<=1024?disposition:null,mime):suggested;
+        String token=UUID.randomUUID().toString().replace("-","").substring(0,12);
+        return BrowserRules.preferredDownloadName(filename,token);
+    }
+
+    private void reviewPageFile(PageContext page,BrowserBlobDownload file){
+        AppSheet review=new AppSheet(this,getString(R.string.browser_interface_download_review));
+        review.content.addView(review.text(file.name,15,theme.ink));
+        review.content.addView(review.text(page.page.getHost()+" · "+Formatter.formatShortFileSize(this,file.size),13,theme.muted));
+        review.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        review.action(getString(R.string.browser_download_method_use_anything),true,false,()->saveBlob(page,file));
+        showApproval(review);
+    }
+
+    private void receiveInlineBlob(WebView view,long generation,URI origin,JSONObject record){
+        PageContext page=currentPage();
+        if(privateWindow()||Build.VERSION.SDK_INT<29||page==null||approval!=null||page.view!=view
+                ||page.tab.mediaGeneration!=generation||!sameWebOrigin(page.page,origin))return;
+        String url=record.optString("blobUrl");
+        int size=record.optInt("size",-1);
+        if(!BrowserBlobDownload.fromPage(url,page.page)||size<0||size>BrowserBlobDownload.MAX_BYTES){
+            hlsNotice(getString(R.string.browser_blob_unavailable));return;
+        }
+        String mime=BrowserBlobDownload.mimeOrBinary(record.optString("mime"));
+        String name=pageFileName(page,record.optString("name"),null,mime);
+        reviewPageFile(page,new BrowserBlobDownload(url,name,mime,size));
+    }
+
+    private void receiveWorkerLink(WebView view,long generation,URI origin,JSONObject record){
+        PageContext page=currentPage();
+        URI address=BrowserRules.https(record.optString("workerLink"));
+        if(privateWindow()||Build.VERSION.SDK_INT<29||page==null||approval!=null||page.view!=view
+                ||page.tab.mediaGeneration!=generation||!sameWebOrigin(page.page,origin)
+                ||!sameWebOrigin(origin,address))return;
+        String suggested=record.optString("name");
+        String disposition=suggested.isEmpty()?null:"attachment; filename=\""
+                +pageFileName(page,suggested,null,null).replace("\"","")+"\"";
+        offer(address.toASCIIString(),disposition,null,-1,null,null,
+                view.getSettings().getUserAgentString(),page,false);
+    }
+
+    private final class WorkerFileReview{
+        final PageContext page;
+        final AppSheet sheet;
+        final String name,id=UUID.randomUUID().toString();
+        final long expectedSize;
+
+        WorkerFileReview(PageContext page,AppSheet sheet,String name,long expectedSize){
+            this.page=page;this.sheet=sheet;this.name=name;this.expectedSize=expectedSize;
+        }
+    }
+
+    private void prepareWorkerFile(PageContext page,URI address,String name,long size,boolean attachment){
+        if(!page.stillCurrent()||workerFileReview!=null||blobDownload!=null)return;
+        AppSheet busy=new AppSheet(this,getString(R.string.browser_page_save_worker));
+        busy.content.addView(busy.text(name,15,theme.ink));
+        busy.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        WorkerFileReview request=new WorkerFileReview(page,busy,name,size);
+        workerFileReview=request;
+        Runnable timeout=()->{
+            if(workerFileReview!=request)return;
+            busy.dismiss();
+            if(page.stillCurrent())hlsNotice(getString(R.string.browser_blob_unavailable));
+        };
+        showApproval(busy,()->{
+            main.removeCallbacks(timeout);
+            if(workerFileReview==request){
+                workerFileReview=null;
+                if(page.tab.view==page.view)page.view.evaluateJavascript(
+                        "window[Symbol.for('anything.worker.abort')]?.("+JSONObject.quote(request.id)+")",null);
+            }
+        });
+        main.postDelayed(timeout,45_000);
+        page.view.evaluateJavascript("window[Symbol.for('anything.worker.download')]?.("
+                +JSONObject.quote(address.toASCIIString())+","+JSONObject.quote(request.id)+","+attachment+")",started->{
+            if(!"true".equals(started))timeout.run();
+        });
+    }
+
+    private void receiveWorkerFile(WebView view,long generation,URI origin,JSONObject record){
+        WorkerFileReview request=workerFileReview;
+        if(request==null||request.page.view!=view||request.page.tab.mediaGeneration!=generation
+                ||!request.id.equals(record.optString("workerFile"))||!sameWebOrigin(request.page.page,origin)
+                ||!request.page.stillCurrent())return;
+        String url=record.optString("blobUrl");
+        int size=record.optInt("size",-1);
+        workerFileReview=null;
+        request.sheet.dismiss();
+        if(!BrowserBlobDownload.fromPage(url,request.page.page)||size<0||size>BrowserBlobDownload.MAX_BYTES
+                ||request.expectedSize>0&&request.expectedSize!=size){
+            hlsNotice(getString(R.string.browser_blob_unavailable));return;
+        }
+        String mime=BrowserBlobDownload.mimeOrBinary(record.optString("mime"));
+        saveBlob(request.page,new BrowserBlobDownload(url,request.name,mime,size));
+    }
+
+    private void saveBlob(PageContext page,BrowserBlobDownload file){
+        if(!page.stillCurrent()||blobDownload!=null)return;
+        blobDownload=file;
+        AppSheet busy=new AppSheet(this,getString(R.string.browser_transfer_ui_downloading));
+        busy.content.addView(busy.text(file.name,15,theme.ink));
+        busy.action(getString(R.string.browser_workspace_cancel),false,false,null);
+        showApproval(busy,()->{
+            if(blobDownload==file){blobDownload=null;file.cancel();}
+        });
+        BrowserDownloadDestination.Location location=BrowserDownloadDestination.Location.current(this);
+        worker.execute(()->{
+            boolean saved=false;
+            try{
+                saved=file.save(getApplicationContext(),location,(offset,count)->main.post(()->{
+                    if(blobDownload!=file)return;
+                    if(!page.stillCurrent()){busy.dismiss();return;}
+                    page.view.evaluateJavascript(file.readScript(offset,count),accepted->{
+                        if(!"true".equals(accepted))file.receive(file.id,offset,"");
+                    });
+                }))!=null;
+            }catch(Exception unavailable){/* The owned pending file is rolled back by the writer. */}
+            boolean published=saved;
+            main.post(()->{
+                if(blobDownload!=file)return;
+                blobDownload=null;
+                busy.dismiss();
+                if(published)showDownloadQueue();
+                else hlsNotice(getString(R.string.browser_blob_unavailable));
+            });
+        });
+    }
+
     private void offer(String raw,String disposition,String mime,long length,PageContext requiredPage){
+        offer(raw,disposition,mime,length,requiredPage,null);
+    }
+
+    private void offer(String raw,String disposition,String mime,long length,PageContext requiredPage,
+            BrowserMediaTrace trace){
+        offer(raw,disposition,mime,length,requiredPage,trace,null);
+    }
+
+    private void offer(String raw,String disposition,String mime,long length,PageContext requiredPage,
+            BrowserMediaTrace trace,String userAgent){
+        offer(raw,disposition,mime,length,requiredPage,trace,userAgent,null,false);
+    }
+
+    private void offer(String raw,String disposition,String mime,long length,PageContext requiredPage,
+            BrowserMediaTrace trace,String userAgent,PageContext pageFileSource,boolean pageAttachment){
         if(privateWindow()){
             hlsNotice(getString(R.string.browser_private_download_blocked));
             return;
@@ -4049,6 +5003,7 @@ public class BrowserActivity extends Activity {
             location=picked!=null?picked:destination.folder.isEmpty()?getString(R.string.browser_workspace_downloads)
                     :getString(R.string.browser_interface_download_subfolder,destination.folder);
         }
+        if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.WAITING_CONFIRMATION);
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_download_review));
         TextView file=sheet.text(name,15,theme.ink);
         file.setTypeface(getResources().getFont(R.font.inter_medium));
@@ -4062,16 +5017,30 @@ public class BrowserActivity extends Activity {
         sheet.content.addView(info);
         sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
         Runnable direct=()->{
-            if(requiredPage==null||requiredPage.stillCurrent())startDirect(uri,name);
+            if(requiredPage==null||requiredPage.stillCurrent())startDirect(uri,name,null,trace,userAgent);
             else hlsNotice(getString(R.string.browser_interface_media_page_changed));
         };
-        Runnable platform=()->enqueue(uri,name);
+        Runnable platform=()->enqueue(uri,name,userAgent);
         String androidLabel=getString(R.string.browser_download_method_use_android);
         String directLabel=getString(refresh==null?R.string.browser_download_method_use_anything:R.string.browser_download_use_link);
         if(canChoose)sheetRow(sheet,useAndroid?directLabel:androidLabel,R.drawable.ic_archive,GroupedSurface.SINGLE,false,()->{
             sheet.dismiss();
             if(useAndroid)direct.run();else platform.run();
         });
+        if(Build.VERSION.SDK_INT>=29&&refresh==null&&pageFileSource!=null&&pageFileSource.tab.mediaCaptureEnabled
+                &&sameWebOrigin(pageFileSource.page,uri)&&length<=BrowserBlobDownload.MAX_BYTES){
+            View pageSave=sheetRow(sheet,getString(R.string.browser_page_save_worker),R.drawable.ic_download,
+                    GroupedSurface.SINGLE,false,()->{
+                sheet.dismiss();
+                prepareWorkerFile(pageFileSource,uri,name,length,pageAttachment);
+            });
+            pageSave.setVisibility(View.GONE);
+            String eligibleDocument=pageAttachment?"true":"navigator.serviceWorker?.controller";
+            pageFileSource.view.evaluateJavascript("Boolean("+eligibleDocument
+                    +"&&window[Symbol.for('anything.worker.download')])",available->{
+                if(pageFileSource.stillCurrent()&&"true".equals(available))pageSave.setVisibility(View.VISIBLE);
+            });
+        }
         sheet.action(useAndroid?androidLabel:directLabel,true,false,useAndroid?platform:direct);
         showApproval(sheet);
     }
@@ -4081,21 +5050,32 @@ public class BrowserActivity extends Activity {
     }
 
     private void startDirect(URI uri,String name,BrowserDownloadProtocol.PlaybackContext playback){
-        if(!foreground||Build.VERSION.SDK_INT<29)return;
+        startDirect(uri,name,playback,null);
+    }
+
+    private void startDirect(URI uri,String name,BrowserDownloadProtocol.PlaybackContext playback,BrowserMediaTrace trace){
+        startDirect(uri,name,playback,trace,null);
+    }
+
+    private void startDirect(URI uri,String name,BrowserDownloadProtocol.PlaybackContext playback,BrowserMediaTrace trace,
+            String userAgent){
+        if(privateWindow()||!foreground||Build.VERSION.SDK_INT<29)return;
         BrowserDownloadService.Job refresh=refreshJob(false);
         if(refresh!=null){
             useRefreshedDirect(refresh,uri,playback);
             return;
         }
         PageContext page=currentPage();
-        startBrowserDownload(new BrowserDirectDownload(getApplicationContext(),uri,name,playback),null,page==null?null:page.page);
+        if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.APPROVED);
+        startBrowserDownload(new BrowserDirectDownload(getApplicationContext(),uri,name,playback)
+                .withUserAgent(userAgent).withDiagnostics(trace),null,page==null?null:page.page);
     }
 
     private void startBrowserDownload(BrowserDirectDownload file,BrowserHlsJob hls,URI sourcePage){
         if(privateWindow())return;
         if(updatingDownloadFolder){hlsNotice(getString(R.string.browser_download_folder_busy));return;}
         BrowserDownloadService.Job job=BrowserDownloadService.current();
-        if(job!=null&&!job.finished()){
+        if(!BrowserDownloadService.managedPreviewRequested(this)&&job!=null&&!job.finished()){
             hlsNotice(getString(R.string.browser_interface_download_slot_busy));
             return;
         }
@@ -4126,12 +5106,13 @@ public class BrowserActivity extends Activity {
     }
 
     private TextView addJobHeading(LinearLayout container,BrowserDownloadService.Job job){
+        int queueState=BrowserDownloadService.managedJobStatusLabel(job);
         ImageButton action=null;
         if(job.paused()&&job.needsLink()&&job.refreshable())
             action=iconButton(getString(R.string.browser_download_refresh),R.drawable.ic_refresh,false,v->beginDownloadRefresh(job));
-        else if(job.paused())
+        else if(job.paused()||queueState==R.string.browser_managed_queue_state_paused)
             action=iconButton(getString(R.string.browser_download_resume),R.drawable.ic_play,false,v->BrowserDownloadService.resume(this,job));
-        else if(job.pausable())
+        else if(job.pausable()||queueState==R.string.browser_managed_queue_state_queued)
             action=iconButton(getString(R.string.browser_download_pause),R.drawable.ic_pause,false,v->BrowserDownloadService.pause(this,job));
         ImageButton cancel=job.cancellable()?iconButton(getString(R.string.browser_download_cancel),R.drawable.ic_close,false,
                 v->confirmDownloadCancel(job)):null;
@@ -4141,6 +5122,7 @@ public class BrowserActivity extends Activity {
     private String transferStatus(BrowserDownloadService.Job job){
         if(job.paused()&&BrowserDownloadDataBudget.pauseCode(job.message())!=0)return job.displayMessage(this);
         if(job.needsLink())return getString(R.string.browser_transfer_ui_link_attention);
+        if(job.hls!=null&&job.hls.pausedByMediaServer())return job.displayMessage(this);
         if(job.paused())return BrowserDirectDownload.PAUSED_RESTART.equals(job.message())?job.displayMessage(this):getString(R.string.browser_transfer_ui_paused);
         if(job.finished())return jobGroup(job)==2?getString(R.string.browser_transfer_ui_finished):getString(R.string.browser_transfer_ui_stopped);
         if(BrowserTransferConditions.waiting(job.message()))return job.displayMessage(this);
@@ -4186,13 +5168,16 @@ public class BrowserActivity extends Activity {
     }
 
     private void showActiveDownloadActions(BrowserDownloadService.Job job){
-        if(BrowserDownloadService.current()!=job)return;
+        if(BrowserDownloadService.findJob(job.id)!=job)return;
+        int queueState=BrowserDownloadService.managedJobStatusLabel(job);
+        boolean held=queueState==R.string.browser_managed_queue_state_paused;
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_transfer_ui_actions));
         sheet.content.addView(sheet.text(job.name(),15,theme.ink));
         sheet.content.addView(sheet.text(job.displayMessage(this)+" · "+Formatter.formatShortFileSize(this,job.bytes()),13,theme.muted));
-        if(job.pausable())sheetRow(sheet,getString(R.string.browser_download_pause),R.drawable.ic_pause,GroupedSurface.SINGLE,false,
+        if(!held&&(job.pausable()||queueState==R.string.browser_managed_queue_state_queued))sheetRow(
+                sheet,getString(R.string.browser_download_pause),R.drawable.ic_pause,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();BrowserDownloadService.pause(this,job);});
-        if(job.paused())sheetRow(sheet,getString(R.string.browser_download_resume),R.drawable.ic_play,GroupedSurface.SINGLE,false,
+        if(held||job.paused()&&!job.needsLink())sheetRow(sheet,getString(R.string.browser_download_resume),R.drawable.ic_play,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();BrowserDownloadService.resume(this,job);});
         if(job.refreshable())sheetRow(sheet,getString(R.string.browser_download_refresh),R.drawable.ic_refresh,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();beginDownloadRefresh(job);});
@@ -4205,7 +5190,7 @@ public class BrowserActivity extends Activity {
     }
 
     private void confirmDownloadCancel(BrowserDownloadService.Job job){
-        if(job!=BrowserDownloadService.current()||!job.cancellable())return;
+        if(BrowserDownloadService.findJob(job.id)!=job||!job.cancellable())return;
         confirmDownloadCancel(job.name(),()->{
             if(job.cancellable())BrowserDownloadService.cancel(this,job);
         });
@@ -4221,12 +5206,12 @@ public class BrowserActivity extends Activity {
 
 
     private BrowserDownloadService.Job refreshJob(boolean hls){
-        BrowserDownloadService.Job job=BrowserDownloadService.current();
-        return job!=null&&job.id.equals(refreshDownloadId)&&job.paused()&&(job.hls!=null)==hls?job:null;
+        BrowserDownloadService.Job job=BrowserDownloadService.findJob(refreshDownloadId);
+        return job!=null&&job.paused()&&(job.hls!=null)==hls?job:null;
     }
 
     private void beginDownloadRefresh(BrowserDownloadService.Job job){
-        if(job!=BrowserDownloadService.current()||!job.refreshable())return;
+        if(BrowserDownloadService.findJob(job.id)!=job||!job.refreshable())return;
         refreshDownloadId=job.id;
         if(job.sourcePage!=null){
             navigate(job.sourcePage);
@@ -4258,7 +5243,7 @@ public class BrowserActivity extends Activity {
     }
 
     private void useRefreshedDirect(BrowserDownloadService.Job job,URI replacement,BrowserDownloadProtocol.PlaybackContext playback){
-        if(!BrowserDownloadService.watch(this,job)||!job.direct.refresh(replacement,playback)){
+        if(!BrowserDownloadService.refreshDirect(this,job,replacement,playback)){
             hlsNotice(getString(R.string.browser_download_refresh_failed));
             return;
         }
@@ -4293,7 +5278,9 @@ public class BrowserActivity extends Activity {
     private TextView directStatus;
     private ProgressBar directProgress;
 
-    private void enqueue(URI uri,String name){
+    private void enqueue(URI uri,String name){enqueue(uri,name,null);}
+
+    private void enqueue(URI uri,String name,String userAgent){
         if(privateWindow())return;
         // Android's DownloadProvider enforces this app's cleartext policy on redirects.
         // Do not export browser cookies, Authorization, Referer or other page-supplied headers.
@@ -4310,6 +5297,8 @@ public class BrowserActivity extends Activity {
                     ?BrowserRules.safeName(name,UUID.randomUUID().toString().replace("-","").substring(0,12)):name;
             DownloadManager.Request request=new DownloadManager.Request(Uri.parse(uri.toASCIIString()))
                     .setTitle(destination).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            String approvedAgent=BrowserDownloadProtocol.validUserAgent(userAgent);
+            if(approvedAgent!=null)request.addRequestHeader("User-Agent",approvedAgent);
             if(Build.VERSION.SDK_INT>=29)request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,subfolder+destination);
             else request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,destination);
             long id=manager.enqueue(request);
@@ -4413,21 +5402,31 @@ public class BrowserActivity extends Activity {
 
     private void renderQueue(List<Download> values){
         BrowserDownloadService.Job current=BrowserDownloadService.current();
-        String jobState=current==null?"":current.id+":"+jobGroup(current);
+        List<BrowserDownloadService.Job> managed=BrowserDownloadService.managedJobs();
+        StringBuilder fingerprint=new StringBuilder(current==null?"":current.id+":"+jobGroup(current));
+        for(BrowserDownloadService.Job job:managed)fingerprint.append('|').append(job.id).append(':')
+                .append(jobGroup(job)).append(':').append(BrowserDownloadService.managedJobStatusLabel(job))
+                .append(':').append(job.progress());
+        String jobState=fingerprint.toString();
         if(java.util.Objects.equals(lastQueue,values)&&jobState.equals(lastQueueJobState)&&rows.getChildCount()>0)return;
         lastQueueJobState=jobState;
         lastQueue=values;
         rows.removeAllViews();
         appendDownloadStatusTabs(values);
         directRows=new LinearLayout(this);directRows.setOrientation(LinearLayout.VERTICAL);
-        addActiveDownloadCard(directRows);
         hlsRows=new LinearLayout(this);hlsRows.setOrientation(LinearLayout.VERTICAL);
-        addActiveDownloadCard(hlsRows);
-        pollDirect();pollHls();
+        if(managed.isEmpty()){
+            addActiveDownloadCard(directRows);
+            addActiveDownloadCard(hlsRows);
+            pollDirect();pollHls();
+        }else{
+            for(BrowserDownloadService.Job job:managed)if(!job.finished()&&showActiveDownload(job))addManagedJob(job);
+        }
         List<Download> shown=filteredDownloads(values);
         if(shown.isEmpty()){
             BrowserDownloadService.Job job=BrowserDownloadService.current();
-            if(job!=null&&showActiveDownload(job))return;
+            if(managed.stream().anyMatch(item->!item.finished()&&showActiveDownload(item))
+                    ||managed.isEmpty()&&job!=null&&showActiveDownload(job))return;
             TextView empty=label(values==null?getString(R.string.browser_transfer_ui_queue_unavailable)
                     :values.isEmpty()?getString(R.string.browser_transfer_ui_queue_empty):getString(R.string.browser_transfer_ui_queue_no_match),theme.muted,14);
             empty.setPaddingRelative(dp(12),dp(12),dp(12),dp(12));
@@ -4462,6 +5461,21 @@ public class BrowserActivity extends Activity {
         }
     }
 
+    private void addManagedJob(BrowserDownloadService.Job job){
+        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
+        addActiveDownloadCard(card);
+        TextView status=addJobHeading(card,job);
+        int label=BrowserDownloadService.managedJobStatusLabel(job);
+        String message=label==R.string.browser_managed_queue_state_queued
+                ||label==R.string.browser_managed_queue_state_paused&&!job.paused()?getString(label):transferStatus(job);
+        status.setText(message+" · "+Formatter.formatShortFileSize(this,job.bytes()));
+        if(job.paused()||label==R.string.browser_managed_queue_state_paused||job.total()<=0)return;
+        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setProgressTintList(ColorStateList.valueOf(theme.accent));
+        bar.setProgress((int)Math.min(100,100.0*job.progress()/job.total()));
+        card.addView(bar,new LinearLayout.LayoutParams(-1,dp(5)));
+    }
+
     private void addActiveDownloadCard(LinearLayout card){
         card.setPaddingRelative(dp(10),dp(1),dp(4),dp(6));
         GroupedSurface.bind(card,theme,GroupedSurface.SINGLE,false);
@@ -4478,8 +5492,13 @@ public class BrowserActivity extends Activity {
         String[] categories=getResources().getStringArray(R.array.browser_transfer_ui_queue_categories);
         int[] counts=new int[categories.length];
         if(values!=null)for(Download file:values){counts[0]++;counts[statusGroup(file.status)]++;}
-        BrowserDownloadService.Job current=BrowserDownloadService.current();
-        if(current!=null&&jobGroup(current)!=2){counts[0]++;counts[jobGroup(current)]++;}
+        List<BrowserDownloadService.Job> managed=BrowserDownloadService.managedJobs();
+        if(managed.isEmpty()){
+            BrowserDownloadService.Job current=BrowserDownloadService.current();
+            if(current!=null&&jobGroup(current)!=2){counts[0]++;counts[jobGroup(current)]++;}
+        }else for(BrowserDownloadService.Job job:managed)if(!job.finished()){
+            counts[0]++;counts[jobGroup(job)]++;
+        }
         for(int i=0;i<counts.length;i++){
             int selected=i;
             Button tab=button(getString(R.string.browser_transfer_ui_category_count, categories[i], counts[i]),v->{downloadStatusFilter=selected;redrawDownloads();});
@@ -4871,12 +5890,35 @@ public class BrowserActivity extends Activity {
         String action=intent.getAction();
         boolean refresh=BrowserDownloadService.REFRESH.equals(action);
         boolean reviewCancel=BrowserDownloadService.REVIEW_CANCEL.equals(action);
-        if(!refresh&&!reviewCancel&&!BrowserDownloadService.OPEN.equals(action))return;
-        BrowserDownloadService.Job job=BrowserDownloadService.current();
-        String id=intent.getStringExtra(BrowserDownloadService.JOB_ID);
-        setIntent(new Intent(this,BrowserActivity.class));
-        if(job==null||!job.id.equals(id)){
-            message(getString(R.string.browser_download_unavailable));
+        boolean openSaved=BrowserDownloadService.OPEN_SAVED.equals(action);
+        boolean openQueue=BrowserDownloadService.OPEN.equals(action);
+        if(!refresh&&!reviewCancel&&!openSaved&&!openQueue)return;
+        String id=BrowserDownloadService.routedJobId(intent);
+        Intent consumed=new Intent(this,BrowserActivity.class);
+        setIntent(consumed);
+        if(id==null||privateWindow())return;
+        if(openSaved){
+            BrowserFinishedDownloadReceipt file=BrowserDownloadService.routedSavedFile(intent);
+            if(Build.VERSION.SDK_INT<29||file==null)return;
+            worker.execute(()->{
+                Uri uri=BrowserDownloadDestination.verifiedSavedUri(this,file);
+                main.post(()->{
+                    if(isDestroyed()||!foreground||getIntent()!=consumed||privateWindow())return;
+                    if(uri==null){
+                        showDownloadQueue();
+                        hlsNotice(getString(R.string.browser_transfer_ui_gone));
+                        return;
+                    }
+                    openDownloadedFile(new Download(file.display,DownloadManager.STATUS_SUCCESSFUL,0,
+                            file.size,file.size,0,-1,uri),true);
+                });
+            });
+            return;
+        }
+        BrowserDownloadService.Job job=BrowserDownloadService.findJob(id);
+        if(!BrowserDownloadService.selectJob(job)){
+            if(openQueue)showDownloadQueue(); // Old Open actions may outlive the queue or be from a prior process.
+            else message(getString(R.string.browser_download_unavailable));
             return;
         }
         if(refresh)beginDownloadRefresh(job);
@@ -4960,6 +6002,7 @@ public class BrowserActivity extends Activity {
     }
 
     @Override protected void onDestroy(){
+        clearMediaSupport();
         leaveWebFullscreen(true,false);closeFind();
         if(accessibility!=null&&chromeAccessibility!=null)
             accessibility.removeTouchExplorationStateChangeListener(chromeAccessibility);
@@ -4976,6 +6019,7 @@ public class BrowserActivity extends Activity {
         worker.shutdownNow();
         mediaWorker.shutdownNow();
         mediaProbeWorker.shutdownNow();
+        mediaSizeWorker.shutdownNow();
         for(BrowserTab tab:sessions)destroyWeb(tab);
         if(privateProfile!=null)privateProfile.close();
         sessions.clear();closedTabs.clear();clearBrowserBack();super.onDestroy();

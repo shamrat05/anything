@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_torrent_review_title">Review torrent file</string>
+    <string name="browser_torrent_review_done">Done</string>
+    <string name="browser_torrent_review_loading">Reading the selected local metadata…</string>
+    <string name="browser_torrent_review_local_only">Choose one torrent file from Android Files or Downloads. Other document providers are not supported.</string>
+    <string name="browser_torrent_review_only">Review only. Selections are temporary. No files are written or downloaded, and no peers or trackers are contacted.</string>
+    <string name="browser_torrent_review_private">The metadata marks this as a private torrent.</string>
+    <string name="browser_torrent_review_invalid">This is not supported BitTorrent v1 metadata.</string>
+    <string name="browser_torrent_review_invalid_size">The selected metadata or magnet link exceeds the review limit.</string>
+    <string name="browser_torrent_review_read_failed">Could not read the selected local file.</string>
+    <string name="browser_torrent_review_busy">Another local review is still closing. Try again shortly.</string>
+    <string name="browser_torrent_review_magnet_title">Review magnet link</string>
+    <string name="browser_torrent_review_magnet_hint">Paste a magnet link</string>
+    <string name="browser_torrent_review_inspect">Review</string>
+    <string name="browser_torrent_review_magnet_unverified_name">Unverified name: %1$s</string>
+    <string name="browser_torrent_review_magnet_no_files">The link does not contain a verified file list.</string>
+    <string name="browser_torrent_review_magnet_ignored">Tracker, peer, and other extra hints were ignored.</string>
+    <string name="browser_torrent_review_hash">BitTorrent v1 info hash</string>
+    <string name="browser_torrent_review_torrent_location">Location: %1$s</string>
+    <string name="browser_torrent_review_parent">Parent folder</string>
+    <string name="browser_torrent_review_select_folder">Select folder files</string>
+    <string name="browser_torrent_review_clear_folder">Clear folder selection</string>
+    <string name="browser_torrent_review_page">Page %1$s of %2$s</string>
+    <string name="browser_torrent_review_prev">Previous</string>
+    <string name="browser_torrent_review_next">Next</string>
+    <string name="browser_torrent_review_open_folder">Open %1$s</string>
+    <string name="browser_torrent_review_file">%1$s · %2$s</string>
+    <string name="browser_torrent_review_summary">%1$s of %2$s files selected · %3$s (%4$s bytes)</string>
+    <string name="browser_torrent_review_toggle">Enable offline torrent review</string>
+    <string name="browser_torrent_public_qa_title">Review test torrent transfer</string>
+    <string name="browser_torrent_public_qa_toggle">Enable network fixture review (QA only)</string>
+    <string name="browser_torrent_public_qa_unavailable">The isolated test torrent screen is unavailable.</string>
+    <string name="browser_torrent_public_qa_magnet_title">Review test magnet metadata</string>
+    <string name="browser_torrent_direct_qa_title">Review direct test torrent transfer</string>
+    <string name="browser_torrent_standard_qa_title">Review standard tracker announcement (QA)</string>
+</resources>

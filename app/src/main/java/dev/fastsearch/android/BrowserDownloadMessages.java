@@ -12,7 +12,9 @@ final class BrowserDownloadMessages {
     private static final Pattern AUTH=Pattern.compile("The server requires sign-in or proxy authentication \\(HTTP ([0-9]{3})\\). No credentials were sent\\.");
     private static final Pattern REFRESH=Pattern.compile("The file link is unavailable \\(HTTP ([0-9]{3})\\). Use Refresh link if a new link is available\\.");
     private static final Pattern SERVER=Pattern.compile("The server could not provide the file \\(HTTP ([0-9]{3})\\)\\.");
+    private static final Pattern PUBLIC_PLAYLIST=Pattern.compile("The public playlist is unavailable \\(HTTP (404|410)\\)\\. No download started\\.");
     private static final Pattern PAUSED=Pattern.compile("Paused after ([0-9]{1,6}) segments\\.");
+    private static final Pattern MEDIA_SERVER=Pattern.compile("Media server unavailable \\(HTTP ([0-9]{3})\\)\\. Saved segments were kept\\.");
     private static final Pattern TAG=Pattern.compile("Unsupported HLS tag: (#EXT[A-Z0-9-]{1,40})\\.");
 
     static String display(Context context,String message){
@@ -31,8 +33,12 @@ final class BrowserDownloadMessages {
         if(value.matches())return code(context,R.string.browser_transfer_ui_refresh_unavailable,value);
         value=SERVER.matcher(message);
         if(value.matches())return code(context,R.string.browser_transfer_ui_http_no_file,value);
+        value=PUBLIC_PLAYLIST.matcher(message);
+        if(value.matches())return code(context,R.string.browser_transfer_ui_public_playlist_unavailable,value);
         value=PAUSED.matcher(message);
         if(value.matches())return code(context,R.string.browser_transfer_ui_hls_paused_count,value);
+        value=MEDIA_SERVER.matcher(message);
+        if(value.matches())return code(context,R.string.browser_hls_server_paused,value);
         value=TAG.matcher(message);
         if(value.matches())return context.getString(R.string.browser_transfer_ui_unsupported_tag,value.group(1));
         return message;
@@ -156,7 +162,7 @@ final class BrowserDownloadMessages {
             case "This playlist has a stream discontinuity. It cannot be joined safely by the current downloader.": return R.string.browser_transfer_ui_hls_discontinuity;
             case "This playlist references byte ranges inside shared files. This download mode is not supported yet.": return R.string.browser_transfer_ui_hls_byte_range;
             case "This playlist says not to save media for offline replay (EXT-X-ALLOW-CACHE:NO).": return R.string.browser_transfer_ui_hls_offline_optout;
-            case "This playlist uses an initialization segment, usually fragmented MP4. This downloader currently saves MPEG-TS.": return R.string.browser_transfer_ui_hls_initialization;
+            case BrowserHlsPlan.CAPTURED_FMP4_PUBLIC_ONLY: return R.string.browser_transfer_ui_hls_initialization;
             case "This playlist uses cross-site, private or unsupported URLs.": return R.string.browser_transfer_ui_hls_address;
             case "This playlist uses low-latency partial segments, which are not supported for saving.": return R.string.browser_transfer_ui_hls_low_latency;
             case "This playlist uses protected or encrypted video.": return R.string.browser_transfer_ui_hls_protected;

@@ -113,6 +113,27 @@ public final class BrowserHlsTransferTest {
         require(withAudio.audio!=null&&withAudio.audio.uri.equals(defaultAudio)
                 &&withAudio.audio.segments.size()==2&&tracks.opened.equals(Arrays.asList(ENTRY,VARIANT,defaultAudio)),
                 "A captured quality retains its declared default audio without downloading unselected tracks");
+        BrowserHlsPlan.Playlist snapshotForChoice=BrowserHlsPlan.observedMaster(ENTRY,linkedMaster,VARIANT);
+        require(snapshotForChoice!=null&&BrowserHlsPlan.observedMaster(ENTRY,linkedMaster,uri("unlisted.m3u8"))==null,
+                "Browser evidence must declare the exact selected variant");
+        tracks.opened.clear();
+        tracks.put(ENTRY,403,"text/plain",0,new byte[0],"");
+        BrowserHlsPlan.Playlist observedVariant=BrowserHlsTransfer.inspectVariant(snapshotForChoice,
+                snapshotForChoice.variantAt(VARIANT),tracks,RUN);
+        require(tracks.opened.equals(Arrays.asList(VARIANT,defaultAudio))&&observedVariant.audio!=null,
+                "A captured master skips the duplicate request and checks the selected video and audio");
+        tracks.opened.clear();
+        tracks.put(VARIANT,403,"text/plain",0,new byte[0],"");
+        expectIo(()->BrowserHlsTransfer.inspectVariant(snapshotForChoice,snapshotForChoice.variantAt(VARIANT),tracks,RUN));
+        require(tracks.opened.equals(Arrays.asList(VARIANT)),"A refused rendition stops before audio or segment requests");
+        StringBuilder extensive=new StringBuilder("#EXTM3U\n");
+        String comment="#"+"a".repeat(1499)+"\n";
+        for(int i=0;i<200;i++)extensive.append(comment);
+        extensive.append(new String(VOD,StandardCharsets.UTF_8).substring("#EXTM3U\n".length()));
+        byte[] largerMedia=bytes(extensive.toString());
+        tracks.put(VARIANT,200,"application/vnd.apple.mpegurl",largerMedia.length,largerMedia,"");
+        require(BrowserHlsTransfer.inspect(VARIANT,tracks,RUN,true).segments.size()==2,
+                "A clear, bounded playlist over 256 KiB reaches the transfer planner");
 
         Fake throttledClient=fixture();
         throttledClient.put(SECOND,429,"text/plain",0,new byte[0],"Retry-After: 120\r\n");

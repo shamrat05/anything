@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_dash_title">Export public DASH (QA)</string>
+    <string name="browser_dash_intro">Enter the public HTTPS address of a DASH manifest ending in .mpd. Use media you are allowed to save. The app does not use browser sign-in or cookies.</string>
+    <string name="browser_dash_address">Manifest address</string>
+    <string name="browser_dash_address_notice">Review the exact address. Inspect reads only the manifest. It does not download media or follow redirects.</string>
+    <string name="browser_dash_review_address">Review address</string>
+    <string name="browser_dash_inspect">Inspect manifest</string>
+    <string name="browser_dash_bad_address">Use a public HTTPS .mpd address without a query, fragment, or sign-in.</string>
+    <string name="browser_dash_inspecting">Reading the reviewed manifest…</string>
+    <string name="browser_dash_choose">Choose a video and any required audio. Media has not been downloaded.</string>
+    <string name="browser_dash_duration">Duration: %1$s</string>
+    <string name="browser_dash_video">Video</string>
+    <string name="browser_dash_audio">Audio</string>
+    <string name="browser_dash_no_audio">No audio in this presentation</string>
+    <string name="browser_dash_unknown_language">Language not specified</string>
+    <string name="browser_dash_video_option">%1$d × %2$d, %3$d kb/s (track %4$s)</string>
+    <string name="browser_dash_audio_option">%1$s, %2$d kb/s (track %3$s)</string>
+    <string name="browser_dash_filename">MP4 filename</string>
+    <string name="browser_dash_bad_filename">Enter a valid filename ending in .mp4.</string>
+    <string name="browser_dash_folder">Download folder</string>
+    <string name="browser_dash_review_export">Review export</string>
+    <string name="browser_dash_export_notice">Approve the tracks, filename, and folder below. Keep this sheet open. The app checks the complete media before it starts saving. If the name is taken, Android may add a number.</string>
+    <string name="browser_dash_export">Export MP4</string>
+    <string name="browser_dash_connecting">Connecting to the reviewed HTTPS server…</string>
+    <string name="browser_dash_working">Downloading and checking the selected media…</string>
+    <string name="browser_dash_committing">Finishing the Android save…</string>
+    <string name="browser_dash_waiting_wifi">Waiting for Wi-Fi…</string>
+    <string name="browser_dash_waiting_battery">Waiting for the configured battery level…</string>
+    <string name="browser_dash_waiting_charger">Waiting for the charger…</string>
+    <string name="browser_dash_saved">Saved %1$s (%2$s).</string>
+    <string name="browser_dash_busy">No managed download slot is available. Try again after another download finishes.</string>
+    <string name="browser_dash_requires_queue">This QA tool requires the managed download queue preview to be enabled and ready.</string>
+    <string name="browser_dash_android_mode">DASH export is unavailable while Android download compatibility is selected. No media was saved.</string>
+    <string name="browser_dash_folder_changed">The configured Downloads folder could not be confirmed. Review Download location before exporting.</string>
+    <string name="browser_dash_review_timeout">The review expired before approval. Start again when ready.</string>
+    <string name="browser_dash_protected">Protected or encrypted media cannot be exported.</string>
+    <string name="browser_dash_live">Live DASH cannot be exported.</string>
+    <string name="browser_dash_limit">The DASH request exceeded a transfer or data limit.</string>
+    <string name="browser_dash_unsupported">This DASH manifest uses an unsupported format or track layout.</string>
+    <string name="browser_dash_fragment">The media fragments did not meet the supported MP4 structure.</string>
+    <string name="browser_dash_failed">The DASH export could not be completed.</string>
+    <string name="browser_dash_cancel">Cancel</string>
+    <string name="browser_dash_back">Back</string>
+    <string name="browser_dash_close">Close</string>
+</resources>

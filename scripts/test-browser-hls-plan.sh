@@ -6,8 +6,10 @@ trap 'rm -rf -- "$tmp"' EXIT
 compiler=(javac)
 if ! command -v javac >/dev/null; then compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
 "${compiler[@]}" -d "$tmp" app/src/main/java/dev/fastsearch/android/Browser{Rules,DownloadProtocol,DownloadDataBudget,HlsPlan,HlsEnvelope,HlsTransfer,PublicTls}.java \
-  app/src/test/java/dev/fastsearch/android/BrowserHls{Plan,Transfer}Test.java
+  app/src/test/java/dev/fastsearch/android/BrowserHls{PlanTest,TransferTest,BoundaryChecks}.java
 java -cp "$tmp" dev.fastsearch.android.BrowserHlsTransferTest
+fixture=app/src/androidTest/assets/browser-hls-fixture
+java -cp "$tmp" dev.fastsearch.android.BrowserHlsBoundaryChecks "$fixture/media.m3u8" "$fixture/clip01.ts"
 if [[ ${1:-} == --with-fixture ]]; then
   ffmpeg -v error -nostdin -f lavfi -i testsrc2=size=160x90:rate=10 \
     -f lavfi -i sine=frequency=440:sample_rate=44100 -t 3 \
