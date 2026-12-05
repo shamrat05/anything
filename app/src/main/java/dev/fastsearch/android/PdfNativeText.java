@@ -53,7 +53,7 @@ final class PdfNativeText {
             throw new IOException("The PDF changed while being read. Choose it again.");
         return collector;
     }
-    @android.annotation.TargetApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     private static final class Platform35{
         @SuppressLint("NewApi") static void read(ParcelFileDescriptor source,Collector out)throws Exception{
             try(ParcelFileDescriptor duplicate=ParcelFileDescriptor.dup(source.getFileDescriptor());

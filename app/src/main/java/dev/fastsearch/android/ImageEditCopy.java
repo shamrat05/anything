@@ -238,7 +238,7 @@ final class ImageEditCopy {
         }finally{stage.delete();}
     }
 
-    @android.annotation.TargetApi(Build.VERSION_CODES.Q)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
     private static String publishDownloads(Context app,File stage,String title,Format format) throws Exception {
         ContentResolver resolver=app.getContentResolver();
         String suggested=title+"."+format.extension;

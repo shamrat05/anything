@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
 /** Exports one approved, document-owned Blob through a bounded, pull-based reader. */
-@android.annotation.TargetApi(29)
+@androidx.annotation.RequiresApi(29)
 final class BrowserBlobDownload {
     static final int MAX_BYTES=16*1024*1024;
     private static final int CHUNK_BYTES=128*1024;

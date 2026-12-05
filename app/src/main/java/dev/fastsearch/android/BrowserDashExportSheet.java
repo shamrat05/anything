@@ -32,7 +32,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Manual, foreground-only public DASH workflow in the isolated Android QA build. */
-@android.annotation.TargetApi(29)
+@androidx.annotation.RequiresApi(29)
 final class BrowserDashExportSheet implements AutoCloseable, Application.ActivityLifecycleCallbacks {
     private static final long REVIEW_TIMEOUT_MS = 180_000;
     private static java.lang.ref.WeakReference<BrowserDashExportSheet> active =

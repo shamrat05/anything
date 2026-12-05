@@ -30,7 +30,7 @@ import org.json.JSONObject;
 import org.json.JSONException;
 
 /** Owns only the precise newly returned pending Downloads row. No raw writes to public paths. */
-@TargetApi(29)
+@androidx.annotation.RequiresApi(29)
 final class BrowserDownloadDestination implements AutoCloseable {
     static final String RESERVE_SPACE="reserveDownloadSpace";
     static final String ANDROID_COMPATIBILITY="preferAndroidDownloads";

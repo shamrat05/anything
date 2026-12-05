@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Public HTTPS transfer with a resumable, contiguous private staging file. */
-@android.annotation.TargetApi(29)
+@androidx.annotation.RequiresApi(29)
 final class BrowserDirectDownload implements AutoCloseable {
     enum State{CONNECTING,DOWNLOADING,PAUSING,PAUSED,SAVING,COMPLETE,CANCELLING,CANCELLED,FAILED,REVIEW_DOWNLOADS}
     static final String PAUSED_RESTART="Paused; the connection must restart";

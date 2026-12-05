@@ -106,5 +106,6 @@
         <item>For a direct file, open Downloads, tap Add, and review the link before starting.</item>
     </string-array>
     <string name="home_search_google">Search Google</string>
+    <string name="close_analysis">Close Analysis</string>
     <string name="home_open_domain">Open %1$s</string>
 </resources>

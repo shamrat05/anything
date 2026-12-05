@@ -680,7 +680,7 @@ final class BrowserTorrentReceiveRuntimeSheet {
         @Override public void onActivityDestroyed(Activity activity) { if (this.activity == activity) close(); }
     }
 
-    @TargetApi(MIN_API)
+    @androidx.annotation.RequiresApi(MIN_API)
     private static byte[] parseNumeric(String host) throws IOException {
         if (host == null || host.length() > 45 || !host.matches("[0-9A-Fa-f:.]+"))
             throw new IOException("A plain numeric address is required.");

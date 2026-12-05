@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** Bounded, no-mutation mapping into Android's own media Trash confirmation. */
-@android.annotation.TargetApi(30)
+@androidx.annotation.RequiresApi(30)
 final class CleanerMediaTrash {
     static final int REQUEST=1735;
 

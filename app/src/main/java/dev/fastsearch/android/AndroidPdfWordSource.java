@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /** API 35 text search supplies geometry. The flattened page string alone is never a table. */
-@android.annotation.TargetApi(35)
+@androidx.annotation.RequiresApi(35)
 final class AndroidPdfWordSource implements PdfWordGeometry.Source {
     private static final int MAX_WORDS=400,MAX_DISTINCT=240,MAX_MATCHES=800,MAX_CHARS=24_000;
     private static final long MAX_SOURCE=20L<<20;

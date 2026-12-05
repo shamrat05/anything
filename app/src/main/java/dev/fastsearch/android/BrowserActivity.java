@@ -1376,7 +1376,7 @@ public class BrowserActivity extends Activity {
         }
     }
 
-    @android.annotation.TargetApi(Build.VERSION_CODES.O_MR1)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.O_MR1)
     private final class SafeBrowsingClient extends BrowserClient {
         SafeBrowsingClient(BrowserTab tab){super(tab);}
         @Override public void onSafeBrowsingHit(WebView view,WebResourceRequest req,int threat,SafeBrowsingResponse response){
@@ -2894,7 +2894,7 @@ public class BrowserActivity extends Activity {
         });
     }
 
-    @android.annotation.TargetApi(31)
+    @androidx.annotation.RequiresApi(31)
     private void choosePageTranslation(PageContext page){
         if(!reviewablePage(page)||chromeSheetShowing())return;
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_page_translate));
@@ -2955,7 +2955,7 @@ public class BrowserActivity extends Activity {
         });
     }
 
-    @android.annotation.TargetApi(31)
+    @androidx.annotation.RequiresApi(31)
     private void showPageTranslation(PageContext page,BrowserPageTranslation.Pair pair,String source){
         if(!reviewablePage(page))return;
         BrowserPageTranslationText text=new BrowserPageTranslationText(source);
@@ -5378,7 +5378,7 @@ public class BrowserActivity extends Activity {
         return values;
     }
 
-    @android.annotation.TargetApi(29)
+    @androidx.annotation.RequiresApi(29)
     private void appendPublishedDownloads(List<Download> values,Set<String> platformFiles){
         Uri collection=android.provider.MediaStore.Downloads.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
         File root=Environment.getExternalStorageDirectory();

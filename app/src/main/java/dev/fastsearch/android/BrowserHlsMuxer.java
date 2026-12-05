@@ -11,7 +11,7 @@ import java.nio.ByteBuffer;
 import java.nio.file.Path;
 
 /** Writes the downloaded audio and video into one MP4 without re-encoding. */
-@android.annotation.TargetApi(29)
+@androidx.annotation.RequiresApi(29)
 final class BrowserHlsMuxer {
     static final long MP4_AUTO_LIMIT=5_000_000_000L;
     private static final int MAX_SAMPLE_BYTES=16*1024*1024;

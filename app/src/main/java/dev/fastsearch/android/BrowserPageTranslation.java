@@ -26,7 +26,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** Uses only the installed Android system provider and its on-device language pairs. */
-@TargetApi(31)
+@androidx.annotation.RequiresApi(31)
 final class BrowserPageTranslation {
     private static final int FORMAT = TranslationSpec.DATA_FORMAT_TEXT;
     private static final long TIMEOUT_MS = 30_000;

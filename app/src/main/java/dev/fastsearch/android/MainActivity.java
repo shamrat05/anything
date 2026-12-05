@@ -115,7 +115,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private final TextView[] mapSizeSwatches=new TextView[StorageMapView.SIZE_LABELS.length];
     private int mapSizeBand=StorageMapData.UNKNOWN;
     private ScrollView mapDetails;
-    private ImageButton folderUp,folderHistoryButton,mapListButton;
+    private ImageButton folderUp,folderHistoryButton,mapListButton,closeAnalysisButton;
     private StorageMapView mapView;
     private TextView folderOverview;
     private Bundle dualPaneState;
@@ -507,7 +507,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private void handleBack(){if(itemActions!=null&&(itemActions.isOpen()||itemActions.isTracking())){itemActions.stop();return;}if(spotlightTour!=null){spotlightTour.close();return;}
         if(selectionMode)clearSelection();else if(mapSearchResults)setStorageMap(false);
         else if(canGoUp()&&!isDeviceCategory(category.getSelectedItemPosition()))backFolder();
-        else if(analysisResults!=null){if(!leaveAnalysis())finish();}
+        else if(analysisResults!=null)closeAnalysisWorkspace();
         else if(query.length()>0)query.setText("");else finish();}
     private Bundle browseLocation(){if(browseRestore!=null)return new Bundle(browseRestore);
         Bundle location=new Bundle();location.putString("scope",folderScope);location.putString("query",storableQuery());
@@ -1002,6 +1002,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         mapListButton.setOnClickListener(v->{if(mapSearchResults)setStorageMap(false);else selectBrowseMode(storageMap?1:2);});
         mapListButton.setOnLongClickListener(v->{if(!storageMap)return false;showMapList(!mapList);return true;});
         folderBar.addView(mapListButton);
+        closeAnalysisButton=icon(R.drawable.ic_close,getString(R.string.close_analysis));
+        closeAnalysisButton.setOnClickListener(v->closeAnalysisWorkspace());
+        folderBar.addView(closeAnalysisButton);
         root.addView(folderBar);
         folderOverview=text("",12);folderOverview.setTextColor(MUTED);
         folderOverview.setPadding(dp(12),dp(5),dp(12),dp(5));folderOverview.setVisibility(View.GONE);
@@ -1178,6 +1181,18 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(isFinishing()||isDestroyed())return false;
         if(workspaces.size()<8)return true;
         toast("Close a workspace tab before opening Analysis.");return false;
+    }
+    private void closeAnalysisWorkspace(){
+        if(analysisResults==null)return;
+        int next=workspace-1;
+        while(next>=0 && AnalysisResults.isAnalysis(workspaces.get(next)))next--;
+        if(next<0){
+            next=workspace+1;
+            while(next<workspaces.size() && AnalysisResults.isAnalysis(workspaces.get(next)))next++;
+            if(next==workspaces.size())workspaces.add(new Bundle());
+        }
+        workspaces.remove(workspace);
+        showWorkspace(next>workspace?next-1:next);
     }
     private boolean leaveAnalysis(){
         if(analysisResults==null)return false;
@@ -1952,6 +1967,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     }
     private void updateSearchControls(){
         updateWebSuggestion();
+        closeAnalysisButton.setVisibility(analysisResults==null?View.GONE:View.VISIBLE);
         boolean scoped=folderScope!=null&&!isDeviceCategory(category.getSelectedItemPosition()),hasQuery=query.length()>0;
         boolean back=scoped&&canGoUp();
         boolean visible=back||hasQuery;

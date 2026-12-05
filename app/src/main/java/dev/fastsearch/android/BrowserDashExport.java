@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Runs an explicitly reviewed, public, clear DASH selection into private MP4 scratch. */
-@android.annotation.TargetApi(29)
+@androidx.annotation.RequiresApi(29)
 final class BrowserDashExport {
     private static final long MAX_INPUT_BYTES = 4_999_999_999L;
     private static final long DURATION_TOLERANCE_US = 500_000;

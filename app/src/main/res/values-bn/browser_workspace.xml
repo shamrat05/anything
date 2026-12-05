@@ -106,5 +106,6 @@
         <item>সরাসরি ফাইল নামাতে ডাউনলোড খুলুন, যোগ করার বোতামে ট্যাপ করুন এবং শুরু করার আগে লিংকটি যাচাই করুন।</item>
     </string-array>
     <string name="home_search_google">Google-এ খুঁজুন</string>
+    <string name="close_analysis">বিশ্লেষণ বন্ধ করুন</string>
     <string name="home_open_domain">%1$s খুলুন</string>
 </resources>

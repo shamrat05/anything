@@ -19,7 +19,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.UUID;
 
 /** No caller-supplied writable URI. Only publishes a new owned Downloads row. */
-@android.annotation.TargetApi(29)
+@androidx.annotation.RequiresApi(29)
 final class ZipWorkspaceExport {
     private static final String RELATIVE = Environment.DIRECTORY_DOWNLOADS + "/Anything/";
     private ZipWorkspaceExport() {}

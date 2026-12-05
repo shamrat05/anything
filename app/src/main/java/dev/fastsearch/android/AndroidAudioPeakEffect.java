@@ -21,7 +21,7 @@ final class AndroidAudioPeakEffect implements AudioPeakSession.Factory {
         return Api28.attach(sessionId,channels,preset,lost);
     }
 
-    @TargetApi(28)
+    @androidx.annotation.RequiresApi(28)
     private static final class Api28 implements AudioPeakSession.Effect {
         private DynamicsProcessing local;
         private final AudioPeakSession.Preset expected;

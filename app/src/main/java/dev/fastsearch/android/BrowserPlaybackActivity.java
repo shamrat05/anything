@@ -306,7 +306,7 @@ public final class BrowserPlaybackActivity extends Activity {
         android.widget.Toast.makeText(this,R.string.browser_interface_pip_unavailable,android.widget.Toast.LENGTH_SHORT).show();
     }
 
-    @android.annotation.TargetApi(35)
+    @androidx.annotation.RequiresApi(35)
     @Override public void onPictureInPictureUiStateChanged(PictureInPictureUiState state){
         super.onPictureInPictureUiStateChanged(state);
         if(state.isTransitioningToPip())setVideoWindowUi(true);
