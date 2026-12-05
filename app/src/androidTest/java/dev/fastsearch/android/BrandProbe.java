@@ -209,6 +209,30 @@ public final class BrandProbe extends Instrumentation {
                         &&end.getPixel(80,24)==palette.selected,
                 "last selected row rounds only the bottom");
         end.recycle();
+        FileActionCard card = new FileActionCard(context,palette,ignored->{},()->{});
+        android.view.Menu menu = new android.widget.PopupMenu(context,new View(context)).getMenu();
+        menu.add("Open");menu.add("Copy");menu.add("Delete");
+        String fixture="/storage/emulated/0/Download/QA/archive.zip";
+        card.bind(new dev.fastsearch.core.FileEntry(fixture,false,86016,0),menu,false);
+        android.widget.LinearLayout actionRows=(android.widget.LinearLayout)card.getChildAt(1);
+        android.widget.LinearLayout firstRow=(android.widget.LinearLayout)actionRows.getChildAt(0);
+        android.widget.LinearLayout shortRow=(android.widget.LinearLayout)actionRows.getChildAt(1);
+        check(shortRow.getChildAt(1).getVisibility()==View.GONE,"unoccupied slot gives back its width");
+        boolean rtl=card.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+        Bitmap two=paint(firstRow.getChildAt(1).getBackground(),160,48);
+        check(Color.alpha(two.getPixel(rtl?0:159,0))==0&&Color.alpha(two.getPixel(rtl?159:0,0))==255,
+                "each paired row rounds the outer corner of its last action");
+        two.recycle();
+        Bitmap one=paint(shortRow.getChildAt(0).getBackground(),160,48);
+        check(Color.alpha(one.getPixel(0,0))==0&&Color.alpha(one.getPixel(159,0))==0,
+                "a one-action row rounds both ends");
+        one.recycle();
+        menu.getItem(1).setVisible(false);
+        card.bind(new dev.fastsearch.core.FileEntry(fixture,false,86016,0),menu,false);
+        check(shortRow.getVisibility()==View.GONE&&firstRow.getChildAt(1).getVisibility()==View.VISIBLE,
+                "rebinding a different action count removes stale rows");
+        float[] mirrored=GroupedSurface.horizontalRadii(10,GroupedSurface.END,true);
+        check(mirrored[0]==10&&mirrored[2]==0,"right-to-left reverses the action end");
     }
 
     private static boolean hasColor(Bitmap bitmap,int color){

@@ -11,7 +11,7 @@ import android.widget.ListView;
 final class GroupedSurface {
     static final int START=1, END=2, SOFT=0, SINGLE=START|END;
     static final int GROUP_EDGE_RADIUS_DP=10;
-    private static final int FILE_ROW=4;
+    private static final int FILE_ROW=4, HORIZONTAL=8, RTL=16;
     static int position(int index,int count){
         return (index==0?START:0)|(index==count-1?END:0);
     }
@@ -21,6 +21,14 @@ final class GroupedSurface {
     static void list(ListView list,UiTheme theme){
         list.setDivider(new ColorDrawable(theme.surface));
         list.setDividerHeight(dp(list,1));
+    }
+    static void actionCell(View cell,UiTheme theme,int index,int count,boolean rtl){
+        bind(cell,theme,position(index,count)|HORIZONTAL|(rtl?RTL:0),false);
+    }
+    static float[] horizontalRadii(float outer,int edges,boolean rtl){
+        float left=(edges&(rtl?END:START))!=0?outer:0;
+        float right=(edges&(rtl?START:END))!=0?outer:0;
+        return new float[]{left,left,right,right,right,right,left,left};
     }
     static void fileRow(View row,UiTheme theme,int edges,boolean selected){
         bind(row,theme,edges|FILE_ROW,selected);
@@ -36,7 +44,9 @@ final class GroupedSurface {
         }
         if(state.edges!=edges){
             state.edges=edges;
-            state.fill.setCornerRadii(radii(dp(row,GROUP_EDGE_RADIUS_DP),0,edges));
+            float radius=dp(row,GROUP_EDGE_RADIUS_DP);
+            state.fill.setCornerRadii((edges&HORIZONTAL)!=0?horizontalRadii(radius,edges,(edges&RTL)!=0)
+                    :radii(radius,0,edges));
         }
         boolean file=(edges&FILE_ROW)!=0;
         boolean outlined=file&&selected;

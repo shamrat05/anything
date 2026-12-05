@@ -39,7 +39,6 @@ final class FileActionCard extends LinearLayout {
     private final ImageButton close;
     private final TextView path;
     private final TextView metadata;
-    private final View divider;
     private final LinearLayout actions;
     private final ArrayList<Row> rows = new ArrayList<>();
     private final DateFormat dates = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
@@ -108,17 +107,12 @@ final class FileActionCard extends LinearLayout {
         actions.setOrientation(VERTICAL);
         addView(actions, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        divider = new View(context);
-        divider.setBackgroundColor(theme.line);
-        divider.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LayoutParams dividerSize = new LayoutParams(LayoutParams.MATCH_PARENT, dp(1));
-        dividerSize.topMargin = dp(3);
-        dividerSize.bottomMargin = dp(4);
-        addView(divider, dividerSize);
-
         metadata = text(12, theme.muted);
-        metadata.setMaxLines(2);
-        addView(metadata, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        metadata.setPaddingRelative(dp(9),dp(7),dp(9),dp(7));
+        metadata.setBackground(rounded(GroupedSurface.fill(theme,false),10));
+        LayoutParams footer = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        footer.topMargin = dp(4);
+        addView(metadata, footer);
     }
 
     /** Rebind during a drag without replacing the view tree or executing menu items. */
@@ -155,13 +149,25 @@ final class FileActionCard extends LinearLayout {
             row.slots[1].clear();
             row.view.setVisibility(GONE);
         }
-        int visibleRows=(count+1)/2;
-        for(int i=0;i<visibleRows;i++){
-            Row row=rows.get(i);
-            for(Slot slot:row.slots)if(slot.button.getVisibility()==VISIBLE)
-                GroupedSurface.bind(slot.button,theme,GroupedSurface.position(i,visibleRows),false);
+        visibleActionCount = count;
+        restyleActions();
+    }
+
+    @Override public void onRtlPropertiesChanged(int layoutDirection) {
+        super.onRtlPropertiesChanged(layoutDirection);
+        if (rows != null) restyleActions();
+    }
+
+    private int visibleActionCount;
+
+    private void restyleActions() {
+        for (int i = 0; i < (visibleActionCount + 1) / 2; i++) {
+            Row row = rows.get(i);
+            int count = Math.min(row.slots.length, visibleActionCount - i * row.slots.length);
+            for (int j = 0; j < count; j++) {
+                GroupedSurface.actionCell(row.slots[j].button,theme,j,count,getLayoutDirection()==LAYOUT_DIRECTION_RTL);
+            }
         }
-        divider.setVisibility(count > 0 ? VISIBLE : GONE);
     }
 
     void hideStandaloneClose(){close.setVisibility(GONE);}
@@ -268,7 +274,7 @@ final class FileActionCard extends LinearLayout {
                 Drawable artwork = getContext().getDrawable(icon);
                 if (artwork != null) {
                     artwork = artwork.mutate();
-                    artwork.setBounds(0, 0, dp(17), dp(17));
+                    artwork.setBounds(0, 0, dp(19), dp(19));
                     artwork.setTint(danger ? ink : theme.glyphInk());
                 }
                 button.setCompoundDrawablesRelative(artwork, null, null, null);
@@ -286,7 +292,7 @@ final class FileActionCard extends LinearLayout {
             available = false;
             button.setClickable(false);
             button.setFocusable(false);
-            button.setVisibility(INVISIBLE); // Keep the left column's width in a short last row.
+            button.setVisibility(GONE); // The sole action spans the full last row.
         }
     }
 

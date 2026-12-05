@@ -3550,10 +3550,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 }
             }
             if(h.card==null){
-                int section=getSectionForPosition(pos);
-                boolean first=pos==0||getSectionForPosition(pos-1)!=section;
-                boolean last=pos==getCount()-1||getSectionForPosition(pos+1)!=section;
-                int edges=(first?GroupedSurface.START:0)|(last?GroupedSurface.END:0);
+                // Sticky sort labels do not interrupt the underlying continuous results list.
+                int edges=GroupedSurface.position(pos,getCount());
                 GroupedSurface.fileRow(h.root,theme,edges,marked||revealed);
             }
             if(e!=null){h.name.setText(e.name);if (activeLayout==1) h.path.setText(displayFolderPath(e.parent));
