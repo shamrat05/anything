@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="330" viewBox="0 0 1440 330" role="img" aria-labelledby="t d">
+<title id="t">Read a ZIP before unpacking it</title><desc id="d">Browse the archive, open a supported member, then edit eligible text with backup or copy options.</desc>
+<rect width="1440" height="330" rx="28" fill="#151d18"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="46" y="58" fill="#b7c9b7" font-size="19" letter-spacing="2">LEAVE THE FOLDER TREE WHERE IT IS</text>
+<g fill="none" stroke="#738775" stroke-width="2"><path d="M460 178h62m-13-9 13 9-13 9M927 178h62m-13-9 13 9-13 9"/></g>
+<g fill="#202c23" stroke="#405342"><rect x="44" y="92" width="400" height="195" rx="18"/><rect x="539" y="92" width="370" height="195" rx="18"/><rect x="1007" y="92" width="389" height="195" rx="18"/></g>
+<g fill="#d8eea5" font-size="18"><text x="68" y="128">01 / BROWSE</text><text x="563" y="128">02 / OPEN</text><text x="1031" y="128">03 / REVISE</text></g>
+<g fill="#f0f3e9" font-size="30" font-weight="600"><text x="68" y="182">Field bag.zip</text><text x="563" y="182">Read it. Play it.</text><text x="1031" y="182">Fix the small thing.</text></g>
+<g fill="#bdcbbd" font-size="20"><text x="68" y="225">Notes / Documents / Media</text><text x="563" y="225">Supported archive previews</text><text x="1031" y="225">Eligible UTF-8 text entries</text><text x="68" y="257">No manual extraction first</text><text x="563" y="257">without loose extracted files</text><text x="1031" y="257">Backup or separate-copy path</text></g></g></svg>
