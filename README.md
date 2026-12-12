@@ -1,10 +1,10 @@
-<p align="center">
-  <img src="assets/icon.png" width="72" height="72" alt="Anything app icon">
-</p>
+<h1 align="center">Anything for Android</h1>
 
-<h1 align="center">Anything</h1>
-<p align="center"><strong>Find the file. Open it here. Carry on.</strong></p>
-<p align="center">Search, a file manager, previews, archive tools, and a browser in one Android app.</p>
+<a href="https://callcraftstudio.com/anything/"><img src="assets/share.png" width="100%" alt="Anything by CallCraft Studio showing filename search and two folders side by side"></a>
+
+**Anything is a free, open source Android file manager with offline filename search.** Type part of a name to find a download, check a PDF or open a ZIP on your phone.
+
+[Get the Android app](#download) · [Product page](https://callcraftstudio.com/anything/) · [Help with file access](https://callcraftstudio.com/anything/support/)
 
 <p align="center">
   <a href="#find">Find files</a> ·
@@ -14,8 +14,6 @@
   <a href="#download">Get Anything</a> ·
   <a href="#support">Support</a>
 </p>
-
-<img src="assets/hero.png" width="100%" alt="Three live Anything screens: filename search, a readable Markdown document, and a text entry open in the ZIP editor.">
 
 <p align="center">
   Android 8.0+ · On-device file search · No account needed for local tools
@@ -34,7 +32,7 @@
   <a href="#support"><img src="assets/support-usdt.svg" width="235" alt="Support Anything with USDT on Tron: QR and address below"></a>
 </p>
 
-## What did you come here to do?
+## What can I do with Anything?
 
 | You want to… | Start here |
 | :--- | :--- |
@@ -46,9 +44,11 @@
 | Make flashcards or work through a few due cards | [Keep a local Study deck](#study) |
 
 <a id="find"></a>
-## You remember the name. Not the folder.
+## How do I find a download if I forgot the folder?
 
-Start typing. Anything searches its saved file index as you type, rather than walking through every folder for every letter.
+If you remember saving a weekend plan but forgot where it went, type **plan**. The matching files appear with their folder paths. Check the date, then open the copy you need.
+
+Anything searches an index on your phone. Once the first scan finishes, you can search local files offline.
 New, renamed, and deleted files in watched locations update automatically while the app is running. You can refresh when needed.
 
 Use the sidebar to move between Search, Files, your folders, Storage, and Tools.
