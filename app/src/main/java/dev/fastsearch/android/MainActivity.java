@@ -222,6 +222,19 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private java.util.concurrent.atomic.AtomicBoolean rootWatchReady;
     private boolean rootWatchMap;
     private final Runnable folderRefresh=this::refreshOpenFolder;
+    private boolean observingMedia,mediaPending;
+    private final Runnable mediaRefresh=()->{
+        mediaPending=false;
+        if(observingMedia&&state.loaded&&state.lastScanMillis>0)
+            index.discoverOnOpen(storageMap&&!mapSearchResults?mapScope():folderScope);
+    };
+    private final android.database.ContentObserver mediaObserver=new android.database.ContentObserver(ui){
+        @Override public void onChange(boolean self){
+            if(!observingMedia||mediaPending)return;
+            mediaPending=true;
+            ui.postDelayed(mediaRefresh,300);
+        }
+    };
 
     private static ThreadPoolExecutor executor(String name,int waiting) {
         return new ThreadPoolExecutor(1,1,15,TimeUnit.SECONDS,new ArrayBlockingQueue<>(waiting),
@@ -475,10 +488,17 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         super.onStart();thumbnails.resume();appOwnerBadges.resume();index.addListener(this);FileOperationService.addListener(operationListener);
         onChanged(index.getState());updateClipboard();checkUpdates();
         if(isFolderView()&&!searchRunning)updateFiles();
+        try{
+            getContentResolver().registerContentObserver(android.provider.MediaStore.AUTHORITY_URI,true,mediaObserver);
+            observingMedia=true;
+        }catch(SecurityException denied){observingMedia=false;}
         ui.postDelayed(folderRefresh,FOREGROUND_CHANGE_CHECK_MS);
     }
     @Override protected void onStop(){
         ui.removeCallbacks(folderRefresh);
+        if(observingMedia)getContentResolver().unregisterContentObserver(mediaObserver);
+        observingMedia=mediaPending=false;
+        ui.removeCallbacks(mediaRefresh);
         cancelRootWatch();
         if(itemActions!=null)itemActions.stop();
         thumbnails.pause();appOwnerBadges.pause();
@@ -523,11 +543,25 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         b.putParcelableArrayList("workspaces",new ArrayList<>(workspaces));b.putInt("workspace",workspace);
         b.putParcelableArrayList("folderHistory",folderHistory);b.putBundle("browseLocation",browseLocation());
         b.putBoolean("initialRequested",initialRequested);super.onSaveInstanceState(b);
-        long bytes=0;for(String path:selection)bytes+=path.length()*2L;
-        boolean carrySelection=bytes<128*1024;
-        // Losing exclusions would silently widen an inverted selection after recreation.
-        b.putBoolean("selecting",carrySelection&&selectionMode);b.putBoolean("allSelected",carrySelection&&allSelected);
-        if(carrySelection)b.putStringArrayList("selectedPaths",new ArrayList<>(selection));
+        // Saved exclusions alone would select newly arrived files after recreation.
+        ArrayList<String> marked=new ArrayList<>();
+        long bytes=0;
+        if(selectionMode&&!allSelected){
+            for(String path:selection){
+                bytes+=8+path.length()*2L;
+                if(bytes>=128*1024)break;
+                marked.add(path);
+            }
+        }else if(selectionMode)for(FileEntry entry:adapter.items){
+            if(!isSelected(entry))continue;
+            String path=entry.path();
+            bytes+=8+path.length()*2L;
+            if(bytes>=128*1024)break;
+            marked.add(path);
+        }
+        boolean carrySelection=selectionMode&&bytes<128*1024&&!marked.isEmpty();
+        b.putBoolean("selecting",carrySelection);
+        if(carrySelection)b.putStringArrayList("selectedPaths",marked);
     }
     private boolean mainResumed;
     @Override protected void onResume(){super.onResume();mainResumed=true;if(waitingPermission){waitingPermission=false;
@@ -1070,7 +1104,23 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         sortButton=icon(R.drawable.ic_sort,"Sort results");sortButton.setId(R.id.sort);sortButton.setOnClickListener(this::showSort);addGroupedIcon(toolActions,sortButton);
         optionsButton=icon(R.drawable.ic_options,"Search options");optionsButton.setId(R.id.search_options);optionsButton.setOnClickListener(v->searchOptions());addGroupedIcon(toolActions,optionsButton);updateSearchOptionsBadge();
         pasteButton=icon(R.drawable.ic_paste,"Paste files");pasteButton.setId(R.id.paste);pasteButton.setOnClickListener(v->paste());if(windowInTools)addGroupedIcon(toolActions,windows);addGroupedIcon(toolActions,pasteButton);
-        controls.addView(toolActions,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(controls);
+        // Keep the grid commands in the existing toolbar. On narrow screens secondary
+        // actions can scroll without squeezing the category or shrinking touch targets.
+        LinearLayout toolbar=row();
+        gridControls=row();
+        gridControls.setVisibility(View.GONE);
+        toolbar.addView(gridControls,new LinearLayout.LayoutParams(-2,dp(48)));
+        toolbar.addView(toolActions,new LinearLayout.LayoutParams(-2,dp(48)));
+        HorizontalScrollView actionsViewport=new HorizontalScrollView(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                int available=MeasureSpec.getSize(widthSpec);
+                if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED)
+                    widthSpec=MeasureSpec.makeMeasureSpec(Math.max(0,available-dp(88)),MeasureSpec.AT_MOST);
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };
+        actionsViewport.addView(toolbar,new FrameLayout.LayoutParams(-2,dp(48)));
+        controls.addView(actionsViewport,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(controls);
         selectionBar=row();selectionBar.setId(R.id.selection_bar);selectionBar.setBackgroundColor(CHROME);selectionBar.setVisibility(View.GONE);
         ImageButton close=icon(R.drawable.ic_close,"Clear selection");close.setOnClickListener(v->clearSelection());selectionBar.addView(close);
         selectionCount=text("",14);selectionCount.setId(R.id.selection_count);selectionCount.setSingleLine();selectionBar.addView(selectionCount,new LinearLayout.LayoutParams(0,dp(48),1));
@@ -1140,12 +1190,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         status.setPaddingRelative(dp(4),0,dp(12),0);
         resultStrip.addView(status,new LinearLayout.LayoutParams(0,-1,3));
         body.addView(resultStrip,new FrameLayout.LayoutParams(-1,dp(24),Gravity.TOP));
-        gridControls=row();
         gridControls.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout.LayoutParams floating=new FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP|Gravity.END);
-        floating.setMarginEnd(dp(6));
-        gridControls.setElevation(dp(2));
-        body.addView(gridControls,floating);
 
         gridModePill=makeGridPill("Grid","Grid layout. Change view");
         gridModePill.setId(R.id.grid_mode_pill);
@@ -1477,7 +1522,12 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
 
         results.setOnItemClickListener((p,v,pos,id)->{if(longPressConsumed)return;FileEntry entry=adapter.fileAt(pos);if(entry!=null){if(selectionMode)toggle(entry,v);else{selected=entry;open(entry);}}
             else openDevice(adapter.deviceAt(pos));});
-        results.setOnItemLongClickListener((p,v,pos,id)->{FileEntry entry=adapter.fileAt(pos);if(entry==null)return false;handleFileHold(entry,v);return true;});
+        results.setOnItemLongClickListener((p,v,pos,id)->{
+            FileEntry entry=adapter.fileAt(pos);
+            if(entry==null)return false;
+            if(selectionMode)handleFileHold(entry,v);else beginSelection(entry,v);
+            return true;
+        });
         results.setOnScrollListener(new AbsListView.OnScrollListener(){public void onScrollStateChanged(AbsListView v,int state){
                 thumbnails.setFlinging(state == SCROLL_STATE_FLING);
                 appOwnerBadges.setFlinging(state == SCROLL_STATE_FLING);
@@ -1545,7 +1595,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         return pill;
     }
 
-    private void chooseView(){chooseView(viewMode);}
+    private View layoutTarget(){return gridModePill!=null&&gridModePill.isShown()?gridModePill:viewMode;}
+    private void chooseView(){chooseView(layoutTarget());}
     private void chooseView(View anchor){
         boolean mapAvailable=!isDeviceCategory(category.getSelectedItemPosition());
         String[] choices={"Automatic","List","Compact list","Grid","Storage map","Map results"};
@@ -2059,12 +2110,12 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         SpotlightTour.Step browse=tourSidebar("Browse a folder","Files shows the current folder. Tap a folder to go inside or use the breadcrumb to jump to a path.","Files");
         SpotlightTour.Step map=tourSidebar("See what takes up space","Larger blocks hold more data, and color marks the size range. Tap a folder block to open its own map.","Storage map");
         SpotlightTour.Step tabs=tourSidebar("Keep another folder open","Create a tab here. Drag its grip to reorder tabs without moving files.","Workspace tabs");
-        SpotlightTour.Step layout=tourControl("Switch the result layout","View offers Automatic, List, Compact list and Grid. It also offers a map when the results are files.",()->viewMode);
+        SpotlightTour.Step layout=tourControl("Switch the result layout","View offers Automatic, List, Compact list and Grid. It also offers a map when the results are files.",()->layoutTarget());
         SpotlightTour.Step sort=tourControl("Sort results","Sort by Name, Path, Size or Modified. Recently added in Search means when Anything first saw a path, not when the file was created.",()->sortButton);
         SpotlightTour.Step categoryHold=tourControl("Hold Anything to combine file types",
                 "Tap Anything for one category. Hold that same label to open File types directly: use Clear to start with none, check the types you want, then tap Apply. All checks every type.",()->category);
-        SpotlightTour.Step holdFile=tourControl("Hold a file for actions",
-                "Press and hold a file row, thumbnail or grid tile. The file is highlighted. Lift your finger and choose an action. Tap the filename to open it instead, or select it when selection mode is active.",
+        SpotlightTour.Step holdFile=tourControl("File actions",
+                "Hold the thumbnail for actions. Tap to open or hold the filename to select.",
                 this::tourFileTarget);
         SpotlightTour.Step preview=tourControl("Open a preview",
                 "Tap a supported file to open it here. Use the preview arrows or swipe to see neighboring files, then use Back to return.",
@@ -2095,8 +2146,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 tourControl("File access and start location","Settings → Storage & indexing controls File access, Start location and Index scope. More actions → Storage has Index statistics. Device root requires a separate root grant.",()->findViewById(R.id.overflow))),
             new SpotlightTour.Topic("Map, Sort & View","Read the map, change the layout and set the order.",
                 map,
-                tourControl("Map your search results","Choose View, then Map results to compare sizes in a file category or search. Map and List show the same matches. Storage map instead measures what's inside a folder.",()->viewMode),
-                tourControl("Browse while in Map","Search within the current folder or tap the list icon on the breadcrumb bar to open that folder in Files. Hold it to switch between map blocks and the map list.",()->mapListButton.isShown()?mapListButton:viewMode),
+                tourControl("Map your search results","Choose View, then Map results to compare sizes in a file category or search. Map and List show the same matches. Storage map instead measures what's inside a folder.",()->layoutTarget()),
+                tourControl("Browse while in Map","Search within the current folder or tap the list icon on the breadcrumb bar to open that folder in Files. Hold it to switch between map blocks and the map list.",()->mapListButton.isShown()?mapListButton:layoutTarget()),
                 tourControl("Read the map legend","Color compares file sizes from blue to red. Tap a color to highlight that size, or tap it again to clear. Folder blocks still open, and List reaches every item.",()->mapLegend.isShown()?mapLegend:locationsButton),
                 sort,layout),
             new SpotlightTour.Topic("Tabs & two panes","Keep different folders open and transfer between panes.",
@@ -2110,7 +2161,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 tourControl("Read the name and path","In the standard file menu, tap the filename to copy its name, or the path to copy its full location. Properties shows details; X or Back closes the menu without applying an action.",this::tourFileTarget),
                 tourControl("Find File actions in More actions","Tap the three dots, then File actions. Select all acts on the current result set, Paste is available when files are queued, and Export results writes a CSV. Tap Back in the submenu to return to More actions.",()->findViewById(R.id.overflow)),
                 tourControl("Choose a file action","The two-column menu can Open, Share, Open with, Copy, Move, Rename or Delete. Which actions appear depends on what you hold. Review the target before confirming any change.",this::tourFileTarget),
-                tourControl("Select several items","Hold a file and choose Select items, then tap the items to include. In List or Compact list, tapping a thumbnail also enters selection. A Grid tile normally opens until selection mode is active.",this::tourFileTarget),
+                tourControl("Select several items","Hold a filename, then tap files to select or deselect them. Back clears the selection.",this::tourFileTarget),
                 tourControl("Open the batch actions","Use Selection options or hold an already-selected item. You can select all, invert or clear the selection. Two files can be compared, and two folders offer a folder comparison.",()->selectionBar.isShown()?selectionBar:tourFileTarget()),
                 tourControl("Copy, move and paste","Choose Copy or Move, browse to your destination folder and tap Paste. Moving doesn't finish until you paste. Review any name conflicts before continuing.",()->pasteButton.isShown()?pasteButton:tourFileTarget()),
                 tourControl("Preview controls depend on the file","Images can zoom, PDFs have page arrows, and audio/video have playback controls. In a supported preview, use More file actions → Viewer guide for its controls.",this::tourFileTarget),
@@ -2308,6 +2359,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             boolean scopeSwitch=indexScopePermission;indexScopePermission=false;
             if(request==32||FileIndex.hasAccess(this))startIndexing(scopeSwitch);
         }else if(request==30||request==31)runSearch();}
+    @Override public void onContentChanged(Set<String> paths){thumbnails.revalidate(paths);}
     @Override public void onChanged(FileIndex.State next){if(!index.isCurrentStorage(next))return;boolean changed=state.scanning!=next.scanning;state=next;
         updateRefreshControl();
         if(next.scanning){initialRequested=true;if(!isFolderView())status.setText(next.status.startsWith("Updating")?next.status:"Indexing "+format(next.discoveredItems));}
@@ -2350,16 +2402,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         boolean offerSelection=grid&&!selectionMode;
         if(gridSelect!=null)gridSelect.setVisibility(offerSelection?View.VISIBLE:View.GONE);
         if(gridModePill!=null)gridModePill.setVisibility(offerSelection?View.VISIBLE:View.GONE);
-        if(gridControls!=null){
-            gridControls.setVisibility(offerSelection?View.VISIBLE:View.GONE);
-            resultTop(gridControls,top);
-        }
+        if(gridControls!=null)gridControls.setVisibility(offerSelection?View.VISIBLE:View.GONE);
+        if(viewMode!=null)viewMode.setVisibility(offerSelection?View.GONE:View.VISIBLE);
         if(hasSection){
             DeviceSearch.Result device=adapter.deviceAt(position);
             String label=device==null?adapter.sections.labelAt(Math.max(0,position-adapter.devices.size())):FileTypes.LABELS[device.domain+8];
             if(!TextUtils.equals(sectionLabel.getText(),label))sectionLabel.setText(label);
         }
-        resultTop(results,top+(offerSelection?dp(48):0));
+        resultTop(results,top);
         resultTop(mapView,top);
         resultTop(skeleton,top);
         resultTop(empty,top);
@@ -2552,7 +2602,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             if(cached!=null&&cached.snapshot.get()!=entries){rootSearchResult=null;cached=null;}
             boolean reuseRoot=rootOverview&&cached!=null&&cached.sort==field&&cached.descending==reverse
                     &&cached.showHidden==includeHidden;
-            List<FileEntry> matchesInOrder=reuseRoot?cached.rows:reuse?entries:new ArrayList<>();
+            boolean suppressGenerated=!manager&&scope==null&&!input.toLowerCase(java.util.Locale.ROOT).contains(".thumb");
+            List<FileEntry> matchesInOrder=reuseRoot?cached.rows:reuse?withoutGenerated(entries,cancellation):new ArrayList<>();
             long count=matchesInOrder.size();Map<String,Integer> extensionCounts=new HashMap<>();
             List<StorageMapData.Tile> tiles;
             StorageMapData.Analysis analysis;
@@ -2570,6 +2621,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                         if((i&511)==0)cancellation.throwIfCanceled();
                         FileEntry entry=candidates.get(i);
                         if(!includeHidden&&entry.hidden)continue;
+                        if(suppressGenerated&&entry.generatedThumbnail())continue;
                         if(scopePrefix!=null&&!entry.parent.equals(scope)&&!entry.parent.startsWith(scopePrefix))continue;
                         if(!matchesType(entry,kind,types))continue;
                         if(fuzzy){
@@ -2619,6 +2671,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                     int inspected=0;
                     for(int i=0;i<candidates.size();i++){if((i&511)==0&&(Thread.currentThread().isInterrupted()||sequence.get()!=ticket))return;
                         FileEntry e=candidates.get(i);if(!includeHidden&&e.hidden)continue;
+                        if(suppressGenerated&&e.generatedThumbnail())continue;
                         if(!manager&&scopePrefix!=null&&!e.parent.equals(scope)&&!e.parent.startsWith(scopePrefix))continue;
                         if(!rootOverview&&!matchesType(e,kind,types))continue;
                         if(fuzzy){
@@ -2822,8 +2875,26 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         }
         return true;
     }
+    private static List<FileEntry> withoutGenerated(List<FileEntry> rows,CancellationSignal cancel){
+        ArrayList<FileEntry> visible=null;
+        for(int i=0;i<rows.size();i++){
+            if((i&1023)==0)cancel.throwIfCanceled();
+            FileEntry entry=rows.get(i);
+            if(entry.generatedThumbnail()){
+                if(visible==null){
+                    visible=new ArrayList<>(rows.size());
+                    for(int j=0;j<i;j++)visible.add(rows.get(j));
+                }
+            }else if(visible!=null)visible.add(entry);
+        }
+        return visible==null?rows:visible;
+    }
     private void retainSelection(List<FileEntry> next){
-        if(!selectionMode||adapter.items.isEmpty()||adapter.items==next||!allSelected&&selection.isEmpty())return;
+        if(!selectionMode||adapter.items==next||!allSelected&&selection.isEmpty())return;
+        if(next.isEmpty()){
+            if(state.loaded||!adapter.items.isEmpty())clearSelection();
+            return;
+        }
         Set<String> previous=new HashSet<>();
         if(allSelected)for(FileEntry entry:adapter.items)previous.add(entry.path());
         Set<String> stillMarked=new HashSet<>();
@@ -3166,14 +3237,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             model.add("Properties").setIcon(R.drawable.ic_document);
             if(storageMap)model.add("Open").setIcon(R.drawable.ic_file);
         }
-        model.add("Select all").setIcon(R.drawable.ic_select);
+        model.add("Select all results").setIcon(R.drawable.ic_select);
         model.add("Invert selection").setIcon(R.drawable.ic_select);
         model.add("Clear selection").setIcon(R.drawable.ic_close);
         showMenu(anchor,model,count==1?"1 item selected":format(count)+" items selected",2,true,value->{
             if(compareBytes.equals(value)){compareSelection(true);return;}
             if(compareFolders.equals(value)){compareFolderSelection();return;}
             switch(value){
-                case "Select all":selectAll();break;
+                case "Select all results":selectAll();break;
                 case "Invert selection":allSelected=!allSelected;updateSelection();adapter.notifyDataSetChanged();break;
                 case "Clear selection":clearSelection();break;
                 case "Share":shareSelection();break;
@@ -3647,7 +3718,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 String dateDescription=addedDate?(displayedDate.isEmpty()?"Added date unknown":"Added "+displayedDate):null;
                 h.size.setText(formatted);h.date.setText(addedDate&&displayedDate.isEmpty()?"Unknown":displayedDate);
                 thumbnails.bind(h.image,e,iconEdge,index.isRootEnabled());
-                h.ownerActionDescription=(selectionMode?(marked?"Deselect ":"Select "):activeLayout==3?"Preview ":"Select ")+e.name;
+                h.ownerActionDescription=(selectionMode?(marked?"Deselect ":"Select "):"Open ")+e.name;
                 h.ownerDescription=e.name+", "+e.parent+(e.directory?", folder":", "+formatted)
                         +(dateDescription==null?"":", "+dateDescription)+(revealed?", revealed file":"")+(marked?", selected":"");
             }else{h.name.setText(device.title);if (activeLayout==1) h.path.setText(device.subtitle);h.size.setText("");h.date.setText(device.domain==DeviceSearch.APPS?"App":device.domain==DeviceSearch.CONTACTS?"Contact":"SMS");
@@ -3688,7 +3759,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             h.picture.setOnClickListener(v -> {
                 if (h.entry == null) openDevice(h.device);
                 else if (!longPressConsumed) {
-                    if (style == 3 && !selectionMode) open(h.entry);
+                    if (!selectionMode) open(h.entry);
                     else toggle(h.entry, v);
                 }
             });

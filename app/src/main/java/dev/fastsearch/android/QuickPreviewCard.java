@@ -130,6 +130,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         previewScroll.addView(document,new ScrollView.LayoutParams(-1,-2));
 
         fallbacks=row();
+        fallbacks.setGravity(Gravity.CENTER);
         addTextAction(fallbacks,model,"Open",action);
         addTextAction(fallbacks,model,"Open with",action);
         fallbacks.setVisibility(GONE);
@@ -222,7 +223,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         started=true;
         switch(format) {
             case UNSUPPORTED:
-                fallback("No quick preview for this file type.");
+                fallback("Preview unavailable");
                 return;
             case AUDIO: case VIDEO:
                 showPlay();
@@ -239,7 +240,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
                 if(closed||Thread.currentThread().isInterrupted()||!main.post(()->showResult(result)))discard(result);
             });
         }catch(RejectedExecutionException busy) {
-            fallback("Quick preview is busy. Use Open or try again.");
+            fallback("Preview busy. Try again.");
         }
     }
 
@@ -266,7 +267,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
             }else{
                 CsvPreview.Result model=(CsvPreview.Result)result;
                 tableGrid=CsvPreviewGrid.create(getContext(),theme,model,true);
-                limits=model.limited?"Partial table. Use Open for more rows and columns.":"";
+                limits=model.limited?"Partial table":"";
             }
             table.addView(tableGrid,new LayoutParams(-1,-2));
             if(!limits.isEmpty()){
@@ -281,7 +282,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
             FileViewerActivity.simpleTextLayout(status);
             status.setText(text.isEmpty()?"This file is empty.":text);
         } else {
-            fallback("Couldn’t show this file here.");
+            fallback("Couldn’t read this file.");
         }
     }
 
@@ -473,7 +474,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         for(int i=0;i<menu.size();i++){
             MenuItem item=menu.getItem(i);
             if(label.contentEquals(item.getTitle())&&item.isVisible()&&item.isEnabled())
-                row.addView(copyButton(label,()->run.accept(label)),new LayoutParams(0,-2,1));
+                row.addView(copyButton(label,()->run.accept(label)),new LayoutParams(-2,-2));
         }
     }
 
@@ -515,7 +516,8 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     private Button copyButton(String title,Runnable click) {
         Button button=new Button(getContext());
         button.setText(title);button.setAllCaps(false);button.setTextSize(12);button.setTextColor(theme.accent);
-        button.setMinHeight(dp(48));button.setPadding(dp(3),dp(5),dp(3),dp(5));
+        button.setMinHeight(dp(48));button.setMinWidth(dp(48));button.setMinimumWidth(dp(48));
+        button.setPadding(dp(12),dp(5),dp(12),dp(5));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,
                 AppSheet.shape(Color.WHITE,dp(10))));
         button.setOnClickListener(v->click.run());return button;

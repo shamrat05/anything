@@ -12,11 +12,48 @@ import java.util.RandomAccess;
 /** Immutable name-ordered view for known leaf removals and path-preserving metadata edits. */
 final class IndexLeafSnapshot extends AbstractList<FileEntry> implements RandomAccess {
     private final FileEntry[] rows;
+    private static final int SHIFT = 10, PAGE = 1 << SHIFT;
+    private final FileEntry[][] pages;
     private final int count;
 
     private IndexLeafSnapshot(FileEntry[] rows, int count) {
         this.rows = rows;
+        this.pages = null;
         this.count = count;
+    }
+
+    // Only switch to pages for repeated metadata edits. No overlay chains or old generations.
+    private IndexLeafSnapshot(IndexLeafSnapshot prior, Edit[] edits) {
+        count = prior.count;
+        rows = null;
+        if (prior.pages == null) {
+            pages = new FileEntry[(count + PAGE - 1) >>> SHIFT][];
+            for (int i = 0; i < pages.length; i++)
+                pages[i] = Arrays.copyOfRange(prior.rows, i * PAGE, Math.min(count, (i + 1) * PAGE));
+        } else {
+            pages = prior.pages.clone();
+        }
+        int last = -1;
+        for (Edit edit : edits) {
+            int page = edit.position >>> SHIFT;
+            if (prior.pages != null && page != last) pages[page] = pages[page].clone();
+            pages[page][edit.position & (PAGE - 1)] = edit.row;
+            last = page;
+        }
+    }
+
+    private void copyRange(int read, FileEntry[] target, int write, int length) {
+        if (pages == null) {
+            System.arraycopy(rows, read, target, write, length);
+            return;
+        }
+        while (length > 0) {
+            int offset = read & (PAGE - 1), run = Math.min(length, PAGE - offset);
+            System.arraycopy(pages[read >>> SHIFT], offset, target, write, run);
+            length -= run;
+            read += run;
+            write += run;
+        }
     }
 
     /** Take ownership of a freshly created, sorted array which the caller no longer uses. */
@@ -27,7 +64,7 @@ final class IndexLeafSnapshot extends AbstractList<FileEntry> implements RandomA
     @Override public int size() { return count; }
     @Override public FileEntry get(int index) {
         if (index < 0 || index >= count) throw new IndexOutOfBoundsException(Integer.toString(index));
-        return rows[index];
+        return pages == null ? rows[index] : pages[index >>> SHIFT][index & (PAGE - 1)];
     }
 
     // Keep binary searches and the work list bounded when a full merge would be simpler.
@@ -67,20 +104,22 @@ final class IndexLeafSnapshot extends AbstractList<FileEntry> implements RandomA
         if (nextSize < 0) return null;
         for (i = 1; i < plan.length; i++)
             if (order.compare(plan[i - 1].row, plan[i].row) == 0) return null;
-        FileEntry[] source = previous instanceof IndexLeafSnapshot
-                ? ((IndexLeafSnapshot) previous).rows : previous.toArray(new FileEntry[0]);
+        IndexLeafSnapshot source = previous instanceof IndexLeafSnapshot
+                ? (IndexLeafSnapshot) previous : takeOrderedArray(previous.toArray(new FileEntry[0]));
+        if (leaves.isEmpty() && nextSize == previous.size() && nextSize >= 16384)
+            return new IndexLeafSnapshot(source, plan);
         FileEntry[] next = new FileEntry[nextSize];
         int read = 0, write = 0;
         for (Edit item : plan) {
             int run = item.position - read;
             if (run < 0) return null;
-            if (run > 0) System.arraycopy(source, read, next, write, run);
+            if (run > 0) source.copyRange(read, next, write, run);
             read += run + (item.consumes ? 1 : 0);
             write += run;
             if (!item.deletes) next[write++] = item.row;
         }
         int tail = previous.size() - read;
-        if (tail > 0) System.arraycopy(source, read, next, write, tail);
+        if (tail > 0) source.copyRange(read, next, write, tail);
         return new IndexLeafSnapshot(next, nextSize);
     }
 
@@ -127,9 +166,11 @@ final class IndexLeafSnapshot extends AbstractList<FileEntry> implements RandomA
 
         // One contiguous copy preserves previously published snapshots. Copy the runs
         // between edit positions, rather than visiting and hashing every unchanged row.
-        FileEntry[] copy = previous instanceof IndexLeafSnapshot
-                ? Arrays.copyOf(((IndexLeafSnapshot) previous).rows, previous.size())
-                : previous.toArray(new FileEntry[0]);
+        FileEntry[] copy;
+        if (previous instanceof IndexLeafSnapshot) {
+            copy = new FileEntry[previous.size()];
+            ((IndexLeafSnapshot) previous).copyRange(0, copy, 0, copy.length);
+        } else copy = previous.toArray(new FileEntry[0]);
         for (int i = 0; i < positions.length; i++) copy[positions[i]] = replacements[i];
         int read = 0, write = 0;
         for (int position : deleted) {

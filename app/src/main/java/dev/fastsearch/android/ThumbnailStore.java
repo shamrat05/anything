@@ -16,7 +16,14 @@ import java.util.Comparator;
 /** Process-wide bitmaps and bounded private disk copies; never stores Views or Activities. */
 final class ThumbnailStore {
     private static final int LIMIT=(int)Math.min(24L*1024*1024,Math.max(2L*1024*1024,Runtime.getRuntime().maxMemory()/20));
-    private static final LruCache<String,Bitmap> MEMORY=new LruCache<String,Bitmap>(LIMIT){@Override protected int sizeOf(String key,Bitmap bitmap){return bitmap.getAllocationByteCount();}};
+    private static final class Cached {
+        final Bitmap bitmap;
+        final String revision;
+        Cached(Bitmap bitmap,String revision){this.bitmap=bitmap;this.revision=revision;}
+    }
+    private static final LruCache<String,Cached> MEMORY=new LruCache<String,Cached>(LIMIT){
+        @Override protected int sizeOf(String key,Cached item){return item.bitmap.getAllocationByteCount();}
+    };
     private static boolean registered;
     private static final Object DISK=new Object();
     private static long diskBytes=-1;
@@ -25,8 +32,13 @@ final class ThumbnailStore {
         public void onConfigurationChanged(Configuration configuration){}public void onLowMemory(){clearMemory();}
         public void onTrimMemory(int level){if(level==TRIM_MEMORY_RUNNING_LOW||level==TRIM_MEMORY_RUNNING_CRITICAL||level>=TRIM_MEMORY_BACKGROUND)clearMemory();}
     });}
-    static Bitmap get(String key){return MEMORY.get(key);}
-    static void put(String key,Bitmap bitmap){MEMORY.put(key,bitmap);}
+    static Bitmap get(String key){Cached item=MEMORY.get(key);return item==null?null:item.bitmap;}
+    static void forget(String key){MEMORY.remove(key);}
+    static Bitmap verified(String key,String revision){
+        Cached item=MEMORY.get(key);
+        return item!=null&&revision.equals(item.revision)?item.bitmap:null;
+    }
+    static void put(String key,Bitmap bitmap,String revision){MEMORY.put(key,new Cached(bitmap,revision));}
     static int bytes(){return MEMORY.size();}static int limit(){return LIMIT;}static void clearMemory(){MEMORY.evictAll();}
     private static File folder(Context context){return new File(context.getCacheDir(),".thumbnails-v2");}
     private static File file(Context context,String key){int end=key.indexOf('\0');return new File(folder(context),hash(end<0?key:key.substring(0,end))+"-"+hash(key)+".thumb");}

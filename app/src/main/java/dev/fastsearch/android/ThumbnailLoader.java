@@ -35,6 +35,7 @@ final class ThumbnailLoader implements AutoCloseable {
     private final java.util.concurrent.atomic.AtomicInteger sourceDecodes=new java.util.concurrent.atomic.AtomicInteger(),diskHits=new java.util.concurrent.atomic.AtomicInteger();
     ThumbnailLoader(Context context){this.context=context.getApplicationContext();ThumbnailStore.register(this.context);workers.allowCoreThreadTimeOut(true);}
     private static final class Request {
+        boolean validate;
         final String key,packageName;final FileEntry entry;final int edge;final boolean root,pdf,fitted,archive;
         Request(String key,FileEntry entry,int edge,boolean root,boolean pdf,boolean fitted,boolean archive,String packageName){this.key=key;this.entry=entry;this.edge=edge;this.root=root;this.pdf=pdf;this.fitted=fitted;this.archive=archive;this.packageName=packageName;}
     }
@@ -52,12 +53,18 @@ final class ThumbnailLoader implements AutoCloseable {
             String key=entry.path()+'\0'+entry.modified+':'+entry.size+':'+root+':'+bucket;
             boolean same=key.equals(view.getTag());view.setTag(key);
             Request previous = bindings.get(view);
-            if (previous == null || !previous.key.equals(key) || previous.fitted != fit)
-                bindings.put(view,new Request(key,entry,bucket,root,pdf,fit,apk,null));
+            if (previous == null || !previous.key.equals(key) || previous.fitted != fit || previous.entry!=entry){
+                Request next=new Request(key,entry,bucket,root,pdf,fit,apk,null);
+                next.validate=true;
+                bindings.put(view,next);
+            }
             if(same&&view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable){view.setScaleType(fit?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);viewportChanged();return;}
             Bitmap cached=ThumbnailStore.get(key);if(cached!=null){apply(view,cached,fit);viewportChanged();return;}
             viewportChanged();
         }else {view.setTag(null);if(bindings.remove(view)!=null)viewportChanged();}
+        placeholder(view,category,extension,edge,density);
+    }
+    private void placeholder(ImageView view,int category,String extension,int edge,float density){
         int iconEdge=Math.max(Math.round(24*density),Math.min(Math.round(64*density),Math.round(edge*.6f)));
         int resource=UiTheme.fileIcon(context,category,extension);
         long placeholder=((long)resource<<32)|iconEdge;
@@ -89,14 +96,19 @@ final class ThumbnailLoader implements AutoCloseable {
     void setFlinging(boolean flinging) {
         if (this.flinging == flinging) return;
         this.flinging = flinging;
-        if (!flinging) viewportChanged();
+        if (flinging) cancelJobs();
+        else viewportChanged();
     }
     void viewportChanged(){if(closed||paused||flinging||scheduled)return;scheduled=true;main.post(dispatch);}
     private boolean visible(ImageView view,Request request){return view!=null&&request.key.equals(view.getTag())&&view.isAttachedToWindow()&&view.isShown()&&view.getGlobalVisibleRect(visibleBounds);}
     private void dispatchVisible(){scheduled=false;if(closed||paused||flinging)return;java.util.LinkedHashMap<String,Request> wanted=new java.util.LinkedHashMap<>();long now=android.os.SystemClock.uptimeMillis();
         for(java.util.Map.Entry<ImageView,Request> item:bindings.entrySet()){ImageView view=item.getKey();Request request=item.getValue();if(!visible(view,request))continue;
-            if(view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)continue;
-            Bitmap cached=ThumbnailStore.get(request.key);if(cached!=null){apply(view,cached,request.fitted);continue;}
+            boolean displayed=view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable;
+            if(!displayed){
+                Bitmap cached=ThumbnailStore.get(request.key);
+                if(cached!=null){apply(view,cached,request.fitted);displayed=true;}
+            }
+            if(displayed&&!request.validate)continue;
             Long failed=unavailable.get(request.key);if(failed==null||now-failed>3000)wanted.put(request.key,request);
         }
         java.util.Iterator<java.util.Map.Entry<String,Job>> iterator=jobs.entrySet().iterator();while(iterator.hasNext()){java.util.Map.Entry<String,Job> item=iterator.next();if(!wanted.containsKey(item.getKey())){item.getValue().cancel();workers.remove(item.getValue());iterator.remove();}}
@@ -110,27 +122,58 @@ final class ThumbnailLoader implements AutoCloseable {
         private boolean stopped(){return cancelled||closed||Thread.currentThread().isInterrupted();}
         @Override public void run(){synchronized(this){if(cancelled||closed)return;running=Thread.currentThread();}
             Bitmap bitmap=null;boolean decoded=false;
-            try{if(stopped())return;bitmap=ThumbnailStore.get(request.key);
-                if(bitmap==null&&request.entry!=null&&!request.archive){bitmap=ThumbnailStore.read(context,request.key);if(bitmap!=null)diskHits.incrementAndGet();}
+            try{if(stopped())return;
+                String diskKey=null;
+                if(request.entry==null)bitmap=ThumbnailStore.get(request.key);
+                else{
+                    // A replacement can preserve both length and the millisecond mtime.
+                    // Validate once per visible binding, resume or content change hint.
+                    try{
+                        diskKey=request.key+":"+RootFileProvider.identity(android.system.Os.stat(request.entry.path()));
+                    }catch(android.system.ErrnoException unavailable){
+                        // Root and provider-only sources may still decode without direct stat access.
+                    }
+                    if(diskKey!=null)bitmap=ThumbnailStore.verified(request.key,diskKey);
+                    if(bitmap==null&&diskKey!=null&&!request.archive){
+                        bitmap=ThumbnailStore.read(context,diskKey);
+                        if(bitmap!=null)diskHits.incrementAndGet();
+                    }
+                }
                 if(bitmap==null&&!stopped()){
                     sourceDecodes.incrementAndGet();decoded=true;
                     if(request.archive)bitmap=ArchiveAppIcon.load(context,request.entry,request.edge,request.root,signal);
                     else if(request.entry!=null)bitmap=decode(request.entry,request.edge,request.root,request.pdf,signal);
                     else bitmap=ArchiveAppIcon.bitmap(context.getPackageManager().getApplicationIcon(request.packageName),request.edge);
                 }
-                // A native decoder may finish after its cell leaves the viewport. Reuse that
-                // completed work in bounded memory; cancellation still skips disk compression.
-                if(bitmap!=null)ThumbnailStore.put(request.key,bitmap);
+                // A replacement hint can cancel a decoder while the native call is in flight.
+                if(bitmap!=null&&!cancelled)ThumbnailStore.put(request.key,bitmap,diskKey);
                 if(stopped())return;Bitmap result=bitmap;
-                main.post(()->{if(closed||cancelled)return;if(jobs.get(request.key)==this)jobs.remove(request.key);
-                    if(flinging)return;
-                    if(result==null){unavailable.put(request.key,android.os.SystemClock.uptimeMillis());viewportChanged();return;}
-                    for(java.util.Map.Entry<ImageView,Request> item:bindings.entrySet())if(request.key.equals(item.getValue().key)&&visible(item.getKey(),item.getValue()))apply(item.getKey(),result,item.getValue().fitted);
-                    viewportChanged();
-                });
-                if(decoded&&bitmap!=null&&request.entry!=null&&!request.archive&&!stopped())ThumbnailStore.write(context,request.key,bitmap);
-            }catch(Exception|OutOfMemoryError failure){main.post(()->{if(jobs.get(request.key)==this)jobs.remove(request.key);if(!closed&&!cancelled){unavailable.put(request.key,android.os.SystemClock.uptimeMillis());viewportChanged();}});}
+                main.post(()->finish(result));
+                if(decoded&&bitmap!=null&&diskKey!=null&&!request.archive&&!stopped())ThumbnailStore.write(context,diskKey,bitmap);
+            }catch(Exception|OutOfMemoryError failure){main.post(()->finish(null));}
             finally{synchronized(this){running=null;}}
+        }
+        private void finish(Bitmap result){
+            if(closed||cancelled||jobs.get(request.key)!=this)return;
+            jobs.remove(request.key);
+            if(flinging)return;
+            if(result==null){
+                ThumbnailStore.forget(request.key);
+                unavailable.put(request.key,android.os.SystemClock.uptimeMillis());
+            }
+            for(java.util.Map.Entry<ImageView,Request> item:bindings.entrySet()){
+                ImageView view=item.getKey();
+                Request bound=item.getValue();
+                if(!request.key.equals(bound.key)||!visible(view,bound))continue;
+                if(result!=null){
+                    bound.validate=false;
+                    apply(view,result,bound.fitted);
+                }else if(bound.entry!=null&&view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable){
+                    placeholder(view,FileTypes.category(bound.entry),FileSubtypes.extension(bound.entry),
+                            bound.edge,context.getResources().getDisplayMetrics().density);
+                }
+            }
+            viewportChanged();
         }
     }
     private Bitmap decode(FileEntry entry, int edge, boolean allowRoot, boolean pdf) {
@@ -212,7 +255,21 @@ final class ThumbnailLoader implements AutoCloseable {
 
     private static void apply(ImageView view,Bitmap bitmap,boolean fitted){view.setTag(R.id.thumbnail_placeholder,null);view.setImageTintList(null);view.clearColorFilter();view.setScaleType(fitted?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);view.setImageBitmap(bitmap);}
     void pause(){paused=true;cancelJobs();}
-    void resume(){paused=false;viewportChanged();}
+    void revalidate(java.util.Set<String> paths){
+        for(Request request:bindings.values()){
+            if(request.entry==null||!paths.contains(request.entry.path()))continue;
+            request.validate=true;
+            unavailable.remove(request.key);
+            Job old=jobs.remove(request.key);
+            if(old!=null){old.cancel();workers.remove(old);}
+        }
+        viewportChanged();
+    }
+    void resume(){
+        paused=false;
+        for(Request request:bindings.values())if(request.entry!=null)request.validate=true;
+        viewportChanged();
+    }
     private void cancelJobs(){main.removeCallbacksAndMessages(null);scheduled=false;for(Job job:jobs.values())job.cancel();jobs.clear();workers.getQueue().clear();}
     void trim(){cancelJobs();ThumbnailStore.clearMemory();unavailable.clear();if(paused)for(ImageView view:bindings.keySet())if(view!=null)view.setImageDrawable(null);}
     int cachedBytes(){return closed?0:ThumbnailStore.bytes();}int cacheLimitBytes(){return ThumbnailStore.limit();}

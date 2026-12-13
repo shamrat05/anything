@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 /** Read-only matching by size and the SHA-256 of verified file bytes. */
 public final class DuplicateFinder {
     private static final int BUFFER_BYTES = 64 * 1024;
+    private static final int PREFIX_BYTES = 8192;
     private static final Pattern COPY_NAME = Pattern.compile(
             "^copy[ _-](?:of )?.+|.+(?:[ _-]+copy(?:[ _-]*\\d+)?|[ _-]*\\((?:copy(?:[ _-]*\\d+)?|[1-9]\\d{0,4})\\))$");
 
@@ -38,13 +39,38 @@ public final class DuplicateFinder {
 
     /** Implementations must refuse virtual, unauthorized, symlinked and non-regular paths. */
     public interface Access {
+        default DigestCache digestCache(){return null;}
         boolean eligible(FileEntry entry);
         ReadFile open(FileEntry entry)throws IOException;
+    }
+
+    /** Process-local only. Opt in only for descriptors with fine-grained change stamps. */
+    public static final class DigestCache {
+        private final java.util.LinkedHashMap<String,Cached> entries =
+                new java.util.LinkedHashMap<>(128,.75f,true);
+        private static final class Cached {
+            final Stamp stamp;
+            final Digest prefix,digest;
+            Cached(Stamp stamp,Digest prefix,Digest digest){
+                this.stamp=stamp;this.prefix=prefix;this.digest=digest;
+            }
+        }
+        private synchronized Digest lookup(Stamp stamp,boolean prefix){
+            Cached found=entries.get(stamp.objectKey);
+            if(found==null||!stamp.same(found.stamp))return null;
+            return prefix?found.prefix:found.digest;
+        }
+        private synchronized void remember(Stamp stamp,Digest digest,boolean prefix){
+            Digest other=lookup(stamp,!prefix);
+            entries.put(stamp.objectKey,prefix?new Cached(stamp,digest,other):new Cached(stamp,other,digest));
+            if(entries.size()>4096)entries.remove(entries.keySet().iterator().next());
+        }
     }
 
     public interface ReadFile extends AutoCloseable {
         /** Metadata of the opened descriptor, not of a separately opened filename. */
         Stamp stamp()throws IOException;
+        default boolean cacheableRevision(){return false;}
         InputStream stream();
         /** Revalidate both the descriptor and that the recorded pathname still denotes it. */
         boolean stillSame(Stamp before)throws IOException;
@@ -229,13 +255,19 @@ public final class DuplicateFinder {
             if(size>(limits.maxBytes-p.bytes)/2){p.bytesLimited=true;break;}
             ArrayList<FileEntry> candidates=bySize.remove(size).files;
             sort(candidates,PATH,cancelled);
+            // Reserve room for the worst case (identical prefixes). Never displace a
+            // full read within this bucket merely to sample candidates.
+            if(size>=2L*1024*1024&&candidates.size()<=(limits.maxOpenAttempts-p.attempts)/2
+                    &&size<=(limits.maxBytes-p.bytes)/candidates.size()-PREFIX_BYTES){
+                narrowByPrefix(candidates,access,digest,buffer,p,unstableObjects,cancelled);
+            }
             Map<Digest,Map<String,Member>> matchesAtSize=new HashMap<>();
             for(FileEntry candidate:candidates){
                 checkCancelled(cancelled);
                 if(p.attempts>=limits.maxOpenAttempts){p.openLimited=true;break;}
                 if(size>limits.maxBytes-p.bytes){p.bytesLimited=true;break;}
                 p.attempts++;
-                Verified checked=hash(candidate,access,digest,buffer,p,unstableObjects,cancelled);
+                Verified checked=hash(candidate,access,digest,buffer,p,unstableObjects,cancelled,false);
                 if(checked==null)continue;
                 Stamp stamp=checked.member.evidence;
                 if(unstableObjects.contains(stamp.objectKey))continue;
@@ -275,13 +307,46 @@ public final class DuplicateFinder {
         return new Result(groups,p);
     }
 
+    private static void narrowByPrefix(ArrayList<FileEntry> candidates,Access access,MessageDigest digest,
+            byte[] buffer,Progress p,Set<String> unstable,BooleanSupplier cancelled)throws IOException{
+        Map<Digest,Integer> counts=new HashMap<>();
+        Map<String,Verified> aliases=new HashMap<>();
+        Digest[] samples=new Digest[candidates.size()];
+        for(int i=0;i<samples.length;i++){
+            checkCancelled(cancelled);
+            p.attempts++;
+            Verified sample=hash(candidates.get(i),access,digest,buffer,p,unstable,cancelled,true);
+            if(sample==null)continue;
+            Stamp stamp=sample.member.evidence;
+            Verified old=aliases.putIfAbsent(stamp.objectKey,sample);
+            if(old!=null&&(!old.member.evidence.same(stamp)||!old.digest.equals(sample.digest))){
+                unstable.add(stamp.objectKey);
+                p.changed++;
+            }
+            samples[i]=sample.digest;
+            counts.merge(sample.digest,1,Integer::sum);
+        }
+        int write=0;
+        for(int i=0;i<samples.length;i++)
+            if(samples[i]!=null&&counts.get(samples[i])>1)candidates.set(write++,candidates.get(i));
+        candidates.subList(write,candidates.size()).clear();
+    }
+
     private static Verified hash(FileEntry entry,Access access,MessageDigest digest,byte[] buffer,
-                                 Progress p,Set<String> unstable,BooleanSupplier cancelled)throws IOException{
+                                 Progress p,Set<String> unstable,BooleanSupplier cancelled,boolean prefix)throws IOException{
         try(ReadFile file=access.open(entry)){
             Stamp before=file.stamp();
             if(before.size!=entry.size){unstable.add(before.objectKey);p.changed++;return null;}
+            DigestCache cache=file.cacheableRevision()?access.digestCache():null;
+            Digest hit=cache==null?null:cache.lookup(before,prefix);
+            if(hit!=null){
+                checkCancelled(cancelled);
+                if(!file.stillSame(before)){unstable.add(before.objectKey);p.changed++;return null;}
+                if(!prefix)p.verified++;
+                return new Verified(hit,new Member(entry,before));
+            }
             InputStream contents=file.stream();
-            long remaining=entry.size;
+            long remaining=prefix?PREFIX_BYTES:entry.size;
             digest.reset();
             while(remaining>0){
                 checkCancelled(cancelled);
@@ -293,8 +358,10 @@ public final class DuplicateFinder {
             checkCancelled(cancelled);
             // A post-read stamp catches truncated/grown or replaced paths without an unbudgeted extra byte.
             if(!file.stillSame(before)){unstable.add(before.objectKey);p.changed++;return null;}
-            p.verified++;
-            return new Verified(new Digest(digest.digest()),new Member(entry,before));
+            if(!prefix)p.verified++;
+            Digest verified=new Digest(digest.digest());
+            if(cache!=null)cache.remember(before,verified,prefix);
+            return new Verified(verified,new Member(entry,before));
         }catch(ClosedByInterruptException interrupted){
             Thread.currentThread().interrupt();throw cancelled();
         }catch(InterruptedIOException interrupted){

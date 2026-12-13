@@ -20,7 +20,11 @@ import java.util.function.Consumer;
 
 /** Normal-permission shared storage only. Never reopens through root or a provider fallback. */
 final class CleanerDuplicates {
+    private static final DuplicateFinder.DigestCache HASHES=new DuplicateFinder.DigestCache();
     private static final class LocalAccess implements DuplicateFinder.Access {
+        @Override public DuplicateFinder.DigestCache digestCache(){
+            return android.os.Build.VERSION.SDK_INT>=27?HASHES:null;
+        }
         // Resolve the process user's primary location once, not during the index-row loop.
         final String primary=Environment.getExternalStorageDirectory().getAbsolutePath();
         final String backing=primary.startsWith("/storage/emulated/")
@@ -203,6 +207,8 @@ final class CleanerDuplicates {
         final ParcelFileDescriptor descriptor;
         final ParcelFileDescriptor.AutoCloseInputStream input;
         final long indexedTime;
+        private boolean precise;
+        @Override public boolean cacheableRevision(){return precise;}
         DirectFile(String path,ParcelFileDescriptor descriptor){this(path,descriptor,-1);}
         DirectFile(String path,ParcelFileDescriptor descriptor,long indexedTime){
             this.path=path;this.descriptor=descriptor;this.indexedTime=indexedTime;
@@ -211,6 +217,8 @@ final class CleanerDuplicates {
         @Override public DuplicateFinder.Stamp stamp()throws IOException{
             try{
                 StructStat stat=Os.fstat(descriptor.getFileDescriptor());
+                // Some shared volumes expose only whole seconds, even on modern Android.
+                precise=android.os.Build.VERSION.SDK_INT>=27&&stat.st_ctim.tv_nsec!=0;
                 if(indexedTime>=0&&NativeDiscovery.modified(stat)!=indexedTime)
                     throw new IOException("Indexed metadata changed. Rescan before reviewing this copy.");
                 return of(stat);

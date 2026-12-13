@@ -10,6 +10,22 @@ public final class FileEntry {
     public final boolean directory;
     /** A dot-prefixed path component hides both that entry and its descendants. */
     public final boolean hidden;
+
+    /** Conservative search suppression. Direct browsing still exposes every indexed file. */
+    public boolean generatedThumbnail() {
+        if (!hidden || directory || !(parent.endsWith("/DCIM/.thumbnails")
+                || parent.endsWith("/Pictures/.thumbnails") || parent.endsWith("/Movies/.thumbnails"))) return false;
+        if (foldedName.startsWith(".thumbdata")) return true;
+        int dot = foldedName.lastIndexOf('.');
+        if (dot < 1 || !(foldedName.endsWith(".jpg") || foldedName.endsWith(".webp")
+                || foldedName.endsWith(".png"))) return false;
+        for (int i = 0; i < dot; i++) {
+            char c = foldedName.charAt(i);
+            if (c >= '0' && c <= '9') continue;
+            if (dot != 32 || c < 'a' || c > 'f') return false;
+        }
+        return true;
+    }
     public final long size;
     public final long modified;
     /** Null for baseline/unknown paths; normal browsing does not allocate a discovery record for them. */

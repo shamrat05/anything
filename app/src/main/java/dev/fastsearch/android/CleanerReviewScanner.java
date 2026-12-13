@@ -81,6 +81,12 @@ final class CleanerReviewScanner implements CleanerSheet.Scanner {
         long[] matched={0};
         ReviewHints hints=new ReviewHints();
         WalkTotals visited=discover(candidateSource,scopes,allowed,cancelled,progress,entry->{
+            if(request.mode==CleanerSheet.Mode.THUMBNAILS){
+                if(!entry.generatedThumbnail()||!filter.accepts(entry,now))return;
+                matched[0]++;
+                addCandidate(best,new CleanerSheet.Row(entry,"Thumbnail cache folder",false));
+                return;
+            }
             if(request.mode==CleanerSheet.Mode.LARGE||request.mode==CleanerSheet.Mode.SCREENSHOTS){
                 if(!filter.accepts(entry,now)||!inReviewCategory(request.mode,entry))return;
                 matched[0]++;

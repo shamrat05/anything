@@ -53,7 +53,9 @@ final class CleanerSheet {
     enum Mode {
         DUPLICATES("Exact duplicates",R.drawable.ic_copy,
                 "Find identical files. Keep at least one copy."),
-        TEMP_CACHE("Likely junk",R.drawable.ic_cleaner,
+        THUMBNAILS("Generated thumbnails",R.drawable.ic_photo,
+                "Review cached previews. Apps may recreate them."),
+        TEMP_CACHE("Temporary files",R.drawable.ic_cleaner,
                 "Find old temporary files. Check them before removing."),
         DOWNLOADS("Downloads",R.drawable.ic_folder,
                 "Find installers and unfinished downloads."),
@@ -237,7 +239,7 @@ final class CleanerSheet {
         this.activity=activity;this.index=index;this.scanner=scanner;
         hasSavedReview=CleanerReviewState.exists(activity,duplicateEntryPoint);
         roots=validatedVolumes(sharedVolumes);
-        sheet=new AppSheet(activity,duplicateFinder?"Duplicate finder":"Cleaner",true);
+        sheet=new AppSheet(activity,duplicateFinder?"Duplicate finder":"Smart Cleaner",true);
         sheet.content.setPadding(0,dp(4),0,dp(4));
         resultSearchToggle=toolIcon(R.drawable.ic_search,activity.getString(R.string.cleaner_search_results),
                 this::toggleResultSearch);
@@ -650,6 +652,7 @@ final class CleanerSheet {
         AppSheet types=new AppSheet(activity,"Scan type");
         secondary=types;types.setOnDismissListener(ignored->{if(secondary==types)secondary=null;});
         addMode(types,Mode.TEMP_CACHE);
+        addMode(types,Mode.THUMBNAILS);
         addMode(types,Mode.DUPLICATES);
         for(Mode option:new Mode[]{Mode.LARGE,Mode.DOWNLOADS,Mode.SCREENSHOTS,Mode.SOCIAL,Mode.BACKUPS,Mode.ARCHIVES,Mode.CUSTOM})
             addMode(types,option);
