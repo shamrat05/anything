@@ -489,7 +489,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         onChanged(index.getState());updateClipboard();checkUpdates();
         if(isFolderView()&&!searchRunning)updateFiles();
         try{
-            getContentResolver().registerContentObserver(android.provider.MediaStore.AUTHORITY_URI,true,mediaObserver);
+            android.net.Uri mediaUri=android.net.Uri.parse("content://"+android.provider.MediaStore.AUTHORITY);
+            getContentResolver().registerContentObserver(mediaUri,true,mediaObserver);
             observingMedia=true;
         }catch(SecurityException denied){observingMedia=false;}
         ui.postDelayed(folderRefresh,FOREGROUND_CHANGE_CHECK_MS);

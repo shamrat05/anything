@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Set;
 
 /** API 30+ provider hints. Only the index worker may consume or commit a batch. */
-@android.annotation.TargetApi(30)
 final class MediaChanges {
     private static final int LIMIT=512;
     private static final String GENERATION=MediaStore.MediaColumns.GENERATION_MODIFIED;
@@ -21,6 +20,7 @@ final class MediaChanges {
     final Set<String> paths=new LinkedHashSet<>();
     boolean gap;
 
+    @androidx.annotation.RequiresApi(30)
     static MediaChanges beforeScan(Context context){
         MediaChanges changes=new MediaChanges();
         try{
@@ -35,6 +35,7 @@ final class MediaChanges {
         return changes;
     }
 
+    @androidx.annotation.RequiresApi(30)
     static MediaChanges read(Context context,SQLiteDatabase db,Runnable check){
         MediaChanges changes=new MediaChanges();
         try{
@@ -49,6 +50,7 @@ final class MediaChanges {
         return changes;
     }
 
+    @androidx.annotation.RequiresApi(30)
     private void readVolume(Context context,SQLiteDatabase db,String volume,Runnable check){
         String version=MediaStore.getVersion(context,volume);
         if(version==null)return;
