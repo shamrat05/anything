@@ -1,8 +1,8 @@
-<h1 align="center">Anything for Android</h1>
+<h1 align="center">Anything by CallCraft Studio</h1>
 
 <a href="https://callcraftstudio.com/anything/"><img src="assets/share.png" width="100%" alt="Anything by CallCraft Studio showing filename search and two folders side by side"></a>
 
-**Anything is a free, open source Android file manager with offline filename search.** Type part of a name to find a download, check a PDF or open a ZIP on your phone.
+**Anything by CallCraft Studio is a free, open source Android file manager with offline filename search.** Type part of a name to find a download, check a PDF or open a ZIP on your phone.
 
 [Get the Android app](#download) · [Product page](https://callcraftstudio.com/anything/) · [Help with file access](https://callcraftstudio.com/anything/support/)
 
