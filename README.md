@@ -19,14 +19,14 @@
   Android 8.0+ · On-device file search · No account needed for local tools
 </p>
 
-> **1.0.5 · build 10 is available.** Get a signed APK below, or open the [release notes, checks, and Play Store bundle](https://github.com/shamrat05/anything/releases/tag/v1.0.5-build.10).
+> **1.0.6 · build 11 is available.** Get a signed APK below, or open the [release notes, checks, and Play Store bundle](https://github.com/shamrat05/anything/releases/tag/v1.0.6-build.11).
 
-New files show up faster, and repeated duplicate scans reuse verified results. Hold a filename to select it or hold its icon for file actions. Smart Cleaner now groups generated thumbnails for review.
+Smart Cleaner shows file thumbnails and names in list and grid views. Tap a thumbnail for the built-in preview. On reopening, Anything can show saved results while the index loads.
 
 <p align="center">
-  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.5-build.10/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.0.5 build 10"></a>
+  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.6-build.11/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.0.6 build 11"></a>
   &nbsp;
-  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.5-build.10/anything-with-sms.apk"><img src="assets/download-sms.svg" width="300" alt="Download SMS-search APK, version 1.0.5 build 10"></a>
+  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.6-build.11/anything-with-sms.apk"><img src="assets/download-sms.svg" width="300" alt="Download SMS-search APK, version 1.0.6 build 11"></a>
 </p>
 <p align="center">
   <a href="https://www.patreon.com/cw/Shamrat05/membership"><img src="assets/support-patreon.svg" width="235" alt="Support Anything on Patreon"></a>
@@ -294,20 +294,20 @@ There is no account or cloud sync to set up for your decks.
 | For | Everyday file workflows | Files plus optional message search | Store submission |
 | File name | `anything.apk` | `anything-with-sms.apk` | `.aab`, not an installable APK |
 | SMS access | Not included | Optional, read-only; cannot send messages | Not included |
-| Availability | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.5-build.10/anything.apk) | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.5-build.10/anything-with-sms.apk) | [Download AAB](https://github.com/shamrat05/anything/releases/download/v1.0.5-build.10/anything-play-1.0.5.aab) |
+| Availability | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.6-build.11/anything.apk) | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.6-build.11/anything-with-sms.apk) | [Download AAB](https://github.com/shamrat05/anything/releases/download/v1.0.6-build.11/anything-play-1.0.6.aab) |
 
 **Choose Standard if you are unsure.** Both APK editions use the same application identity, so they do not install side by side.
 
 Install from GitHub:
 
-1. Get your edition from the [1.0.5 release](https://github.com/shamrat05/anything/releases/tag/v1.0.5-build.10).
+1. Get your edition from the [1.0.6 release](https://github.com/shamrat05/anything/releases/tag/v1.0.6-build.11).
 2. Open the APK and allow installation from that browser or file app if Android asks.
 3. Grant only the permissions and locations you want to use.
 
 **Already installed?** Install the matching edition over the existing app. Do not uninstall or clear data first.
-This release is **1.0.5 / build 10**, with the established production signing identity.
+This release is **1.0.6 / build 11**, with the established production signing identity.
 
-See the [release notes and checksums](https://github.com/shamrat05/anything/releases/tag/v1.0.5-build.10) for upgrade checks and known limitations.
+See the [release notes and checksums](https://github.com/shamrat05/anything/releases/tag/v1.0.6-build.11) for upgrade checks and known limitations.
 
 <details>
 <summary><strong>Local work, permissions, and privacy</strong></summary>

@@ -177,6 +177,7 @@ final class CleanerSheet {
     private static final long[] SIZES={0,MIB,10*MIB,100*MIB,1024*MIB};
     private final AppSheet sheet;
     private final Activity activity;
+    private final ThumbnailLoader thumbnails;
     private final FileIndex index;
     private final Scanner scanner;
     private final Consumer<String> reveal;
@@ -237,6 +238,7 @@ final class CleanerSheet {
                          boolean duplicateFinder) {
         this.reveal=reveal;duplicateEntryPoint=duplicateFinder;
         this.activity=activity;this.index=index;this.scanner=scanner;
+        thumbnails=new ThumbnailLoader(activity);
         hasSavedReview=CleanerReviewState.exists(activity,duplicateEntryPoint);
         roots=validatedVolumes(sharedVolumes);
         sheet=new AppSheet(activity,duplicateFinder?"Duplicate finder":"Smart Cleaner",true);
@@ -357,6 +359,14 @@ final class CleanerSheet {
 
         files=new EdgeFastScroll.List(activity);
         GroupedSurface.list(files,sheet.theme);files.setAdapter(adapter);
+        files.setOnScrollListener(new android.widget.AbsListView.OnScrollListener(){
+            public void onScrollStateChanged(android.widget.AbsListView view,int state){
+                thumbnails.setFlinging(state==SCROLL_STATE_FLING);
+            }
+            public void onScroll(android.widget.AbsListView view,int first,int visible,int total){
+                thumbnails.viewportChanged();
+            }
+        });
         files.labels=position->{
             if(position<0||position>=display.size())return "";
             Object item=display.get(position);
@@ -1576,6 +1586,7 @@ final class CleanerSheet {
     private void close() {
         if(closed)return;
         closed=true;revision++;
+        thumbnails.close();
         if(task!=null){task.cancel(true);task=null;}
         if(previewTask!=null){previewTask.cancel(true);previewTask=null;}
         if(deletionListener!=null){FileOperationService.removeListener(deletionListener);deletionListener=null;}
@@ -1586,6 +1597,20 @@ final class CleanerSheet {
     }
 
     private final class Rows extends BaseAdapter {
+        private void bindThumbnail(ImageView image,Row item,int edge){
+            boolean previewable=item!=null&&canPreview(item);
+            image.setOnClickListener(previewable?v->openPreview(item,null):null);
+            image.setClickable(previewable);
+            image.setFocusable(false);
+            if(previewable){
+                thumbnails.bind(image,item.entry,edge,false);
+            }else{
+                thumbnails.clearBinding(image);
+                image.setTag(R.id.thumbnail_placeholder,null);
+                image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                image.setImageDrawable(item==null?null:UiTheme.fileGlyph(activity,item.entry));
+            }
+        }
         @Override public int getCount(){return display.size();}
         @Override public Object getItem(int position){return display.get(position);}
         @Override public long getItemId(int position){return position;}
@@ -1604,9 +1629,10 @@ final class CleanerSheet {
                 row=new LinearLayout(activity);row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setMinimumHeight(dp(60));row.setPadding(dp(6),dp(5),dp(6),dp(5));
                 ImageView icon=new ImageView(activity);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                icon.setPadding(dp(8),dp(8),dp(8),dp(8));
+                icon.setPadding(dp(4),dp(4),dp(4),dp(4));
                 icon.setBackground(AppSheet.shape(sheet.theme.selected,dp(12)));
-                row.addView(icon,new LinearLayout.LayoutParams(dp(36),dp(36)));
+                icon.setClipToOutline(true);
+                row.addView(icon,new LinearLayout.LayoutParams(dp(48),dp(48)));
                 LinearLayout labels=new LinearLayout(activity);labels.setOrientation(LinearLayout.VERTICAL);
                 labels.setPaddingRelative(dp(8),0,0,0);
                 LinearLayout heading=new LinearLayout(activity);
@@ -1643,8 +1669,7 @@ final class CleanerSheet {
             row.setMinimumHeight(dp(resultView==1?48:60));
             row.setPadding(dp(6),dp(resultView==1?2:5),dp(6),dp(resultView==1?2:5));
             ImageView glyph=(ImageView)row.getChildAt(0);
-            glyph.setImageTintList(null);
-            glyph.setImageDrawable(UiTheme.fileGlyph(activity,entry.entry));
+            bindThumbnail(glyph,entry,dp(40));
             LinearLayout labels=(LinearLayout)row.getChildAt(1);
             LinearLayout heading=(LinearLayout)labels.getChildAt(0);
             TextView size=(TextView)heading.getChildAt(0);
@@ -1724,7 +1749,9 @@ final class CleanerSheet {
                 setOrientation(VERTICAL);setPadding(dp(6),dp(4),dp(6),0);
                 setGravity(Gravity.CENTER_HORIZONTAL);
                 icon=new ImageView(activity);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                addView(icon,new LinearLayout.LayoutParams(dp(33),dp(33)));
+                icon.setBackground(AppSheet.shape(sheet.theme.selected,dp(12)));
+                icon.setClipToOutline(true);
+                addView(icon,new LinearLayout.LayoutParams(-1,dp(112)));
                 size=sheet.text("",13,sheet.theme.glyphInk());
                 size.setTag("cleanerFileSize");size.setGravity(Gravity.CENTER);
                 size.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
@@ -1752,9 +1779,8 @@ final class CleanerSheet {
             }
             void bind(Row row){
                 setVisibility(row==null?View.INVISIBLE:View.VISIBLE);
+                bindThumbnail(icon,row,dp(112));
                 if(row==null){setOnClickListener(null);setContentDescription(null);return;}
-                icon.setImageTintList(null);
-                icon.setImageDrawable(UiTheme.fileGlyph(activity,row.entry));
                 name.setText(row.entry.name);
                 size.setText(fileSize(row.entry));
                 DuplicateReview.Group group=row.review;

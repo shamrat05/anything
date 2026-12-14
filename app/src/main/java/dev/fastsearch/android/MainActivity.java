@@ -356,6 +356,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             persistWidgetMode();
             if(widgetDestination==AnythingWidgetProvider.FILES)focusWidgetFiles();
         }
+        // Restore the last matching page before the first frame, even on a slow SQLite load.
+        if(!state.loaded&&!selectionMode&&!isFolderView()&&!storageMap&&!isDeviceCategory(subtypeCategory)
+                &&getIntent().getData()==null&&android.content.Intent.ACTION_MAIN.equals(getIntent().getAction()))
+            runSearch();
         index.load();
         String localQuery=AnythingNavigation.takeSearch(getIntent());
         if(localQuery!=null)applyWorkspaceDestination(AnythingWidgetProvider.SEARCH,null,localQuery);
@@ -496,6 +500,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         ui.postDelayed(folderRefresh,FOREGROUND_CHANGE_CHECK_MS);
     }
     @Override protected void onStop(){
+        if(saveSearchRows!=null){ui.removeCallbacks(saveSearchRows);saveSearchRows.run();}
         ui.removeCallbacks(folderRefresh);
         if(observingMedia)getContentResolver().unregisterContentObserver(mediaObserver);
         observingMedia=mediaPending=false;
@@ -2552,10 +2557,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         SearchQuery.Options opts=incomingName?new SearchQuery.Options():options();
         List<FileEntry> entries=loadedScope?state.entries:Collections.emptyList();
         boolean fileSearch = !manager && !map && kind < 9;
-        String searchKey = fileSearch&&!incomingName&&field!=RecentFiles.SORT ? new JSONArray().put("scoped-v2").put(rootMode).put(kind).put(types)
+        boolean homePage=kind==0&&types==0&&scope==null&&extension==null&&input.isEmpty();
+        String searchKey = fileSearch&&!incomingName ? new JSONArray().put("scoped-v2").put(rootMode).put(kind).put(types)
                 .put(field).put(reverse).put(includeHidden).put(input).put(scope).put(extension)
                 .put(opts.matchCase).put(opts.wholeWord).put(opts.matchPath).put(opts.regex).put(opts.tolerateTypos).toString() : null;
-        if (saveSearchRows != null) ui.removeCallbacks(saveSearchRows);
         if (provisionalSearchKey != null && !Objects.equals(provisionalSearchKey, searchKey)) {
             clearResultRows();
             adapter.notifyDataSetChanged();
@@ -2570,7 +2575,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(pending!=null)pending.cancel(true);searches.purge();if(deviceCancellation!=null)deviceCancellation.cancel();
         if (fileSearch && !loadedScope && !selectionMode) {
             searchRunning = false;
-            if (searchKey!=null&&provisionalSearchKey == null && (rootMode || FileIndex.hasAccess(this))) {
+            if (searchKey!=null&&provisionalSearchKey == null && (rootMode || probeIndex==index || FileIndex.hasAccess(this))) {
                 List<FileEntry> saved = SavedSearchRows.read(prefs, searchKey);
                 if (!saved.isEmpty()) {
                     provisionalSearchKey = searchKey;
@@ -2754,8 +2759,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 updateSelection();updateEmpty();displayFolderOverview();
                 if (searchKey!=null && !similarNames && state.loaded && state.entries == entries && state.error.isEmpty()) {
                     List<FileEntry> page = new ArrayList<>(found.subList(0, Math.min(found.size(), SavedSearchRows.MAX_ROWS)));
-                    saveSearchRows = () -> SavedSearchRows.write(prefs, searchKey, page);
-                    ui.postDelayed(saveSearchRows, 500);
+                    if(saveSearchRows!=null)ui.removeCallbacks(saveSearchRows);
+                    saveSearchRows = () -> {
+                        saveSearchRows=null;
+                        SavedSearchRows.write(prefs, searchKey, page,homePage);
+                    };
+                    if(homePage)saveSearchRows.run();
+                    else ui.postDelayed(saveSearchRows, 500);
                 }
                 if(!reportedFullyDrawn&&(state.loaded||kind>=9)){reportedFullyDrawn=true;reportFullyDrawn();}
                 if(kind<9&&index.isCurrentStorage(state)&&state.loaded&&state.entries!=entries&&!applyingLiveRootDelta())runSearch(true,liveIdentity);});
@@ -2936,7 +2946,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         boolean hideFolderContent=isFolderView()&&(waiting||noResults);
         results.setVisibility(storageMap&&!mapList?View.GONE:hideFolderContent?View.INVISIBLE:View.VISIBLE);
         mapView.setVisibility(!storageMap||mapList?View.GONE:hideFolderContent?View.INVISIBLE:View.VISIBLE);
-        boolean coldLoading=noResults&&(!state.loaded||state.lastScanMillis==0&&state.scanning);
+        boolean coldLoading=noResults&&state.loaded&&state.lastScanMillis==0&&state.scanning;
         skeleton.setStyle(coldLoading?LoadingSkeleton.BRAND:activeLayout==3?LoadingSkeleton.GRID:LoadingSkeleton.LIST);
         skeleton.setVisibility(waiting?View.VISIBLE:View.GONE);empty.setVisibility(noResults&&!waiting?View.VISIBLE:View.GONE);emptyAction.setVisibility(View.GONE);if(!noResults)return;
         int c=category.getSelectedItemPosition();
@@ -3360,7 +3370,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         sheet.show();
     }
     private void onOperationChanged(FileOperationService.State operation){if(isDestroyed())return;if(operation.running){
-        if(saveSearchRows!=null)ui.removeCallbacks(saveSearchRows);
+        if(saveSearchRows!=null){ui.removeCallbacks(saveSearchRows);saveSearchRows=null;}
         SavedSearchRows.clear(prefs);
         status.setText(operation.status);if(operation.completed>0&&operation.completed==operation.total)updateClipboard();}else{updateClipboard();if(operation.error!=null&&!operation.error.isEmpty())showError(operation.error);
         else if(isFolderView()&&!searchRunning)updateFiles();}}
