@@ -19,16 +19,18 @@
   Android 8.0+ · On-device file search · No account needed for local tools
 </p>
 
-> **1.0.7 · build 12 is available.** Get a signed APK below, or open the [release notes, checks, and Play Store bundle](https://github.com/shamrat05/anything/releases/tag/v1.0.7-build.12).
+> **1.0.8 · build 13 is available.** Get a signed APK below, or open the [release notes, checks, and Play Store bundle](https://github.com/shamrat05/anything/releases/tag/v1.0.8-build.13).
+
+New photos and files can appear sooner while Anything is open. The app groups rapid changes and keeps the existing fallback for missed notifications. Camera processing and save time still depend on the device.
 
 Tap a file to open it. Hold its thumbnail or name, slide to another file, then lift for its menu. Use **Select** in List, Compact list or Grid to mark multiple files. Quick preview and the full viewer now share the same MP4 player.
 
 Smart Cleaner shows file thumbnails and names in list and grid views. Tap a thumbnail for the built-in preview. On reopening, Anything can show saved results while the index loads.
 
 <p align="center">
-  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.7-build.12/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.0.7 build 12"></a>
+  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.8-build.13/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.0.8 build 13"></a>
   &nbsp;
-  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.7-build.12/anything-with-sms.apk"><img src="assets/download-sms.svg" width="300" alt="Download SMS-search APK, version 1.0.7 build 12"></a>
+  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.8-build.13/anything-with-sms.apk"><img src="assets/download-sms.svg" width="300" alt="Download SMS-search APK, version 1.0.8 build 13"></a>
 </p>
 <p align="center">
   <a href="https://www.patreon.com/cw/Shamrat05/membership"><img src="assets/support-patreon.svg" width="235" alt="Support Anything on Patreon"></a>
@@ -296,20 +298,20 @@ There is no account or cloud sync to set up for your decks.
 | For | Everyday file workflows | Files plus optional message search | Store submission |
 | File name | `anything.apk` | `anything-with-sms.apk` | `.aab`, not an installable APK |
 | SMS access | Not included | Optional, read-only; cannot send messages | Not included |
-| Availability | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.7-build.12/anything.apk) | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.7-build.12/anything-with-sms.apk) | [Download AAB](https://github.com/shamrat05/anything/releases/download/v1.0.7-build.12/anything-play-1.0.7.aab) |
+| Availability | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.8-build.13/anything.apk) | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.8-build.13/anything-with-sms.apk) | [Download AAB](https://github.com/shamrat05/anything/releases/download/v1.0.8-build.13/anything-play-1.0.8.aab) |
 
 **Choose Standard if you are unsure.** Both APK editions use the same application identity, so they do not install side by side.
 
 Install from GitHub:
 
-1. Get your edition from the [1.0.7 release](https://github.com/shamrat05/anything/releases/tag/v1.0.7-build.12).
+1. Get your edition from the [1.0.8 release](https://github.com/shamrat05/anything/releases/tag/v1.0.8-build.13).
 2. Open the APK and allow installation from that browser or file app if Android asks.
 3. Grant only the permissions and locations you want to use.
 
 **Already installed?** Install the matching edition over the existing app. Do not uninstall or clear data first.
-This release is **1.0.7 / build 12**, with the established production signing identity.
+This release is **1.0.8 / build 13**, with the established production signing identity.
 
-See the [release notes and checksums](https://github.com/shamrat05/anything/releases/tag/v1.0.7-build.12) for upgrade checks and known limitations.
+See the [release notes and checksums](https://github.com/shamrat05/anything/releases/tag/v1.0.8-build.13) for upgrade checks and known limitations.
 
 <details>
 <summary><strong>Local work, permissions, and privacy</strong></summary>

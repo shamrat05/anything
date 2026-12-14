@@ -225,8 +225,11 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private boolean rootWatchMap;
     private final Runnable folderRefresh=this::refreshOpenFolder;
     private boolean observingMedia,mediaPending;
+    private static final long MEDIA_BATCH_MS=300, MEDIA_FIRST_MS=32;
+    private long nextMediaRefresh;
     private final Runnable mediaRefresh=()->{
         mediaPending=false;
+        nextMediaRefresh=android.os.SystemClock.uptimeMillis()+MEDIA_BATCH_MS;
         if(observingMedia&&state.loaded&&state.lastScanMillis>0)
             index.discoverOnOpen(storageMap&&!mapSearchResults?mapScope():folderScope);
     };
@@ -234,7 +237,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         @Override public void onChange(boolean self){
             if(!observingMedia||mediaPending)return;
             mediaPending=true;
-            ui.postDelayed(mediaRefresh,300);
+            // Let a lone publication through promptly. Coalesce follow-up signals
+            // without querying the provider more than once per batch interval.
+            long now=android.os.SystemClock.uptimeMillis();
+            ui.postAtTime(mediaRefresh,Math.max(now+MEDIA_FIRST_MS,nextMediaRefresh));
         }
     };
 

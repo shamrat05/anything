@@ -105,7 +105,7 @@ public final class FileIndex {
 
     private static final int WATCH_LIMIT = 2048;
     private static final int EVENT_LIMIT = 2048;
-    private static final long FIRST_EVENT_DELAY_MS=64, BURST_DELAY_MS=160;
+    private static final long COMMITTED_EVENT_MS=16, FIRST_EVENT_DELAY_MS=64, BURST_DELAY_MS=160;
     private long lastEventElapsed; // guarded by eventsLock
     private static final int DISCOVERY_BATCH_LIMIT = 128;
     private static final long RECONCILE_INTERVAL = 30_000;
@@ -1643,23 +1643,44 @@ public final class FileIndex {
             synchronized(catchUpLock){
                 pendingPathUpdates++;
                 try{
-                    worker.schedule(()->{try{drainEvents();}finally{finishPathUpdate(true);}},delay,TimeUnit.MILLISECONDS);
+                    boolean early=delay==FIRST_EVENT_DELAY_MS&&!listeners.isEmpty()
+                            &&(event&(CREATE|CLOSE_WRITE|MOVED_TO))!=0;
+                    long settleAt=early?android.os.SystemClock.uptimeMillis()+delay:0;
+                    worker.schedule(()->drainEvents(settleAt),early?COMMITTED_EVENT_MS:delay,TimeUnit.MILLISECONDS);
                     interruptCatchUpForPathUpdate();
                 }catch(RejectedExecutionException stopped){pendingPathUpdates--;}
             }
         }
     }
 
-    private void drainEvents() {
-        Map<String, Integer> changes;
-        boolean gap;
-        synchronized (eventsLock) {
-            changes = new LinkedHashMap<>(pendingEvents);
-            pendingEvents.clear();
-            gap = eventGap;
-            eventGap = false;
-            eventTaskQueued = false;
-        }
+    private void drainEvents(long settleAt) {
+        boolean deferred=false;
+        try{
+            Map<String,Integer> changes;
+            boolean gap;
+            synchronized(eventsLock){
+                long remaining=settleAt-android.os.SystemClock.uptimeMillis();
+                // A CREATE by itself can still be an empty or unfinished file.
+                boolean committed=!eventGap&&pendingEvents.size()==1
+                        &&(pendingEvents.values().iterator().next()&(FileObserver.CLOSE_WRITE|FileObserver.MOVED_TO))!=0;
+                if(remaining>0&&!committed){
+                    try{
+                        worker.schedule(()->drainEvents(0),remaining,TimeUnit.MILLISECONDS);
+                        deferred=true;
+                        return;
+                    }catch(RejectedExecutionException stopped){return;}
+                }
+                changes=new LinkedHashMap<>(pendingEvents);
+                pendingEvents.clear();
+                gap=eventGap;
+                eventGap=false;
+                eventTaskQueued=false;
+            }
+            applyEvents(changes,gap);
+        }finally{if(!deferred)finishPathUpdate(true);}
+    }
+
+    private void applyEvents(Map<String,Integer> changes,boolean gap) {
         if (closed || !loaded || cacheLoadFailed) return;
         reconcileNeeded |= gap;
         if(gap){
