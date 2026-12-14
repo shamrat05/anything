@@ -65,6 +65,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private UiTheme theme;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ThreadPoolExecutor searches=executor("file-search",1);
+    // Previews should not queue behind file operations such as clipboard validation.
+    private final ThreadPoolExecutor previews=executor("open-preview",2);
     private final ThreadPoolExecutor fileActions=executor("file-action",2);
     private final ThreadPoolExecutor mapOrders=executor("map-order",1),mapFilter=executor("map-filter",1);
     private final AtomicInteger sequence=new AtomicInteger();
@@ -263,7 +265,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         ArchiveEditedCopy.recoverInterruptedEdits(this);
         theme.bars(this);
         itemActions=new FileHoldActions(theme,this::fileTargetAt,new FileHoldActions.QuickMode(
-                ()->prefs.getBoolean(QuickPreviewCard.PREFERENCE,false),()->index.isRootEnabled(),fileActions));
+                ()->prefs.getBoolean(QuickPreviewCard.PREFERENCE,false),()->index.isRootEnabled(),previews));
         intentPermissionProbe=BuildConfig.DEBUG&&getPackageName().endsWith(".fresh")&&getIntent().getBooleanExtra("permissionProbe",false);
         prefs=getSharedPreferences("ui",MODE_PRIVATE);
         searchBarAtBottom=prefs.getBoolean(SEARCH_BAR_AT_BOTTOM,false);
@@ -530,7 +532,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         sequence.incrementAndGet();if(pending!=null)pending.cancel(true);
         if(deviceCancellation!=null)deviceCancellation.cancel();
         cancelRootWatch();rootWatches.shutdownNow();
-        searches.shutdownNow();fileActions.shutdownNow();mapOrders.shutdownNow();mapFilter.shutdownNow();thumbnails.close();appOwnerBadges.close();
+        searches.shutdownNow();fileActions.shutdownNow();previews.shutdownNow();mapOrders.shutdownNow();mapFilter.shutdownNow();thumbnails.close();appOwnerBadges.close();
         ui.removeCallbacksAndMessages(null);index.removeListener(this);FileOperationService.removeListener(operationListener);
         results.setOnScrollListener(null);results.setAdapter(null);adapter.items=Collections.emptyList();
         adapter.devices=Collections.emptyList();lastEntries=null;selection.clear();super.onDestroy();
@@ -1203,7 +1205,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         gridModePill.setOnClickListener(v->chooseView(v));
         gridControls.addView(gridModePill,new LinearLayout.LayoutParams(-2,dp(48)));
 
-        gridSelect=makeGridPill("Select","Select multiple files in grid");
+        gridSelect=makeGridPill("Select","Select multiple files");
         gridSelect.setId(R.id.grid_select);
         // Align the checkbox and its text as one small group, rather than centering
         // the label in a separately sized box.
@@ -1531,7 +1533,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         results.setOnItemLongClickListener((p,v,pos,id)->{
             FileEntry entry=adapter.fileAt(pos);
             if(entry==null)return false;
-            if(selectionMode)handleFileHold(entry,v);else beginSelection(entry,v);
+            handleFileHold(entry,v);
             return true;
         });
         results.setOnScrollListener(new AbsListView.OnScrollListener(){public void onScrollStateChanged(AbsListView v,int state){
@@ -2121,7 +2123,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         SpotlightTour.Step categoryHold=tourControl("Hold Anything to combine file types",
                 "Tap Anything for one category. Hold that same label to open File types directly: use Clear to start with none, check the types you want, then tap Apply. All checks every type.",()->category);
         SpotlightTour.Step holdFile=tourControl("File actions",
-                "Hold the thumbnail for actions. Tap to open or hold the filename to select.",
+                "Tap to open. Hold anywhere on a file, slide to another file and lift for its menu. Tap Select to mark multiple files.",
                 this::tourFileTarget);
         SpotlightTour.Step preview=tourControl("Open a preview",
                 "Tap a supported file to open it here. Use the preview arrows or swipe to see neighboring files, then use Back to return.",
@@ -2396,20 +2398,21 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         return entry.name;
     }
     private boolean gridCanSelect(){
-        return activeLayout==3&&!storageMap&&adapter!=null&&!adapter.items.isEmpty()
+        return (!storageMap||mapList)&&adapter!=null&&!adapter.items.isEmpty()
                 &&provisionalSearchKey==null&&!(isFileManager()&&searchRunning&&!refreshResults);
     }
     private void updateSection(int position){
         if(sectionLabel==null||results==null)return;
-        boolean grid=gridCanSelect(), hasSection=!isFolderView()&&!adapter.items.isEmpty();
+        boolean canSelect=gridCanSelect(), hasSection=!isFolderView()&&!adapter.items.isEmpty();
         int top=hasSection||status.getVisibility()==View.VISIBLE?dp(24):0;
         resultStrip.setVisibility(top>0?View.VISIBLE:View.GONE);
         sectionLabel.setVisibility(hasSection?View.VISIBLE:View.GONE);
-        boolean offerSelection=grid&&!selectionMode;
+        boolean offerSelection=canSelect&&!selectionMode;
+        boolean showGridPill=offerSelection&&activeLayout==3;
         if(gridSelect!=null)gridSelect.setVisibility(offerSelection?View.VISIBLE:View.GONE);
-        if(gridModePill!=null)gridModePill.setVisibility(offerSelection?View.VISIBLE:View.GONE);
+        if(gridModePill!=null)gridModePill.setVisibility(showGridPill?View.VISIBLE:View.GONE);
         if(gridControls!=null)gridControls.setVisibility(offerSelection?View.VISIBLE:View.GONE);
-        if(viewMode!=null)viewMode.setVisibility(offerSelection?View.GONE:View.VISIBLE);
+        if(viewMode!=null)viewMode.setVisibility(showGridPill?View.GONE:View.VISIBLE);
         if(hasSection){
             DeviceSearch.Result device=adapter.deviceAt(position);
             String label=device==null?adapter.sections.labelAt(Math.max(0,position-adapter.devices.size())):FileTypes.LABELS[device.domain+8];
@@ -3410,7 +3413,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         boolean root=index.isRootEnabled();
         if(openingPreview)return;
         openingPreview=true;
-        try{fileActions.execute(()->{PreviewSession session=PreviewSession.create(ordered,e.path(),root);ui.post(()->{openingPreview=false;
+        try{previews.purge();previews.execute(()->{PreviewSession session=PreviewSession.create(ordered,e.path(),root);ui.post(()->{openingPreview=false;
                 if(isDestroyed()){PreviewSession.release(session.id);return;}
                 startActivityForResult(FileViewerActivity.intent(this,null,e.name,e.path(),e.size).putExtra(PreviewSession.EXTRA,session.id),21);});});}
         catch(RejectedExecutionException busy){openingPreview=false;toast("File access is busy");}

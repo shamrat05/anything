@@ -237,7 +237,6 @@ final class FileHoldActions {
         anchor.getWindowVisibleDisplayFrame(visible);
         if(visible.isEmpty()){tracking=false;return;}
         if(wantsQuick(next)||tracking&&usesPreviewGesture(next)) {
-            card=new FileActionCard(anchor.getContext(),theme,this::activate,this::stop);
             bind(next);
             // While held, highlight the row only. A transient top/near-row popup would jump
             // when replaced by the bottom preview, even if it never accepted a tap.
@@ -309,6 +308,9 @@ final class FileHoldActions {
             old.dismiss();
         }
         frame=null;
+        // Only build the menu for the file where the user actually lifts their finger.
+        if(card==null)card=new FileActionCard(anchor.getContext(),theme,this::activate,this::stop);
+        if(model==null)model=standardMenu(target);
         card.bind(target.entry,model,false);
         card.hideStandaloneClose();
         // Release the standard card from its passive ScrollView before adding it to the new sheet.
@@ -393,8 +395,10 @@ final class FileHoldActions {
     private void bind(Target next){
         clearMarker();
         target=next;
-        model=next.menu==null?standardMenu(next):next.menu;
-        card.bind(next.entry,model,tracking);
+        if(card!=null){
+            model=next.menu==null?standardMenu(next):next.menu;
+            card.bind(next.entry,model,tracking);
+        }
         if(next.menu!=null)return;
         marker=new GradientDrawable();
         marker.setCornerRadius(dp(next.anchor,9));

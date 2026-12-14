@@ -10,7 +10,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
-import android.media.MediaPlayer;
+
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -61,10 +61,10 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     private FileViewerActivity.InlineImage pixels;
     private TextureView texture;
     private Surface surface;
-    private MediaPlayer player;
+    private FilePreviewPlayer player;
     private AudioManager audio;
     private AudioFocusRequest focus;
-    private int focusEpoch;
+    private int focusEpoch,mediaAttempt;
     private ImageButton play;
     private boolean ready, started, preparing;
     private volatile boolean closed;
@@ -303,7 +303,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
             }catch(RuntimeException unavailable){mediaError();}
             return;
         }
-        preparing=true;
+        preparing=true;fallbacks.setVisibility(GONE);status.setVisibility(VISIBLE);
         play.setVisibility(View.INVISIBLE);
         status.setText(R.string.ui_preparing_playback);
         main.postDelayed(prepareTimeout,15000);
@@ -319,7 +319,14 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
                 public void onSurfaceTextureSizeChanged(SurfaceTexture value,int width,int height){fitVideo(width,height);}
                 public void onSurfaceTextureUpdated(SurfaceTexture value){}
                 public boolean onSurfaceTextureDestroyed(SurfaceTexture value){
-                    if(!closed&&(preparing||ready))mediaError();
+                    // Android is detaching this view. Removing it here re-enters
+                    // TextureView.releaseSurfaceTexture and breaks dialog dismissal.
+                    TextureView retiring=texture;
+                    main.post(()->{
+                        if(closed||texture!=retiring||retiring==null)return;
+                        if(!isAttachedToWindow())close();
+                        else if(!retiring.isAvailable()&&(preparing||ready))mediaError();
+                    });
                     return true;
                 }
             });
@@ -327,43 +334,44 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     }
 
     private void prepareMedia() {
+        int attempt=++mediaAttempt;
         try{
             task=worker.submit(()->{
                 ParcelFileDescriptor source=null;
-                try{source=SafeFileAccess.open(app,entry.path(),root);}
+                try{source=SafeFileAccess.openPreview(app,entry.path(),root);}
                 catch(Exception failure){ /* handled on the main thread */ }
                 ParcelFileDescriptor opened=source;
-                if(closed||Thread.currentThread().isInterrupted()||!main.post(()->attachMedia(opened)))closeFd(opened);
+                if(closed||Thread.currentThread().isInterrupted()||!main.post(()->attachMedia(opened,attempt)))closeFd(opened);
             });
         }catch(RejectedExecutionException busy){mediaError();}
     }
 
-    private void attachMedia(ParcelFileDescriptor source) {
+    private void attachMedia(ParcelFileDescriptor source,int attempt) {
         try(ParcelFileDescriptor media=source) {
-            if(closed||!preparing)return;
+            if(closed||!preparing||attempt!=mediaAttempt)return;
             if(media==null||media.getStatSize()<=0)throw new java.io.IOException("File no longer readable");
-            MediaPlayer value=new MediaPlayer();
+            boolean local=format==FileViewerActivity.QuickKind.VIDEO&&FilePreviewPlayer.useLocalPlayer(entry.name);
+            FilePreviewPlayer value=new FilePreviewPlayer(getContext(),null,attributes(),new FilePreviewPlayer.Events(){
+                public void prepared(FilePreviewPlayer owner){
+                    if(closed||owner!=player)return;
+                    ready=true;preparing=false;main.removeCallbacks(prepareTimeout);
+                    status.setVisibility(GONE);
+                    if(texture!=null)fitVideo(texture.getWidth(),texture.getHeight());
+                    beginPlayback();
+                }
+                public void sizeChanged(FilePreviewPlayer owner,int width,int height){
+                    if(owner==player&&texture!=null)fitVideo(texture.getWidth(),texture.getHeight());
+                }
+                public void failed(FilePreviewPlayer owner){if(owner==player)mediaError();}
+                public void completed(FilePreviewPlayer owner){
+                    if(owner==player){abandonFocus();playState(false);}
+                }
+                public void firstFrame(FilePreviewPlayer owner){}
+                public void seekComplete(FilePreviewPlayer owner){}
+            },local?media:null,media.getStatSize());
             player=value;
-            value.setAudioAttributes(attributes());
             if(surface!=null)value.setSurface(surface);
             value.setDataSource(media.getFileDescriptor());
-            value.setOnErrorListener((owner,what,extra)->{if(owner==player)mediaError();return true;});
-            value.setOnVideoSizeChangedListener((owner,width,height)->{
-                if(owner==player&&texture!=null)fitVideo(texture.getWidth(),texture.getHeight());
-            });
-            value.setOnCompletionListener(owner->{
-                if(owner!=player)return;
-                abandonFocus();
-                playState(false);
-            });
-            value.setOnPreparedListener(owner->{
-                if(closed||owner!=player)return;
-                ready=true;preparing=false;main.removeCallbacks(prepareTimeout);
-                status.setVisibility(GONE);
-                play.setVisibility(VISIBLE);
-                if(texture!=null)fitVideo(texture.getWidth(),texture.getHeight());
-                beginPlayback();
-            });
             value.prepareAsync();
         }catch(Exception failure){if(!closed)mediaError();}
     }
@@ -423,15 +431,19 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(closed)return;
         if(task!=null)task.cancel(true);
         releaseMedia();
-        if(play!=null)play.setVisibility(GONE);
-        fallback("Can't play this file here.");
+        if(play!=null){
+            playState(false);
+            play.setLayoutParams(new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.END));
+        }
+        fallback("Playback stopped. Tap Play to retry or choose Open with.");
         status.setVisibility(VISIBLE);
     }
 
     private void releaseMedia() {
+        mediaAttempt++;
         main.removeCallbacks(prepareTimeout);
         ready=false;preparing=false;
-        MediaPlayer value=player;player=null;
+        FilePreviewPlayer value=player;player=null;
         if(value!=null){try{value.release();}catch(RuntimeException ignored){}}
         if(texture!=null){texture.setSurfaceTextureListener(null);area.removeView(texture);texture=null;}
         if(surface!=null){surface.release();surface=null;}

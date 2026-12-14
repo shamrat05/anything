@@ -37,6 +37,7 @@ final class FilePreviewPlayer {
         void seekComplete(FilePreviewPlayer player);
         void sizeChanged(FilePreviewPlayer player, int width, int height);
         void firstFrame(FilePreviewPlayer player);
+        default void playingChanged(FilePreviewPlayer player) {}
         void completed(FilePreviewPlayer player);
         void failed(FilePreviewPlayer player);
     }
@@ -114,6 +115,9 @@ final class FilePreviewPlayer {
                         events.completed(FilePreviewPlayer.this);
                     }
                 }
+                @Override public void onIsPlayingChanged(boolean playing) {
+                    events.playingChanged(FilePreviewPlayer.this);
+                }
                 @Override public void onRenderedFirstFrame() {
                     notifyPrepared(events);
                     events.firstFrame(FilePreviewPlayer.this);
@@ -132,6 +136,11 @@ final class FilePreviewPlayer {
         events.prepared(this);
     }
 
+    static boolean useLocalPlayer(String name) {
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".mp4") || lower.endsWith(".m4v") || lower.endsWith(".mov");
+    }
+
     void setDataSource(FileDescriptor file) throws IOException {
         if (platform != null) platform.setDataSource(file);
     }
@@ -142,7 +151,11 @@ final class FilePreviewPlayer {
     void setDisplay(SurfaceHolder holder) {
         if (hardware != null) hardware.setVideoSurfaceHolder(holder); else platform.setDisplay(holder);
     }
-    void start() { if (hardware != null) hardware.play(); else platform.start(); }
+    void start() {
+        if (hardware == null) { platform.start(); return; }
+        if (hardware.getPlaybackState() == Player.STATE_ENDED) hardware.seekTo(0);
+        hardware.play();
+    }
     void pause() { if (hardware != null) hardware.pause(); else if (platform.isPlaying()) platform.pause(); }
     boolean isPlaying() { return hardware != null ? hardware.isPlaying() : platform.isPlaying(); }
     int getCurrentPosition() { return hardware != null ? position(hardware.getCurrentPosition()) : platform.getCurrentPosition(); }
@@ -168,7 +181,7 @@ final class FilePreviewPlayer {
 
     /** Only serves the already-open local descriptor. Never opens a path or network URL. */
     private static final class TransportSource extends BaseDataSource {
-        static final Uri ADDRESS = Uri.parse("file:///anything-preview.ts");
+        static final Uri ADDRESS = Uri.parse("file:///anything-preview");
         private final FileDescriptor file;
         private final long size;
         private long position, remaining;

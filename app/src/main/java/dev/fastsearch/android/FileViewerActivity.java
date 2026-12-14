@@ -3231,26 +3231,18 @@ public final class FileViewerActivity extends Activity {
             Uri download=result.repairedMedia!=null?Uri.fromFile(result.repairedMedia):
                     kind==Kind.VIDEO&&uri!=null&&getIntent().hasExtra(EXTRA_BROWSER_DOWNLOAD)?uri:null;
             player=new FilePreviewPlayer(this,download,audioAttributes(),new MediaCallbacks(this),
-                    result.directTransport?result.media:null,result.size);
+                    result.directTransport||download==null&&kind==Kind.VIDEO&&result.size>0
+                            &&FilePreviewPlayer.useLocalPlayer(name)?result.media:null,result.size);
             if(videoOutput!=null){surfaceReady=true;player.setSurface(videoOutput);}
             else if(videoPlainSurface!=null&&videoPlainSurface.getHolder().getSurface().isValid()){
                 surfaceReady=true;player.setDisplay(videoPlainSurface.getHolder());
             }
             player.setDataSource(result.media.getFileDescriptor());
             if(audioTrackCard!=null&&result.size>0)audioTrackCard.start(result.media.getFileDescriptor());
-            if(!cleanerReview&&result.media.getStatSize()>0&&!result.directTransport){
-                if(kind==Kind.VIDEO&&Build.VERSION.SDK_INT>=27){
-                    videoAmbient=VideoAmbientProbe.start(result.media.getFileDescriptor(),videoPositionClock(),edges->{
-                        if(shown!=result||destroyed||!started||!(controller instanceof PlaybackControls)){
-                            edges.top.recycle();edges.bottom.recycle();return;
-                        }
-                        ((PlaybackControls)controller).backdrop(edges.bottom);
-                        mediaAnchor.setBackgroundColor(Color.TRANSPARENT);
-                        applyAmbient(edges);
-                    });
-                }
+            // Do not compete with startup for a second decoder just to sample edge colors.
+            if(cleanerReview||kind!=Kind.VIDEO||Build.VERSION.SDK_INT<27||result.directTransport){
+                result.media.close();result.media=null;
             }
-            result.media.close();result.media=null;
             player.prepareAsync();ui.postDelayed(mediaTimeout,20_000);
         }catch(Exception error){mediaFailure();}
     }
@@ -3656,6 +3648,21 @@ public final class FileViewerActivity extends Activity {
     private void mediaFailure(){
         videoFullscreen=false;releaseMedia();clearShown();
         failure("This device can’t play this media format or codec.");
+    }
+    private void startVideoAmbient(){
+        PreviewResult result=shown;
+        if(result==null||result.media==null||kind!=Kind.VIDEO||Build.VERSION.SDK_INT<27)return;
+        try(ParcelFileDescriptor fd=result.media){
+            result.media=null;
+            videoAmbient=VideoAmbientProbe.start(fd.getFileDescriptor(),videoPositionClock(),edges->{
+                if(shown!=result||destroyed||!started||!(controller instanceof PlaybackControls)){
+                    edges.top.recycle();edges.bottom.recycle();return;
+                }
+                ((PlaybackControls)controller).backdrop(edges.bottom);
+                mediaAnchor.setBackgroundColor(Color.TRANSPARENT);
+                applyAmbient(edges);
+            });
+        }catch(IOException ignored){/* Optional colors must never interrupt playback. */}
     }
     private void releaseVideoAmbient(){
         if(audioTrackCard!=null){audioTrackCard.close();audioTrackCard=null;}
@@ -4145,6 +4152,12 @@ public final class FileViewerActivity extends Activity {
         @Override public void sizeChanged(FilePreviewPlayer media, int width, int height) {
             FileViewerActivity activity = active(media); if (activity != null) { activity.videoWidth = width; activity.videoHeight = height; activity.layoutVideo(); }
         }
+        @Override public void playingChanged(FilePreviewPlayer media){
+            FileViewerActivity activity=active(media);
+            if(activity==null||!activity.prepared)return;
+            if(activity.controller instanceof PlaybackControls)((PlaybackControls)activity.controller).playbackChanged();
+            activity.scheduleMediaAutoHide();
+        }
         @Override public void completed(FilePreviewPlayer media) {
             FileViewerActivity activity = active(media); if (activity == null) return;
             activity.playWhenReady=false;activity.mediaCompleted=true;activity.mediaPosition=0;
@@ -4154,7 +4167,7 @@ public final class FileViewerActivity extends Activity {
         @Override public void failed(FilePreviewPlayer media) { FileViewerActivity activity = active(media); if (activity != null) activity.mediaFailure(); }
         @Override public void firstFrame(FilePreviewPlayer media){
             FileViewerActivity activity=active(media);
-            if(activity!=null&&activity.previewContent!=null)activity.previewContent.reveal();
+            if(activity!=null&&activity.previewContent!=null){activity.previewContent.reveal();activity.startVideoAmbient();}
         }
     }
     private static final class MediaTimeout implements Runnable {
@@ -4285,7 +4298,12 @@ public final class FileViewerActivity extends Activity {
                         file = SafeFileAccess.open(context,entry.path(),true);
                     }
                 } else {
-                    file = uri==null&&entry!=null?SafeFileAccess.open(context,entry.path(),allowRoot):context.getContentResolver().openFileDescriptor(uri, "r", signal);
+                    if(uri==null&&entry!=null){
+                        boolean displayOnly=kind==Kind.VIDEO||kind==Kind.IMAGE||kind==Kind.AUDIO;
+                        file=displayOnly&&allowRoot&&!readOnlyReview
+                                ?SafeFileAccess.openPreview(context,entry.path(),true)
+                                :SafeFileAccess.open(context,entry.path(),allowRoot);
+                    }else file=context.getContentResolver().openFileDescriptor(uri, "r", signal);
                 }
                 if (file == null) throw new IOException("File access is unavailable.");
                 checkCancelled(); result.size = file.getStatSize();
@@ -4515,7 +4533,7 @@ public final class FileViewerActivity extends Activity {
     }
     static Object readInline(Context context,FileEntry entry,boolean root,QuickKind format)throws Exception {
         if(format==QuickKind.UNSUPPORTED)throw new IOException("Quick preview isn’t available for this file type.");
-        try(ParcelFileDescriptor file=SafeFileAccess.open(context,entry.path(),root)) {
+        try(ParcelFileDescriptor file=SafeFileAccess.openPreview(context,entry.path(),root)) {
             long bytes=file.getStatSize();
             if(bytes<0)throw new IOException("This file cannot be read here.");
             if(format!=QuickKind.TEXT&&format!=QuickKind.TABLE&&bytes>MAX_DOCUMENT_BYTES)

@@ -56,6 +56,16 @@ final class QuickPreviewSheet extends Dialog {
         if(getWindow()!=null)getWindow().setLayout(width,height);
     }
 
+    @Override public void dismiss(){
+        // Back and outside taps bypass the card's close button. Stop the decoder
+        // before Dialog removes the window and abandons its video surface.
+        if(preview!=null){
+            preview.close();
+            preview=null;
+        }
+        super.dismiss();
+    }
+
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){if(preview==null||!preview.returnToPreview())super.onBackPressed();}
     @Override protected void onStart(){

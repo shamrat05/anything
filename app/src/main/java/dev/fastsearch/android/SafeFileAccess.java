@@ -41,11 +41,15 @@ final class SafeFileAccess {
         } finally { Os.close(fd); }
     }
 
-    /** Thumbnails may use the current user's FUSE alias, avoiding a root process per shared file. */
     static ParcelFileDescriptor openThumbnail(Context context,String path,boolean root)throws Exception{
+        return openPreview(context,path,root);
+    }
+
+    /** Only for display. Writes and identity-bound grants must use the original path. */
+    static ParcelFileDescriptor openPreview(Context context,String path,boolean root)throws Exception{
         if(root){String alias=android.os.Environment.getExternalStorageDirectory().getAbsolutePath();
             if(alias.startsWith("/storage/emulated/")){String backing="/data/media/"+new File(alias).getName();
-                if(path.startsWith(backing+"/"))try{return openLocal(alias+path.substring(backing.length()));}catch(Exception unavailable){/* Private or restricted files retain the checked root fallback. */}
+                if(path.startsWith(backing+"/")&&!path.contains("/../")&&!path.contains("/./"))try{return openLocal(alias+path.substring(backing.length()));}catch(Exception unavailable){/* Private or restricted files retain the checked root fallback. */}
             }
         }
         return open(context,path,root);
