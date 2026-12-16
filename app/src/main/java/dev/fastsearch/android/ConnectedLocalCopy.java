@@ -119,8 +119,8 @@ final class ConnectedLocalCopy {
                 return new Receipt(name,path,identity,bytes.length);
             }
         }catch(Exception uncertain){
-            String problem=uncertain instanceof Occupied?"Android returned a nonempty or unsafe destination. No existing file was overwritten."
-                    :uncertain instanceof Refusal?uncertain.getMessage():"Couldn’t verify the new local copy. The original wasn’t changed.";
+            String problem=uncertain instanceof Occupied?app.getString(R.string.connected_local_copy_detail_android_returned_a_nonempty_or_unsafe_destination_no_existing_file)
+                    :uncertain instanceof Refusal?uncertain.getMessage():app.getString(R.string.connected_local_copy_detail_couldn_t_verify_the_new_local_copy_the_original_wasn);
             String item=name==null?"the new file":"“"+name+"”";
             throw new IOException(problem+" Before retrying, check "+item
                     +" in the local folder you selected in Android Files. A new file may be empty or incomplete.",uncertain);

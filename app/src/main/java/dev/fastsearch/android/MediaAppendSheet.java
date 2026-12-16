@@ -42,17 +42,17 @@ final class MediaAppendSheet {
     private MediaAppendSheet(Activity activity,ExecutorService worker,String path,String identity){
         this.worker=worker;this.first=path;this.identity=identity;this.app=activity.getApplicationContext();
         sheet=new AppSheet(activity,LABEL);
-        TextView intro=sheet.text("Choose a second clip from this folder. Both originals stay untouched.",14,sheet.theme.ink);
+        TextView intro=sheet.text(activity.getString(R.string.media_append_sheet_choose_a_second_clip_from_this_folder_both),14,sheet.theme.ink);
         intro.setPadding(0,0,0,sheet.dp(10));sheet.content.addView(intro);
-        status=sheet.text("Looking for video clips…",14,sheet.theme.muted);
+        status=sheet.text(activity.getString(R.string.media_append_sheet_looking_for_video_clips),14,sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
         progress=new ProgressBar(activity);
         sheet.content.addView(progress,new LinearLayout.LayoutParams(sheet.dp(28),sheet.dp(28)));
         choices=new LinearLayout(activity);choices.setOrientation(LinearLayout.VERTICAL);
         sheet.content.addView(choices);
-        sheet.action("Cancel",false,false,null);
-        action=sheet.action("Review join",true,false,null);
+        sheet.action(activity.getString(R.string.media_append_sheet_cancel),false,false,null);
+        action=sheet.action(activity.getString(R.string.media_append_sheet_review_join),true,false,null);
         action.setEnabled(false);action.setOnClickListener(v->{if(plan==null)review();else save();});
         sheet.setOnDismissListener(d->{if(pending!=null&&!saving)pending.cancel(true);});
     }
@@ -67,7 +67,7 @@ final class MediaAppendSheet {
                     if(files.isEmpty()){status.setText(R.string.ui_no_other_mp4_or_m4v_clips_in_this_folder);return;}
                     pick(files);
                 });
-            }catch(Exception failure){report(failure,"Couldn’t read this video folder.");}
+            }catch(Exception failure){report(failure,MediaAppendSheet.this.app.getString(R.string.media_append_sheet_ui_couldn_t_read_this_video_folder));}
         });
     }
 
@@ -104,13 +104,13 @@ final class MediaAppendSheet {
                            ZipDirectory.safeLabel(new File(first).getName()),ZipDirectory.safeLabel(new File(second).getName()),
                            MediaEditSheet.time(ready.duration())));
                     action.setText(R.string.audio_join_save);
-                    Button back=sheet.action("Change clip",false,false,null);
+                    Button back=sheet.action(MediaAppendSheet.this.app.getString(R.string.media_append_sheet_change_clip),false,false,null);
                     back.setOnClickListener(v->{
                         sheet.actions.removeView(back);plan=null;choices.setVisibility(View.VISIBLE);
                         action.setText(R.string.audio_join_review);status.setText(R.string.ui_choose_a_different_second_clip);
                     });
                 });
-            }catch(Exception failure){report(failure,"Couldn’t verify this pair of clips. Neither file changed.");}
+            }catch(Exception failure){report(failure,MediaAppendSheet.this.app.getString(R.string.media_append_sheet_ui_couldn_t_verify_this_pair_of_clips_neither));}
         });
     }
 
@@ -130,9 +130,9 @@ final class MediaAppendSheet {
                     progress.setVisibility(View.GONE);
                     status.setText(sheet.getContext().getString(R.string.polish_append_saved,
                            ZipDirectory.safeLabel(new File(output).getName())));
-                    sheet.actions.removeAllViews();sheet.action("Done",true,false,null);sheet.setCancelable(true);
+                    sheet.actions.removeAllViews();sheet.action(MediaAppendSheet.this.app.getString(R.string.media_append_sheet_done),true,false,null);sheet.setCancelable(true);
                 });
-            }catch(Exception failure){report(failure,"Couldn’t save a joined copy. Neither original was replaced.");}
+            }catch(Exception failure){report(failure,MediaAppendSheet.this.app.getString(R.string.media_append_sheet_ui_couldn_t_save_a_joined_copy_neither_original));}
         });
     }
 
@@ -142,7 +142,7 @@ final class MediaAppendSheet {
         for(int i=0;i<choices.getChildCount();i++)choices.getChildAt(i).setEnabled(!busy);
     }
     private void report(Exception error,String fallback){
-        String message=error instanceof IOException?error.getMessage():null;
+        String message=error instanceof IOException?FailureText.display(MediaAppendSheet.this.app, error.getMessage()):null;
         main.post(()->{
             saving=false;
             if(!sheet.isShowing())return;
@@ -153,6 +153,6 @@ final class MediaAppendSheet {
     }
     private void submit(Runnable work){
         try{pending=worker.submit(work);}
-        catch(java.util.concurrent.RejectedExecutionException busy){report(busy,"File access is busy. Try again.");}
+        catch(java.util.concurrent.RejectedExecutionException busy){report(busy,MediaAppendSheet.this.app.getString(R.string.media_append_sheet_ui_file_access_is_busy_try_again));}
     }
 }

@@ -72,7 +72,7 @@ final class PlaybackControls extends android.widget.MediaController {
         timeline.setPaddingRelative(dp(6),0,dp(6),0);
         elapsed=label("0:00");total=label("0:00");
         timeline.addView(elapsed,new LinearLayout.LayoutParams(-2,-1));
-        seek=new SeekBar(context);seek.setId(R.id.media_seek);seek.setContentDescription("Seek playback");
+        seek=new SeekBar(context);seek.setId(R.id.media_seek);seek.setContentDescription(context.getString(R.string.playback_controls_seek_playback));
         seek.setProgressTintList(ColorStateList.valueOf(darkGlass?theme.decorativeColor(0xffa6baff):theme.accent));
         seek.setThumbTintList(ColorStateList.valueOf(darkGlass?theme.decorativeColor(0xffd2d9ff):theme.accent));
         seek.setProgressBackgroundTintList(ColorStateList.valueOf(darkGlass?0x66e4e7ff:theme.line));seek.setSplitTrack(false);
@@ -85,24 +85,24 @@ final class PlaybackControls extends android.widget.MediaController {
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         boolean narrow=context.getResources().getConfiguration().screenWidthDp<330;
         LinearLayout transport=group(context);
-        if(!narrow)action(transport,R.drawable.ic_viewer_replay10,"Back 10 seconds",View.NO_ID,()->skip(-10_000));
-        play=action(transport,R.drawable.ic_play,"Play",R.id.media_play,this::toggle);
+        if(!narrow)action(transport,R.drawable.ic_viewer_replay10,context.getString(R.string.playback_controls_back_10_seconds),View.NO_ID,()->skip(-10_000));
+        play=action(transport,R.drawable.ic_play,context.getString(R.string.playback_controls_play),R.id.media_play,this::toggle);
         play.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
             new android.graphics.drawable.InsetDrawable(AppSheet.shape(darkGlass?theme.decorativeColor(0x666d87ff):theme.selected,dp(13)),dp(4)),null));
-        if(!narrow)action(transport,R.drawable.ic_viewer_forward10,"Forward 10 seconds",View.NO_ID,()->skip(10_000));
+        if(!narrow)action(transport,R.drawable.ic_viewer_forward10,context.getString(R.string.playback_controls_forward_10_seconds),View.NO_ID,()->skip(10_000));
         buttons.addView(transport,new LinearLayout.LayoutParams(-2,dp(48)));
 
         buttons.addView(new View(context),new LinearLayout.LayoutParams(0,1,1));
         LinearLayout end=group(context);
         if(video){
             speed=null;
-            aspect=action(end,R.drawable.ic_viewer_fit,"Video aspect: Fit",R.id.video_aspect,aspectVideo);
+            aspect=action(end,R.drawable.ic_viewer_fit,context.getString(R.string.playback_controls_video_aspect_fit),R.id.video_aspect,aspectVideo);
         }else{
-            speed=action(end,R.drawable.ic_media_speed,"Playback speed: 1x",R.id.media_speed,changeSpeed);
-            action(end,R.drawable.ic_volume,"Volume",R.id.media_volume,volume);
+            speed=action(end,R.drawable.ic_media_speed,context.getString(R.string.playback_controls_playback_speed_1x),R.id.media_speed,changeSpeed);
+            action(end,R.drawable.ic_volume,context.getString(R.string.playback_controls_volume),R.id.media_volume,volume);
         }
-        action(end,R.drawable.ic_more_vertical,"More playback options",R.id.media_options,playbackOptions);
-        if(video)full=action(end,R.drawable.ic_preview_focus,"Enter full screen",R.id.video_fullscreen,fullscreen);
+        action(end,R.drawable.ic_more_vertical,context.getString(R.string.playback_controls_more_playback_options),R.id.media_options,playbackOptions);
+        if(video)full=action(end,R.drawable.ic_preview_focus,context.getString(R.string.playback_controls_enter_full_screen),R.id.video_fullscreen,fullscreen);
         buttons.addView(end,new LinearLayout.LayoutParams(-2,dp(48)));
         column.addView(buttons,new LinearLayout.LayoutParams(-1,dp(48)));
         glass.addView(column,new FrameLayout.LayoutParams(-1,-2));
@@ -131,15 +131,19 @@ final class PlaybackControls extends android.widget.MediaController {
         if(aspect==null)return;
         aspect.setImageResource(mode==VideoControlsPolicy.Aspect.FIT?R.drawable.ic_viewer_fit:
                 mode==VideoControlsPolicy.Aspect.FILL?R.drawable.ic_media_fill:R.drawable.ic_media_stretch);
-        aspect.setContentDescription("Video aspect: "+mode.label+". Change to "+mode.next().label);
+        aspect.setContentDescription(PlaybackControls.this.getContext().getString(R.string.playback_controls_video_aspect_change_to, aspectName(mode), aspectName(mode.next())));
         aspect.setTooltipText(switchLabel(mode));
         full.setImageResource(fullscreen?R.drawable.ic_preview_exit_focus:R.drawable.ic_preview_focus);
-        full.setContentDescription(fullscreen?"Exit full screen":"Enter full screen");
+        full.setContentDescription(fullscreen?PlaybackControls.this.getContext().getString(R.string.playback_controls_exit_full_screen):PlaybackControls.this.getContext().getString(R.string.playback_controls_enter_full_screen));
     }
-    private static String switchLabel(VideoControlsPolicy.Aspect mode){
-        if(mode==VideoControlsPolicy.Aspect.FIT)return "Fit shows the whole video";
-        if(mode==VideoControlsPolicy.Aspect.FILL)return "Fill crops to the screen";
-        return "Stretch changes the proportions";
+    private String aspectName(VideoControlsPolicy.Aspect mode){
+        return getContext().getString(mode==VideoControlsPolicy.Aspect.FIT ? R.string.video_aspect_fit
+                : mode==VideoControlsPolicy.Aspect.FILL ? R.string.video_aspect_fill : R.string.video_aspect_stretch);
+    }
+    private String switchLabel(VideoControlsPolicy.Aspect mode){
+        if(mode==VideoControlsPolicy.Aspect.FIT)return getContext().getString(R.string.video_aspect_hint_fit);
+        if(mode==VideoControlsPolicy.Aspect.FILL)return getContext().getString(R.string.video_aspect_hint_fill);
+        return getContext().getString(R.string.video_aspect_hint_stretch);
     }
     void safeInsets(int left,int right,int bottom){
         if(!(getLayoutParams() instanceof FrameLayout.LayoutParams))return;
@@ -166,11 +170,11 @@ final class PlaybackControls extends android.widget.MediaController {
     void speed(float value){
         if(speed==null)return;
         String label=VideoControlsPolicy.label(VideoControlsPolicy.rate(value));
-        speed.setSelected(Float.compare(value,1f)!=0);speed.setContentDescription("Playback speed: "+label);speed.setTooltipText("Playback speed: "+label);
+        speed.setSelected(Float.compare(value,1f)!=0);speed.setContentDescription(PlaybackControls.this.getContext().getString(R.string.playback_controls_playback_speed, label));speed.setTooltipText(PlaybackControls.this.getContext().getString(R.string.playback_controls_playback_speed, label));
     }
     private void refresh(){removeCallbacks(tick);if(!isShowing()||media==null)return;
         if(!dragging){int duration=media.getDuration(),position=media.getCurrentPosition();seek.setMax(Math.max(1,duration));seek.setProgress(position);elapsed.setText(time(position));total.setText(time(duration));}
-        boolean playing=media.isPlaying();play.setImageResource(playing?R.drawable.ic_pause:R.drawable.ic_play);play.setContentDescription(playing?"Pause":"Play");play.setTooltipText(playing?"Pause":"Play");
+        boolean playing=media.isPlaying();play.setImageResource(playing?R.drawable.ic_pause:R.drawable.ic_play);play.setContentDescription(playing?PlaybackControls.this.getContext().getString(R.string.playback_controls_pause):PlaybackControls.this.getContext().getString(R.string.playback_controls_play));play.setTooltipText(playing?PlaybackControls.this.getContext().getString(R.string.playback_controls_pause):PlaybackControls.this.getContext().getString(R.string.playback_controls_play));
         if(playing&&!dragging)postDelayed(tick,250);}
     void toggleFromGesture(){toggle();}
     private void toggle(){if(media==null||!isEnabled())return;if(media.isPlaying())media.pause();else media.start();show();}

@@ -82,7 +82,7 @@ final class ExternalFileActions {
             }
             if (!found) return null;
         }
-        Intent result = Intent.createChooser(target, share ? "Share file" : "Open with");
+        Intent result = Intent.createChooser(target, share ? activity.getString(R.string.external_file_actions_ui_share_file) : activity.getString(R.string.external_file_actions_ui_open_with));
         if (!excluded.isEmpty()) {
             result.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, excluded.toArray(new ComponentName[0]));
         }
@@ -98,16 +98,16 @@ final class ExternalFileActions {
                 return null;
             }
         } catch (IllegalArgumentException | SecurityException denied) {
-            return "Could not give another app access to this file. Reopen the file and try again.";
+            return activity.getString(R.string.external_file_actions_detail_could_not_give_another_app_access_to_this_file_reopen);
         } catch (ActivityNotFoundException unavailable) {
             // The last matching app may have been removed after the query.
         }
-        if (share) return "No installed app can share this file.";
+        if (share) return activity.getString(R.string.external_file_actions_detail_no_installed_app_can_share_this_file);
         if (ApkInstallAction.MIME.equals(mimeFor(label))) {
             return ApkInstallAction.supported()
-                    ? "No installed app can open APKs for inspection. To install this APK, open its preview and choose Install APK."
-                    : "No installed app can open APKs for inspection.";
+                    ? activity.getString(R.string.external_file_actions_detail_no_installed_app_can_open_apks_for_inspection_to_install)
+                    : activity.getString(R.string.external_file_actions_detail_no_installed_app_can_open_apks_for_inspection);
         }
-        return "No installed app can open this file type.";
+        return activity.getString(R.string.external_file_actions_detail_no_installed_app_can_open_this_file_type);
     }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- funding_support_ui -->
+    <string name="funding_support_ui_usdt_on_tron_trc20" tools:ignore="MissingTranslation">"USDT on Tron (TRC20)"</string>
+</resources>

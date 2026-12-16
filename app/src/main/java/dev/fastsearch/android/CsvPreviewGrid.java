@@ -23,11 +23,11 @@ import java.util.function.IntUnaryOperator;
 final class CsvPreviewGrid extends HorizontalScrollView {
     static View create(Context context,UiTheme theme,CsvPreview.Result model,boolean compact){
         return create(context,theme,model.format.label,model.rows,model.columns,index->index+1,compact,
-                model.limited?"No complete rows in the preview.":"This file is empty.");
+                model.limited?context.getString(R.string.csv_preview_grid_detail_no_complete_rows_in_the_preview):context.getString(R.string.csv_preview_grid_detail_this_file_is_empty));
     }
     static View create(Context context,UiTheme theme,OfficePreview.Worksheet sheet,boolean compact){
         return create(context,theme,"worksheet",sheet.rows,sheet.columns,index->sheet.rowNumbers.get(index),compact,
-                sheet.limited?"No cells in this worksheet preview.":"This worksheet is empty.");
+                sheet.limited?context.getString(R.string.csv_preview_grid_detail_no_cells_in_this_worksheet_preview):context.getString(R.string.csv_preview_grid_detail_this_worksheet_is_empty));
     }
     private static View create(Context context,UiTheme theme,String label,List<List<String>> values,int columns,
                                IntUnaryOperator rowNumber,boolean compact,String emptyMessage){
@@ -49,7 +49,7 @@ final class CsvPreviewGrid extends HorizontalScrollView {
                            IntUnaryOperator rowNumber,boolean compact){
         super(context);this.theme=theme;this.values=values;this.rowNumber=rowNumber;this.compact=compact;
         setHorizontalScrollBarEnabled(true);setScrollbarFadingEnabled(false);setFillViewport(true);
-        setContentDescription("Read-only "+label+" table. Scroll horizontally to see more columns.");
+        setContentDescription(context.getString(R.string.csv_preview_grid_read_only_table_scroll_horizontally_to_see_more, label));
         int maxDigits=1;
         for(int i=0;i<values.size();i++)maxDigits=Math.max(maxDigits,String.valueOf(rowNumber.applyAsInt(i)).length());
         widths=new int[columns+1];widths[0]=dp(context,Math.max(42,20+maxDigits*9));
@@ -111,8 +111,8 @@ final class CsvPreviewGrid extends HorizontalScrollView {
                         col<=row.size()?row.get(col-1):"";
                 label.setText(value);
                 // Never use Linkify: formulas and URI-looking values are plain, inert cells.
-                label.setContentDescription(col==0&&!heading?"Row "+number:
-                        col>0&&heading?"Column "+value:null);
+                label.setContentDescription(col==0&&!heading?GridRow.this.getContext().getString(R.string.csv_preview_grid_row, number):
+                        col>0&&heading?GridRow.this.getContext().getString(R.string.csv_preview_grid_column, value):null);
             }
         }
     }

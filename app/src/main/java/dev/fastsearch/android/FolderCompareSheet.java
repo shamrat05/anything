@@ -28,8 +28,8 @@ final class FolderCompareSheet {
         AppSheet sheet=new AppSheet(activity,activity.getString(R.string.compare_folders_title),true);
         LinearLayout header=new LinearLayout(activity);
         header.setOrientation(LinearLayout.VERTICAL);
-        TextView a=sheet.text("A · "+FileComparison.safe(left),14,sheet.theme.ink);
-        TextView b=sheet.text("B · "+FileComparison.safe(right),14,sheet.theme.ink);
+        TextView a=sheet.text(activity.getString(R.string.folder_compare_sheet_a, FileComparison.safe(left)),14,sheet.theme.ink);
+        TextView b=sheet.text(activity.getString(R.string.folder_compare_sheet_b, FileComparison.safe(right)),14,sheet.theme.ink);
         a.setTextIsSelectable(true);b.setTextIsSelectable(true);
         header.addView(a);header.addView(b);
         TextView summary=sheet.text(activity.getString(R.string.compare_folders_running),14,sheet.theme.ink);

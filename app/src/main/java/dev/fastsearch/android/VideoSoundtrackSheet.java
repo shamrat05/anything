@@ -48,16 +48,16 @@ final class VideoSoundtrackSheet {
     private VideoSoundtrackSheet(Activity owner,ExecutorService worker,String video,String identity){
         this.worker=worker;this.video=video;this.identity=identity;
         app=owner.getApplicationContext();sheet=new AppSheet(owner,LABEL);
-        TextView intro=sheet.text("Choose an AAC M4A from the same folder. Both originals stay untouched.",14,sheet.theme.ink);
+        TextView intro=sheet.text(owner.getString(R.string.video_soundtrack_sheet_choose_an_aac_m4_a_from_the_same),14,sheet.theme.ink);
         intro.setPadding(0,0,0,sheet.dp(8));sheet.content.addView(intro);
-        status=sheet.text("Looking for audio…",14,sheet.theme.muted);
+        status=sheet.text(owner.getString(R.string.video_soundtrack_sheet_looking_for_audio),14,sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
         progress=new ProgressBar(owner);
         sheet.content.addView(progress,new LinearLayout.LayoutParams(sheet.dp(28),sheet.dp(28)));
         options=new LinearLayout(owner);options.setOrientation(LinearLayout.VERTICAL);sheet.content.addView(options);
-        sheet.action("Cancel",false,false,null);
-        next=sheet.action("Review soundtrack",true,false,null);
+        sheet.action(owner.getString(R.string.video_soundtrack_sheet_cancel),false,false,null);
+        next=sheet.action(owner.getString(R.string.video_soundtrack_sheet_review_soundtrack),true,false,null);
         next.setEnabled(false);
         next.setOnClickListener(v->{if(!busy){if(plan==null)review();else save();}});
         sheet.setOnDismissListener(dialog->{if(work!=null)work.cancel(true);});
@@ -74,7 +74,7 @@ final class VideoSoundtrackSheet {
                     status.setText(R.string.ui_choose_an_audio_file_to_add_replace_or_mix_with);
                     for(String path:found)makeOption(path);
                 });
-            }catch(Exception failure){failure(failure,"Couldn’t read this folder.");}
+            }catch(Exception failure){failure(failure,VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_ui_couldn_t_read_this_folder));}
         });
     }
     private void makeOption(String path){
@@ -108,10 +108,10 @@ final class VideoSoundtrackSheet {
                         if(VideoSoundtrack.canMix(prepared)){
                             mixMode=new Switch(sheet.getContext());mixMode.setText(R.string.ui_mix_both_audio_tracks);mixMode.setMinHeight(sheet.dp(48));
                             mixing.addView(mixMode);
-                            TextView levels=sheet.text("Original 50% · Added 50%",14,sheet.theme.ink);
+                            TextView levels=sheet.text(VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_original_50_added_50),14,sheet.theme.ink);
                             mixing.addView(levels);
                             balance=new SeekBar(sheet.getContext());balance.setMax(100);balance.setProgress(50);
-                            balance.setContentDescription("Original soundtrack level in percent");
+                            balance.setContentDescription(VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_original_soundtrack_level_in_percent));
                             mixing.addView(balance,new LinearLayout.LayoutParams(-1,sheet.dp(48)));
                             balance.setVisibility(View.GONE);levels.setVisibility(View.GONE);
                             balance.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -125,11 +125,11 @@ final class VideoSoundtrackSheet {
                                 levels.setVisibility(on?View.VISIBLE:View.GONE);
                                 balance.setVisibility(on?View.VISIBLE:View.GONE);renderReview();
                             });
-                        }else mixing.addView(sheet.text("Mixing needs matching 44.1 or 48 kHz mono/stereo AAC-LC tracks and a video no longer than 90 seconds.",
+                        }else mixing.addView(sheet.text(VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_mixing_needs_matching_44_1_or_48_k),
                                 13,sheet.theme.muted));
                         sheet.content.addView(mixing);
                     }
-                    change=sheet.action("Change audio",false,false,null);
+                    change=sheet.action(VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_change_audio),false,false,null);
                     change.setOnClickListener(v->{
                         if(busy)return;
                         sheet.actions.removeView(change);change=null;plan=null;
@@ -139,7 +139,7 @@ final class VideoSoundtrackSheet {
                     });
                     busy(false);
                 });
-            }catch(Exception failure){failure(failure,"Couldn’t review the soundtrack. Neither original changed.");}
+            }catch(Exception failure){failure(failure,VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_ui_couldn_t_review_the_soundtrack_neither_original_changed));}
         });
     }
     private void clearMixControls(){
@@ -159,7 +159,7 @@ final class VideoSoundtrackSheet {
         VideoSoundtrack.Plan prepared=plan;if(prepared==null)return;
         boolean mix=mixMode!=null&&mixMode.isChecked();
         int level=balance==null?50:balance.getProgress();
-        busy(true);status.setText(mix?"Preparing both audio tracks…":"Copying and checking the video and audio…");
+        busy(true);status.setText(mix?VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_preparing_both_audio_tracks):VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_copying_and_checking_the_video_and_audio));
         start(()->{
             try{
                 String result=mix?MediaLosslessTrim.exportSoundtrackMix(app,prepared,level,
@@ -172,9 +172,9 @@ final class VideoSoundtrackSheet {
                     status.setText(sheet.getContext().getString(mix?R.string.polish_soundtrack_saved_mix
                            :R.string.polish_soundtrack_saved_copy,ZipDirectory.safeLabel(new File(result).getName())));
                     clearMixControls();
-                    sheet.actions.removeAllViews();sheet.action("Done",true,false,null);
+                    sheet.actions.removeAllViews();sheet.action(VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_done),true,false,null);
                 });
-            }catch(Exception failure){failure(failure,"Couldn’t save the MP4 copy. Neither original was replaced.");}
+            }catch(Exception failure){failure(failure,VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_ui_couldn_t_save_the_mp4_copy_neither_original));}
         });
     }
     private void busy(boolean ongoing){
@@ -186,10 +186,10 @@ final class VideoSoundtrackSheet {
         for(int i=0;i<options.getChildCount();i++)options.getChildAt(i).setEnabled(!ongoing);
     }
     private void failure(Exception error,String fallback){
-        String why=error instanceof IOException?error.getMessage():null;
+        String why=error instanceof IOException?FailureText.display(VideoSoundtrackSheet.this.app, error.getMessage()):null;
         main.post(()->{if(sheet.isShowing()){busy(false);status.setText(why==null?fallback:why);}});
     }
     private void start(Runnable job){
-        try{work=worker.submit(job);}catch(RejectedExecutionException busy){failure(busy,"File access is busy. Try again.");}
+        try{work=worker.submit(job);}catch(RejectedExecutionException busy){failure(busy,VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_ui_file_access_is_busy_try_again));}
     }
 }

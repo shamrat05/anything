@@ -117,7 +117,7 @@ final class FolderPathDialog {
 
     FolderPathDialog(Context context, FileIndex index, String initial, UnaryOperator<String> normalize,
                      Consumer<String> opened, Runnable dismissed) {
-        this(context, index, "Go to folder", initial, normalize, opened, dismissed,
+        this(context, index, context.getString(R.string.folder_path_dialog_detail_go_to_folder), initial, normalize, opened, dismissed,
                 defaultRoots(index, normalize), value -> true, true, true);
     }
 
@@ -158,7 +158,7 @@ final class FolderPathDialog {
                     : roots.keySet().iterator().next();
         }
         current = start;
-        tree = new FolderTree(roots);
+        tree = new FolderTree(roots,context.getResources().getStringArray(R.array.folder_tree_labels));
         initialBranch = current == null || !allowed.test(current) ? Collections.emptyList() : tree.discloseCurrent(current);
         worker.setRemoveOnCancelPolicy(true);
         worker.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
@@ -174,26 +174,26 @@ final class FolderPathDialog {
             TextView name = text(title, 18);
             name.setTypeface(context.getResources().getFont(R.font.inter_semibold));
             heading.addView(name, new LinearLayout.LayoutParams(0, dp(48), 1));
-            heading.addView(iconButton(R.drawable.ic_close, "Close", this::dismiss),
+            heading.addView(iconButton(R.drawable.ic_close, context.getString(R.string.folder_path_dialog_ui_close), this::dismiss),
                     new LinearLayout.LayoutParams(dp(48), dp(48)));
             content.addView(heading, new LinearLayout.LayoutParams(-1, -2));
         }
         content.setFocusableInTouchMode(true);
         toolbar = new LinearLayout(context);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        TextView location = text(current == null ? "Choose a folder" : current, 13);
+        TextView location = text(current == null ? context.getString(R.string.folder_path_dialog_choose_a_folder) : current, 13);
         location.setSingleLine(); location.setEllipsize(TextUtils.TruncateAt.START);
         location.setPadding(dp(5), 0, dp(5), 0);
         if (compact) location.setTextColor(theme.muted);
-        location.setContentDescription("Current folder: " + (current == null ? "unset" : current));
+        location.setContentDescription(context.getString(R.string.folder_path_dialog_current_folder, (current == null ? "unset" : current)));
         if (!compact) toolbar.addView(location, new LinearLayout.LayoutParams(0, dp(48), 1));
         if (allowTyped) {
-            mode = compact ? compactButton("Enter path", false) : new Button(context);
+            mode = compact ? compactButton(context.getString(R.string.folder_path_dialog_detail_enter_path), false) : new Button(context);
             if (!compact) { mode.setText(R.string.ui_type_path); mode.setAllCaps(false); }
             mode.setOnClickListener(v -> displayMode(!typed));
         } else mode = null;
         if (compact) {
-            locationsButton = compactButton("Locations", false);
+            locationsButton = compactButton(context.getString(R.string.folder_path_dialog_detail_locations), false);
             locationsButton.setOnClickListener(v -> displayLocations(!choosingLocation));
             toolbar.addView(locationsButton, new LinearLayout.LayoutParams(0, dp(48), 1));
             if (mode != null) {
@@ -209,13 +209,13 @@ final class FolderPathDialog {
         content.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
 
         path = new EditText(context);
-        path.setHint("Absolute directory path");
+        path.setHint(context.getString(R.string.folder_path_dialog_absolute_directory_path));
         path.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         path.setSingleLine(true);
         path.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         Runnable browseParent = () -> { if (parent != null) browseTyped(parent); };
         if (compact) {
-            ImageButton parentButton = iconButton(R.drawable.ic_chevron_right, "Parent folder", browseParent);
+            ImageButton parentButton = iconButton(R.drawable.ic_chevron_right, context.getString(R.string.folder_path_dialog_ui_parent_folder), browseParent);
             parentButton.setRotation(-90f);
             up = parentButton;
         } else {
@@ -231,13 +231,13 @@ final class FolderPathDialog {
             path.setTypeface(context.getResources().getFont(R.font.inter));
             path.setTextColor(theme.ink);
             path.setHintTextColor(theme.muted);
-            path.setContentDescription("Folder path");
+            path.setContentDescription(context.getString(R.string.folder_path_dialog_folder_path));
             path.setSelectAllOnFocus(false);
             path.setPadding(dp(12), 0, dp(12), 0);
             path.setBackground(outline(theme.surface, theme.line));
             path.setOnFocusChangeListener((v, focused) ->
                     path.setBackground(outline(theme.surface, focused ? theme.accent : theme.line)));
-            path.setHint("/storage/…");
+            path.setHint(context.getString(R.string.folder_path_dialog_storage));
             typedRow = new LinearLayout(context);
             typedRow.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams input = new LinearLayout.LayoutParams(0, dp(48), 1);
@@ -267,7 +267,7 @@ final class FolderPathDialog {
 
         if (compact) {
             addLocationRows(roots, capacityPaths);
-            openFolder = compactButton("Open folder", true);
+            openFolder = compactButton(context.getString(R.string.folder_path_dialog_detail_open_folder), true);
             LinearLayout.LayoutParams lower = new LinearLayout.LayoutParams(-1, dp(48));
             lower.topMargin = dp(8);
             content.addView(openFolder, lower);
@@ -290,7 +290,7 @@ final class FolderPathDialog {
             window.setDimAmount(.35f);
         } else {
             dialog = new AlertDialog.Builder(context).setTitle(title).setView(content)
-                    .setPositiveButton("Use current folder", null).setNegativeButton("Cancel", null).create();
+                    .setPositiveButton(context.getString(R.string.folder_path_dialog_use_current_folder), null).setNegativeButton(context.getString(R.string.folder_path_dialog_cancel), null).create();
         }
         dialog.setOnDismissListener(ignored -> {
             clearCompactBack();
@@ -468,7 +468,7 @@ final class FolderPathDialog {
         if (committing) return;
         typed = useTyped; choosingLocation = false; openError = "";
         cancelRequest();
-        if (mode != null) mode.setText(typed ? "Folder tree" : compact ? "Enter path" : "Type path");
+        if (mode != null) mode.setText(typed ? FolderPathDialog.this.context.getString(R.string.folder_path_dialog_folder_tree) : compact ? FolderPathDialog.this.context.getString(R.string.folder_path_dialog_enter_path) : FolderPathDialog.this.context.getString(R.string.folder_path_dialog_type_path));
         if (compact) {
             locationsButton.setText(R.string.ui_locations);
             typedRow.setVisibility(typed ? View.VISIBLE : View.GONE);
@@ -477,7 +477,7 @@ final class FolderPathDialog {
             positive().setEnabled(typed || current != null && allowed.test(current));
         } else {
             path.setVisibility(typed ? View.VISIBLE : View.GONE);
-            positive().setText(typed ? "Go" : "Use current folder");
+            positive().setText(typed ? FolderPathDialog.this.context.getString(R.string.folder_path_dialog_go) : FolderPathDialog.this.context.getString(R.string.folder_path_dialog_use_current_folder));
         }
         up.setVisibility(typed ? View.VISIBLE : View.GONE);
         if (typed) {
@@ -609,7 +609,7 @@ final class FolderPathDialog {
             row.addView(label, new LinearLayout.LayoutParams(-1, -2));
             String capacity = capacityPaths.get(folder);
             if (capacity != null) {
-                TextView details = text("Checking space…", 12);
+                TextView details = text(FolderPathDialog.this.context.getString(R.string.folder_path_dialog_checking_space), 12);
                 details.setTextColor(theme.muted);
                 row.addView(details, new LinearLayout.LayoutParams(-1, -2));
                 capacityRows.put(details, capacity);
@@ -619,14 +619,14 @@ final class FolderPathDialog {
             locationRows.addView(row, margin);
         }
         if (locationRows.getChildCount() == 0)
-            locationRows.addView(text("No readable storage locations", 13));
+            locationRows.addView(text(FolderPathDialog.this.context.getString(R.string.folder_path_dialog_no_readable_storage_locations), 13));
     }
 
     private void measureLocations() {
         worker.execute(() -> {
             for (Map.Entry<TextView,String> row : capacityRows.entrySet()) {
                 if (Thread.currentThread().isInterrupted()) return;
-                String value = "Space unavailable";
+                String value = FolderPathDialog.this.context.getString(R.string.folder_path_dialog_detail_space_unavailable);
                 try {
                     StatFs stat = new StatFs(row.getValue());
                     long total = stat.getTotalBytes();
@@ -776,8 +776,8 @@ final class FolderPathDialog {
                 tree.rows((a,b)->compareFolders(a.path,a.name,b.path,b.name));
         rebuildSizeScales();
         if (!committing) setStatus(!openError.isEmpty() ? openError : treeRows.size() >= FolderTree.MAX_ROWS
-                ? "Collapse a branch to show more folders."
-                : treeRows.isEmpty() ? "No readable locations" : "");
+                ? FolderPathDialog.this.context.getString(R.string.folder_path_dialog_collapse_a_branch_to_show_more_folders)
+                : treeRows.isEmpty() ? FolderPathDialog.this.context.getString(R.string.folder_path_dialog_no_readable_locations) : "");
         adapter.notifyDataSetChanged();
         if(anchor!=null)for(int i=0;i<treeRows.size();i++){
             FolderTree.Node item=treeRows.get(i).node;
@@ -791,14 +791,14 @@ final class FolderPathDialog {
         if (entered == null || !allowed.test(entered)) {
             cancelRequest();
             listedFolder = parent = null; up.setEnabled(false);
-            showDirectories(Collections.emptyList(), "Enter an absolute directory path");
+            showDirectories(Collections.emptyList(), FolderPathDialog.this.context.getString(R.string.folder_path_dialog_ui_enter_an_absolute_directory_path));
             return;
         }
         int slash = input.lastIndexOf('/');
         String folder = normalize(input.substring(0, slash + 1));
         if (folder == null || !allowed.test(folder)) {
             cancelRequest(); listedFolder = parent = null; up.setEnabled(false);
-            showDirectories(Collections.emptyList(), "Choose an accessible folder");
+            showDirectories(Collections.emptyList(), FolderPathDialog.this.context.getString(R.string.folder_path_dialog_ui_choose_an_accessible_folder));
             return;
         }
         String prefix = input.substring(slash + 1).toLowerCase(Locale.ROOT);
@@ -808,7 +808,7 @@ final class FolderPathDialog {
             cancelRequest();
             showSuggestions(prefix);
         } else {
-            showDirectories(Collections.emptyList(), "Reading folders…");
+            showDirectories(Collections.emptyList(), FolderPathDialog.this.context.getString(R.string.folder_path_dialog_ui_reading_folders));
             request(folder, prefix, false);
         }
     }
@@ -816,7 +816,7 @@ final class FolderPathDialog {
     private void go() {
         String folder = normalize(path.getText().toString());
         if (folder == null || !allowed.test(folder)) {
-            path.setError("Enter an accessible absolute directory path");
+            path.setError(FolderPathDialog.this.context.getString(R.string.folder_path_dialog_enter_an_accessible_absolute_directory_path));
             return;
         }
         request(folder, "", true);
@@ -830,7 +830,7 @@ final class FolderPathDialog {
             committing = true; openError = "";
             cancelTreeReads();
             path.setEnabled(false);
-            setStatus("Opening folder…");
+            setStatus(FolderPathDialog.this.context.getString(R.string.folder_path_dialog_opening_folder));
             positive().setEnabled(false);
         }
         int ticket = revision;
@@ -855,13 +855,13 @@ final class FolderPathDialog {
                     if (closed || ticket != revision) return;
                     listedFolder = null;
                     if (open) {
-                        committing = false; openError = "Could not open this folder. Choose another location.";
+                        committing = false; openError = FolderPathDialog.this.context.getString(R.string.folder_path_dialog_detail_could_not_open_this_folder_choose_another_location);
                         positive().setEnabled(true);
                         path.setEnabled(true);
-                        if (typed) path.setError("Could not open this folder");
+                        if (typed) path.setError(FolderPathDialog.this.context.getString(R.string.folder_path_dialog_could_not_open_this_folder));
                         setStatus(openError);
                         if (!typed && !choosingLocation) restartTreeReads();
-                    } else showDirectories(Collections.emptyList(), "Could not read this folder");
+                    } else showDirectories(Collections.emptyList(), FolderPathDialog.this.context.getString(R.string.folder_path_dialog_ui_could_not_read_this_folder));
                 });
             }
         }, open ? 0 : 140, TimeUnit.MILLISECONDS);
@@ -874,12 +874,12 @@ final class FolderPathDialog {
 
     private void showSuggestions(String prefix) {
         if (prefix.isEmpty()) {
-            showDirectories(listedDirectories, listedDirectories.isEmpty() ? "No subfolders" : "");
+            showDirectories(listedDirectories, listedDirectories.isEmpty() ? FolderPathDialog.this.context.getString(R.string.folder_path_dialog_ui_no_subfolders) : "");
             return;
         }
         ArrayList<FileEntry> matching = new ArrayList<>();
         for (FileEntry entry : listedDirectories) if (entry.name.toLowerCase(Locale.ROOT).startsWith(prefix)) matching.add(entry);
-        showDirectories(matching, matching.isEmpty() ? "No matching folders" : "");
+        showDirectories(matching, matching.isEmpty() ? FolderPathDialog.this.context.getString(R.string.folder_path_dialog_ui_no_matching_folders) : "");
     }
 
     private void showDirectories(List<FileEntry> found, String message) {
@@ -1004,7 +1004,7 @@ final class FolderPathDialog {
             if (typed) {
                 FileEntry entry = suggestions.get(position);
                 style(target,label, false, entry.name);
-                target.setContentDescription("Browse " + entry.name+size);
+                target.setContentDescription(target.getContext().getString(R.string.folder_path_dialog_browse, entry.name, size));
                 target.setOnClickListener(v -> { if (!committing) browseTyped(entry.path()); });
             } else if (node == null) {
                 style(target,label, false, item.status);
@@ -1014,11 +1014,11 @@ final class FolderPathDialog {
             } else {
                 boolean currentFolder = node.path.equals(current);
                 style(target,label, currentFolder, node.name);
-                target.setContentDescription((currentFolder ? "Current folder: " : "Choose folder: ") + node.name+size);
+                target.setContentDescription(context.getString(currentFolder ? R.string.folder_path_dialog_detail_current_folder : R.string.folder_path_dialog_detail_choose_folder,node.name,size));
                 target.setOnClickListener(v -> request(node.path, "", true));
                 caret.setRotation(node.expanded ? 90f : 0f);
                 caret.setOnClickListener(v -> toggle(node));
-                caret.setContentDescription((node.expanded ? "Collapse " : "Expand ") + node.name);
+                caret.setContentDescription(context.getString(node.expanded ? R.string.folder_collapse : R.string.folder_expand,node.name));
             }
             if(detail!=null&&(typed||node!=null))label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             return row;

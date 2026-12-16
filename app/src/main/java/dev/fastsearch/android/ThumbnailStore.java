@@ -57,8 +57,23 @@ final class ThumbnailStore {
     }
     private static void inventory(File folder){diskBytes=0;diskCount=0;File[] files=folder.listFiles();if(files!=null)for(File file:files){if(file.getName().endsWith(".tmp")&&file.delete())continue;diskBytes+=file.length();diskCount++;}}
     private static void discard(File file){synchronized(DISK){long size=file.length();if(file.delete()&&diskBytes>=0){diskBytes=Math.max(0,diskBytes-size);diskCount=Math.max(0,diskCount-1);}}}
-    private static void trim(File folder){File[] files=folder.listFiles();if(files==null)return;Arrays.sort(files,Comparator.comparingLong(File::lastModified));
-        for(File file:files){if(diskBytes<=80L*1024*1024&&diskCount<=1200)break;discard(file);}
+    private static final class CacheEntry {
+        final File file;
+        final long modified;
+        CacheEntry(File file){this.file=file;modified=file.lastModified();}
+    }
+    private static void trim(File folder){
+        File[] files=folder.listFiles();
+        if(files==null)return;
+        // Snapshot timestamps once. Comparing live file metadata inside sort also
+        // gives inconsistent ordering when a cache hit touches a file concurrently.
+        CacheEntry[] entries=new CacheEntry[files.length];
+        for(int i=0;i<files.length;i++)entries[i]=new CacheEntry(files[i]);
+        Arrays.sort(entries,Comparator.comparingLong(entry->entry.modified));
+        for(CacheEntry entry:entries){
+            if(diskBytes<=80L*1024*1024&&diskCount<=1200)break;
+            if(entry.file.lastModified()==entry.modified)discard(entry.file);
+        }
     }
     static void invalidate(Context context,java.util.Collection<String> paths){
         for(String key:MEMORY.snapshot().keySet()){int end=key.indexOf('\0');String path=end<0?key:key.substring(0,end);for(String changed:paths)if(path.equals(changed)||path.startsWith(changed+"/")){MEMORY.remove(key);break;}}

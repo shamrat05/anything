@@ -134,42 +134,42 @@ final class LocalVideoSubtitles implements AutoCloseable {
     void openControls(){
         if(closed||owner.isFinishing()||parent==null)return;
         closeControls();
-        AppSheet sheet=new AppSheet(owner,"Subtitles");
+        AppSheet sheet=new AppSheet(owner,LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_subtitles));
         controls=sheet;
         sheet.setOnDismissListener(ignored->{if(controls==sheet)controls=null;});
-        TextView local=sheet.text(tracks.isEmpty()?"Add a local .srt or .vtt file. Nothing is uploaded."
-                :"Subtitles apply to this video session only.",13,sheet.theme.muted);
+        TextView local=sheet.text(tracks.isEmpty()?LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_add_a_local_srt_or_vtt_file_nothing)
+                :LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_subtitles_apply_to_this_video_session_only),13,sheet.theme.muted);
         local.setPadding(0,0,0,dp(8));sheet.content.addView(local);
-        row(sheet,selected==null?"Off  ✓":"Off",true,()->select(null));
+        row(sheet,selected==null?LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_off):LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_off_2),true,()->select(null));
         for(Track track:tracks)row(sheet,track.label+(track==selected?"  ✓":""),true,()->select(track));
         if(selected!=null){
             TextView delay=sheet.text(offsetLabel(selected.offset),14,sheet.theme.ink);
             delay.setPadding(0,dp(12),0,dp(4));sheet.content.addView(delay);
             LinearLayout timing=new LinearLayout(owner);
-            Button earlier=action(sheet,"Earlier 0.25 s",()->{shift(-OFFSET_STEP);delay.setText(offsetLabel(selected.offset));});
-            Button later=action(sheet,"Later 0.25 s",()->{shift(OFFSET_STEP);delay.setText(offsetLabel(selected.offset));});
+            Button earlier=action(sheet,LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_earlier_0_25_s),()->{shift(-OFFSET_STEP);delay.setText(offsetLabel(selected.offset));});
+            Button later=action(sheet,LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_later_0_25_s),()->{shift(OFFSET_STEP);delay.setText(offsetLabel(selected.offset));});
             timing.addView(earlier,new LinearLayout.LayoutParams(0,dp(48),1));
             timing.addView(later,new LinearLayout.LayoutParams(0,dp(48),1));
             sheet.content.addView(timing);
-            row(sheet,"Reset timing",false,()->{selected.offset=0;refresh();delay.setText(offsetLabel(0));});
+            row(sheet,LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_reset_timing),false,()->{selected.offset=0;refresh();delay.setText(offsetLabel(0));});
         }
-        if(!tracks.isEmpty())row(sheet,"Remove attached subtitles",true,()->{tracks.clear();select(null);});
+        if(!tracks.isEmpty())row(sheet,LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_remove_attached_subtitles),true,()->{tracks.clear();select(null);});
         if(videoPath!=null&&tracks.size()<MAX_TRACKS){
-            row(sheet,searching!=null?"Finding matching subtitles…":"Find matching subtitles",false,()->findMatches(true));
+            row(sheet,searching!=null?LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_finding_matching_subtitles):LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_find_matching_subtitles),false,()->findMatches(true));
             if(discoveryStatus!=null)sheet.content.addView(sheet.text(discoveryStatus,13,sheet.theme.muted));
             if(discovery!=null)
                 for(LocalSubtitleDiscovery.Candidate match:discovery.matches){
                     String label=match.name+" · "+match.location;
                     if(!match.language.isEmpty())label+=" · "+match.language.toUpperCase(Locale.ROOT);
-                    if(match.score!=SubtitleNameMatch.EXACT)label+=" · Same episode";
-                    if(attachedMatch(match)!=null)label+=" · Attached";
+                    if(match.score!=SubtitleNameMatch.EXACT)label=owner.getString(R.string.subtitle_episode,label);
+                    if(attachedMatch(match)!=null)label=owner.getString(R.string.subtitle_attached,label);
                     row(sheet,label,true,()->loadMatch(match));
                 }
         }
-        sheet.action("Close",false,false,null);
-        Button file=sheet.action("Add local file",true,false,this::pick);
+        sheet.action(LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_close),false,false,null);
+        Button file=sheet.action(LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_add_local_file),true,false,this::pick);
         file.setEnabled(pending==null&&tracks.size()<MAX_TRACKS);
-        if(tracks.size()>=MAX_TRACKS)sheet.content.addView(sheet.text("Four tracks are attached. Remove them to add another.",12,sheet.theme.muted));
+        if(tracks.size()>=MAX_TRACKS)sheet.content.addView(sheet.text(LocalVideoSubtitles.this.owner.getString(R.string.local_video_subtitles_four_tracks_are_attached_remove_them_to_add),12,sheet.theme.muted));
         sheet.show();
     }
     private void row(AppSheet sheet,String label,boolean dismiss,Runnable run){
@@ -184,9 +184,9 @@ final class LocalVideoSubtitles implements AutoCloseable {
     }
     private void select(Track next){selected=next;lastFrame=Integer.MIN_VALUE;refresh();}
     private void shift(int movement){if(selected!=null){selected.offset=LocalSubtitleTrack.offset(selected.offset+movement);refresh();}}
-    private static String offsetLabel(int amount){
-        if(amount==0)return "Timing: original";
-        return String.format(Locale.getDefault(),"Timing: %s %.2f s",amount<0?"earlier":"later",Math.abs(amount)/1000.0);
+    private String offsetLabel(int amount){
+        if(amount==0)return owner.getString(R.string.subtitle_timing_original);
+        return owner.getString(amount<0?R.string.subtitle_earlier:R.string.subtitle_later,Math.abs(amount)/1000.0);
     }
     /** FileViewer must call only from its ordinary, non-root shared-video branch, after bind. */
     void discoverFor(String path,String identity){
@@ -216,25 +216,25 @@ final class LocalVideoSubtitles implements AutoCloseable {
             });
             discoveryTimeout=()->{
                 if(expected!=scanEpoch||closed||searching==null)return;
-                stopDiscovery();discoveryStatus="Matching took too long. Try again or choose a file.";
+                stopDiscovery();discoveryStatus=owner.getString(R.string.subtitle_matching_took_too_long_try_again_or_choose_a);
                 if(controls!=null)openControls();
             };
             main.postDelayed(discoveryTimeout,2500);
             if(explicit&&controls!=null)openControls();
-        }catch(RejectedExecutionException busy){discoveryStatus="Another subtitle is opening. Try again.";if(explicit&&controls!=null)openControls();}
+        }catch(RejectedExecutionException busy){discoveryStatus=owner.getString(R.string.subtitle_another_subtitle_is_opening_try_again);if(explicit&&controls!=null)openControls();}
     }
     private void completeDiscovery(int expected,boolean explicit,LocalSubtitleDiscovery.Result reply){
         if(closed||parent==null||expected!=scanEpoch||owner.isFinishing()||owner.isDestroyed())return;
         searching=null;
         if(discoveryTimeout!=null){main.removeCallbacks(discoveryTimeout);discoveryTimeout=null;}
         discovery=reply;
-        if(reply==null||!reply.available)discoveryStatus="Nearby folders could not be checked. You can still choose a file.";
-        else if(reply.matches.isEmpty())discoveryStatus=reply.partial?"No match found in the folders checked.":"No matching .srt or .vtt files nearby.";
-        else if(reply.partial)discoveryStatus="Matches from the folders checked. Some entries could not be checked.";
-        else discoveryStatus=reply.singleExact()?"One exact filename match. Tap to add it.":"Choose a matching subtitle.";
+        if(reply==null||!reply.available)discoveryStatus=owner.getString(R.string.subtitle_nearby_folders_could_not_be_checked_you_can_still);
+        else if(reply.matches.isEmpty())discoveryStatus=reply.partial?owner.getString(R.string.subtitle_no_match_found_in_the_folders_checked):owner.getString(R.string.subtitle_no_matching_srt_or_vtt_files_nearby);
+        else if(reply.partial)discoveryStatus=owner.getString(R.string.subtitle_matches_from_the_folders_checked_some_entries_could_not);
+        else discoveryStatus=reply.singleExact()?owner.getString(R.string.subtitle_one_exact_filename_match_tap_to_add_it):owner.getString(R.string.subtitle_choose_a_matching_subtitle);
         if(controls!=null)openControls();
         else if(!explicit&&reply!=null&&reply.singleExact()&&selected==null&&tracks.isEmpty()&&pending==null&&pickerEpoch<0)
-            notice.accept("Matching subtitle found · Playback options → Subtitles");
+            notice.accept(owner.getString(R.string.subtitle_matching_subtitle_found_playback_options_subtitles));
     }
     private void stopDiscovery(){
         scanEpoch++;
@@ -263,27 +263,27 @@ final class LocalVideoSubtitles implements AutoCloseable {
             pending=WORK.submit(()->{
                 Track parsed=null;String error=null;
                 try{parsed=new Track(candidate.name,LocalSubtitleDiscovery.read(candidate,()->checkDeadline(deadline)),candidate);}
-                catch(IOException invalid){error=invalid.getMessage();}
-                catch(Exception unavailable){error="Couldn’t open this matching subtitle.";}
+                catch(IOException invalid){error=FailureText.display(LocalVideoSubtitles.this.owner, invalid.getMessage());}
+                catch(Exception unavailable){error=owner.getString(R.string.subtitle_couldn_t_open_this_matching_subtitle);}
                 Track item=parsed;String failure=error;
                 loop.post(()->{LocalVideoSubtitles self=weak.get();if(self!=null)self.accept(expected,item,failure);});
             });
             loadingMatch=true;
             timeout=()->{
                 if(expected!=loadEpoch||closed||pending==null)return;
-                cancelLoad();notice.accept("The matching subtitle took too long to open.");
+                cancelLoad();notice.accept(owner.getString(R.string.subtitle_the_matching_subtitle_took_too_long_to_open));
             };
             main.postDelayed(timeout,5000);
-        }catch(RejectedExecutionException busy){notice.accept("A subtitle is still being opened. Try again.");}
+        }catch(RejectedExecutionException busy){notice.accept(owner.getString(R.string.subtitle_a_subtitle_is_still_being_opened_try_again));}
     }
     private void pick(){
         if(closed||pending!=null||pickerEpoch>=0||tracks.size()>=MAX_TRACKS)return;
         stopDiscovery();
         Intent intent=PcmWavDocuments.inputPicker(owner); // Same system-only, EXTRA_LOCAL_ONLY Files chooser.
-        if(intent==null){notice.accept("Android’s local Files picker is unavailable.");return;}
+        if(intent==null){notice.accept(owner.getString(R.string.subtitle_android_s_local_files_picker_is_unavailable));return;}
         pickerEpoch=loadEpoch;
         try{owner.startActivityForResult(intent,PICK_SUBTITLE);}
-        catch(RuntimeException unavailable){pickerEpoch=-1;notice.accept("Couldn’t open the local Files picker.");}
+        catch(RuntimeException unavailable){pickerEpoch=-1;notice.accept(owner.getString(R.string.subtitle_couldn_t_open_the_local_files_picker));}
     }
     boolean onActivityResult(int request,int result,Intent data){
         if(request!=PICK_SUBTITLE)return false;
@@ -291,7 +291,7 @@ final class LocalVideoSubtitles implements AutoCloseable {
         if(closed||expected<0||expected!=loadEpoch||result!=Activity.RESULT_OK||data==null)return true;
         Uri uri=data.getData();
         if(uri==null||(data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0){
-            notice.accept("Android did not grant read access to a local subtitle.");return true;
+            notice.accept(owner.getString(R.string.subtitle_android_did_not_grant_read_access_to_a_local));return true;
         }
         load(uri);return true;
     }
@@ -305,44 +305,44 @@ final class LocalVideoSubtitles implements AutoCloseable {
             pending=WORK.submit(()->{
                 Track track=null;String error=null;
                 try{track=read(app,uri,load);}
-                catch(IOException invalid){error=invalid.getMessage();}
-                catch(Exception unavailable){error="Couldn’t read this local subtitle.";}
+                catch(IOException invalid){error=FailureText.display(LocalVideoSubtitles.this.owner, invalid.getMessage());}
+                catch(Exception unavailable){error=owner.getString(R.string.subtitle_couldn_t_read_this_local_subtitle);}
                 Track reply=track;String failure=error;
                 loop.post(()->{LocalVideoSubtitles self=reference.get();if(self!=null)self.accept(expected,reply,failure);});
             });
             timeout=()->{
                 if(expected!=loadEpoch||closed||pending==null)return;
-                cancelLoad();notice.accept("Android’s Files picker didn’t provide the subtitle in time.");
+                cancelLoad();notice.accept(owner.getString(R.string.subtitle_android_s_files_picker_didn_t_provide_the_subtitle));
             };
             main.postDelayed(timeout,8000);
-        }catch(RejectedExecutionException busy){cancellation=null;notice.accept("A subtitle is still being opened. Try again.");}
+        }catch(RejectedExecutionException busy){cancellation=null;notice.accept(owner.getString(R.string.subtitle_a_subtitle_is_still_being_opened_try_again));}
     }
     private void accept(int expected,Track track,String failure){
         if(closed||expected!=loadEpoch||owner.isDestroyed()||owner.isFinishing())return;
         if(timeout!=null){main.removeCallbacks(timeout);timeout=null;}
         pending=null;cancellation=null;loadingMatch=false;
-        if(track==null){notice.accept(failure==null?"Couldn’t read this local subtitle.":failure);return;}
+        if(track==null){notice.accept(failure==null?owner.getString(R.string.subtitle_couldn_t_read_this_local_subtitle):failure);return;}
         // A picked or suggested copy may use a different provider URI or filename.
         // Keep the existing track's timing and avoid spending another attachment slot.
         for(Track existing:tracks)if(existing.track.samePlaybackAs(track.track)){
             if(existing.match==null)existing.match=track.match;
             select(existing);
-            notice.accept("Subtitle already attached · timing kept");
+            notice.accept(owner.getString(R.string.subtitle_subtitle_already_attached_timing_kept));
             return;
         }
         tracks.add(track);select(track);
-        notice.accept("Subtitle added · "+track.track.cues.size()+" cues");
+        notice.accept(owner.getResources().getQuantityString(R.plurals.subtitle_cues,track.track.cues.size(),track.track.cues.size()));
     }
     private static Track read(Context app,Uri uri,CancellationSignal canceled)throws Exception{
         if(!"content".equals(uri.getScheme())||uri.getQuery()!=null||uri.getFragment()!=null
                 ||!SmaliExportPlan.localAuthority(uri.getAuthority())||!DocumentsContract.isDocumentUri(app,uri))
-            throw new IOException("Choose a subtitle from local Files or Downloads.");
+            throw new IOException(app.getString(R.string.subtitle_choose_a_subtitle_from_local_files_or_downloads));
         ProviderInfo provider=app.getPackageManager().resolveContentProvider(uri.getAuthority(),0);
         if(provider==null||provider.applicationInfo==null
                 ||(provider.applicationInfo.flags&(ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0
                 ||app.checkUriPermission(uri,Process.myPid(),Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 !=PackageManager.PERMISSION_GRANTED)
-            throw new IOException("Android did not grant read access to the selected subtitle.");
+            throw new IOException(app.getString(R.string.subtitle_android_did_not_grant_read_access_to_the_selected));
         ContentResolver resolver=app.getContentResolver();
         String name=null;
         try(Cursor meta=resolver.query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null,canceled)){
@@ -352,19 +352,19 @@ final class LocalVideoSubtitles implements AutoCloseable {
             }
         }
         if(name==null||!(name.toLowerCase(Locale.ROOT).endsWith(".srt")||name.toLowerCase(Locale.ROOT).endsWith(".vtt")))
-            throw new IOException("Choose a local .srt or .vtt subtitle.");
+            throw new IOException(app.getString(R.string.subtitle_choose_a_local_srt_or_vtt_subtitle));
         ParcelFileDescriptor descriptor=resolver.openFileDescriptor(uri,"r",canceled);
-        if(descriptor==null)throw new IOException("Couldn’t open the selected subtitle.");
+        if(descriptor==null)throw new IOException(app.getString(R.string.subtitle_couldn_t_open_the_selected_subtitle));
         try(ParcelFileDescriptor.AutoCloseInputStream input=new ParcelFileDescriptor.AutoCloseInputStream(descriptor)){
             StructStat stamp=Os.fstat(input.getFD());
             if(!OsConstants.S_ISREG(stamp.st_mode)||stamp.st_size<1||stamp.st_size>LocalSubtitleTrack.MAX_BYTES)
-                throw new IOException("Choose a local subtitle file of 2 MiB or less.");
+                throw new IOException(app.getString(R.string.subtitle_choose_a_local_subtitle_file_of_2_mib_or));
             LocalSubtitleTrack track=LocalSubtitleTrack.read(input,()->{
                 canceled.throwIfCanceled();
                 if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
             });
             if(!RootFileProvider.identity(stamp).equals(RootFileProvider.identity(Os.fstat(input.getFD()))))
-                throw new IOException("The selected subtitle changed while reading. Open it again.");
+                throw new IOException(app.getString(R.string.subtitle_the_selected_subtitle_changed_while_reading_open_it_again));
             return new Track(name,track,null);
         }
     }

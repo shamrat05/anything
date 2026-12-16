@@ -86,10 +86,10 @@ public final class TextEditorActivity extends Activity {
         ImageButton back=new ImageButton(this);
         back.setImageResource(R.drawable.ic_back);back.setColorFilter(theme.ink);
         back.setBackgroundResource(android.R.drawable.list_selector_background);
-        back.setContentDescription("Back to preview");back.setOnClickListener(v->closeEditor());
+        back.setContentDescription(TextEditorActivity.this.getString(R.string.text_editor_back_to_preview));back.setOnClickListener(v->closeEditor());
         heading.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout label=new LinearLayout(this);label.setOrientation(LinearLayout.VERTICAL);
-        TextView title=label("Edit text",16,theme.ink);title.setTypeface(getResources().getFont(R.font.inter_semibold));
+        TextView title=label(TextEditorActivity.this.getString(R.string.text_editor_edit_text),16,theme.ink);title.setTypeface(getResources().getFont(R.font.inter_semibold));
         if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
         TextView filename=label(name,12,theme.muted);filename.setSingleLine(true);
         filename.setEllipsize(TextUtils.TruncateAt.MIDDLE);
@@ -104,7 +104,7 @@ public final class TextEditorActivity extends Activity {
         View divider=new View(this);divider.setBackgroundColor(theme.line);
         column.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
         edit=new EditText(this);edit.setSaveEnabled(false);edit.setEnabled(false);
-        edit.setContentDescription("File contents");edit.setTextSize(15);edit.setTextColor(theme.ink);
+        edit.setContentDescription(TextEditorActivity.this.getString(R.string.text_editor_file_contents));edit.setTextSize(15);edit.setTextColor(theme.ink);
         edit.setGravity(Gravity.TOP|Gravity.START);edit.setBackgroundColor(theme.surface);
         edit.setPadding(dp(16),dp(12),dp(16),dp(12));edit.setLineSpacing(dp(2),1);
         edit.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -113,7 +113,7 @@ public final class TextEditorActivity extends Activity {
         edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         edit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TextEditDocument.MAX_BYTES+1)});
         column.addView(edit,new LinearLayout.LayoutParams(-1,0,1));
-        status=label("Opening verified text…",12,theme.muted);
+        status=label(TextEditorActivity.this.getString(R.string.text_editor_opening_verified_text),12,theme.muted);
         status.setBackgroundColor(theme.chrome);status.setPadding(dp(14),dp(9),dp(14),dp(9));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         edit.addTextChangedListener(new android.text.TextWatcher(){
@@ -169,15 +169,15 @@ public final class TextEditorActivity extends Activity {
                     });
                 }
             }catch(Exception failure){runOnUiThread(()->{if(!closed)status.setText(message(failure,
-                    "Could not open this text file. The original was not changed."));});}
+                    TextEditorActivity.this.getString(R.string.text_editor_ui_could_not_open_this_text_file_the_original)));});}
         });
     }
 
     private void showEditing(){
         edit.setEnabled(!picking&&!saving);
         save.setEnabled(!picking&&!saving);
-        String caption=picking?"Choose a location for the copy…":document.metadata()
-                +(hasUnsavedEdits()?"  •  Edited · Save a copy":"  •  Original stays unchanged");
+        String caption=picking?TextEditorActivity.this.getString(R.string.text_editor_activity_detail_choose_a_location_for_the_copy):document.metadata()
+                +(hasUnsavedEdits()?TextEditorActivity.this.getString(R.string.text_editor_activity_detail_edited_save_a_copy):TextEditorActivity.this.getString(R.string.text_editor_activity_detail_original_stays_unchanged));
         if(!caption.contentEquals(status.getText()))status.setText(caption);
     }
 
@@ -265,11 +265,11 @@ public final class TextEditorActivity extends Activity {
     private void saveFailed(Exception failure){runOnUiThread(()->{
         if(closed)return;
         saving=false;picking=false;showEditing();
-        status.setText(message(failure,"Could not save the copy. The original was not changed."));
+        status.setText(message(failure,TextEditorActivity.this.getString(R.string.text_editor_ui_could_not_save_the_copy_the_original_was)));
     });}
 
-    private static String message(Exception failure,String fallback){
-        return failure instanceof IOException&&failure.getMessage()!=null?failure.getMessage():fallback;
+    private String message(Exception failure,String fallback){
+        return failure instanceof IOException&&failure.getMessage()!=null?FailureText.display(this, failure.getMessage()):fallback;
     }
 
     @Override protected void onSaveInstanceState(Bundle state){
@@ -303,8 +303,8 @@ public final class TextEditorActivity extends Activity {
     private void closeEditor(){
         if(saving||picking)return;
         if(!hasUnsavedEdits()){finish();return;}
-        new AlertDialog.Builder(this).setTitle("Discard edits?").setMessage("The original file has not changed.")
-                .setNegativeButton("Keep editing",null).setPositiveButton("Discard",(dialog,which)->finish()).show();
+        new AlertDialog.Builder(this).setTitle(TextEditorActivity.this.getString(R.string.text_editor_discard_edits)).setMessage(TextEditorActivity.this.getString(R.string.text_editor_the_original_file_has_not_changed))
+                .setNegativeButton(TextEditorActivity.this.getString(R.string.text_editor_keep_editing),null).setPositiveButton(TextEditorActivity.this.getString(R.string.text_editor_discard),(dialog,which)->finish()).show();
     }
 
     private boolean hasUnsavedEdits(){

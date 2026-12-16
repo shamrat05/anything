@@ -21,7 +21,7 @@ final class PdfTableClient implements ServiceConnection {
     private final Context app;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Messenger replies=new Messenger(new Handler(Looper.getMainLooper(),this::answer));
-    private final Runnable timeout=()->complete(null,"PDF table analysis timed out. Nothing was exported.");
+    private final Runnable timeout=()->complete(null,PdfTableClient.this.app.getString(R.string.pdf_table_client_ui_pdf_table_analysis_timed_out_nothing_was_exported));
     private ParcelFileDescriptor input;
     private BiConsumer<PdfTableIsolatedService.Result,String> completion;
     private boolean bound;
@@ -33,16 +33,16 @@ final class PdfTableClient implements ServiceConnection {
         generation++;this.page=page;input=readOnly;completion=callback;
         // The table reader and the isolated reply UID check both require Android 15.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            complete(null, "PDF table extraction requires Android 15 or newer.");return;
+            complete(null, PdfTableClient.this.app.getString(R.string.pdf_table_client_ui_pdf_table_extraction_requires_android_15_or_newer));return;
         }
         try{
             int flags=android.system.Os.fcntlInt(readOnly.getFileDescriptor(),android.system.OsConstants.F_GETFL,0);
             if((flags&android.system.OsConstants.O_ACCMODE)!=android.system.OsConstants.O_RDONLY){
-                complete(null,"Only read-only PDF descriptors are supported.");return;
+                complete(null,PdfTableClient.this.app.getString(R.string.pdf_table_client_ui_only_read_only_pdf_descriptors_are_supported));return;
             }
             bound=app.bindService(new Intent(app,PdfTableIsolatedService.class),this,Context.BIND_AUTO_CREATE);
-            if(!bound){complete(null,"Android could not start the private PDF reader.");return;}
-        }catch(android.system.ErrnoException|RuntimeException refused){complete(null,"Android could not start the private PDF reader.");return;}
+            if(!bound){complete(null,PdfTableClient.this.app.getString(R.string.pdf_table_client_ui_android_could_not_start_the_private_pdf_reader));return;}
+        }catch(android.system.ErrnoException|RuntimeException refused){complete(null,PdfTableClient.this.app.getString(R.string.pdf_table_client_ui_android_could_not_start_the_private_pdf_reader));return;}
         main.postDelayed(timeout,12_000);
     }
     @Override public void onServiceConnected(ComponentName service,IBinder binder){
@@ -52,20 +52,20 @@ final class PdfTableClient implements ServiceConnection {
             message.arg1=generation;message.arg2=page;message.replyTo=replies;
             Bundle data=new Bundle();data.putParcelable("input",input);message.setData(data);
             new Messenger(binder).send(message);
-        }catch(Exception refused){complete(null,"The private PDF reader could not start extraction.");}
+        }catch(Exception refused){complete(null,PdfTableClient.this.app.getString(R.string.pdf_table_client_ui_the_private_pdf_reader_could_not_start_extraction));}
         finally{discard(input);input=null;}
     }
-    @Override public void onServiceDisconnected(ComponentName service){complete(null,"The private PDF reader stopped. Nothing was exported.");}
+    @Override public void onServiceDisconnected(ComponentName service){complete(null,PdfTableClient.this.app.getString(R.string.pdf_table_client_ui_the_private_pdf_reader_stopped_nothing_was_exported));}
     @Override public void onBindingDied(ComponentName service){onServiceDisconnected(service);}
     @Override public void onNullBinding(ComponentName service){onServiceDisconnected(service);}
     private boolean answer(Message message){
         if(!bound||message.what!=PdfTableIsolatedService.RESULT||message.arg1!=generation||message.arg2!=page)return false;
         if(android.os.Build.VERSION.SDK_INT<35||!android.os.Process.isIsolatedUid(message.sendingUid)){
-            complete(null,"The PDF reader did not use the isolated process.");return true;
+            complete(null,PdfTableClient.this.app.getString(R.string.pdf_table_client_ui_the_pdf_reader_did_not_use_the_isolated));return true;
         }
         try{complete(PdfTableIsolatedService.unpack(message.getData(),page),null);}
-        catch(IOException|RuntimeException rejected){complete(null,"The private PDF reader could not verify this page."
-                +(rejected instanceof IOException&&rejected.getMessage()!=null?" "+rejected.getMessage():""));}
+        catch(IOException|RuntimeException rejected){complete(null,PdfTableClient.this.app.getString(R.string.pdf_table_client_detail_the_private_pdf_reader_could_not_verify_this_page)
+                +(rejected instanceof IOException&&rejected.getMessage()!=null?" "+FailureText.display(PdfTableClient.this.app, rejected.getMessage()):""));}
         return true;
     }
     private void complete(PdfTableIsolatedService.Result result,String problem){

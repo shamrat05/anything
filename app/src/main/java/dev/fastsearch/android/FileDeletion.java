@@ -24,7 +24,7 @@ final class FileDeletion {
                 && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                         != PackageManager.PERMISSION_GRANTED) {
             activity.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 33);
-            Toast.makeText(activity, "Allow storage changes, then tap Delete again. If no prompt appears, check the app’s storage permission in Settings.", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, activity.getString(R.string.file_deletion_allow_storage_changes_then_tap_delete_again_if), Toast.LENGTH_LONG).show();
             return null;
         }
         java.util.List<dev.fastsearch.core.FileEntry> reviewed=new java.util.ArrayList<>(entries);
@@ -47,7 +47,7 @@ final class FileDeletion {
             if(!canDelete.getAsBoolean())throw new java.io.IOException("File access changed. Select the items again.");
             if(preparation.snapshot==null)throw new java.io.IOException("The selection has not been verified.");
             FileOperationService.delete(activity,preparation.snapshot,receipt);sheet.dismiss();accepted.run();}
-            catch(Exception failure){Toast.makeText(activity,failure.getMessage(),Toast.LENGTH_LONG).show();}});
+            catch(Exception failure){Toast.makeText(activity,FailureText.display(activity, failure.getMessage()),Toast.LENGTH_LONG).show();}});
         confirm.setEnabled(false);confirm.setAlpha(.4f);sheet.show();preparation.start(sheet,reviewed,root,executor,()->{
             preparing.setVisibility(android.view.View.GONE);confirm.setText(R.string.ui_delete);confirm.setEnabled(preparation.snapshot!=null);confirm.setAlpha(preparation.snapshot!=null?1:.4f);
             if(preparation.error!=null)details.addView(sheet.text(preparation.error,13,sheet.theme.muted));

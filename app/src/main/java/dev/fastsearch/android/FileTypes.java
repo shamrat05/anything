@@ -5,8 +5,7 @@ import java.util.Locale;
 
 /** Shared presentation categories, independent of query-parser extension rules. */
 final class FileTypes {
-    private static final String[] ALL_LABELS = {"Anything", "Files", "Folders", "Audio", "Documents", "Executables", "Photos", "Videos", "Archives", "Apps", "Contacts", "SMS"};
-    static final String[] LABELS = BuildConfig.SMS_ENABLED ? ALL_LABELS : java.util.Arrays.copyOf(ALL_LABELS, 11);
+    static final int CATEGORY_COUNT = BuildConfig.SMS_ENABLED ? 12 : 11;
     static final int[] ICONS = {R.drawable.ic_all, R.drawable.ic_type_file, R.drawable.ic_folder,
             R.drawable.ic_type_audio, R.drawable.ic_type_document, R.drawable.ic_type_executable,
             R.drawable.ic_type_photo, R.drawable.ic_type_video, R.drawable.ic_type_archive,

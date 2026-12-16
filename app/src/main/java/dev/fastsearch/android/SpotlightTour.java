@@ -120,7 +120,7 @@ final class SpotlightTour {
         if(onShowTopics!=null)onShowTopics.run();
         if(!attach(null))return;
         layer.makeTopics();
-        layer.requestFocus();layer.announceForAccessibility("Guide topics");
+        layer.requestFocus();layer.announceForAccessibility(SpotlightTour.this.activity.getString(R.string.spotlight_tour_detail_guide_topics));
     }
     private void openTopic(Topic next){
         topic=next;steps=next==null?quickSteps:next.steps;
@@ -167,7 +167,7 @@ final class SpotlightTour {
             String progress="STEP "+(index+1)+" / "+steps.length;
             TextView lead=text(topic==null?progress:topic.title+" · "+progress,10,theme.accent,R.font.inter_semibold);
             lead.setLetterSpacing(.06f);header.addView(lead,new LinearLayout.LayoutParams(0,-2,1));
-            if(!topics.isEmpty())header.addView(button("Topics",false,SpotlightTour.this::showTopics),
+            if(!topics.isEmpty())header.addView(button(Layer.this.getContext().getString(R.string.spotlight_tour_topics),false,SpotlightTour.this::showTopics),
                     new LinearLayout.LayoutParams(-2,dp(48)));
             wrapper.addView(header,new LinearLayout.LayoutParams(-1,-2));
             TextView title=text(step.title,18,theme.ink,R.font.inter_semibold);
@@ -177,10 +177,10 @@ final class SpotlightTour {
             description.setPadding(0,dp(5),0,dp(7));description.setLineSpacing(dp(2),1);
             wrapper.addView(description,new LayoutParams(-1,-2));
             LinearLayout actions=new LinearLayout(activity);actions.setGravity(Gravity.END);
-            Button back=button("Back",false,()->{if(index>0){index--;show();}});
+            Button back=button(Layer.this.getContext().getString(R.string.spotlight_tour_back),false,()->{if(index>0){index--;show();}});
             back.setEnabled(index>0);
-            Button skip=button("Skip",false,SpotlightTour.this::close);
-            Button next=button(index==steps.length-1?"Done":"Next",true,SpotlightTour.this::advance);
+            Button skip=button(Layer.this.getContext().getString(R.string.spotlight_tour_skip),false,SpotlightTour.this::close);
+            Button next=button(index==steps.length-1?Layer.this.getContext().getString(R.string.spotlight_tour_done):Layer.this.getContext().getString(R.string.spotlight_tour_next),true,SpotlightTour.this::advance);
             for(Button button:new Button[]{back,skip,next})actions.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));
             wrapper.addView(actions,new LayoutParams(-1,-2));
             mount(wrapper);
@@ -192,15 +192,15 @@ final class SpotlightTour {
         }
         void makeTopics(){
             LinearLayout wrapper=wrapper();
-            TextView title=text("Guide topics",20,theme.ink,R.font.inter_semibold);
+            TextView title=text(Layer.this.getContext().getString(R.string.spotlight_tour_guide_topics),20,theme.ink,R.font.inter_semibold);
             title.setPadding(dp(5),dp(6),dp(5),dp(4));
             if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
             wrapper.addView(title,new LinearLayout.LayoutParams(-1,-2));
-            TextView hint=text("Choose what to learn. You can replay any topic.",13,theme.muted,R.font.inter);
+            TextView hint=text(Layer.this.getContext().getString(R.string.spotlight_tour_choose_what_to_learn_you_can_replay_any),13,theme.muted,R.font.inter);
             hint.setPadding(dp(5),0,dp(5),dp(5));wrapper.addView(hint,new LinearLayout.LayoutParams(-1,-2));
-            topicRow(wrapper,"Quick tour","Start with the essentials.",()->openTopic(null));
+            topicRow(wrapper,Layer.this.getContext().getString(R.string.spotlight_tour_detail_quick_tour),Layer.this.getContext().getString(R.string.spotlight_tour_detail_start_with_the_essentials),()->openTopic(null));
             for(Topic next:topics)topicRow(wrapper,next.title,next.summary,()->openTopic(next));
-            Button close=button("Close",false,SpotlightTour.this::close);
+            Button close=button(Layer.this.getContext().getString(R.string.spotlight_tour_close),false,SpotlightTour.this::close);
             wrapper.addView(close,new LinearLayout.LayoutParams(-1,dp(48)));
             mount(wrapper);
         }

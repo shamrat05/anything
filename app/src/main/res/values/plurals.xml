@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- battery_trend -->
+    <plurals name="battery_trend_range">
+        <item quantity="one">Live current: %1$s to %2$s (last %3$d reading)</item>
+        <item quantity="other">Live current: %1$s to %2$s (last %3$d readings)</item>
+    </plurals>
+    <!-- browser_media_capture -->
+    <plurals name="browser_captured_media">
+        <item quantity="one">%d captured media item</item>
+        <item quantity="other">%d captured media items</item>
+    </plurals>
+    <!-- browser_page_translation -->
+    <plurals name="browser_page_translate_limited">
+        <item quantity="one">This preview includes the first %1$,d character of readable text.</item>
+        <item quantity="other">This preview includes the first %1$,d characters of readable text.</item>
+    </plurals>
+    <!-- browser_strings -->
+    <plurals name="browser_hls_queue_progress">
+        <item quantity="one">%1$s · %2$d/%3$d segment · %4$s</item>
+        <item quantity="other">%1$s · %2$d/%3$d segments · %4$s</item>
+    </plurals>
+    <!-- browser_transfer_ui -->
+    <plurals name="browser_transfer_ui_hls_paused_count">
+        <item quantity="one">Paused after %1$d segment.</item>
+        <item quantity="other">Paused after %1$d segments.</item>
+    </plurals>
+    <!-- browser_workspace -->
+    <plurals name="browser_workspace_backup_pages">
+        <item quantity="one">%d new bookmark</item>
+        <item quantity="other">%d new bookmarks</item>
+    </plurals>
+    <plurals name="browser_workspace_backup_pins">
+        <item quantity="one">%d new pinned site</item>
+        <item quantity="other">%d new pinned sites</item>
+    </plurals>
+    <!-- cleaner_review -->
+    <plurals name="cleaner_review_selected">
+        <item quantity="one">%1$s copy selected · %2$s to review. Nothing is deleted.</item>
+        <item quantity="other">%1$s copies selected · %2$s to review. Nothing is deleted.</item>
+    </plurals>
+    <plurals name="cleaner_review_trash_authorization">
+        <item quantity="one">Move %1$s copy to Trash (%2$s excluded). Android may ask. Space is not freed.</item>
+        <item quantity="other">Move %1$s copies to Trash (%2$s excluded). Android may ask. Space is not freed.</item>
+    </plurals>
+    <plurals name="cleaner_result_group_copies">
+        <item quantity="one">%1$s · %2$s copy</item>
+        <item quantity="other">%1$s · %2$s copies</item>
+    </plurals>
+    <plurals name="cleaner_active_filters">
+        <item quantity="one">Filters: %1$s active</item>
+        <item quantity="other">Filters: %1$s active</item>
+    </plurals>
+    <!-- folder_comparison -->
+    <plurals name="compare_folders_skipped">
+        <item quantity="one">Excluded %1$d link, special entry or cross-volume mount point.</item>
+        <item quantity="other">Excluded %1$d links, special entries or cross-volume mount points.</item>
+    </plurals>
+    <!-- home_lint_text -->
+    <plurals name="home_count_results">
+        <item quantity="one">%1$s result</item>
+        <item quantity="other">%1$s results</item>
+    </plurals>
+    <plurals name="home_count_indexed_matches">
+        <item quantity="one">%1$s indexed match</item>
+        <item quantity="other">%1$s indexed matches</item>
+    </plurals>
+    <plurals name="home_count_map_items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="home_count_map_visible">
+        <item quantity="one">%1$s of %2$s item</item>
+        <item quantity="other">%1$s of %2$s items</item>
+    </plurals>
+    <!-- html_preview_strings -->
+    <plurals name="html_preview_assets_count">
+        <item quantity="one">%1$d folder asset loaded</item>
+        <item quantity="other">%1$d folder assets loaded</item>
+    </plurals>
+    <!-- release_polish_text -->
+    <plurals name="polish_hex_size">
+        <item quantity="one">"%1$s  ·  %2$s byte  ·  Read only"</item>
+        <item quantity="other">"%1$s  ·  %2$s bytes  ·  Read only"</item>
+    </plurals>
+    <!-- release_ui -->
+    <plurals name="release_thumbnails_cleared">
+        <item quantity="one">%1$s thumbnail cleared</item>
+        <item quantity="other">%1$s thumbnails cleared</item>
+    </plurals>
+    <plurals name="release_pages">
+        <item quantity="one">%1$s page</item>
+        <item quantity="other">%1$s pages</item>
+    </plurals>
+    <plurals name="release_slides">
+        <item quantity="one">%1$s slide</item>
+        <item quantity="other">%1$s slides</item>
+    </plurals>
+    <plurals name="release_worksheets">
+        <item quantity="one">%1$s worksheet</item>
+        <item quantity="other">%1$s worksheets</item>
+    </plurals>
+    <plurals name="release_entries">
+        <item quantity="one">%1$s entry</item>
+        <item quantity="other">%1$s entries</item>
+    </plurals>
+    <plurals name="release_package_entries">
+        <item quantity="one">%1$s package entry</item>
+        <item quantity="other">%1$s package entries</item>
+    </plurals>
+    <plurals name="release_matches">
+        <item quantity="one">%1$s match</item>
+        <item quantity="other">%1$s matches</item>
+    </plurals>
+    <plurals name="release_package_partial_matches">
+        <item quantity="one">Showing %1$s match in the first %2$s of %3$s package entries.</item>
+        <item quantity="other">Showing %1$s matches in the first %2$s of %3$s package entries.</item>
+    </plurals>
+    <!-- review_ui -->
+    <plurals name="delete_review_title">
+        <item quantity="one">Delete this item?</item>
+        <item quantity="other">Delete %d items?</item>
+    </plurals>
+    <!-- storage_cleanup_status -->
+    <plurals name="storage_map_partial_coverage">
+        <item quantity="one">Partial map: %1$s location couldn’t be checked. Sizes cover only readable items.</item>
+        <item quantity="other">Partial map: %1$s locations couldn’t be checked. Sizes cover only readable items.</item>
+    </plurals>
+    <plurals name="storage_map_no_verified_coverage">
+        <item quantity="one">No readable items to map. %1$s location couldn’t be checked. Try a different folder.</item>
+        <item quantity="other">No readable items to map. %1$s locations couldn’t be checked. Try a different folder.</item>
+    </plurals>
+    <plurals name="home_index_entries" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s file or folder</item>
+        <item quantity="other">%1$s files and folders</item>
+    </plurals>
+    <plurals name="home_index_watches" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s directory watch</item>
+        <item quantity="other">%1$s directory watches</item>
+    </plurals>
+    <plurals name="home_index_denied" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s inaccessible directory</item>
+        <item quantity="other">%1$s inaccessible directories</item>
+    </plurals>
+    <plurals name="cleaner_file_count" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <plurals name="home_exported_files" tools:ignore="MissingTranslation">
+        <item quantity="one">Exported %1$s file</item>
+        <item quantity="other">Exported %1$s files</item>
+    </plurals>
+    <plurals name="viewer_selected_files" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d selected file</item>
+        <item quantity="other">%1$d selected files</item>
+    </plurals>
+    <plurals name="file_rename_rename_items" tools:ignore="MissingTranslation">
+        <item quantity="one">Rename %1$d item</item>
+        <item quantity="other">Rename %1$d items</item>
+    </plurals>
+    <plurals name="cleaner_sheet_byte_for_byte_copies" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s byte-for-byte copy</item>
+        <item quantity="other">%1$s byte-for-byte copies</item>
+    </plurals>
+    <plurals name="operation_delete_error" tools:ignore="MissingTranslation">
+        <item quantity="one">Deleted %1$d of %2$d item. %3$s</item>
+        <item quantity="other">Deleted %1$d of %2$d items. %3$s</item>
+    </plurals>
+    <plurals name="operation_deleting" tools:ignore="MissingTranslation">
+        <item quantity="one">Deleting %1$d of %2$d item</item>
+        <item quantity="other">Deleting %1$d of %2$d items</item>
+    </plurals>
+    <plurals name="operation_renaming" tools:ignore="MissingTranslation">
+        <item quantity="one">Renaming %1$d of %2$d item</item>
+        <item quantity="other">Renaming %1$d of %2$d items</item>
+    </plurals>
+    <plurals name="operation_moving" tools:ignore="MissingTranslation">
+        <item quantity="one">Moving %1$d of %2$d item</item>
+        <item quantity="other">Moving %1$d of %2$d items</item>
+    </plurals>
+    <plurals name="operation_copying" tools:ignore="MissingTranslation">
+        <item quantity="one">Copying %1$d of %2$d item</item>
+        <item quantity="other">Copying %1$d of %2$d items</item>
+    </plurals>
+    <plurals name="operation_stopped_after" tools:ignore="MissingTranslation">
+        <item quantity="one">Stopped after %1$d of %2$d item</item>
+        <item quantity="other">Stopped after %1$d of %2$d items</item>
+    </plurals>
+    <plurals name="operation_finished" tools:ignore="MissingTranslation">
+        <item quantity="one">Finished %1$d of %2$d item</item>
+        <item quantity="other">Finished %1$d of %2$d items</item>
+    </plurals>
+    <plurals name="operation_deleted" tools:ignore="MissingTranslation">
+        <item quantity="one">Deleted %1$d item</item>
+        <item quantity="other">Deleted %1$d items</item>
+    </plurals>
+    <plurals name="operation_renamed" tools:ignore="MissingTranslation">
+        <item quantity="one">Renamed %1$d item</item>
+        <item quantity="other">Renamed %1$d items</item>
+    </plurals>
+    <plurals name="operation_moved" tools:ignore="MissingTranslation">
+        <item quantity="one">Moved %1$d item</item>
+        <item quantity="other">Moved %1$d items</item>
+    </plurals>
+    <plurals name="operation_copied" tools:ignore="MissingTranslation">
+        <item quantity="one">Copied %1$d item</item>
+        <item quantity="other">Copied %1$d items</item>
+    </plurals>
+    <plurals name="cleaner_deleted_count" tools:ignore="MissingTranslation">
+        <item quantity="one">Deleted %1$s file.</item>
+        <item quantity="other">Deleted %1$s files.</item>
+    </plurals>
+    <plurals name="cleaner_group_count" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s group · %2$s</item>
+        <item quantity="other">%1$s groups · %2$s</item>
+    </plurals>
+    <plurals name="pdf_to_word_pdf_has_choose_the_pages_to_convert" tools:ignore="MissingTranslation">
+        <item quantity="one">PDF has %1$d page. Choose the pages to convert.</item>
+        <item quantity="other">PDF has %1$d pages. Choose the pages to convert.</item>
+    </plurals>
+    <plurals name="pdf_to_word_this_pdf_has_enter_one_page_or_a" tools:ignore="MissingTranslation,TypographyDashes">
+        <item quantity="one">This PDF has %1$d page. Enter one page or a range (up to %2$d pages).\nFor example: 2 or 2-5.</item>
+        <item quantity="other">This PDF has %1$d pages. Enter one page or a range (up to %2$d pages).\nFor example: 2 or 2-5.</item>
+    </plurals>
+    <plurals name="pdf_to_word_selected_no_readable_text_review_before_saving" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d selected page returned no readable text. Review before saving.</item>
+        <item quantity="other">%1$d selected pages returned no readable text. Review before saving.</item>
+    </plurals>
+    <plurals name="cleaner_sheet_save_up_to_choices" tools:ignore="MissingTranslation">
+        <item quantity="one">Save up to %1$d choice.</item>
+        <item quantity="other">Save up to %1$d choices.</item>
+    </plurals>
+    <plurals name="cleaner_sheet_select_up_to_files_at_a_time" tools:ignore="MissingTranslation">
+        <item quantity="one">Select up to %1$d file at a time.</item>
+        <item quantity="other">Select up to %1$d files at a time.</item>
+    </plurals>
+    <plurals name="home_resume_latest_previews" tools:ignore="MissingTranslation">
+        <item quantity="one">Resume latest · %1$d preview</item>
+        <item quantity="other">Resume latest · %1$d previews</item>
+    </plurals>
+    <plurals name="home_resume_latest_of_previews" tools:ignore="MissingTranslation">
+        <item quantity="one">Resume latest of %1$d preview</item>
+        <item quantity="other">Resume latest of %1$d previews</item>
+    </plurals>
+    <plurals name="image_editor_sheet_enter_1_pixels" tools:ignore="MissingTranslation">
+        <item quantity="one">Enter %1$d pixel.</item>
+        <item quantity="other">Enter 1–%1$d pixels.</item>
+    </plurals>
+    <plurals name="tool_input_picker_selected_files_changed_or_are_no_longer_readable" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d selected file changed or is no longer readable. Check your selection.</item>
+        <item quantity="other">%1$d selected files changed or are no longer readable. Check your selection.</item>
+    </plurals>
+    <plurals name="tool_input_picker_use_files" tools:ignore="MissingTranslation">
+        <item quantity="one">Use %1$d file</item>
+        <item quantity="other">Use %1$d files</item>
+    </plurals>
+    <plurals name="pdf_to_word_selected_no_selectable_text_and_will_be_blank" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d selected page has no selectable text and will be blank in the copy. No OCR was run.</item>
+        <item quantity="other">%1$d selected pages have no selectable text and will be blank in the copy. No OCR was run.</item>
+    </plurals>
+    <plurals name="study_cards_due" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s\n%2$d card · %3$d due</item>
+        <item quantity="other">%1$s\n%2$d cards · %3$d due</item>
+    </plurals>
+    <plurals name="study_cards_review_events" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d card · %2$s</item>
+        <item quantity="other">%1$d cards · %2$s</item>
+    </plurals>
+    <plurals name="study_records_new_exact_duplicates_skipped" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d record · %2$d new · %3$s</item>
+        <item quantity="other">%1$d records · %2$d new · %3$s</item>
+    </plurals>
+    <plurals name="study_events" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d review event</item>
+        <item quantity="other">%1$d review events</item>
+    </plurals>
+    <plurals name="study_duplicates" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d exact duplicate skipped</item>
+        <item quantity="other">%1$d exact duplicates skipped</item>
+    </plurals>
+    <plurals name="viewer_archive_records" tools:ignore="MissingTranslation">
+        <item quantity="one">Showing the first %1$d archive record.</item>
+        <item quantity="other">Showing the first %1$d archive records.</item>
+    </plurals>
+    <plurals name="index_count_items" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="index_count_folders" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <plurals name="index_count_access" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d access error</item>
+        <item quantity="other">%1$d access errors</item>
+    </plurals>
+    <plurals name="index_count_excluded" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d excluded path/alias</item>
+        <item quantity="other">%1$d excluded paths/aliases</item>
+    </plurals>
+    <plurals name="index_count_denied" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d folder denied</item>
+        <item quantity="other">%1$d folders denied</item>
+    </plurals>
+    <plurals name="index_count_gaps" tools:ignore="MissingTranslation">
+        <item quantity="one"> %1$d folder outside watch coverage.</item>
+        <item quantity="other"> %1$d folders outside watch coverage.</item>
+    </plurals>
+    <plurals name="index_count_updated" tools:ignore="MissingTranslation">
+        <item quantity="one">Updated %1$d entry</item>
+        <item quantity="other">Updated %1$d entries</item>
+    </plurals>
+    <plurals name="index_count_affected" tools:ignore="MissingTranslation">
+        <item quantity="one">Checked %1$d affected path</item>
+        <item quantity="other">Checked %1$d affected paths</item>
+    </plurals>
+    <plurals name="index_count_rows" tools:ignore="MissingTranslation">
+        <item quantity="one">Checked %1$d cached row</item>
+        <item quantity="other">Checked %1$d cached rows</item>
+    </plurals>
+    <plurals name="index_count_cached" tools:ignore="MissingTranslation">
+        <item quantity="one">Checked %1$d cached folder</item>
+        <item quantity="other">Checked %1$d cached folders</item>
+    </plurals>
+    <plurals name="index_count_listed" tools:ignore="MissingTranslation">
+        <item quantity="one">Listed %1$d changed/new folder</item>
+        <item quantity="other">Listed %1$d changed/new folders</item>
+    </plurals>
+    <plurals name="home_totals_files" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <plurals name="home_totals_folders" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s folder</item>
+        <item quantity="other">%1$s folders</item>
+    </plurals>
+    <plurals name="home_search_options_active" tools:ignore="MissingTranslation">
+        <item quantity="one">Search options, %1$d active</item>
+        <item quantity="other">Search options, %1$d active</item>
+    </plurals>
+    <plurals name="home_selection_count" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s item selected</item>
+        <item quantity="other">%1$s items selected</item>
+    </plurals>
+    <plurals name="home_pending_move" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d to move</item>
+        <item quantity="other">%1$d to move</item>
+    </plurals>
+    <plurals name="home_clipboard_copied" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d copied</item>
+        <item quantity="other">%1$d copied</item>
+    </plurals>
+    <plurals name="home_extension_files" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s, %2$s file</item>
+        <item quantity="other">%1$s, %2$s files</item>
+    </plurals>
+    <plurals name="dual_select_max" tools:ignore="MissingTranslation">
+        <item quantity="one">Select no more than %1$d item.</item>
+        <item quantity="other">Select no more than %1$d items.</item>
+    </plurals>
+    <plurals name="dual_selected_count" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="cleaner_checked" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s · %2$s checked</item>
+        <item quantity="other">%1$s · %2$s checked</item>
+    </plurals>
+    <plurals name="cleaner_skipped" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s · %2$s skipped</item>
+        <item quantity="other">%1$s · %2$s skipped</item>
+    </plurals>
+    <plurals name="cleaner_changed_choice" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s. %2$s saved choice no longer matches.</item>
+        <item quantity="other">%1$s. %2$s saved choices no longer match.</item>
+    </plurals>
+    <plurals name="cleaner_hidden_choice" tools:ignore="MissingTranslation">
+        <item quantity="one"> · %1$s hidden by filter</item>
+        <item quantity="other"> · %1$s hidden by filter</item>
+    </plurals>
+    <plurals name="apk_requested" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d reported as requested · This does not mean the app was granted it.</item>
+        <item quantity="other">%1$d reported as requested · This does not mean the app was granted them.</item>
+    </plurals>
+    <plurals name="cloud_saved_folders" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d saved folder · Read-only</item>
+        <item quantity="other">%1$d saved folders · Read-only</item>
+    </plurals>
+    <plurals name="cloud_limited" tools:ignore="MissingTranslation">
+        <item quantity="one">First %1$d item shown. Use the provider’s app for the rest.</item>
+        <item quantity="other">First %1$d items shown. Use the provider’s app for the rest.</item>
+    </plurals>
+    <plurals name="study_available_slots" tools:ignore="MissingTranslation">
+        <item quantity="one">This deck has room for only %1$d more card.</item>
+        <item quantity="other">This deck has room for only %1$d more cards.</item>
+    </plurals>
+    <plurals name="study_restored" tools:ignore="MissingTranslation">
+        <item quantity="one">Restored %1$d card and %2$s into a new deck.</item>
+        <item quantity="other">Restored %1$d cards and %2$s into a new deck.</item>
+    </plurals>
+    <plurals name="subtitle_cues" tools:ignore="MissingTranslation">
+        <item quantity="one">Subtitle added · %1$d cue</item>
+        <item quantity="other">Subtitle added · %1$d cues</item>
+    </plurals>
+    <plurals name="archive_passed_count" tools:ignore="MissingTranslation">
+        <item quantity="one">Passed: %1$d of %2$d entry verified.</item>
+        <item quantity="other">Passed: %1$d of %2$d entries verified.</item>
+    </plurals>
+    <plurals name="compare_lines" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
+    <plurals name="compare_classes" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d class declared</item>
+        <item quantity="other">%1$d classes declared</item>
+    </plurals>
+    <plurals name="compare_entries" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="compare_count_added" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d added</item>
+        <item quantity="other">%1$d added</item>
+    </plurals>
+    <plurals name="compare_count_removed" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d removed</item>
+        <item quantity="other">%1$d removed</item>
+    </plurals>
+    <plurals name="compare_count_changed" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$d changed</item>
+        <item quantity="other">%1$d changed</item>
+    </plurals>
+    <plurals name="compare_showing" tools:ignore="MissingTranslation">
+        <item quantity="one">Showing %1$d of %2$d change.</item>
+        <item quantity="other">Showing %1$d of %2$d changes.</item>
+    </plurals>
+</resources>

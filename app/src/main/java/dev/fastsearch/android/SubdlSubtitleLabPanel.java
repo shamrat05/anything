@@ -52,19 +52,18 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
     }
     private SubdlSubtitleLabPanel(Activity owner,Consumer<Selection> selected){
         this.owner=owner;this.selected=selected;
-        sheet=new AppSheet(owner,"Find subtitles on SubDL");
+        sheet=new AppSheet(owner,owner.getString(R.string.subdl_subtitle_lab_panel_find_subtitles_on_sub_dl));
         if(sheet.getWindow()!=null)sheet.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         sheet.setOnDismissListener(dialog->close());
-        sheet.content.addView(sheet.text("Optional. Search sends the title and language you type, and your own API key, to SubDL. "
-                +"It does not send the video, local path or filename. Search and download count toward your account limits.",13,sheet.theme.muted));
-        key=entry("Your SubDL API key, not your password",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        sheet.content.addView(sheet.text(owner.getString(R.string.subdl_subtitle_lab_panel_optional_search_sends_the_title_and_language_you),13,sheet.theme.muted));
+        key=entry(owner.getString(R.string.subdl_subtitle_lab_panel_detail_your_sub_dl_api_key_not_your_password),InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        title=entry("Type a title",InputType.TYPE_CLASS_TEXT);
-        language=entry("Language code, e.g. en or bn",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        title=entry(owner.getString(R.string.subdl_subtitle_lab_panel_detail_type_a_title),InputType.TYPE_CLASS_TEXT);
+        language=entry(owner.getString(R.string.subdl_subtitle_lab_panel_detail_language_code_e_g_en_or_bn),InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         notice=sheet.text("",13,sheet.theme.muted);
         notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);sheet.content.addView(notice);
-        search=button("Search SubDL",this::search);sheet.content.addView(search);
-        sheet.action("Close",false,false,null);
+        search=button(owner.getString(R.string.subdl_subtitle_lab_panel_search_sub_dl),this::search);sheet.content.addView(search);
+        sheet.action(owner.getString(R.string.subdl_subtitle_lab_panel_close),false,false,null);
     }
     private EditText entry(String hint,int type){
         EditText value=new EditText(owner);value.setHint(hint);value.setSingleLine();value.setInputType(type);
@@ -84,7 +83,7 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
         if(closed||work!=null)return;
         SubdlSubtitleProvider.Criteria criteria;
         try{criteria=new SubdlSubtitleProvider.Criteria(title.getText().toString(),language.getText().toString());}
-        catch(IllegalArgumentException invalid){notice.setText(invalid.getMessage());return;}
+        catch(IllegalArgumentException invalid){notice.setText(FailureText.display(SubdlSubtitleLabPanel.this.owner, invalid.getMessage()));return;}
         if(key.length()>0){
             Editable editor=key.getText();
             char[] entered=new char[editor.length()];
@@ -93,7 +92,7 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
                 SubdlSubtitleProvider replacement=new SubdlSubtitleProvider(new SubdlHttpsTransport(),QUOTAS,entered);
                 if(session!=null)session.close();
                 session=replacement;
-            }catch(IllegalArgumentException invalid){notice.setText(invalid.getMessage());return;}
+            }catch(IllegalArgumentException invalid){notice.setText(FailureText.display(SubdlSubtitleLabPanel.this.owner, invalid.getMessage()));return;}
             finally{Arrays.fill(entered,'\0');}
         }
         SubdlSubtitleProvider api=session;
@@ -105,8 +104,8 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
     }
     private void showMatches(List<SubdlSubtitleProvider.Candidate> matches){
         clearResults();
-        notice.setText(matches.isEmpty()?"No confirmed single-file SRT matches. Subtitle packs are not downloaded."
-                :"Choose a release. Timing may differ from your video. Selecting one sends one download request.");
+        notice.setText(matches.isEmpty()?SubdlSubtitleLabPanel.this.owner.getString(R.string.subdl_subtitle_lab_panel_no_confirmed_single_file_srt_matches_subtitle_packs)
+                :SubdlSubtitleLabPanel.this.owner.getString(R.string.subdl_subtitle_lab_panel_choose_a_release_timing_may_differ_from_your));
         for(SubdlSubtitleProvider.Candidate match:matches){
             Button candidate=button(match.label+" · "+match.language.toUpperCase(java.util.Locale.ROOT),()->download(match));
             transientRows.add(candidate);sheet.content.addView(candidate);
@@ -134,14 +133,14 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
         search.setEnabled(false);for(View row:transientRows)row.setEnabled(false);
         try{work=REQUESTS.submit(()->{
             T value=null;String error=null;
-            try{value=invoke.call();}catch(IOException problem){error=problem.getMessage();}
-            catch(Exception problem){error="The SubDL request couldn’t be finished.";}
+            try{value=invoke.call();}catch(IOException problem){error=FailureText.display(SubdlSubtitleLabPanel.this.owner, problem.getMessage());}
+            catch(Exception problem){error=SubdlSubtitleLabPanel.this.owner.getString(R.string.subdl_subtitle_lab_panel_detail_the_sub_dl_request_couldn_t_be_finished);}
             T delivered=value;String failed=error;
             loop.post(()->{
                 SubdlSubtitleLabPanel panel=reference.get();
                 if(panel==null||panel.closed||expected!=panel.generation||panel.owner.isFinishing()||panel.owner.isDestroyed())return;
                 panel.work=null;panel.search.setEnabled(true);for(View row:panel.transientRows)row.setEnabled(true);
-                if(delivered==null)panel.notice.setText(failed==null?"The SubDL request couldn’t be finished.":failed);
+                if(delivered==null)panel.notice.setText(failed==null?SubdlSubtitleLabPanel.this.owner.getString(R.string.subdl_subtitle_lab_panel_the_sub_dl_request_couldn_t_be_finished):failed);
                 else result.accept(delivered);
             });
         });}catch(RejectedExecutionException busy){

@@ -97,7 +97,7 @@ public final class PdfToWordActivity extends Activity {
         LinearLayout header=ui.header(root,ui.back(this::closeTool),ui.title("PDF to Word",20));
         android.widget.ImageButton info=new android.widget.ImageButton(this);
         info.setImageResource(R.drawable.ic_more);info.setImageTintList(android.content.res.ColorStateList.valueOf(theme.glyphInk()));
-        info.setContentDescription("PDF options");
+        info.setContentDescription(PdfToWordActivity.this.getString(R.string.pdf_to_word_pdf_options));
         android.util.TypedValue ripple=new android.util.TypedValue();
         if(getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,ripple,true))
             info.setBackgroundResource(ripple.resourceId);
@@ -112,8 +112,8 @@ public final class PdfToWordActivity extends Activity {
         previewFile=ui.text("",13,theme.muted);previewFile.setMaxLines(2);
         previewFile.setEllipsize(android.text.TextUtils.TruncateAt.END);ui.add(reviewControls,previewFile,0);
         LinearLayout nav=ui.row();
-        previous=button("Previous",()->{if(page>0){page--;showPage(true);}});
-        next=button("Next",()->{if(draft!=null&&page+1<draft.pages.size()){page++;showPage(true);}});
+        previous=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_previous),()->{if(page>0){page--;showPage(true);}});
+        next=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_next),()->{if(draft!=null&&page+1<draft.pages.size()){page++;showPage(true);}});
         pageLabel=ui.title("",14);pageLabel.setGravity(android.view.Gravity.CENTER);
         ui.weight(nav,previous);ui.weight(nav,pageLabel);ui.weight(nav,next);ui.add(reviewControls,nav,8);
         heading=new CheckBox(this);heading.setText(R.string.ui_use_this_page_s_first_line_as_a_heading);heading.setTextColor(theme.ink);
@@ -132,17 +132,17 @@ public final class PdfToWordActivity extends Activity {
         status=ui.text("",13,theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         feedback.addView(status,new LinearLayout.LayoutParams(0,-2,1));ui.add(footer,feedback,0);
         reviewActions=getResources().getConfiguration().fontScale>=1.3f?column():ui.row();
-        study=button("Use page text for a study card",this::draftStudy);
-        edit=button("Edit page text",this::editPage);
+        study=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_use_page_text_for_a_study_card),this::draftStudy);
+        edit=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_edit_page_text),this::editPage);
         addPair(reviewActions,edit,study);ui.add(footer,reviewActions,8);
         LinearLayout sourceActions=getResources().getConfiguration().fontScale>=1.3f?column():ui.row();
-        select=ui.button("Choose local PDF",true,()->replaceSource(this::browsePdf));
-        rangeButton=button("Page range",this::chooseRange);
+        select=ui.button(PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_local_pdf),true,()->replaceSource(this::browsePdf));
+        rangeButton=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_page_range),this::chooseRange);
         addPair(sourceActions,select,rangeButton);ui.add(footer,sourceActions,8);
-        ocrAction=button("Recognize scanned text",()->chooseRange(true));ui.add(footer,ocrAction,8);
-        ocrCancel=button("Cancel text recognition",()->cancelOcr(false));ui.add(footer,ocrCancel,8);
-        save=ui.button("Save new Word copy",true,this::save);ui.add(footer,save,8);
-        openCopy=button("Preview saved Word copy",this::openVerifiedCopy);ui.add(footer,openCopy,8);root.addView(footer);
+        ocrAction=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_recognize_scanned_text),()->chooseRange(true));ui.add(footer,ocrAction,8);
+        ocrCancel=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_cancel_text_recognition),()->cancelOcr(false));ui.add(footer,ocrCancel,8);
+        save=ui.button(PdfToWordActivity.this.getString(R.string.pdf_to_word_save_new_word_copy),true,this::save);ui.add(footer,save,8);
+        openCopy=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_preview_saved_word_copy),this::openVerifiedCopy);ui.add(footer,openCopy,8);root.addView(footer);
         setContentView(root);
         working(false,"");
         showPage(true);
@@ -151,7 +151,7 @@ public final class PdfToWordActivity extends Activity {
     }
 
     private void offerIncoming(ToolContextFile incoming){
-        working(true,"Checking the selected PDF…");
+        working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_checking_the_selected_pdf));
         worker.execute(()->{
             try{
                 ToolInputPicker.Selection file=incoming.capture(getApplicationContext(),ToolInputPicker.Profile.PDF);
@@ -161,7 +161,7 @@ public final class PdfToWordActivity extends Activity {
                     inspectSource(file::open,file.name,false);
                 });
             }catch(Exception rejected){
-                String message=error(rejected,"This PDF can’t be opened here. Choose it again.");
+                String message=error(rejected,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_this_pdf_can_t_be_opened_here_choose));
                 runOnUiThread(()->{if(!closed)working(false,message);});
             }
         });
@@ -172,65 +172,65 @@ public final class PdfToWordActivity extends Activity {
         else{ui.weight(row,first);ui.weight(row,second);}
     }
     private void conversionInfo(){
-        AppSheet sheet=new AppSheet(this,"PDF options");
-        if(!busy&&available())ui.add(sheet.content,button("Choose from Android Files",()->{
+        AppSheet sheet=new AppSheet(this,PdfToWordActivity.this.getString(R.string.pdf_to_word_pdf_options));
+        if(!busy&&available())ui.add(sheet.content,button(PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_from_android_files),()->{
             sheet.dismiss();replaceSource(()->open(OPEN));
         }),0);
-        ui.add(sheet.content,ui.text("Creates an editable Word copy without changing the original PDF.",15,theme.ink),0);
-        ui.add(sheet.content,ui.text("Check reading order in columns and forms. Edit page text before saving if needed. Images, tables, and layout aren’t copied.",14,theme.muted),8);
+        ui.add(sheet.content,ui.text(PdfToWordActivity.this.getString(R.string.pdf_to_word_creates_an_editable_word_copy_without_changing_the),15,theme.ink),0);
+        ui.add(sheet.content,ui.text(PdfToWordActivity.this.getString(R.string.pdf_to_word_check_reading_order_in_columns_and_forms_edit),14,theme.muted),8);
         if(scannedTextAvailable())
-            ui.add(sheet.content,ui.text("Offline scan recognition supports English or Bengali and up to 5 pages at once.",14,theme.muted),8);
+            ui.add(sheet.content,ui.text(PdfToWordActivity.this.getString(R.string.pdf_to_word_offline_scan_recognition_supports_english_or_bengali_and),14,theme.muted),8);
         else if(!PdfOcrRaster.supported())
             ui.add(sheet.content,ui.text(PdfOcrRaster.UNSUPPORTED,14,theme.muted),8);
-        sheet.action("Done",true,false,null);sheet.show();
+        sheet.action(PdfToWordActivity.this.getString(R.string.pdf_to_word_done),true,false,null);sheet.show();
     }
     private void browsePdf(){
         if(busy||!available())return;
-        working(true,"Choose a PDF in Anything.");
+        working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_a_pdf_in_anything));
         try{startActivityForResult(ToolInputPicker.pick(this,ToolInputPicker.Profile.PDF,1,startFolder,
                 PdfWordFiles.picker(this,false)!=null),PICK_PDF);}
-        catch(RuntimeException failed){working(false,"Couldn’t open Anything’s file picker. Try Android Files in PDF options.");}
+        catch(RuntimeException failed){working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_couldn_t_open_anything_s_file_picker_try));}
     }
     private void open(int request){
         Intent picker=PdfWordFiles.picker(this,request==SAVE);
         if(picker!=null&&request==SAVE&&range!=null)picker.putExtra(Intent.EXTRA_TITLE,range.copyTitle(sourceName));
-        if(picker==null){clearPendingSave();working(false,"No trusted local Files picker is available.");return;}
-        working(true,request==SAVE?"Choose where to save the new .docx.":"Choose a PDF from local Files.");
+        if(picker==null){clearPendingSave();working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_no_trusted_local_files_picker_is_available));return;}
+        working(true,request==SAVE?PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_where_to_save_the_new_docx):PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_a_pdf_from_local_files));
         try{startActivityForResult(picker,request);}
-        catch(RuntimeException failed){clearPendingSave();working(false,"Android could not open local Files.");}
+        catch(RuntimeException failed){clearPendingSave();working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_android_could_not_open_local_files));}
     }
 
     @Override protected void onActivityResult(int request,int outcome,Intent result){
         super.onActivityResult(request,outcome,result);
         if(request==PICK_PDF){
             if(ToolInputPicker.requestedAndroidFiles(outcome,result)){open(OPEN);return;}
-            if(outcome!=RESULT_OK||result==null){working(false,"No PDF was selected.");return;}
+            if(outcome!=RESULT_OK||result==null){working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_no_pdf_was_selected));return;}
             try{
                 List<ToolInputPicker.Selection> files=ToolInputPicker.readResult(result,ToolInputPicker.Profile.PDF,1);
                 if(files==null||files.size()!=1)throw new IOException("Choose one PDF.");
                 ToolInputPicker.Selection selected=files.get(0);
                 startFolder=new java.io.File(selected.path).getParent();
                 inspectSource(selected::open,selected.name,true);
-            }catch(IOException badSelection){working(false,"That selection could not be verified. Choose the PDF again.");}
+            }catch(IOException badSelection){working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_that_selection_could_not_be_verified_choose_the));}
             return;
         }
         if(request!=OPEN&&request!=SAVE)return;
         Uri selected=result==null?null:result.getData();
         if(outcome!=RESULT_OK||selected==null){
-            clearPendingSave();working(false,request==SAVE?"No Word copy was saved.":"No PDF was selected.");return;
+            clearPendingSave();working(false,request==SAVE?PdfToWordActivity.this.getString(R.string.pdf_to_word_no_word_copy_was_saved):PdfToWordActivity.this.getString(R.string.pdf_to_word_no_pdf_was_selected));return;
         }
         if(request==OPEN)inspectSource(()->PdfWordFiles.openInput(getApplicationContext(),selected),null,true);
         else{
             byte[] data=pending;PdfTextDocx.Draft transfer=writingDraft;boolean[] choices=writingHeadings;clearPendingSave();
-            if(data==null){working(false,"The Word draft expired. No data was written; Files may have created an empty copy.");return;}
-            working(true,"Saving and verifying the Word copy…");
+            if(data==null){working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_the_word_draft_expired_no_data_was_written));return;}
+            working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_saving_and_verifying_the_word_copy));
             worker.execute(()->{
                 String message;VerifiedCopy completed=null;
                 try{
                     String name=PdfWordFiles.publish(getApplicationContext(),selected,data);
                     completed=new VerifiedCopy(selected,name,data);
-                    message="Saved and verified: "+name;
-                }catch(Exception failure){message=error(failure,"The Word copy could not be saved. Check the new file in Files.");}
+                    message=getString(R.string.pdf_word_saved,name);
+                }catch(Exception failure){message=error(failure,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_the_word_copy_could_not_be_saved_check));}
                 String feedback=message;VerifiedCopy output=completed;
                 runOnUiThread(()->{
                     if(closed)return;
@@ -242,8 +242,8 @@ public final class PdfToWordActivity extends Activity {
     }
 
     private void inspectSource(PdfInput selected,String label,boolean showRange){
-        if(!available()){working(false,"Text conversion is unavailable on this device.");return;}
-        working(true,"Checking the local PDF page count…");
+        if(!available()){working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_text_conversion_is_unavailable_on_this_device));return;}
+        working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_checking_the_local_pdf_page_count));
         worker.execute(()->{
             ParcelFileDescriptor input=null;
             try{
@@ -257,12 +257,12 @@ public final class PdfToWordActivity extends Activity {
                         if(problem!=null){working(false,problem);return;}
                         source=selected;sourceName=label;sourceIdentity=identity;sourcePages=total;
                         range=null;draft=null;originalDraft=null;headings=null;ocrDraft=false;verified=null;lastSavedDraft=null;lastSavedHeadings=null;showPage(true);
-                        working(false,"PDF has "+total+" "+(total==1?"page":"pages")+". Choose the pages to convert.");
+                        working(false,getResources().getQuantityString(R.plurals.pdf_to_word_pdf_has_choose_the_pages_to_convert, total, total));
                         if(showRange&&PdfNativeText.available())chooseRange();
                     });
                 });
             }catch(Exception failure){
-                String message=error(failure,"The selected PDF could not be opened.");
+                String message=error(failure,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_the_selected_pdf_could_not_be_opened));
                 runOnUiThread(()->{if(!closed)working(false,message);});
             }finally{PdfWordFiles.close(input);}
         });
@@ -272,15 +272,14 @@ public final class PdfToWordActivity extends Activity {
         if(busy||source==null||sourcePages<1||pageDialog!=null
                 ||(ocr?!scannedTextAvailable():!PdfNativeText.available()))return;
         LinearLayout fields=column();fields.setPadding(dp(20),dp(6),dp(20),dp(10));
-        TextView info=text("This PDF has "+sourcePages+" "+(sourcePages==1?"page":"pages")
-                +". Enter one page or a range (up to "+(ocr?PdfOcrPlan.MAX_PAGES:PdfSelectableText.MAX_PAGES)+" pages).\nFor example: 2 or 2-5.",14,theme.ink);
+        TextView info=text(getResources().getQuantityString(R.plurals.pdf_to_word_this_pdf_has_enter_one_page_or_a, sourcePages, sourcePages, (ocr?PdfOcrPlan.MAX_PAGES:PdfSelectableText.MAX_PAGES)),14,theme.ink);
         fields.addView(info);
         if(hasUnsavedCorrections())
-            fields.addView(text("A successful new draft will replace your unsaved corrections. Canceling or failure keeps them.",13,theme.muted));
+            fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_a_successful_new_draft_will_replace_your_unsaved),13,theme.muted));
         EditText input=new EditText(this);input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
-        input.setHint("Page or range");input.setContentDescription("Page or range");
+        input.setHint(PdfToWordActivity.this.getString(R.string.pdf_to_word_page_or_range));input.setContentDescription(PdfToWordActivity.this.getString(R.string.pdf_to_word_page_or_range));
         input.setText(range!=null&&(!ocr||range.count()<=PdfOcrPlan.MAX_PAGES)?range.inputLabel()
                 :!ocr&&sourcePages<=PdfSelectableText.MAX_PAGES&&sourcePages>1?"1-"+sourcePages:"1");
         input.selectAll();fields.addView(input);
@@ -291,19 +290,19 @@ public final class PdfToWordActivity extends Activity {
             for(int i=0;i<labels.length;i++)labels[i]=languages[i].label;
             android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_item,labels);
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            language.setAdapter(adapter);language.setMinimumHeight(dp(48));language.setContentDescription("Recognition language");
-            fields.addView(text("Recognition language",14,theme.ink));fields.addView(language);
-            fields.addView(text("Runs on this device. Review text for mistakes before saving.",13,theme.muted));
+            language.setAdapter(adapter);language.setMinimumHeight(dp(48));language.setContentDescription(PdfToWordActivity.this.getString(R.string.pdf_to_word_recognition_language));
+            fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_recognition_language),14,theme.ink));fields.addView(language);
+            fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_runs_on_this_device_review_text_for_mistakes),13,theme.muted));
         }
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(ocr?"Recognize scanned text":"Choose PDF pages").setView(fields)
-                .setNegativeButton("Cancel",null).setPositiveButton(ocr?"Recognize pages":"Review pages",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(ocr?PdfToWordActivity.this.getString(R.string.pdf_to_word_recognize_scanned_text):PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_pdf_pages)).setView(fields)
+                .setNegativeButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_cancel),null).setPositiveButton(ocr?PdfToWordActivity.this.getString(R.string.pdf_to_word_recognize_pages):PdfToWordActivity.this.getString(R.string.pdf_to_word_review_pages),null).create();
         pageDialog=dialog;
         dialog.setOnDismissListener(d->{if(pageDialog==dialog)pageDialog=null;});
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             PdfWordRange chosen;
             try{chosen=PdfWordRange.parse(input.getText().toString(),sourcePages);if(ocr)PdfOcrPlan.checkRange(chosen);}
-            catch(IOException rejected){input.setError(rejected.getMessage());input.requestFocus();return;}
+            catch(IOException rejected){input.setError(FailureText.display(PdfToWordActivity.this, rejected.getMessage()));input.requestFocus();return;}
             dialog.dismiss();
             if(ocr)recognize(chosen,languages[Math.max(0,language.getSelectedItemPosition())]);
             else extract(chosen);
@@ -311,7 +310,7 @@ public final class PdfToWordActivity extends Activity {
     }
     private void recognize(PdfWordRange selected,OfflineOcr.Language language){
         if(!scannedTextAvailable()){
-            working(false,PdfOcrRaster.supported()?"Offline scan recognition is unavailable on this device.":PdfOcrRaster.UNSUPPORTED);
+            working(false,PdfOcrRaster.supported()?PdfToWordActivity.this.getString(R.string.pdf_to_word_offline_scan_recognition_is_unavailable_on_this_device):PdfOcrRaster.UNSUPPORTED);
             return;
         }
         final PdfInput current=source;final String identity=sourceIdentity;
@@ -319,7 +318,7 @@ public final class PdfToWordActivity extends Activity {
         recognition=job;timedOut=false;
         long deadline=SystemClock.elapsedRealtime()+PdfOcrPlan.TIME_MILLIS;
         ocrTimeout=()->cancelOcr(true);main.postDelayed(ocrTimeout,PdfOcrPlan.TIME_MILLIS);
-        working(true,"Preparing on-device text recognition…");
+        working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_preparing_on_device_text_recognition));
         worker.execute(()->{
             PdfTextDocx.Draft converted=null;String problem=null;
             try{
@@ -333,7 +332,7 @@ public final class PdfToWordActivity extends Activity {
                             final int pageNumber=at;
                             main.post(()->{
                                 if(!closed&&recognition==job&&!job.canceled())
-                                    working(true,"Recognizing page "+pageNumber+" of this PDF…");
+                                    working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_recognizing_page_of_this_pdf, pageNumber));
                             });
                             Bitmap raster=renderOcrPage(job,current,identity,at,selected.total,deadline);
                             try{
@@ -349,23 +348,23 @@ public final class PdfToWordActivity extends Activity {
                         converted=PdfOcrPlan.draft(selected,texts);verifyOcrTime(deadline);
                     }finally{engine.close();}
                 }
-            }catch(Exception failure){problem=error(failure,"Couldn’t recognize this scan. Try a smaller or clearer PDF.");}
-            catch(OutOfMemoryError exhausted){problem="Not enough memory for text recognition. Try a smaller PDF.";}
-            catch(LinkageError unavailable){problem="The offline text engine could not finish on this device.";}
+            }catch(Exception failure){problem=error(failure,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_couldn_t_recognize_this_scan_try_a_smaller));}
+            catch(OutOfMemoryError exhausted){problem=PdfToWordActivity.this.getString(R.string.pdf_word_not_enough_memory_for_text_recognition_try_a_smaller);}
+            catch(LinkageError unavailable){problem=PdfToWordActivity.this.getString(R.string.pdf_word_the_offline_text_engine_could_not_finish_on_this);}
             finally{job.end();Thread.interrupted();}
             final PdfTextDocx.Draft proposal=converted;final String failure=problem;
             main.post(()->{
                 if(closed||recognition!=job)return;
                 main.removeCallbacks(ocrTimeout);ocrTimeout=null;recognition=null;
                 if(job.canceled()){
-                    working(false,(timedOut?"Text recognition timed out.":"Text recognition canceled.")+" The PDF and any existing draft are unchanged.");return;
+                    working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_the_pdf_and_any_existing_draft_are_unchanged, (timedOut?PdfToWordActivity.this.getString(R.string.pdf_word_text_recognition_timed_out):PdfToWordActivity.this.getString(R.string.pdf_word_text_recognition_canceled))));return;
                 }
                 if(failure!=null||proposal==null){
-                    working(false,(failure==null?"No text recognition result was produced.":failure)+" The PDF and any existing draft are unchanged.");return;
+                    working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_the_pdf_and_any_existing_draft_are_unchanged, (failure==null?PdfToWordActivity.this.getString(R.string.pdf_word_no_text_recognition_result_was_produced):failure)));return;
                 }
                 range=selected;draft=proposal;originalDraft=proposal;headings=new boolean[proposal.pages.size()];page=0;ocrDraft=true;
-                working(false,proposal.blank==0?"Review the recognized text before saving. OCR can misread characters or reading order."
-                        :proposal.blank+" selected "+(proposal.blank==1?"page returned":"pages returned")+" no readable text. Review before saving.");
+                working(false,proposal.blank==0?PdfToWordActivity.this.getString(R.string.pdf_to_word_review_the_recognized_text_before_saving_ocr_can)
+                        :getResources().getQuantityString(R.plurals.pdf_to_word_selected_no_readable_text_review_before_saving, proposal.blank, proposal.blank));
                 showPage(true);
             });
         });
@@ -403,12 +402,12 @@ public final class PdfToWordActivity extends Activity {
         OcrCancellation job=recognition;
         if(job==null||job.canceled())return;
         timedOut=timeout;job.cancel();client.close();
-        working(true,timeout?"Text recognition timed out. Waiting for the current page to stop…"
-                :"Canceling text recognition. Waiting for the current page to stop…");
+        working(true,timeout?PdfToWordActivity.this.getString(R.string.pdf_to_word_text_recognition_timed_out_waiting_for_the_current)
+                :PdfToWordActivity.this.getString(R.string.pdf_to_word_canceling_text_recognition_waiting_for_the_current_page));
     }
     private void extract(PdfWordRange selected){
         final PdfInput current=source;final String identity=sourceIdentity;
-        working(true,"Reading selectable text from "+rangeDescription(selected)+"…");
+        working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_reading_selectable_text_from, rangeDescription(selected)));
         worker.execute(()->{
             ParcelFileDescriptor input=null;
             try{
@@ -420,7 +419,7 @@ public final class PdfToWordActivity extends Activity {
                     client.extract(ready,selected,(pages,problem)->extracted(selected,pages,problem,current,identity));
                 });
             }catch(Exception failure){
-                String message=error(failure,"The selected PDF could not be reopened. Choose it again.");
+                String message=error(failure,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_the_selected_pdf_could_not_be_reopened_choose));
                 runOnUiThread(()->{if(!closed)working(false,message);});
             }finally{PdfWordFiles.close(input);}
         });
@@ -439,15 +438,14 @@ public final class PdfToWordActivity extends Activity {
                 runOnUiThread(()->{
                     if(closed)return;
                     range=selected;draft=converted;originalDraft=converted;headings=new boolean[draft.pages.size()];page=0;ocrDraft=false;
-                    working(false,draft.blank==0?"Review "+rangeDescription(selected)+" before saving."
-                            :draft.blank+" selected "+(draft.blank==1?"page has":"pages have")
-                            +" no selectable text and will be blank in the copy. No OCR was run.");
+                    working(false,draft.blank==0?PdfToWordActivity.this.getString(R.string.pdf_to_word_review_before_saving, rangeDescription(selected))
+                            :PdfToWordActivity.this.getResources().getQuantityString(R.plurals.pdf_to_word_selected_no_selectable_text_and_will_be_blank, draft.blank, draft.blank));
                     showPage(true);
                 });
             }catch(Exception problemWhileReading){
-                String message=error(problemWhileReading,"The source PDF is no longer available. Choose it again.");
+                String message=error(problemWhileReading,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_the_source_pdf_is_no_longer_available_choose));
                 if(message!=null&&message.startsWith("No selectable text"))
-                    message="No selectable text in "+rangeDescription(selected)+". "+(OfflineOcr.unavailable()==null?"Use Recognize scanned text to read the scans on this device.":"This build or device cannot recognize scanned text offline.");
+                    message=getString(OfflineOcr.unavailable()==null?R.string.pdf_word_no_text:R.string.pdf_word_no_ocr,rangeDescription(selected));
                 final String notice=message;
                 runOnUiThread(()->{if(!closed)working(false,notice);});
             }
@@ -460,36 +458,36 @@ public final class PdfToWordActivity extends Activity {
         if(busy||draft==null||originalDraft==null||editDialog!=null)return;
         final int at=page;
         LinearLayout fields=column();fields.setPadding(dp(20),dp(8),dp(20),dp(8));
-        fields.addView(text("Rearrange or correct this page for the Word copy. Separate paragraphs with a blank line. The PDF stays unchanged.",14,theme.muted));
+        fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_rearrange_or_correct_this_page_for_the_word),14,theme.muted));
         EditText input=new EditText(this);input.setMinLines(3);input.setMaxLines(9);
         input.setGravity(android.view.Gravity.TOP|android.view.Gravity.START);
         input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(PdfSelectableText.MAX_CHARS+1)});
-        input.setContentDescription("Word page text");
+        input.setContentDescription(PdfToWordActivity.this.getString(R.string.pdf_to_word_word_page_text));
         input.setSaveEnabled(false);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
                 |android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setText(PdfTextDocx.pageText(draft,at));input.setSelection(0);fields.addView(input);
         AlertDialog.Builder builder=new AlertDialog.Builder(this)
-                .setTitle("Edit text for PDF page "+(range.first+at)).setView(fields)
-                .setNegativeButton("Cancel",null).setPositiveButton("Apply to draft",null);
-        if(draft.pages.get(at)!=originalDraft.pages.get(at))builder.setNeutralButton("Restore extracted",null);
+                .setTitle(PdfToWordActivity.this.getString(R.string.pdf_to_word_edit_text_for_pdf_page, (range.first+at))).setView(fields)
+                .setNegativeButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_cancel),null).setPositiveButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_apply_to_draft),null);
+        if(draft.pages.get(at)!=originalDraft.pages.get(at))builder.setNeutralButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_restore_extracted),null);
         AlertDialog dialog=builder.create();editDialog=dialog;
         dialog.setOnDismissListener(d->{if(editDialog==dialog)editDialog=null;});
         dialog.show();input.requestFocus();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try{
                 draft=PdfTextDocx.replacePageText(draft,at,input.getText().toString());
-                dialog.dismiss();showPage(true);working(false,"Page text updated in the Word draft.");
-            }catch(IOException limit){input.setError(limit.getMessage());}
+                dialog.dismiss();showPage(true);working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_page_text_updated_in_the_word_draft));
+            }catch(IOException limit){input.setError(FailureText.display(PdfToWordActivity.this, limit.getMessage()));}
         });
         Button restore=dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
         if(restore!=null)restore.setOnClickListener(v->{
             try{
                 draft=PdfTextDocx.restorePage(draft,originalDraft,at);
-                dialog.dismiss();showPage(true);working(false,"Restored text extracted from the PDF.");
-            }catch(IOException limit){input.setError(limit.getMessage());}
+                dialog.dismiss();showPage(true);working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_restored_text_extracted_from_the_pdf));
+            }catch(IOException limit){input.setError(FailureText.display(PdfToWordActivity.this, limit.getMessage()));}
         });
     }
     private void draftStudy(){
@@ -503,7 +501,7 @@ public final class PdfToWordActivity extends Activity {
     private void save(){
         if(busy||draft==null)return;
         PdfTextDocx.Draft original=draft;boolean[] choices=headings.clone();
-        working(true,"Preparing editable Word paragraphs…");
+        working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_preparing_editable_word_paragraphs));
         worker.execute(()->{
             try{
                 byte[] copy=PdfTextDocx.encode(PdfTextDocx.withFirstLinesAsHeadings(original,choices));
@@ -512,7 +510,7 @@ public final class PdfToWordActivity extends Activity {
                     pending=copy;writingDraft=original;writingHeadings=choices;open(SAVE);
                 });
             }catch(IOException failure){
-                runOnUiThread(()->{if(!closed)working(false,error(failure,"The Word draft could not be made."));});
+                runOnUiThread(()->{if(!closed)working(false,error(failure,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_the_word_draft_could_not_be_made)));});
             }
         });
     }
@@ -527,18 +525,18 @@ public final class PdfToWordActivity extends Activity {
     private void replaceSource(Runnable action){
         if(busy)return;
         if(!hasUnsavedCorrections()){action.run();return;}
-        confirmDiscard("Choose a different PDF?", "Your unsaved corrections stay until a different PDF opens successfully.","Choose PDF",action);
+        confirmDiscard(PdfToWordActivity.this.getString(R.string.pdf_word_choose_a_different_pdf), PdfToWordActivity.this.getString(R.string.pdf_word_your_unsaved_corrections_stay_until_a_different_pdf_opens),PdfToWordActivity.this.getString(R.string.pdf_word_choose_pdf),action);
     }
     private void closeTool(){
         if(recognition!=null){cancelOcr(false);return;}
         if(busy)return;
         if(!hasUnsavedCorrections()){finish();return;}
-        confirmDiscard("Leave this Word draft?","You have unsaved corrections. Save a Word copy to keep them.","Discard corrections",this::finish);
+        confirmDiscard(PdfToWordActivity.this.getString(R.string.pdf_word_leave_this_word_draft),PdfToWordActivity.this.getString(R.string.pdf_word_you_have_unsaved_corrections_save_a_word_copy_to),PdfToWordActivity.this.getString(R.string.pdf_word_discard_corrections),this::finish);
     }
     private void confirmDiscard(String title,String message,String positive,Runnable go){
         if(discardDialog!=null)return;
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setMessage(message)
-                .setNegativeButton("Keep editing",null).setPositiveButton(positive,(d,w)->go.run()).create();
+                .setNegativeButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_keep_editing),null).setPositiveButton(positive,(d,w)->go.run()).create();
         discardDialog=dialog;dialog.setOnDismissListener(d->{if(discardDialog==dialog)discardDialog=null;});dialog.show();
     }
     @android.annotation.SuppressLint("GestureBackNavigation")
@@ -559,20 +557,20 @@ public final class PdfToWordActivity extends Activity {
     private void openVerifiedCopy(){
         if(busy||verified==null)return;
         VerifiedCopy copy=verified;
-        working(true,"Checking the saved Word copy…");
+        working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_checking_the_saved_word_copy));
         worker.execute(()->{
             String failure=null;Uri snapshot=null;
             try{snapshot=PdfWordFiles.verifiedPreview(getApplicationContext(),copy.uri,copy.name,copy.bytes,copy.fingerprint);}
-            catch(Exception unavailable){failure=error(unavailable,"The saved Word copy couldn’t be reopened. Find it in Android Files.");}
+            catch(Exception unavailable){failure=error(unavailable,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_the_saved_word_copy_couldn_t_be_reopened));}
             final String message=failure;final Uri privatePreview=snapshot;
             main.post(()->{
                 if(closed){ArchivePreviewSources.release(privatePreview);return;}
                 if(message!=null){verified=null;working(false,message);return;}
-                working(false,"Saved and verified: "+copy.name);
+                working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_saved_and_verified, copy.name));
                 try{startActivity(FileViewerActivity.intent(this,privatePreview,copy.name,null,copy.bytes));}
                 catch(RuntimeException unavailable){
                     ArchivePreviewSources.release(privatePreview);
-                    working(false,"The copy is saved. Open it from Android Files.");
+                    working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_the_copy_is_saved_open_it_from_android));
                 }
             });
         });
@@ -583,7 +581,7 @@ public final class PdfToWordActivity extends Activity {
         pageLabel.setText(getString(R.string.release_pdf_page_position,range.first+page,range.total));
         previewFile.setText(sourceName==null?"":sourceName);
         previewFile.setVisibility(sourceName==null?View.GONE:View.VISIBLE);
-        if(paragraphs.isEmpty())preview.setText(ocrDraft?"No readable text was recognized on this page.":"No selectable text on this page.");
+        if(paragraphs.isEmpty())preview.setText(ocrDraft?PdfToWordActivity.this.getString(R.string.pdf_to_word_no_readable_text_was_recognized_on_this_page):PdfToWordActivity.this.getString(R.string.pdf_to_word_no_selectable_text_on_this_page));
         else{
             SpannableStringBuilder text=new SpannableStringBuilder();
             for(PdfTextDocx.Paragraph paragraph:paragraphs){
@@ -612,24 +610,24 @@ public final class PdfToWordActivity extends Activity {
         ocrCancel.setEnabled(recognition!=null&&!recognition.canceled());
         openCopy.setVisibility(verified!=null&&!busy?View.VISIBLE:View.GONE);
         openCopy.setText(draft!=lastSavedDraft||!java.util.Arrays.equals(headings,lastSavedHeadings)
-                ?"Preview last saved Word copy":"Preview saved Word copy");
+                ?PdfToWordActivity.this.getString(R.string.pdf_to_word_preview_last_saved_word_copy):PdfToWordActivity.this.getString(R.string.pdf_to_word_preview_saved_word_copy));
         empty.setVisibility(ready?View.GONE:View.VISIBLE);
         previewPanel.setVisibility(ready?View.VISIBLE:View.GONE);
         reviewControls.setVisibility(ready?View.VISIBLE:View.GONE);
         reviewActions.setVisibility(ready?View.VISIBLE:View.GONE);
-        emptyTitle.setText(!supported?"Word conversion is unavailable":sourcePages>0?"Choose pages to review":"Make an editable Word copy");
-        emptyText.setText(!supported?(!PdfOcrRaster.supported()?"PDF viewing still works. "+PdfOcrRaster.UNSUPPORTED
-                    :"This device can view PDFs, but it has neither the PDF text system feature nor offline OCR.")
-                :sourcePages>0?(sourceName==null?"":sourceName+"\n")+(textLayer?(scans?"Choose pages or recognize scanned text.":"Choose pages to review selectable text.")
-                    :"Use Recognize scanned text to choose up to 5 pages.")+" Nothing has been converted or saved."
-                :"Choose a local PDF up to 16 MiB. "+(textLayer?(scans?"Review selectable text or recognize a scan.":"Review selectable text.")
-                    :"Recognize English or Bengali text offline."));
-        select.setText(sourcePages>0?"Choose another PDF":"Choose local PDF");
+        emptyTitle.setText(!supported?PdfToWordActivity.this.getString(R.string.pdf_to_word_word_conversion_is_unavailable):sourcePages>0?PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_pages_to_review):PdfToWordActivity.this.getString(R.string.pdf_to_word_make_an_editable_word_copy));
+        emptyText.setText(!supported?(!PdfOcrRaster.supported()?PdfToWordActivity.this.getString(R.string.pdf_to_word_pdf_viewing_still_works, PdfOcrRaster.UNSUPPORTED)
+                    :PdfToWordActivity.this.getString(R.string.pdf_to_word_this_device_can_view_pdfs_but_it_has))
+                :sourcePages>0?(sourceName==null?"":sourceName+"\n")+(textLayer?(scans?getString(R.string.pdf_word_choose):getString(R.string.pdf_word_review))
+                    :getString(R.string.pdf_word_scans))
+                :PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_a_local_pdf_up_to_16_mi, (textLayer?(scans?PdfToWordActivity.this.getString(R.string.pdf_word_review_selectable_text_or_recognize_a_scan):PdfToWordActivity.this.getString(R.string.pdf_word_review_selectable_text))
+                    :PdfToWordActivity.this.getString(R.string.pdf_word_recognize_english_or_bengali_text_offline))));
+        select.setText(sourcePages>0?PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_another_pdf):PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_local_pdf));
         rangeButton.setVisibility(sourcePages>0&&textLayer?View.VISIBLE:View.GONE);
         save.setVisibility(ready?View.VISIBLE:View.GONE);
         study.setEnabled(!busy&&hasText);edit.setEnabled(!busy&&ready);
         select.setEnabled(!busy&&supported);save.setEnabled(!busy&&ready);
-        rangeButton.setEnabled(!busy&&sourcePages>0);rangeButton.setText(range==null?"Page range":
+        rangeButton.setEnabled(!busy&&sourcePages>0);rangeButton.setText(range==null?PdfToWordActivity.this.getString(R.string.pdf_to_word_page_range):
                 (range.count()==1?"Page ":"Pages ")+range.inputLabel());
         previous.setEnabled(!busy&&ready&&page>0);next.setEnabled(!busy&&ready&&page+1<draft.pages.size());
         heading.setEnabled(!busy&&hasText&&!draft.pages.get(page).get(0).heading);
@@ -644,8 +642,8 @@ public final class PdfToWordActivity extends Activity {
         if(editDialog!=null)editDialog.dismiss();
         client.close();worker.shutdownNow();super.onDestroy();
     }
-    private static String error(Exception failure,String otherwise){
-        return failure instanceof IOException&&failure.getMessage()!=null?failure.getMessage():otherwise;
+    private String error(Exception failure,String otherwise){
+        return failure instanceof IOException&&failure.getMessage()!=null?FailureText.display(this, failure.getMessage()):otherwise;
     }
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private Button button(String label,Runnable run){return ui.button(label,false,run);}

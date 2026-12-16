@@ -57,12 +57,12 @@ final class FolderSizes {
         private Result(long bytes,int quality){this.bytes=bytes;this.quality=quality;}
         boolean isExact(){return quality==EXACT;}
         String label(Context context){
-            if(quality==UNAVAILABLE)return "Size unavailable";
-            if(quality==DENIED)return "Size blocked by permissions";
+            if(quality==UNAVAILABLE)return context.getString(R.string.folder_sizes_detail_size_unavailable);
+            if(quality==DENIED)return context.getString(R.string.folder_sizes_detail_size_blocked_by_permissions);
             String amount=Formatter.formatFileSize(context,bytes);
-            if(quality==TIMED_OUT)return bytes==0?"Size check timed out":amount+" counted · timed out";
+            if(quality==TIMED_OUT)return bytes==0?context.getString(R.string.folder_sizes_detail_size_check_timed_out):amount+" counted · timed out";
             if(quality==INDEXED)return amount+" indexed · not verified";
-            if(quality==PARTIAL)return bytes==0?"Incomplete · some entries not checked":amount+" counted · incomplete";
+            if(quality==PARTIAL)return bytes==0?context.getString(R.string.folder_sizes_detail_incomplete_some_entries_not_checked):amount+" counted · incomplete";
             return amount;
         }
         String details(Context context){

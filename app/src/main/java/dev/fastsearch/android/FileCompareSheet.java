@@ -31,8 +31,8 @@ final class FileCompareSheet {
                          FileComparison.Mode mode,Consumer<AppSheet> closed){
         final boolean bytes=mode==FileComparison.Mode.BYTES;
         AppSheet sheet=new AppSheet(activity,bytes?activity.getString(R.string.compare_bytes_title):
-                mode==FileComparison.Mode.APK?"Compare APKs":
-                mode==FileComparison.Mode.DEX?"Compare DEX files":"Compare text files",true);
+                mode==FileComparison.Mode.APK?activity.getString(R.string.file_compare_sheet_compare_apks):
+                mode==FileComparison.Mode.DEX?activity.getString(R.string.file_compare_sheet_compare_dex_files):activity.getString(R.string.file_compare_sheet_compare_text_files),true);
         LinearLayout header=new LinearLayout(activity);
         header.setOrientation(LinearLayout.VERTICAL);
         LinearLayout files=new LinearLayout(activity);
@@ -41,11 +41,11 @@ final class FileCompareSheet {
         files.setPadding(sheet.dp(12),sheet.dp(8),sheet.dp(12),sheet.dp(8));
         header.addView(files,new LinearLayout.LayoutParams(-1,-2));
 
-        TextView summary=sheet.text(bytes?activity.getString(R.string.compare_bytes_reading):"Reading comparison…",14,sheet.theme.ink);
+        TextView summary=sheet.text(bytes?activity.getString(R.string.compare_bytes_reading):activity.getString(R.string.file_compare_sheet_reading_comparison),14,sheet.theme.ink);
         summary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         summary.setPadding(sheet.dp(4),sheet.dp(12),sheet.dp(4),sheet.dp(4));
         header.addView(summary,new LinearLayout.LayoutParams(-1,-2));
-        TextView scope=sheet.text(bytes?activity.getString(R.string.compare_bytes_scope):scope(mode),12,sheet.theme.muted);
+        TextView scope=sheet.text(bytes?activity.getString(R.string.compare_bytes_scope):scope(activity,mode),12,sheet.theme.muted);
         scope.setPadding(sheet.dp(4),0,sheet.dp(4),sheet.dp(8));
         header.addView(scope,new LinearLayout.LayoutParams(-1,-2));
 
@@ -57,11 +57,11 @@ final class FileCompareSheet {
         changes.setDivider(null);changes.addHeaderView(header,null,false);changes.setAdapter(null);
         changes.setClipToPadding(false);changes.setPadding(0,0,0,sheet.dp(12));
         sheet.content.addView(changes,new LinearLayout.LayoutParams(-1,0,1));
-        Button swap=sheet.action("Swap sides",false,false,null);
+        Button swap=sheet.action(activity.getString(R.string.file_compare_sheet_swap_sides),false,false,null);
         // AppSheet actions normally dismiss. Comparisons swap the already read result in place.
         swap.setOnClickListener(null);
         swap.setEnabled(false);
-        Button close=sheet.action(bytes?activity.getString(R.string.compare_bytes_cancel):"Done",true,false,null);
+        Button close=sheet.action(bytes?activity.getString(R.string.compare_bytes_cancel):activity.getString(R.string.file_compare_sheet_done),true,false,null);
 
         Context context=activity.getApplicationContext();
         ExecutorService worker=Executors.newSingleThreadExecutor(task->new Thread(task,"file-compare"));
@@ -87,7 +87,7 @@ final class FileCompareSheet {
                     if(bytes)close.setText(R.string.compare_bytes_done);
                     summary.setText(bytes?byteFailure(activity,failure):
                             failure instanceof IOException&&failure.getMessage()!=null
-                            ?failure.getMessage():"One of the selected files could not be opened.");
+                            ?FailureText.display(activity, failure.getMessage()):activity.getString(R.string.file_compare_sheet_one_of_the_selected_files_could_not_be));
                 });
             }
         });
@@ -132,11 +132,16 @@ final class FileCompareSheet {
         return context.getString(R.string.compare_bytes_unavailable);
     }
 
-    private static String scope(FileComparison.Mode mode){
+    private static String comparisonHeading(Context context,int id,int a,int b){
+        return context.getString(R.string.comparison_heading,
+                context.getResources().getQuantityString(id,a,a),
+                context.getResources().getQuantityString(id,b,b));
+    }
+    private static String scope(Context context,FileComparison.Mode mode){
         switch(mode){
-            case APK:return "ZIP entry names, sizes, CRC32, compression and flags only. Matching metadata does not prove identical contents or signatures.";
-            case DEX:return "File size, SHA-256 and declared class count. This does not compare individual classes or methods.";
-            default:return "UTF-8 or BOM-marked UTF-16 text. Line endings are normalized. Code is never run.";
+            case APK:return context.getString(R.string.compare_scope_zip_entry_names_sizes_crc32_compression_and_flags_only);
+            case DEX:return context.getString(R.string.compare_scope_file_size_sha_256_and_declared_class_count_this);
+            default:return context.getString(R.string.compare_scope_utf_8_or_bom_marked_utf_16_text_line);
         }
     }
 
@@ -188,23 +193,24 @@ final class FileCompareSheet {
         int added=reverse?result.removed:result.added,removed=reverse?result.added:result.removed;
         String heading;
         switch(result.mode){
-            case APK: heading="A: "+a+" entries  ·  B: "+b+" entries";break;
-            case DEX: heading="A: "+a+" classes declared  ·  B: "+b+" classes declared";break;
-            default: heading="A: "+a+" lines  ·  B: "+b+" lines";break;
+            case APK: heading=comparisonHeading(files.getContext(),R.plurals.compare_entries,a,b);break;
+            case DEX: heading=comparisonHeading(files.getContext(),R.plurals.compare_classes,a,b);break;
+            default: heading=comparisonHeading(files.getContext(),R.plurals.compare_lines,a,b);break;
         }
         String details;
         if(result.mode==FileComparison.Mode.DEX){
-            details=(result.totalChanges()==0?"Size and SHA-256 match.":"DEX byte fingerprints differ.")
+            details=(result.totalChanges()==0?files.getContext().getString(R.string.compare_dex_size_and_sha_256_match):files.getContext().getString(R.string.compare_dex_dex_byte_fingerprints_differ))
                     +"\n\nA · "+(reverse?result.afterDetail:result.beforeDetail)
                     +"\n\nB · "+(reverse?result.beforeDetail:result.afterDetail);
         }else if(result.totalChanges()==0){
-            details=result.mode==FileComparison.Mode.APK?"No differences in the compared ZIP entry metadata.":
-                    "No differences after normalizing line endings.";
+            details=result.mode==FileComparison.Mode.APK?files.getContext().getString(R.string.file_compare_sheet_no_differences_in_the_compared_zip_entry_metadata):
+                    files.getContext().getString(R.string.file_compare_sheet_no_differences_after_normalizing_line_endings);
         }else{
-            details=added+" added  ·  "+removed+" removed";
-            if(result.mode==FileComparison.Mode.APK)details+="  ·  "+result.changed+" changed";
+            details=files.getResources().getQuantityString(R.plurals.compare_count_added,added,added)
+                    +"  ·  "+files.getResources().getQuantityString(R.plurals.compare_count_removed,removed,removed);
+            if(result.mode==FileComparison.Mode.APK)details+="  ·  "+files.getResources().getQuantityString(R.plurals.compare_count_changed,result.changed,result.changed);
         }
-        if(result.totalChanges()>result.rows.size())details+="\nShowing "+result.rows.size()+" of "+result.totalChanges()+" changes.";
+        if(result.totalChanges()>result.rows.size())details+="\n"+files.getResources().getQuantityString(R.plurals.compare_showing,result.totalChanges(),result.rows.size(),result.totalChanges());
         summary.setText(sheet.getContext().getString(R.string.ui_pair_lines,heading,details));
         summary.setTextIsSelectable(true);
         changes.setAdapter(result.rows.isEmpty()||result.mode==FileComparison.Mode.DEX?null:

@@ -31,6 +31,9 @@ final class ThumbnailLoader implements AutoCloseable {
     private final Runnable dispatch=this::dispatchVisible;
     private volatile boolean closed;
     private boolean paused, scheduled, flinging;
+    // Only queue overflow needs another scheduling pass on completion. Bind, layout,
+    // scrolling and file change events already schedule their own viewport checks.
+    private boolean waitingForCapacity;
     private final android.graphics.Rect visibleBounds = new android.graphics.Rect();
     private final java.util.concurrent.atomic.AtomicInteger sourceDecodes=new java.util.concurrent.atomic.AtomicInteger(),diskHits=new java.util.concurrent.atomic.AtomicInteger();
     ThumbnailLoader(Context context){this.context=context.getApplicationContext();ThumbnailStore.register(this.context);workers.allowCoreThreadTimeOut(true);}
@@ -101,9 +104,17 @@ final class ThumbnailLoader implements AutoCloseable {
     }
     void viewportChanged(){if(closed||paused||flinging||scheduled)return;scheduled=true;main.post(dispatch);}
     private boolean visible(ImageView view,Request request){return view!=null&&request.key.equals(view.getTag())&&view.isAttachedToWindow()&&view.isShown()&&view.getGlobalVisibleRect(visibleBounds);}
-    private void dispatchVisible(){scheduled=false;if(closed||paused||flinging)return;java.util.LinkedHashMap<String,Request> wanted=new java.util.LinkedHashMap<>();long now=android.os.SystemClock.uptimeMillis();
-        for(java.util.Map.Entry<ImageView,Request> item:bindings.entrySet()){ImageView view=item.getKey();Request request=item.getValue();if(!visible(view,request))continue;
+    private void dispatchVisible(){
+        scheduled=false;
+        if(closed||paused||flinging)return;
+        waitingForCapacity=false;
+        java.util.LinkedHashMap<String,Request> wanted=new java.util.LinkedHashMap<>();
+        long now=android.os.SystemClock.uptimeMillis();
+        for(java.util.Map.Entry<ImageView,Request> item:bindings.entrySet()){ImageView view=item.getKey();Request request=item.getValue();
+            if(view==null)continue;
             boolean displayed=view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable;
+            if(displayed&&!request.validate)continue;
+            if(!visible(view,request))continue;
             if(!displayed){
                 Bitmap cached=ThumbnailStore.get(request.key);
                 if(cached!=null){apply(view,cached,request.fitted);displayed=true;}
@@ -112,7 +123,17 @@ final class ThumbnailLoader implements AutoCloseable {
             Long failed=unavailable.get(request.key);if(failed==null||now-failed>3000)wanted.put(request.key,request);
         }
         java.util.Iterator<java.util.Map.Entry<String,Job>> iterator=jobs.entrySet().iterator();while(iterator.hasNext()){java.util.Map.Entry<String,Job> item=iterator.next();if(!wanted.containsKey(item.getKey())){item.getValue().cancel();workers.remove(item.getValue());iterator.remove();}}
-        for(Request request:wanted.values()){if(jobs.containsKey(request.key))continue;Job job=new Job(request);jobs.put(request.key,job);try{workers.execute(job);}catch(java.util.concurrent.RejectedExecutionException full){jobs.remove(request.key);}}
+        for(Request request:wanted.values()){
+            if(jobs.containsKey(request.key))continue;
+            Job job=new Job(request);
+            jobs.put(request.key,job);
+            try{workers.execute(job);}
+            catch(java.util.concurrent.RejectedExecutionException full){
+                jobs.remove(request.key);
+                waitingForCapacity=true;
+                break;
+            }
+        }
     }
     private final class Job implements Runnable {
         final Request request;volatile boolean cancelled;private Thread running;
@@ -121,7 +142,7 @@ final class ThumbnailLoader implements AutoCloseable {
         synchronized void cancel(){cancelled=true;if(running!=null)running.interrupt();signal.cancel();}
         private boolean stopped(){return cancelled||closed||Thread.currentThread().isInterrupted();}
         @Override public void run(){synchronized(this){if(cancelled||closed)return;running=Thread.currentThread();}
-            Bitmap bitmap=null;boolean decoded=false;
+            Bitmap bitmap=null;boolean decoded=false,verified=false;
             try{if(stopped())return;
                 String diskKey=null;
                 if(request.entry==null)bitmap=ThumbnailStore.get(request.key);
@@ -133,8 +154,13 @@ final class ThumbnailLoader implements AutoCloseable {
                     }catch(android.system.ErrnoException unavailable){
                         // Root and provider-only sources may still decode without direct stat access.
                     }
-                    if(diskKey!=null)bitmap=ThumbnailStore.verified(request.key,diskKey);
+                    if(diskKey!=null){
+                        bitmap=ThumbnailStore.verified(request.key,diskKey);
+                        verified=bitmap!=null;
+                    }
                     if(bitmap==null&&diskKey!=null&&!request.archive){
+                        // A trim can cancel validation and drop the memory entry during stat.
+                        if(stopped())return;
                         bitmap=ThumbnailStore.read(context,diskKey);
                         if(bitmap!=null)diskHits.incrementAndGet();
                     }
@@ -146,7 +172,9 @@ final class ThumbnailLoader implements AutoCloseable {
                     else bitmap=ArchiveAppIcon.bitmap(context.getPackageManager().getApplicationIcon(request.packageName),request.edge);
                 }
                 // A replacement hint can cancel a decoder while the native call is in flight.
-                if(bitmap!=null&&!cancelled)ThumbnailStore.put(request.key,bitmap,diskKey);
+                // A validation hit already lives in the cache. Re-inserting it can undo
+                // a concurrent trim and evict a newer revision of the same path.
+                if(bitmap!=null&&!verified&&!stopped())ThumbnailStore.put(request.key,bitmap,diskKey);
                 if(stopped())return;Bitmap result=bitmap;
                 main.post(()->finish(result));
                 if(decoded&&bitmap!=null&&diskKey!=null&&!request.archive&&!stopped())ThumbnailStore.write(context,diskKey,bitmap);
@@ -167,13 +195,17 @@ final class ThumbnailLoader implements AutoCloseable {
                 if(!request.key.equals(bound.key)||!visible(view,bound))continue;
                 if(result!=null){
                     bound.validate=false;
-                    apply(view,result,bound.fitted);
+                    // A verified memory hit already has the requested pixels and scale.
+                    if(!(view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)
+                            ||((android.graphics.drawable.BitmapDrawable)view.getDrawable()).getBitmap()!=result)
+                        apply(view,result,bound.fitted);
                 }else if(bound.entry!=null&&view.getDrawable() instanceof android.graphics.drawable.BitmapDrawable){
                     placeholder(view,FileTypes.category(bound.entry),FileSubtypes.extension(bound.entry),
                             bound.edge,context.getResources().getDisplayMetrics().density);
                 }
             }
-            viewportChanged();
+            // Refill in small batches rather than walking every binding for one free slot.
+            if(waitingForCapacity && (jobs.isEmpty() || workers.getQueue().remainingCapacity()>=8))viewportChanged();
         }
     }
     private Bitmap decode(FileEntry entry, int edge, boolean allowRoot, boolean pdf) {
@@ -270,7 +302,7 @@ final class ThumbnailLoader implements AutoCloseable {
         for(Request request:bindings.values())if(request.entry!=null)request.validate=true;
         viewportChanged();
     }
-    private void cancelJobs(){main.removeCallbacksAndMessages(null);scheduled=false;for(Job job:jobs.values())job.cancel();jobs.clear();workers.getQueue().clear();}
+    private void cancelJobs(){main.removeCallbacksAndMessages(null);scheduled=false;waitingForCapacity=false;for(Job job:jobs.values())job.cancel();jobs.clear();workers.getQueue().clear();}
     void trim(){cancelJobs();ThumbnailStore.clearMemory();unavailable.clear();if(paused)for(ImageView view:bindings.keySet())if(view!=null)view.setImageDrawable(null);}
     int cachedBytes(){return closed?0:ThumbnailStore.bytes();}int cacheLimitBytes(){return ThumbnailStore.limit();}
     int queuedJobs(){return workers.getQueue().size();}int activeJobs(){return workers.getActiveCount();}

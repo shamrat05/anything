@@ -47,7 +47,7 @@ final class StorageMapView extends ListView {
         return context.getResources().getQuantityString(plural,unreadable,count);
     }
 
-    static final String[] SIZE_LABELS = {"Smallest", "Small", "Medium", "Large", "Largest"};
+    static final int[] SIZE_LABELS = {R.string.storage_size_smallest, R.string.storage_size_small, R.string.storage_size_medium, R.string.storage_size_large, R.string.storage_size_largest};
     private static final int[] LIGHT_COLORS = {0xFFBBD9FF, 0xFFC9D2F8, 0xFFE0CCF3, 0xFFF6C1C6, 0xFFFFAEA4};
     private static final int[] DARK_COLORS = {0xFF235B99, 0xFF414D83, 0xFF634378, 0xFF8C414F, 0xFFA93733};
 
@@ -491,10 +491,10 @@ final class StorageMapView extends ListView {
         return bandHeights[position];
     }
 
-    static String typeLabel(FileEntry entry) {
-        if (entry.directory) return "Folder";
+    static String typeLabel(android.content.Context context,FileEntry entry) {
+        if (entry.directory) return context.getString(R.string.storage_folder);
         String extension = FileSubtypes.extension(entry);
-        return extension.isEmpty() ? "File" : extension.toUpperCase(Locale.ROOT) + " file";
+        return extension.isEmpty() ? context.getString(R.string.home_file) : context.getString(R.string.storage_extension_file,extension.toUpperCase(Locale.ROOT));
     }
 
     int fillColor(int sizeBand) { return fillColor(theme.dark,sizeBand); }
@@ -607,12 +607,12 @@ final class StorageMapView extends ListView {
                 pendingChild = null;
                 captionWidth = -1;
                 name = clean(tile.entry.name) + (tile.entry.directory ? "  ›" : "");
-                size = tile.bytes < 0 ? "Unknown size" : formatSize.apply(tile.bytes);
+                size = tile.bytes < 0 ? TileView.this.getContext().getString(R.string.storage_map_view_unknown_size) : formatSize.apply(tile.bytes);
                 fileMark = null;
                 String detail = tile.entry.directory && tile.fileCount > 0
                         ? ", " + tile.fileCount + (tile.indexedChildren ? " indexed" : "")
                                 + (tile.fileCount == 1 ? " file inside" : " files inside") : "";
-                ownerDescription=tile.entry.name + ", " + typeLabel(tile.entry) + ", " + size + detail;
+                ownerDescription=tile.entry.name + ", " + typeLabel(getContext(),tile.entry) + ", " + size + detail;
                 setContentDescription(ownerDescription);
             }
             this.tile = tile;
@@ -739,7 +739,7 @@ final class StorageMapView extends ListView {
                 boolean readable = available >= dp(36) && bounds.height() >= line + dp(7);
                 name = readable ? nestedCaption(file == null ? "Other files" : clean(file.name), available) : null;
                 detail = readable && file != null && bounds.height() >= 2 * line + dp(8)
-                        ? nestedCaption(formatSize.apply(file.size) + " · " + typeLabel(file), available) : null;
+                        ? nestedCaption(formatSize.apply(file.size) + " · " + typeLabel(getContext(),file), available) : null;
             }
         }
 

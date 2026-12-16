@@ -38,12 +38,12 @@ public final class TerminalWorkbenchActivity extends Activity {
         theme=UiTheme.apply(this);super.onCreate(state);theme.bars(this);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         ui=new ToolWorkbenchUi(this,theme);
-        LinearLayout root=ui.page(LABEL,"Two ways to work locally");
+        LinearLayout root=ui.page(LABEL,TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_ui_two_ways_to_work_locally));
         LinearLayout body=ui.scrollingBody(root);
         LinearLayout pad=ui.section(body);
-        pad.addView(ui.heading("Local command pad",16));
-        ui.add(pad,label("Type or paste a small built-in program. Supports echo, printf, variables, true, false, set, sleep and exit only. No Android shell, root, file access or network.",13,theme.muted),4,8);
-        typed=new EditText(this);typed.setHint("Type built-in commands");typed.setContentDescription("Local command pad source, not executed until reviewed");
+        pad.addView(ui.heading(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_local_command_pad),16));
+        ui.add(pad,label(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_type_or_paste_a_small_built_in_program),13,theme.muted),4,8);
+        typed=new EditText(this);typed.setHint(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_type_built_in_commands));typed.setContentDescription(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_local_command_pad_source_not_executed_until_reviewed));
         typed.setSaveEnabled(false);typed.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
 
         typed.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -56,24 +56,24 @@ public final class TerminalWorkbenchActivity extends Activity {
                 dest.length()-(to-from)+(end-start)>MAX_TYPED?"":null});
         pad.addView(typed,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout buttons=ui.row();
-        review=ui.action("Review commands",true,this::review);cancel=ui.action("Cancel run",false,this::cancelWork);
+        review=ui.action(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_review_commands),true,this::review);cancel=ui.action(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_cancel_run),false,this::cancelWork);
         ui.split(buttons,review);ui.split(buttons,cancel);ui.add(pad,buttons,8,0);
-        status=label("Nothing has run.",14,theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);ui.add(pad,status,7,0);
+        status=label(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_nothing_has_run),14,theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);ui.add(pad,status,7,0);
         LinearLayout helpers=ui.row();
-        example=ui.action("Load example",false,this::fillExample);
-        jump=ui.action("Go to output",false,()->ui.reveal(outputAnchor));
+        example=ui.action(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_load_example),false,this::fillExample);
+        jump=ui.action(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_go_to_output),false,()->ui.reveal(outputAnchor));
         ui.split(helpers,example);ui.split(helpers,jump);ui.add(pad,helpers,8,0);
         outputPanel=ui.section(body);
-        outputHeading=ui.heading("Command output",16);
+        outputHeading=ui.heading(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_command_output),16);
         outputAnchor=ui.column();outputAnchor.addView(outputHeading);
         outputPanel.addView(outputAnchor);
         output=label("",13,theme.ink);output.setTypeface(Typeface.MONOSPACE);output.setTextIsSelectable(true);output.setSaveEnabled(false);
         output.setAutoLinkMask(0);
-        copy=ui.action("Copy output",false,()->ui.copyOutput(output,foreground&&pending==null&&prompt==null));
+        copy=ui.action(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_copy_output),false,()->ui.copyOutput(output,foreground&&pending==null&&prompt==null));
         ui.add(outputAnchor,copy,6,0);ui.add(outputPanel,output,8,0);
         LinearLayout terminal=ui.section(body);
-        terminal.addView(ui.heading("Full terminal",16));
-        ui.add(terminal,label("Open your installed Termux app for its own terminal. Anything does not send this draft, a file, or a command.",13,theme.muted),4,8);
+        terminal.addView(ui.heading(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_full_terminal),16));
+        ui.add(terminal,label(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_open_your_installed_termux_app_for_its_own),13,theme.muted),4,8);
         open=ui.action(TerminalHandoff.LABEL,false,this::handoff);
         terminal.addView(open);
         typed.addTextChangedListener(new android.text.TextWatcher(){
@@ -94,9 +94,9 @@ public final class TerminalWorkbenchActivity extends Activity {
         if(!foreground||pending!=null||prompt!=null)return;
         ComponentName pinned=TerminalHandoff.target(this);
         if(pinned==null){status.setText(R.string.ui_termux_is_not_installed_or_available_in_this_android_profile);return;}
-        prompt=new AlertDialog.Builder(this).setTitle("Open Termux separately?")
-                .setMessage("Opens Termux in its own task. Anything sends no command, draft, file or permission. Termux controls its own startup and any permissions or root approval.")
-                .setNegativeButton("Cancel",null).setPositiveButton("Open Termux",(d,w)->{
+        prompt=new AlertDialog.Builder(this).setTitle(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_open_termux_separately))
+                .setMessage(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_opens_termux_in_its_own_task_anything_sends))
+                .setNegativeButton(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_cancel),null).setPositiveButton(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_open_termux),(d,w)->{
                     if(!foreground||closed||isFinishing())return;
                     Intent launch=pinned.equals(TerminalHandoff.target(this))?TerminalHandoff.launchIntent(pinned):null;
                     if(launch==null){status.setText(R.string.ui_the_termux_launcher_changed_open_it_again_from_the_button);return;}
@@ -110,14 +110,14 @@ public final class TerminalWorkbenchActivity extends Activity {
         String source=typed.getText().toString().replace("\r\n","\n");
         LocalScript.Program accepted;
         try{accepted=LocalScript.compile(source);}
-        catch(LocalScript.Unsupported unsupported){status.setText(getString(R.string.release_command_not_run,unsupported.getMessage()));return;}
+        catch(LocalScript.Unsupported unsupported){status.setText(getString(R.string.release_command_not_run,FailureText.display(TerminalWorkbenchActivity.this, unsupported.getMessage())));return;}
         if(accepted.commands()==0){status.setText(R.string.ui_enter_at_least_one_supported_command);return;}
         LinearLayout review=ui.column();review.setPadding(dp(14),dp(4),dp(14),dp(10));
-        review.addView(label("Run this exact in-memory draft once? No shell, files, root or network.",14,theme.muted));
+        review.addView(label(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_run_this_exact_in_memory_draft_once_no),14,theme.muted));
         TextView listing=label(source,14,theme.ink);listing.setTypeface(Typeface.MONOSPACE);review.addView(listing);
         ScrollView content=new ScrollView(this);content.addView(review);
-        prompt=new AlertDialog.Builder(this).setTitle("Review built-ins").setView(content)
-                .setNegativeButton("Cancel",null).setPositiveButton("Run reviewed commands",(d,w)->{
+        prompt=new AlertDialog.Builder(this).setTitle(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_review_built_ins)).setView(content)
+                .setNegativeButton(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_cancel),null).setPositiveButton(TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_run_reviewed_commands),(d,w)->{
                     if(foreground&&!closed&&!isFinishing()&&pending==null&&source.equals(typed.getText().toString().replace("\r\n","\n")))
                         run(accepted);
                 }).create();
@@ -132,8 +132,8 @@ public final class TerminalWorkbenchActivity extends Activity {
                 if(closed||pending!=token)return;
                 pending=null;
                 if(!foreground)return;
-                status.setText(token.get()?"Run canceled.":result.status==LocalScript.Status.EXITED?
-                        "Finished · Exit "+result.exitCode:result.message);
+                status.setText(token.get()?TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_run_canceled):result.status==LocalScript.Status.EXITED?
+                        TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_finished_exit, result.exitCode):result.message);
                 showOutput(token.get()?null:result.output);
                 enable();
             });
@@ -145,7 +145,7 @@ public final class TerminalWorkbenchActivity extends Activity {
         enable();
     }
     private void showOutput(String result){
-        output.setText(result==null?"":result.isEmpty()?"No output.":result);
+        output.setText(result==null?"":result.isEmpty()?TerminalWorkbenchActivity.this.getString(R.string.terminal_workbench_no_output):result);
         boolean displayed=result!=null;
         outputPanel.setVisibility(displayed?View.VISIBLE:View.GONE);
         jump.setVisibility(displayed?View.VISIBLE:View.GONE);

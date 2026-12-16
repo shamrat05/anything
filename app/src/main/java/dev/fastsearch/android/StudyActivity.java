@@ -83,7 +83,7 @@ public final class StudyActivity extends Activity {
             v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
                     insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();
         });
-        back=ui.back(this::navigateBack);name=ui.title("Study",20);name.setMaxLines(2);
+        back=ui.back(this::navigateBack);name=ui.title(StudyActivity.this.getString(R.string.study_study),20);name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);ui.header(root,back,name);
         scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout content=column();
         ui.inset(content,16,12);operations=column();body=column();incomingPanel=column();
@@ -102,7 +102,7 @@ public final class StudyActivity extends Activity {
         setContentView(root);
         ToolContextFile incoming=ToolContextFile.take(getIntent());
         if(incoming==null)showDecks();
-        else run("Checking the selected file…",()->{
+        else run(StudyActivity.this.getString(R.string.study_ui_checking_the_selected_file),()->{
             ToolInputPicker.Profile profile=contextProfile(incoming.path);
             if(profile==null)throw new IOException("Choose a TSV card file or an Anything Study backup.");
             ToolInputPicker.Selection file=incoming.capture(getApplicationContext(),profile);
@@ -118,12 +118,12 @@ public final class StudyActivity extends Activity {
         if(incomingFile==null||reviewing){incomingPanel.setVisibility(View.GONE);return;}
         incomingPanel.setVisibility(View.VISIBLE);
         boolean restoring=incomingProfile==ToolInputPicker.Profile.STUDY_BACKUP;
-        LinearLayout notice=ui.notice(restoring?"Selected Study backup":"Selected card file",incomingFile.name);
-        ui.add(notice,ui.text(restoring?"Review the backup before restoring a new deck."
-                :selected==null?"Choose or create a deck first. No cards have been imported."
-                :"Review the cards before importing into this deck.",13,theme.muted),6);
-        if(restoring||selected!=null)ui.add(notice,primary(restoring?"Review selected backup":"Review selected cards",this::reviewIncoming),8);
-        ui.add(notice,button("Clear selected file",()->{clearIncoming();renderIncoming();}),8);
+        LinearLayout notice=ui.notice(restoring?StudyActivity.this.getString(R.string.study_selected_study_backup):StudyActivity.this.getString(R.string.study_selected_card_file),incomingFile.name);
+        ui.add(notice,ui.text(restoring?StudyActivity.this.getString(R.string.study_review_the_backup_before_restoring_a_new_deck)
+                :selected==null?StudyActivity.this.getString(R.string.study_choose_or_create_a_deck_first_no_cards)
+                :StudyActivity.this.getString(R.string.study_review_the_cards_before_importing_into_this_deck),13,theme.muted),6);
+        if(restoring||selected!=null)ui.add(notice,primary(restoring?StudyActivity.this.getString(R.string.study_review_selected_backup):StudyActivity.this.getString(R.string.study_review_selected_cards),this::reviewIncoming),8);
+        ui.add(notice,button(StudyActivity.this.getString(R.string.study_clear_selected_file),()->{clearIncoming();renderIncoming();}),8);
         ui.add(incomingPanel,notice,0);
     }
     private void clearIncoming(){incomingFile=null;incomingProfile=null;}
@@ -132,11 +132,11 @@ public final class StudyActivity extends Activity {
         final ToolInputPicker.Selection file=incomingFile;
         if(incomingProfile==ToolInputPicker.Profile.STUDY_BACKUP){restore(null,file);return;}
         if(selected==null)return;
-        AppSheet sheet=new AppSheet(this,"Review TSV import");
-        ui.add(sheet.content,ui.text("Use two UTF-8 columns: front, then back. Nothing changes until you confirm the preview.",14,theme.muted),0);
+        AppSheet sheet=new AppSheet(this,StudyActivity.this.getString(R.string.study_review_tsv_import));
+        ui.add(sheet.content,ui.text(StudyActivity.this.getString(R.string.study_use_two_utf_8_columns_front_then_back),14,theme.muted),0);
         CheckBox header=new CheckBox(this);header.setText(R.string.ui_first_row_is_a_front_back_header);header.setTextColor(theme.ink);
         header.setMinHeight(dp(48));ui.add(sheet.content,header,6);
-        sheet.action("Review cards",true,false,()->prepareIncomingImport(file,header.isChecked()));
+        sheet.action(StudyActivity.this.getString(R.string.study_review_cards),true,false,()->prepareIncomingImport(file,header.isChecked()));
         sheet.show();
     }
     private void prepareIncomingImport(ToolInputPicker.Selection input,boolean header){
@@ -150,31 +150,31 @@ public final class StudyActivity extends Activity {
         selected=null;cardQuery="";reviewing=false;name.setText(R.string.widget_tools_study_label);operations.removeAllViews();body.removeAllViews();
         setStatus("");renderIncoming();
         LinearLayout deckActions=ui.row();
-        ui.weight(deckActions,primary("New deck",this::newDeck));
-        ui.weight(deckActions,button("Restore backup",this::restoreOptions));
+        ui.weight(deckActions,primary(StudyActivity.this.getString(R.string.study_new_deck),this::newDeck));
+        ui.weight(deckActions,button(StudyActivity.this.getString(R.string.study_restore_backup),this::restoreOptions));
         ui.add(operations,deckActions,0);
-        ui.add(body,ui.notice(draftExcerpt!=null?"Choose a deck for your excerpt":"Your decks",draftExcerpt!=null
-                ?"Nothing has been saved yet.":"Cards and review history stay on this device."),0);
+        ui.add(body,ui.notice(draftExcerpt!=null?StudyActivity.this.getString(R.string.study_choose_a_deck_for_your_excerpt):StudyActivity.this.getString(R.string.study_your_decks),draftExcerpt!=null
+                ?StudyActivity.this.getString(R.string.study_nothing_has_been_saved_yet):StudyActivity.this.getString(R.string.study_cards_and_review_history_stay_on_this_device)),0);
         scroll.scrollTo(0,0);
-        run("Opening your decks…",()->{
+        run(StudyActivity.this.getString(R.string.study_ui_opening_your_decks),()->{
             List<StudyStore.Deck> decks=db.decks(System.currentTimeMillis());
             StudyReviewPosition position=reviewPosition.read();
             return ()->{
                 if(position!=null&&incomingFile==null&&draftExcerpt==null){
                     for(StudyStore.Deck deck:decks){
                         if(deck.id==position.deck&&deck.due>0){
-                            ui.add(operations,primary("Resume review · "+deck.name,()->review(deck,true)),8);
+                            ui.add(operations,primary(StudyActivity.this.getString(R.string.study_resume_review, deck.name),()->review(deck,true)),8);
                             break;
                         }
                     }
                 }
-                if(decks.isEmpty())ui.add(body,ui.notice("No decks yet","Create a deck to write your first card or import cards from a file."),10);
+                if(decks.isEmpty())ui.add(body,ui.notice(StudyActivity.this.getString(R.string.study_no_decks_yet),StudyActivity.this.getString(R.string.study_create_a_deck_to_write_your_first_card)),10);
                 for(StudyStore.Deck deck:decks){
-                    Button row=button(deck.name+"\n"+deck.count+" cards · "+deck.due+" due",()->openDeck(deck,0));
+                    Button row=button(getResources().getQuantityString(R.plurals.study_cards_due, deck.count, deck.name, deck.count, deck.due),()->openDeck(deck,0));
                     row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);row.setMinHeight(dp(64));ui.add(body,row,8);
                 }
             };
-        },issue->ui.add(body,button("Retry loading decks",this::showDecks),10));
+        },issue->ui.add(body,button(StudyActivity.this.getString(R.string.study_retry_loading_decks),this::showDecks),10));
     }
     private void openDeck(StudyStore.Deck deck,int start){
         stopReading();
@@ -184,61 +184,61 @@ public final class StudyActivity extends Activity {
         final String search=cardQuery;
         StudyCardFilter filter=StudyCardFilter.of(search);
         name.setText(deck.name);operations.removeAllViews();body.removeAllViews();renderIncoming();
-        if(draftExcerpt!=null)op("Make card from excerpt",()->edit(null,draftExcerpt));
+        if(draftExcerpt!=null)op(StudyActivity.this.getString(R.string.study_make_card_from_excerpt),()->edit(null,draftExcerpt));
         LinearLayout actions=ui.row();
-        ui.weight(actions,primary("Review due",this::review));
-        ui.weight(actions,button("Add card",()->edit(null)));ui.add(operations,actions,8);
+        ui.weight(actions,primary(StudyActivity.this.getString(R.string.study_review_due),this::review));
+        ui.weight(actions,button(StudyActivity.this.getString(R.string.study_add_card),()->edit(null)));ui.add(operations,actions,8);
         LinearLayout fileActions=ui.row();
-        ui.weight(fileActions,button("Import cards",this::chooseImport));
-        ui.weight(fileActions,button("Deck files",this::deckFiles));ui.add(operations,fileActions,8);
+        ui.weight(fileActions,button(StudyActivity.this.getString(R.string.study_import_cards),this::chooseImport));
+        ui.weight(fileActions,button(StudyActivity.this.getString(R.string.study_deck_files),this::deckFiles));ui.add(operations,fileActions,8);
         LinearLayout searchActions=ui.row();
-        ui.weight(searchActions,button(filter.isEmpty()?"Find cards":"Edit card search",this::findCards));
-        if(!filter.isEmpty())ui.weight(searchActions,button("Clear search",this::clearSearch));
+        ui.weight(searchActions,button(filter.isEmpty()?StudyActivity.this.getString(R.string.study_find_cards):StudyActivity.this.getString(R.string.study_edit_card_search),this::findCards));
+        if(!filter.isEmpty())ui.weight(searchActions,button(StudyActivity.this.getString(R.string.study_clear_search),this::clearSearch));
         ui.add(operations,searchActions,8);
         if(!filter.isEmpty()){
-            TextView active=ui.text("Showing cards containing: "+search,14,theme.muted);
+            TextView active=ui.text(StudyActivity.this.getString(R.string.study_showing_cards_containing, search),14,theme.muted);
             active.setMaxLines(2);active.setEllipsize(android.text.TextUtils.TruncateAt.END);
             ui.add(operations,active,6);
         }
-        run(filter.isEmpty()?"Opening cards…":"Finding cards…",()->{
+        run(filter.isEmpty()?StudyActivity.this.getString(R.string.study_ui_opening_cards):StudyActivity.this.getString(R.string.study_ui_finding_cards),()->{
             List<StudyStore.Card> cards=db.cardsMatching(deck.id,start,filter);
             if(cards.isEmpty()&&start>0)return ()->openDeck(deck,Math.max(0,start-StudyStore.LIST_LIMIT));
             return ()->{
-                if(cards.isEmpty())ui.add(body,filter.isEmpty()?ui.notice("No cards yet in this deck.","Add a card or import an existing deck or text file.")
-                        :ui.notice("No matching cards","Try a shorter search. Anything checks both sides of cards in this deck."),0);
+                if(cards.isEmpty())ui.add(body,filter.isEmpty()?ui.notice(StudyActivity.this.getString(R.string.study_no_cards_yet_in_this_deck),StudyActivity.this.getString(R.string.study_add_a_card_or_import_an_existing_deck))
+                        :ui.notice(StudyActivity.this.getString(R.string.study_no_matching_cards),StudyActivity.this.getString(R.string.study_try_a_shorter_search_anything_checks_both_sides)),0);
                 for(int i=0;i<Math.min(cards.size(),StudyStore.LIST_LIMIT);i++){
                     StudyStore.Card card=cards.get(i);
                     Button row=button(card.text.front,()->edit(card));row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
                     row.setMaxLines(3);row.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                    row.setContentDescription("Edit card: "+card.text.front);
+                    row.setContentDescription(StudyActivity.this.getString(R.string.study_edit_card, card.text.front));
                     ui.add(body,row,6);
                 }
                 if(start>0||cards.size()>StudyStore.LIST_LIMIT){
                     LinearLayout pages=ui.row();
-                    Button previous=button(filter.isEmpty()?"Previous cards":"Previous matches",()->openDeck(deck,Math.max(0,start-StudyStore.LIST_LIMIT)));
-                    Button next=button(filter.isEmpty()?"Next cards":"More matches",()->openDeck(deck,start+StudyStore.LIST_LIMIT));
+                    Button previous=button(filter.isEmpty()?StudyActivity.this.getString(R.string.study_previous_cards):StudyActivity.this.getString(R.string.study_previous_matches),()->openDeck(deck,Math.max(0,start-StudyStore.LIST_LIMIT)));
+                    Button next=button(filter.isEmpty()?StudyActivity.this.getString(R.string.study_next_cards):StudyActivity.this.getString(R.string.study_more_matches),()->openDeck(deck,start+StudyStore.LIST_LIMIT));
                     previous.setEnabled(start>0);next.setEnabled(cards.size()>StudyStore.LIST_LIMIT);
                     pages.addView(previous,new LinearLayout.LayoutParams(0,dp(48),1));pages.addView(next,new LinearLayout.LayoutParams(0,dp(48),1));
                     body.addView(pages);
                 }
                 scroll.scrollTo(0,0);
             };
-        },issue->ui.add(body,button(filter.isEmpty()?"Retry loading cards":"Retry card search",()->openDeck(deck,start)),10));
+        },issue->ui.add(body,button(filter.isEmpty()?StudyActivity.this.getString(R.string.study_retry_loading_cards):StudyActivity.this.getString(R.string.study_retry_card_search),()->openDeck(deck,start)),10));
     }
     private void findCards(){
         if(busy||selected==null||findDialog!=null)return;
         LinearLayout body=column();body.setPadding(dp(20),dp(8),dp(20),dp(4));
-        ui.add(body,ui.text("Search both sides in this deck. It doesn’t change which cards are due for review.",14,theme.muted),0);
-        EditText query=input("Words to find",cardQuery,StudyCardFilter.MAX_QUERY,false);
+        ui.add(body,ui.text(StudyActivity.this.getString(R.string.study_search_both_sides_in_this_deck_it_doesn),14,theme.muted),0);
+        EditText query=input(StudyActivity.this.getString(R.string.study_words_to_find),cardQuery,StudyCardFilter.MAX_QUERY,false);
         query.setMinHeight(dp(48));query.setImeOptions(query.getImeOptions()|EditorInfo.IME_ACTION_SEARCH);
         ui.add(body,query,4);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Find cards").setView(body)
-                .setNegativeButton("Cancel",null).setPositiveButton("Find",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_find_cards)).setView(body)
+                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_find),null).create();
         findDialog=dialog;dialog.setOnDismissListener(ignored->{if(findDialog==dialog)findDialog=null;});
         dialog.show();query.requestFocus();query.setSelection(query.getText().length());
         Runnable search=()->{
             String value=query.getText().toString().trim();
-            if(value.isEmpty()&&cardQuery.isEmpty()){query.setError("Enter words to find.");return;}
+            if(value.isEmpty()&&cardQuery.isEmpty()){query.setError(StudyActivity.this.getString(R.string.study_enter_words_to_find));return;}
             dialog.dismiss();cardQuery=value;openDeck(selected,0);
         };
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->search.run());
@@ -249,21 +249,21 @@ public final class StudyActivity extends Activity {
         cardQuery="";openDeck(selected,0);
     }
     private void deckFiles(){
-        AppSheet menu=new AppSheet(this,"Deck files");
-        ui.add(menu.content,button("Save text copy",()->{menu.dismiss();export();}),0);
-        ui.add(menu.content,button("Back up deck",()->{menu.dismiss();backup();}),8);
+        AppSheet menu=new AppSheet(this,StudyActivity.this.getString(R.string.study_deck_files));
+        ui.add(menu.content,button(StudyActivity.this.getString(R.string.study_save_text_copy),()->{menu.dismiss();export();}),0);
+        ui.add(menu.content,button(StudyActivity.this.getString(R.string.study_back_up_deck),()->{menu.dismiss();backup();}),8);
         menu.show();
     }
     private void newDeck(){
         if(busy)return;
-        EditText title=input("Deck name","",72,false);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("New deck").setView(title)
-                .setNegativeButton("Cancel",null).setPositiveButton("Create",null).create();
+        EditText title=input(StudyActivity.this.getString(R.string.study_deck_name),"",72,false);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_new_deck)).setView(title)
+                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_create),null).create();
         dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=title.getText().toString().trim();
-            if(value.isEmpty()){title.setError("Enter a deck name.");return;}
+            if(value.isEmpty()){title.setError(StudyActivity.this.getString(R.string.study_enter_a_deck_name));return;}
             v.setEnabled(false);
-            run("Creating the deck…",()->{
+            run(StudyActivity.this.getString(R.string.study_ui_creating_the_deck),()->{
                 long id=db.createDeck(value);
                 return ()->{dialog.dismiss();openDeck(new StudyStore.Deck(id,value,0,0),0);};
             },issue->{v.setEnabled(true);title.setError(issue);});
@@ -275,13 +275,13 @@ public final class StudyActivity extends Activity {
         if(busy||selected==null)return;
         StudyStore.Deck deck=selected;int page=offset;
         LinearLayout section=column();section.setPadding(dp(12),0,dp(12),0);
-        EditText front=input("Front",existing==null?"":existing.text.front,StudyText.MAX_FIELD,true);
-        EditText backText=input("Back",existing==null?(excerpt==null?"":excerpt):existing.text.back,StudyText.MAX_FIELD,true);
+        EditText front=input(StudyActivity.this.getString(R.string.study_front),existing==null?"":existing.text.front,StudyText.MAX_FIELD,true);
+        EditText backText=input(StudyActivity.this.getString(R.string.study_back),existing==null?(excerpt==null?"":excerpt):existing.text.back,StudyText.MAX_FIELD,true);
         if(excerpt!=null){front.setSaveEnabled(false);backText.setSaveEnabled(false);}
         section.addView(front);section.addView(backText);
         ScrollView editScroll=new ScrollView(this);editScroll.addView(section);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(existing==null?"Add card":"Edit card").setView(editScroll)
-                .setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(existing==null?StudyActivity.this.getString(R.string.study_add_card):StudyActivity.this.getString(R.string.study_edit_card_2)).setView(editScroll)
+                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_save),null).create();
         dialog.setOnShowListener(ignored->{
             if(dictateEditor!=null)dictateEditor.close();
             StudyVoiceEditor voice=StudyVoiceEditor.attachIfEnabled(this,dialog,section,front,backText,theme,
@@ -294,10 +294,10 @@ public final class StudyActivity extends Activity {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
                 StudyText.Card card;
                 try{card=new StudyText.Card(front.getText().toString(),backText.getText().toString());}
-                catch(IOException invalid){backText.setError(invalid.getMessage());return;}
+                catch(IOException invalid){backText.setError(FailureText.display(StudyActivity.this, invalid.getMessage()));return;}
                 v.setEnabled(false);
                 if(voice!=null)voice.setSubmitting(true);
-                run("Saving the card…",()->{
+                run(StudyActivity.this.getString(R.string.study_ui_saving_the_card),()->{
                     db.save(deck.id,existing,card,System.currentTimeMillis());
                     if(existing==null)WidgetToolsProvider.refreshStudy(getApplicationContext());
                     return ()->{if(excerpt!=null)draftExcerpt=null;dialog.dismiss();openDeck(deck,page);};
@@ -318,7 +318,7 @@ public final class StudyActivity extends Activity {
         selected=deck;
         reviewing=true;revealed=false;dueCard=null;operations.removeAllViews();body.removeAllViews();renderIncoming();
         name.setText(getString(R.string.release_review_deck,deck.name));
-        run("Finding due cards…",()->{
+        run(StudyActivity.this.getString(R.string.study_ui_finding_due_cards),()->{
             long now=System.currentTimeMillis();
             StudyReviewPosition marker=preferred!=null?preferred:restore?reviewPosition.read():null;
             StudyStore.Card saved=marker!=null&&marker.deck==deck.id?db.resumeDue(marker,now):null;
@@ -330,11 +330,11 @@ public final class StudyActivity extends Activity {
             final boolean persisted=positionSaved;
             return ()->{
                 dueCard=card;revealed=answerVisible;reviewScreen();
-                if(!persisted)setStatus(notice==null?"Couldn’t save your review position. Your grades are separate."
-                        :notice+" Couldn’t save your review position.");
+                if(!persisted)setStatus(notice==null?StudyActivity.this.getString(R.string.study_couldn_t_save_your_review_position_your_grades)
+                        :StudyActivity.this.getString(R.string.study_couldn_t_save_your_review_position, notice));
                 else if(notice!=null)setStatus(notice);
             };
-        },issue->ui.add(body,button("Retry loading review",this::review),10));
+        },issue->ui.add(body,button(StudyActivity.this.getString(R.string.study_retry_loading_review),this::review),10));
     }
     private boolean saveReviewPosition(StudyStore.Card card,boolean answerVisible){
         return reviewPosition.save(new StudyReviewPosition(card.deck,card.id,card.revision,answerVisible));
@@ -342,30 +342,30 @@ public final class StudyActivity extends Activity {
     private void revealAnswer(){
         if(busy||revealed||dueCard==null)return;
         StudyStore.Card card=dueCard;
-        run("Opening the answer…",()->{
+        run(StudyActivity.this.getString(R.string.study_ui_opening_the_answer),()->{
             if(db.resumeDue(new StudyReviewPosition(card.deck,card.id,card.revision,false),
                     System.currentTimeMillis())==null)return ()->review(selected,false);
             boolean saved=saveReviewPosition(card,true);
             return ()->{
                 revealed=true;reviewScreen();
-                if(!saved)setStatus("Couldn’t save your review position. Your grades are separate.");
+                if(!saved)setStatus(StudyActivity.this.getString(R.string.study_couldn_t_save_your_review_position_your_grades));
             };
         });
     }
     private void reviewScreen(){
         stopReading();
         operations.removeAllViews();body.removeAllViews();
-        if(lastAnswer!=null)op("Undo last answer",this::undoLastAnswer);
+        if(lastAnswer!=null)op(StudyActivity.this.getString(R.string.study_undo_last_answer),this::undoLastAnswer);
         if(dueCard==null){
-            ui.add(body,ui.notice("You’re caught up for now.","There are no cards due in this deck."),0);
-            ui.add(body,primary("Back to cards",()->openDeck(selected,offset)),10);return;
+            ui.add(body,ui.notice(StudyActivity.this.getString(R.string.study_you_re_caught_up_for_now),StudyActivity.this.getString(R.string.study_there_are_no_cards_due_in_this_deck)),0);
+            ui.add(body,primary(StudyActivity.this.getString(R.string.study_back_to_cards),()->openDeck(selected,offset)),10);return;
         }
-        addFace("Front",dueCard.text.front);
-        if(!revealed){addReadFace("Read front",dueCard.text.front);ui.add(body,primary("Show answer",this::revealAnswer),10);return;}
-        addFace("Back",dueCard.text.back);
-        addReadFace("Read answer",dueCard.text.back);
+        addFace(StudyActivity.this.getString(R.string.study_front),dueCard.text.front);
+        if(!revealed){addReadFace(StudyActivity.this.getString(R.string.study_read_front),dueCard.text.front);ui.add(body,primary(StudyActivity.this.getString(R.string.study_show_answer),this::revealAnswer),10);return;}
+        addFace(StudyActivity.this.getString(R.string.study_back),dueCard.text.back);
+        addReadFace(StudyActivity.this.getString(R.string.study_read_answer),dueCard.text.back);
         StudySchedule.Choice[] grades=StudySchedule.Choice.values();
-        String[] labels={"Again","Hard","Good","Easy"};
+        String[] labels={StudyActivity.this.getString(R.string.study_again),StudyActivity.this.getString(R.string.study_hard),StudyActivity.this.getString(R.string.study_good),StudyActivity.this.getString(R.string.study_easy)};
         LinearLayout line=ui.row();ui.add(body,line,12);
         for(int i=0;i<grades.length;i++){
             StudySchedule.Choice grade=grades[i];
@@ -387,29 +387,29 @@ public final class StudyActivity extends Activity {
             if(readAloud.active()){readAloud.stop();return;}
             StudyStore.Card expected=dueCard;
             boolean front=!revealed;
-            new AlertDialog.Builder(this).setTitle("Read aloud using an installed voice")
-                    .setItems(new String[]{"English","Bengali (বাংলা)"},(dialog,index)->{
+            new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_read_aloud_using_an_installed_voice))
+                    .setItems(new String[]{StudyActivity.this.getString(R.string.study_english),StudyActivity.this.getString(R.string.study_bengali)},(dialog,index)->{
                         java.util.Locale language=java.util.Locale.forLanguageTag(index==0?"en-US":"bn-BD");
                         int request=voiceEpoch;
                         body.postDelayed(()->{
                             if(request==voiceEpoch&&!busy&&!closed&&hasWindowFocus()&&reviewing&&dueCard==expected&&front!=revealed&&!isFinishing())
                                 readAloud.play(visibleFace,language);
                         },150);
-                    }).setNegativeButton("Cancel",null).show();
+                    }).setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).show();
         });
         ui.add(body,readFace,8);
     }
     private void speechStatus(StudyReadAloud.Status what){
         if(readFace!=null)readFace.setText(what==StudyReadAloud.Status.STARTING||what==StudyReadAloud.Status.SPEAKING
-                ?"Stop reading":readLabel);
+                ?StudyActivity.this.getString(R.string.study_stop_reading):readLabel);
         switch(what){
-            case STARTING:setStatus("Opening an offline voice…");break;
-            case SPEAKING:setStatus("Reading this side.");break;
-            case NO_VOICE:setStatus("No installed offline voice for that language.");break;
-            case AUDIO_BUSY:setStatus("Audio is busy. Try again after playback stops.");break;
-            case TOO_LONG:setStatus("This side is too long to read aloud in one go.");break;
-            case EMPTY:setStatus("There’s no text on this side.");break;
-            case NOT_AVAILABLE:setStatus("Offline reading is unavailable on this device.");break;
+            case STARTING:setStatus(StudyActivity.this.getString(R.string.study_opening_an_offline_voice));break;
+            case SPEAKING:setStatus(StudyActivity.this.getString(R.string.study_reading_this_side));break;
+            case NO_VOICE:setStatus(StudyActivity.this.getString(R.string.study_no_installed_offline_voice_for_that_language));break;
+            case AUDIO_BUSY:setStatus(StudyActivity.this.getString(R.string.study_audio_is_busy_try_again_after_playback_stops));break;
+            case TOO_LONG:setStatus(StudyActivity.this.getString(R.string.study_this_side_is_too_long_to_read_aloud));break;
+            case EMPTY:setStatus(StudyActivity.this.getString(R.string.study_there_s_no_text_on_this_side));break;
+            case NOT_AVAILABLE:setStatus(StudyActivity.this.getString(R.string.study_offline_reading_is_unavailable_on_this_device));break;
             default:if(reviewing&&!busy)setStatus("");break;
         }
     }
@@ -419,7 +419,7 @@ public final class StudyActivity extends Activity {
         if(busy||!revealed||dueCard==null)return;
         stopReading();
         StudyStore.Card current=dueCard;
-        run("Saving this review…",()->{
+        run(StudyActivity.this.getString(R.string.study_ui_saving_this_review),()->{
             StudyStore.GradeReceipt saved=db.gradeForSession(current,choice,System.currentTimeMillis());
             WidgetToolsProvider.refreshStudy(getApplicationContext());
             return ()->{lastAnswer=saved;review(selected,false);};
@@ -430,13 +430,13 @@ public final class StudyActivity extends Activity {
         StudyStore.Deck deck=selected;
         StudyStore.GradeReceipt receipt=lastAnswer;
         stopReading();
-        run("Undoing the last answer…",()->{
+        run(StudyActivity.this.getString(R.string.study_ui_undoing_the_last_answer),()->{
             try{
                 StudyReviewPosition position=db.undoLastAnswer(receipt);
                 WidgetToolsProvider.refreshStudy(getApplicationContext());
-                return ()->{lastAnswer=null;review(deck,false,position,"Last answer undone.");};
+                return ()->{lastAnswer=null;review(deck,false,position,StudyActivity.this.getString(R.string.study_last_answer_undone));};
             }catch(StudyStore.UndoUnavailable changed){
-                return ()->{lastAnswer=null;review(deck,true,null,changed.getMessage());};
+                return ()->{lastAnswer=null;review(deck,true,null,FailureText.display(StudyActivity.this, changed.getMessage()));};
             }
         });
     }
@@ -445,21 +445,21 @@ public final class StudyActivity extends Activity {
         chooseDelimitedImport();
     }
     private void chooseDelimitedImport(){
-        AppSheet sheet=new AppSheet(this,"Import CSV / TSV");
-        ui.add(sheet.content,ui.text("Use two UTF-8 columns: front, then back. Nothing changes until you confirm the preview.",14,theme.muted),0);
+        AppSheet sheet=new AppSheet(this,StudyActivity.this.getString(R.string.study_import_csv_tsv));
+        ui.add(sheet.content,ui.text(StudyActivity.this.getString(R.string.study_use_two_utf_8_columns_front_then_back),14,theme.muted),0);
         CheckBox header=new CheckBox(this);header.setText(R.string.ui_first_row_is_a_front_back_header);header.setTextColor(theme.ink);
         header.setMinHeight(dp(48));ui.add(sheet.content,header,6);
         CheckBox androidFiles=new CheckBox(this);androidFiles.setText(R.string.ui_use_android_files_instead);androidFiles.setTextColor(theme.ink);
         androidFiles.setMinHeight(dp(48));ui.add(sheet.content,androidFiles,4);
-        sheet.action("Choose TSV",false,false,()->openImport('\t',header.isChecked(),!androidFiles.isChecked()));
-        sheet.action("Choose CSV",true,false,()->openImport(',',header.isChecked(),!androidFiles.isChecked()));
+        sheet.action(StudyActivity.this.getString(R.string.study_choose_tsv),false,false,()->openImport('\t',header.isChecked(),!androidFiles.isChecked()));
+        sheet.action(StudyActivity.this.getString(R.string.study_choose_csv),true,false,()->openImport(',',header.isChecked(),!androidFiles.isChecked()));
         sheet.show();
     }
     private void restoreOptions(){
-        AppSheet sheet=new AppSheet(this,"Restore backup");
-        ui.add(sheet.content,ui.text("Open a .studybak file and review it before restoring a new copy.",14,theme.muted),0);
-        ui.add(sheet.content,button("Choose from Android Files",()->{sheet.dismiss();startPicker(RESTORE);}),10);
-        sheet.action("Browse in Anything",true,false,()->startSharedPicker(PICK_RESTORE,ToolInputPicker.Profile.STUDY_BACKUP));
+        AppSheet sheet=new AppSheet(this,StudyActivity.this.getString(R.string.study_restore_backup));
+        ui.add(sheet.content,ui.text(StudyActivity.this.getString(R.string.study_open_a_studybak_file_and_review_it_before),14,theme.muted),0);
+        ui.add(sheet.content,button(StudyActivity.this.getString(R.string.study_choose_from_android_files),()->{sheet.dismiss();startPicker(RESTORE);}),10);
+        sheet.action(StudyActivity.this.getString(R.string.study_browse_in_anything),true,false,()->startSharedPicker(PICK_RESTORE,ToolInputPicker.Profile.STUDY_BACKUP));
         sheet.show();
     }
     private void openImport(char separator,boolean header,boolean internal){
@@ -473,20 +473,20 @@ public final class StudyActivity extends Activity {
     }
     private void startSharedPicker(int operation,ToolInputPicker.Profile profile){
         if(busy)return;
-        working(true,operation==PICK_RESTORE?"Choose a Study backup.":"Choose a card file.");
+        working(true,operation==PICK_RESTORE?StudyActivity.this.getString(R.string.study_choose_a_study_backup):StudyActivity.this.getString(R.string.study_choose_a_card_file));
         try{startActivityForResult(ToolInputPicker.pick(this,profile,1,startFolder,
                 StudyFiles.pick(this,false,operation==PICK_RESTORE)!=null),operation);}
         catch(RuntimeException unavailable){
             if(operation==PICK_IMPORT)importPending=false;
-            working(false,"Couldn’t open Anything’s file picker. Try Android Files.");
+            working(false,StudyActivity.this.getString(R.string.study_couldn_t_open_anything_s_file_picker_try));
         }
     }
     private void export(){
         if(busy||selected==null)return;
         final long deck=selected.id;
-        new AlertDialog.Builder(this).setTitle("Save card text copy?")
-                .setMessage("Saves front and back as a new TSV. Review dates, history and settings stay in Study and are not included. Import the copy with the front/back header option. Open untrusted card text in a text editor, not a spreadsheet.")
-                .setNegativeButton("Cancel",null).setPositiveButton("Choose location",(d,w)->run("Preparing a TSV copy…",()->{
+        new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_save_card_text_copy))
+                .setMessage(StudyActivity.this.getString(R.string.study_saves_front_and_back_as_a_new_tsv))
+                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_choose_location),(d,w)->run(StudyActivity.this.getString(R.string.study_ui_preparing_a_tsv_copy),()->{
                     byte[] text=StudyText.exportTsv(db.export(deck));
                     return ()->{pendingExport=text;startPicker(EXPORT);};
                 })).show();
@@ -494,10 +494,10 @@ public final class StudyActivity extends Activity {
     private void backup(){
         if(busy||selected==null)return;
         final long deck=selected.id;
-        new AlertDialog.Builder(this).setTitle("Back up this deck?")
-                .setMessage("The new .studybak file keeps your cards, due dates and review history. It is not encrypted. Store the file somewhere private.")
-                .setNegativeButton("Cancel",null)
-                .setPositiveButton("Choose location",(dialog,which)->run("Building and checking a backup…",()->{
+        new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_back_up_this_deck))
+                .setMessage(StudyActivity.this.getString(R.string.study_the_new_studybak_file_keeps_your_cards_due))
+                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null)
+                .setPositiveButton(StudyActivity.this.getString(R.string.study_choose_location),(dialog,which)->run(StudyActivity.this.getString(R.string.study_ui_building_and_checking_a_backup),()->{
                     byte[] bytes=StudyBackup.encode(db.backup(deck));
                     StudyBackup.decode(bytes); // Verify framing and schedule/history before offering the destination.
                     return ()->{pendingExport=bytes;startPicker(BACKUP);};
@@ -507,27 +507,27 @@ public final class StudyActivity extends Activity {
     private void previewRestore(StudyBackup.Deck deck,ToolInputPicker.Selection input){
         LinearLayout preview=column();preview.setPadding(dp(16),0,dp(16),dp(8));
         preview.addView(text(deck.name,18,theme.ink));
-        preview.addView(text(deck.cards.size()+" cards · "+deck.reviewCount()+" review events",15,theme.muted));
-        preview.addView(text("Restore as a new deck copy with the original due dates. Existing decks and the backup file will not change.",14,theme.ink));
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Restore as new deck?").setView(preview)
-                .setNegativeButton("Cancel",(ignored,which)->setStatus("Canceled. Nothing restored."))
-                .setPositiveButton("Restore copy",(ignored,which)->run("Restoring a new deck in one transaction…",()->{
+        preview.addView(text(getResources().getQuantityString(R.plurals.study_cards_review_events, deck.cards.size(), deck.cards.size(), getResources().getQuantityString(R.plurals.study_events,deck.reviewCount(),deck.reviewCount())),15,theme.muted));
+        preview.addView(text(StudyActivity.this.getString(R.string.study_restore_as_a_new_deck_copy_with_the),14,theme.ink));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_restore_as_new_deck)).setView(preview)
+                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),(ignored,which)->setStatus(StudyActivity.this.getString(R.string.study_canceled_nothing_restored)))
+                .setPositiveButton(StudyActivity.this.getString(R.string.study_restore_copy),(ignored,which)->run(StudyActivity.this.getString(R.string.study_ui_restoring_a_new_deck_in_one_transaction),()->{
                     StudyStore.Deck restored=db.restoreCopy(deck,System.currentTimeMillis());
                     if(restored.due>0)WidgetToolsProvider.refreshStudy(getApplicationContext());
-                    return ()->{if(incomingFile==input)clearIncoming();openDeck(restored,0);pendingNotice="Restored "+restored.count+" cards and "+deck.reviewCount()+" review events into a new deck.";};
+                    return ()->{if(incomingFile==input)clearIncoming();openDeck(restored,0);pendingNotice=getResources().getQuantityString(R.plurals.study_restored,restored.count,restored.count,getResources().getQuantityString(R.plurals.study_events,deck.reviewCount(),deck.reviewCount()));};
                 })).create();
-        dialog.setOnCancelListener(ignored->setStatus("Canceled. Nothing restored."));
+        dialog.setOnCancelListener(ignored->setStatus(StudyActivity.this.getString(R.string.study_canceled_nothing_restored)));
         dialog.show();
     }
 
     private void startPicker(int operation){
         boolean writing=operation==EXPORT||operation==BACKUP;
         Intent intent=StudyFiles.pick(this,writing,operation==BACKUP||operation==RESTORE);
-        if(intent==null){if(operation==IMPORT)importPending=false;pendingExport=null;setStatus("No trusted local Files picker is available.");return;}
-        working(true,writing?(operation==BACKUP?"Choose a location for the deck backup.":"Choose where to save the card text copy.")
-                :(operation==RESTORE?"Choose a local .studybak file.":"Choose your local card file."));
+        if(intent==null){if(operation==IMPORT)importPending=false;pendingExport=null;setStatus(StudyActivity.this.getString(R.string.study_no_trusted_local_files_picker_is_available));return;}
+        working(true,writing?(operation==BACKUP?StudyActivity.this.getString(R.string.study_choose_a_location_for_the_deck_backup):StudyActivity.this.getString(R.string.study_choose_where_to_save_the_card_text_copy))
+                :(operation==RESTORE?StudyActivity.this.getString(R.string.study_choose_a_local_studybak_file):StudyActivity.this.getString(R.string.study_choose_your_local_card_file)));
         try{startActivityForResult(intent,operation);}
-        catch(RuntimeException unavailable){if(operation==IMPORT)importPending=false;pendingExport=null;working(false,"Android could not open Files.");}
+        catch(RuntimeException unavailable){if(operation==IMPORT)importPending=false;pendingExport=null;working(false,StudyActivity.this.getString(R.string.study_android_could_not_open_files));}
     }
 
     @Override protected void onActivityResult(int request,int outcome,Intent result){
@@ -536,17 +536,17 @@ public final class StudyActivity extends Activity {
             boolean restoring=request==PICK_RESTORE;
             if(ToolInputPicker.requestedAndroidFiles(outcome,result)){
                 if(!restoring&&(selected==null||selected.id!=importDeck||!importPending)){
-                    working(false,"The preview expired. Choose the file again from its deck.");return;
+                    working(false,StudyActivity.this.getString(R.string.study_the_preview_expired_choose_the_file_again_from));return;
                 }
                 working(false,"");
                 startPicker(restoring?RESTORE:IMPORT);return;
             }
             if(outcome!=RESULT_OK||result==null){
                 if(!restoring)importPending=false;
-                working(false,restoring?"No deck restored.":"No cards imported.");return;
+                working(false,restoring?StudyActivity.this.getString(R.string.study_no_deck_restored):StudyActivity.this.getString(R.string.study_no_cards_imported));return;
             }
             if(!restoring&&(selected==null||selected.id!=importDeck||!importPending)){
-                working(false,"The preview expired. Choose the file again from its deck.");return;
+                working(false,StudyActivity.this.getString(R.string.study_the_preview_expired_choose_the_file_again_from));return;
             }
             ToolInputPicker.Selection input;
             try{
@@ -557,7 +557,7 @@ public final class StudyActivity extends Activity {
                 startFolder=new java.io.File(input.path).getParent();
             }catch(IOException problem){
                 if(!restoring)importPending=false;
-                working(false,"That selection could not be verified. Choose the file again.");return;
+                working(false,StudyActivity.this.getString(R.string.study_that_selection_could_not_be_verified_choose_the));return;
             }
             if(restoring)restore(null,input);
             else importCards(null,input);
@@ -568,8 +568,8 @@ public final class StudyActivity extends Activity {
         if(outcome!=RESULT_OK||uri==null){
             if(request==IMPORT)importPending=false;
             pendingExport=null;
-            working(false,request==IMPORT?"No cards imported.":request==RESTORE?"No deck restored.":
-                    request==BACKUP?"No backup saved.":"No text file saved.");return;
+            working(false,request==IMPORT?StudyActivity.this.getString(R.string.study_no_cards_imported):request==RESTORE?StudyActivity.this.getString(R.string.study_no_deck_restored):
+                    request==BACKUP?StudyActivity.this.getString(R.string.study_no_backup_saved):StudyActivity.this.getString(R.string.study_no_text_file_saved));return;
         }
         if(request==IMPORT){
             importCards(uri,null);
@@ -577,21 +577,21 @@ public final class StudyActivity extends Activity {
             restore(uri,null);
         }else{
             byte[] output=pendingExport;pendingExport=null;
-            if(output==null){working(false,"The draft expired. No data written; Files may have made an empty copy.");return;}
-            run(request==BACKUP?"Saving and verifying the deck backup…":"Saving and verifying the TSV copy…",()->{
+            if(output==null){working(false,StudyActivity.this.getString(R.string.study_the_draft_expired_no_data_written_files_may));return;}
+            run(request==BACKUP?StudyActivity.this.getString(R.string.study_ui_saving_and_verifying_the_deck_backup):StudyActivity.this.getString(R.string.study_ui_saving_and_verifying_the_tsv_copy),()->{
                 String saved=StudyFiles.publish(getApplicationContext(),uri,output,request==BACKUP);
-                return ()->setStatus("Saved and verified: "+saved);
+                return ()->setStatus(StudyActivity.this.getString(R.string.study_saved_and_verified, saved));
             });
         }
     }
     private void importCards(Uri uri,ToolInputPicker.Selection input){
         if(selected==null||selected.id!=importDeck||!importPending){
-            working(false,"The preview expired. Choose the file again from its deck.");return;
+            working(false,StudyActivity.this.getString(R.string.study_the_preview_expired_choose_the_file_again_from));return;
         }
         final StudyStore.Deck deck=selected;
         final char separator=importSeparator;final boolean header=importHeader;
         importPending=false;
-        run("Checking the local source without changing it…",()->{
+        run(StudyActivity.this.getString(R.string.study_ui_checking_the_local_source_without_changing_it),()->{
             byte[] bytes=input==null?StudyFiles.read(getApplicationContext(),uri):StudyFiles.read(input,false);
             List<StudyText.Card> cards=StudyText.decode(bytes,separator,header);
             StudyStore.Preview plan=db.preview(deck.id,cards);
@@ -599,7 +599,7 @@ public final class StudyActivity extends Activity {
         });
     }
     private void restore(Uri uri,ToolInputPicker.Selection input){
-        run("Validating the local backup without changing it…",()->{
+        run(StudyActivity.this.getString(R.string.study_ui_validating_the_local_backup_without_changing_it),()->{
             StudyBackup.Deck deck=StudyBackup.decode(input==null?StudyFiles.read(getApplicationContext(),uri,true)
                     :StudyFiles.read(input,true));
             return ()->previewRestore(deck,input);
@@ -607,28 +607,28 @@ public final class StudyActivity extends Activity {
     }
     private void reviewImport(StudyStore.Deck deck,List<StudyText.Card> cards,StudyStore.Preview plan,ToolInputPicker.Selection input){
         LinearLayout review=column();review.setPadding(dp(16),0,dp(16),dp(10));
-        review.addView(text(plan.total+" records · "+plan.newCards+" new · "+plan.duplicates+" exact duplicates skipped",16,theme.ink));
-        review.addView(text("Existing cards and review history will not be replaced.",14,theme.muted));
+        review.addView(text(getResources().getQuantityString(R.plurals.study_records_new_exact_duplicates_skipped, plan.total, plan.total, plan.newCards, getResources().getQuantityString(R.plurals.study_duplicates,plan.duplicates,plan.duplicates)),16,theme.ink));
+        review.addView(text(StudyActivity.this.getString(R.string.study_existing_cards_and_review_history_will_not_be),14,theme.muted));
         if(!plan.fits()){
-            String room=plan.availableSlots==0?"This deck is full.":plan.availableSlots==1
-                    ?"This deck has room for only 1 more card.":"This deck has room for only "+plan.availableSlots+" more cards.";
-            review.addView(text(room+" Choose another deck. No cards were imported.",14,theme.ink));
+            String room=plan.availableSlots==0?StudyActivity.this.getString(R.string.study_this_deck_is_full):plan.availableSlots==1
+                    ?StudyActivity.this.getString(R.string.study_this_deck_has_room_for_only_1_more):getResources().getQuantityString(R.plurals.study_available_slots,plan.availableSlots,plan.availableSlots);
+            review.addView(text(StudyActivity.this.getString(R.string.study_choose_another_deck_no_cards_were_imported, room),14,theme.ink));
         }
         for(int i=0;i<Math.min(5,cards.size());i++){
             StudyText.Card c=cards.get(i);
             TextView sample=text((i+1)+". "+c.front+"\n"+c.back,15,theme.ink);
             sample.setMaxLines(4);sample.setEllipsize(android.text.TextUtils.TruncateAt.END);review.addView(sample);
         }
-        if(cards.size()>5)review.addView(text("Showing the first 5 records.",13,theme.muted));
+        if(cards.size()>5)review.addView(text(StudyActivity.this.getString(R.string.study_showing_the_first_5_records),13,theme.muted));
         ScrollView wrap=new ScrollView(this);wrap.addView(review);
-        AlertDialog.Builder preview=new AlertDialog.Builder(this).setTitle("Review import · "+deck.name).setView(wrap);
+        AlertDialog.Builder preview=new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_review_import, deck.name)).setView(wrap);
         if(!plan.fits()){
-            preview.setPositiveButton("Close",(d,w)->setStatus("No cards imported. Choose a deck with more room."));
+            preview.setPositiveButton(StudyActivity.this.getString(R.string.study_close),(d,w)->setStatus(StudyActivity.this.getString(R.string.study_no_cards_imported_choose_a_deck_with_more)));
         }else{
-            preview.setNegativeButton("Cancel",(d,w)->setStatus("Canceled. No cards imported."))
-                .setPositiveButton(plan.newCards==0?"Done":"Import "+plan.newCards,(d,w)->{
-                    if(plan.newCards==0){setStatus("No new cards. Existing cards stayed unchanged.");return;}
-                    run("Importing cards in one transaction…",()->{
+            preview.setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),(d,w)->setStatus(StudyActivity.this.getString(R.string.study_canceled_no_cards_imported)))
+                .setPositiveButton(plan.newCards==0?StudyActivity.this.getString(R.string.study_done):StudyActivity.this.getString(R.string.study_import, plan.newCards),(d,w)->{
+                    if(plan.newCards==0){setStatus(StudyActivity.this.getString(R.string.study_no_new_cards_existing_cards_stayed_unchanged));return;}
+                    run(StudyActivity.this.getString(R.string.study_ui_importing_cards_in_one_transaction),()->{
                         StudyStore.Preview saved=db.importCards(deck.id,cards,System.currentTimeMillis());
                         if(saved.newCards>0)WidgetToolsProvider.refreshStudy(getApplicationContext());
                         return ()->{if(incomingFile==input)clearIncoming();openDeck(deck,0);pendingNotice=saved.newCards+" added · "+saved.duplicates+" duplicates skipped.";};
@@ -636,7 +636,7 @@ public final class StudyActivity extends Activity {
                 });
         }
         AlertDialog dialog=preview.create();
-        dialog.setOnCancelListener(d->setStatus("Canceled. No cards imported."));dialog.show();
+        dialog.setOnCancelListener(d->setStatus(StudyActivity.this.getString(R.string.study_canceled_no_cards_imported)));dialog.show();
     }
 
     @android.annotation.SuppressLint("GestureBackNavigation")
@@ -691,8 +691,8 @@ public final class StudyActivity extends Activity {
             Runnable answer;
             try{answer=task.work();}
             catch(Exception failure){
-                String issue=failure instanceof IOException&&failure.getMessage()!=null?failure.getMessage():
-                        "Study could not finish that action. No replacement or reset was attempted.";
+                String issue=failure instanceof IOException&&failure.getMessage()!=null?FailureText.display(StudyActivity.this, failure.getMessage()):
+                        StudyActivity.this.getString(R.string.study_study_could_not_finish_that_action_no_replacement_or);
                 answer=()->{setStatus(issue);if(problem!=null)problem.accept(issue);};
             }
             Runnable delivery=answer;

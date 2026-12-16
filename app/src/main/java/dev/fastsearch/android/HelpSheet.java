@@ -62,8 +62,8 @@ final class HelpSheet {
         LinearLayout row = helpTabs = new LinearLayout(activity);
         row.setPadding(sheet.dp(4), 0, sheet.dp(4), 0);
         row.setBackground(ui.frame(SupportReaderUi.BLUE, false));
-        String[] titles = {"Search", "FAQ", "Report", activity.getString(R.string.help_surface_tab_guides)};
-        String[] descriptions = {"Search help", "Frequently asked questions", "Report a bug", titles[3]};
+        String[] titles = {activity.getString(R.string.help_search), activity.getString(R.string.help_faq), activity.getString(R.string.help_report), activity.getString(R.string.help_surface_tab_guides)};
+        String[] descriptions = {activity.getString(R.string.help_search_help), activity.getString(R.string.help_frequently_asked_questions), activity.getString(R.string.help_report_a_bug), titles[3]};
         int[] icons = {R.drawable.ic_search, R.drawable.ic_document, R.drawable.ic_message, R.drawable.ic_support_guide};
         boolean expanded = activity.getResources().getConfiguration().screenWidthDp >= 390
                 && activity.getResources().getConfiguration().fontScale <= 1.15f;
@@ -186,11 +186,11 @@ final class HelpSheet {
             ui.hero(body, R.drawable.ic_search, SupportReaderUi.BLUE, R.string.help_surface_search,
                     R.string.help_surface_search_title, R.string.help_surface_search_description);
             ui.section(body, R.string.help_surface_examples);
-            tip("photo vacation", "Find names containing both words.", R.drawable.ic_type_photo, SupportReaderUi.BLUE);
-            tip("ext:jpg;png", "Limit results to JPG or PNG.", R.drawable.ic_type_document, SupportReaderUi.VIOLET);
-            tip("folder: music", "Find folders named music.", R.drawable.ic_type_audio, SupportReaderUi.TEAL);
-            tip("size:>10mb", "Find files larger than 10 MB.", R.drawable.ic_type_file, SupportReaderUi.BLUE);
-            paragraph("Use quotes for an exact phrase, | for either term, and ! to leave a term out.", false);
+            tip("photo vacation", HelpSheet.this.activity.getString(R.string.help_sheet_ui_find_names_containing_both_words), R.drawable.ic_type_photo, SupportReaderUi.BLUE);
+            tip("ext:jpg;png", HelpSheet.this.activity.getString(R.string.help_sheet_ui_limit_results_to_jpg_or_png), R.drawable.ic_type_document, SupportReaderUi.VIOLET);
+            tip("folder: music", HelpSheet.this.activity.getString(R.string.help_sheet_ui_find_folders_named_music), R.drawable.ic_type_audio, SupportReaderUi.TEAL);
+            tip("size:>10mb", HelpSheet.this.activity.getString(R.string.help_sheet_ui_find_files_larger_than_10_mb), R.drawable.ic_type_file, SupportReaderUi.BLUE);
+            paragraph(activity.getString(R.string.help_use_quotes_for_an_exact_phrase_for_either_term), false);
         } else if (page == 1) {
             showFaq();
         } else if (page == 2) {
@@ -231,15 +231,13 @@ final class HelpSheet {
         ui.hero(body, R.drawable.ic_document, SupportReaderUi.TEAL, R.string.help_surface_faq,
                 R.string.help_surface_faq_title, R.string.help_surface_faq_description);
         ui.text(ui.card(body, SupportReaderUi.TEAL, false),
-                "Version " + BuildConfig.VERSION_NAME + " (build " + BuildConfig.VERSION_CODE + ")",
+                HelpSheet.this.activity.getString(R.string.help_sheet_version_build, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                 13, ui.tone(SupportReaderUi.TEAL), true, 0);
-        question("Files missing?", "Check the folder and filters first. In the three-dot menu, open Storage → File access, then refresh. A first scan can take a while; Index statistics shows progress.");
-        question("How do I update?",
-                "Open the three-dot menu → Check for updates. "
-                        + "It checks GitHub for a newer build, or opens Google Play for the Play edition. For a GitHub install, get the same-edition APK and open it in Android’s installer. Don’t uninstall first. Anything doesn’t download or install updates in the background."
-                        + (AppUpdates.installed(activity) == UpdateRoute.Edition.PREVIEW ? " This preview stays on its separate update channel." : ""));
-        question("Does Anything need root?", "No. Shared storage works without root. Protected folders require root access that you explicitly grant in your root manager.");
-        question("A file won’t preview?", "The file may be damaged or its format may not be supported. Use Open with to try another app, or report the issue if the file works elsewhere.");
+        question(HelpSheet.this.activity.getString(R.string.help_sheet_files_missing), HelpSheet.this.activity.getString(R.string.help_sheet_check_the_folder_and_filters_first_in_the));
+        question(HelpSheet.this.activity.getString(R.string.help_sheet_how_do_i_update),
+                HelpSheet.this.activity.getString(R.string.help_sheet_open_the_three_dot_menu_check_for_updates, (AppUpdates.installed(activity) == UpdateRoute.Edition.PREVIEW ? " This preview stays on its separate update channel." : "")));
+        question(HelpSheet.this.activity.getString(R.string.help_sheet_does_anything_need_root), HelpSheet.this.activity.getString(R.string.help_sheet_no_shared_storage_works_without_root_protected_folders));
+        question(HelpSheet.this.activity.getString(R.string.help_sheet_a_file_won_t_preview), HelpSheet.this.activity.getString(R.string.help_sheet_the_file_may_be_damaged_or_its_format));
     }
 
     private void question(String label, String answer) {
@@ -258,7 +256,7 @@ final class HelpSheet {
         text.setPadding(sheet.dp(10), sheet.dp(4), sheet.dp(10), sheet.dp(12));
         card.addView(text, new LinearLayout.LayoutParams(-1, -2));
         text.setVisibility(View.GONE);
-        disclosure.setContentDescription(label + " Collapsed");
+        disclosure.setContentDescription(HelpSheet.this.activity.getString(R.string.help_sheet_collapsed, label));
         disclosure.setOnClickListener(v -> {
             boolean expand = text.getVisibility() != View.VISIBLE;
             text.setVisibility(expand ? View.VISIBLE : View.GONE);
@@ -280,7 +278,7 @@ final class HelpSheet {
                 R.string.help_surface_report_title, R.string.help_surface_report_description);
         if (description == null) {
             description = new EditText(activity);
-            description.setHint("Steps, expected result, and actual result");
+            description.setHint(HelpSheet.this.activity.getString(R.string.help_sheet_steps_expected_result_and_actual_result));
             description.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
             description.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SupportLog.DESCRIPTION_LIMIT)});
@@ -310,7 +308,7 @@ final class HelpSheet {
         ui.section(diagnostics, R.string.help_surface_diagnostics);
         if (include.getParent() != null) ((android.view.ViewGroup) include.getParent()).removeView(include);
         diagnostics.addView(include, new LinearLayout.LayoutParams(-1, -2));
-        ui.text(diagnostics, "Diagnostics include version numbers, index counts and recent app exit reasons. They don't include paths, searches, contacts or messages. Nothing is sent automatically.",
+        ui.text(diagnostics, HelpSheet.this.activity.getString(R.string.help_sheet_diagnostics_include_version_numbers_index_counts_and_recent),
                 13, sheet.theme.muted, false, 0);
         LinearLayout.LayoutParams previewSize = new LinearLayout.LayoutParams(-1, -2);
         previewSize.topMargin = sheet.dp(8);
@@ -318,9 +316,9 @@ final class HelpSheet {
         diagnostics.addView(preview, previewSize);
         updatePreview();
         ui.section(body, R.string.help_surface_send);
-        action("Open email draft", R.drawable.ic_message, true, this::email);
-        action("Copy and open web form", R.drawable.ic_document, false, this::form);
-        action("Copy report", R.drawable.ic_copy, false, () -> {
+        action(HelpSheet.this.activity.getString(R.string.help_sheet_open_email_draft), R.drawable.ic_message, true, this::email);
+        action(HelpSheet.this.activity.getString(R.string.help_sheet_copy_and_open_web_form), R.drawable.ic_document, false, this::form);
+        action(HelpSheet.this.activity.getString(R.string.help_sheet_copy_report), R.drawable.ic_copy, false, () -> {
             String report = checkedReport();
             if (report != null) copy(report);
         });
@@ -403,9 +401,9 @@ final class HelpSheet {
     }
 
     private String exitReasons() {
-        if (Build.VERSION.SDK_INT < 30) return "App exit reason history requires Android 11 or later.";
+        if (Build.VERSION.SDK_INT < 30) return HelpSheet.this.activity.getString(R.string.help_sheet_app_exit_reason_history_requires_android_11_or);
         ActivityManager manager = activity.getSystemService(ActivityManager.class);
-        if (manager == null) return "App exit reason history unavailable.";
+        if (manager == null) return HelpSheet.this.activity.getString(R.string.help_sheet_app_exit_reason_history_unavailable);
         try {
             StringBuilder summary = new StringBuilder();
             for (ApplicationExitInfo exit : manager.getHistoricalProcessExitReasons(activity.getPackageName(), 0, 3)) {
@@ -419,16 +417,16 @@ final class HelpSheet {
                     default: summary.append("Android reason ").append(exit.getReason()); break;
                 }
             }
-            return summary.length() == 0 ? "No recent app exits reported by Android." : "Recent Anything exit reasons: " + summary;
+            return summary.length() == 0 ? HelpSheet.this.activity.getString(R.string.help_sheet_no_recent_app_exits_reported_by_android) : "Recent Anything exit reasons: " + summary;
         } catch (RuntimeException unavailable) {
-            return "App exit reason history unavailable.";
+            return HelpSheet.this.activity.getString(R.string.help_sheet_app_exit_reason_history_unavailable);
         }
     }
 
     String checkedReport() {
         String text = description.getText().toString().trim();
         if (text.length() < 10) {
-            description.setError("Add at least 10 characters describing what happened");
+            description.setError(HelpSheet.this.activity.getString(R.string.help_sheet_add_at_least_10_characters_describing_what_happened));
             description.requestFocus();
             return null;
         }
@@ -441,7 +439,7 @@ final class HelpSheet {
         try {
             activity.startActivity(emailIntent(report));
         } catch (ActivityNotFoundException | SecurityException unavailable) {
-            Toast.makeText(activity, "Couldn’t open an email draft. Try the web form or copy the report.", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, HelpSheet.this.activity.getString(R.string.help_sheet_couldn_t_open_an_email_draft_try_the), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -455,16 +453,16 @@ final class HelpSheet {
         if (report == null || !copy(report)) return;
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(FORM)));
-            Toast.makeText(activity, "Paste the report into the form message, then review before sending.", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, HelpSheet.this.activity.getString(R.string.help_sheet_paste_the_report_into_the_form_message_then), Toast.LENGTH_LONG).show();
         } catch (ActivityNotFoundException | SecurityException unavailable) {
-            Toast.makeText(activity, "Couldn’t open the web form. The report is still copied.", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, HelpSheet.this.activity.getString(R.string.help_sheet_couldn_t_open_the_web_form_the_report), Toast.LENGTH_LONG).show();
         }
     }
 
     private boolean copy(String report) {
         ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
         if (clipboard == null) {
-            Toast.makeText(activity, "Couldn’t copy the report. Try opening an email draft.", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, HelpSheet.this.activity.getString(R.string.help_sheet_couldn_t_copy_the_report_try_opening_an), Toast.LENGTH_LONG).show();
             return false;
         }
         ClipData clip = ClipData.newPlainText(SUBJECT, report);
@@ -474,10 +472,10 @@ final class HelpSheet {
         try {
             clipboard.setPrimaryClip(clip);
         } catch (RuntimeException unavailable) {
-            Toast.makeText(activity, "Couldn’t copy the report. Try opening an email draft.", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, HelpSheet.this.activity.getString(R.string.help_sheet_couldn_t_copy_the_report_try_opening_an), Toast.LENGTH_LONG).show();
             return false;
         }
-        Toast.makeText(activity, "Report copied", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, HelpSheet.this.activity.getString(R.string.help_sheet_report_copied), Toast.LENGTH_SHORT).show();
         return true;
     }
 }

@@ -12,10 +12,7 @@ import java.util.function.Predicate;
 
 /** Bounded, Android-independent ranking shared by local listings and eligible read-only index snapshots. */
 final class ToolPickerResults {
-    enum Sort {
-        NAME("Name A–Z"), MODIFIED("Modified newest"), LARGEST("Largest first");
-        final String label; Sort(String label){this.label=label;}
-    }
+    enum Sort { NAME, MODIFIED, LARGEST }
     final List<FileEntry> rows;
     final boolean partial,typos;
     final int examined;

@@ -104,17 +104,17 @@ public final class DexViewerActivity extends Activity {
         bar.setBackgroundColor(theme.chrome);
         Button back = new Button(this);
         back.setText("‹"); back.setTextSize(28); back.setAllCaps(false); back.setTextColor(theme.accent);
-        back.setContentDescription("Back"); back.setBackground(null); back.setMinWidth(dp(52)); back.setMinHeight(dp(52));
+        back.setContentDescription(DexViewerActivity.this.getString(R.string.dex_viewer_back)); back.setBackground(null); back.setMinWidth(dp(52)); back.setMinHeight(dp(52));
         back.setOnClickListener(v -> handleBack());
         bar.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
-        heading = label("DEX classes", 20, theme.ink);
+        heading = label(DexViewerActivity.this.getString(R.string.dex_viewer_dex_classes), 20, theme.ink);
         heading.setTypeface(getResources().getFont(R.font.inter_semibold));
         heading.setMaxLines(1); heading.setEllipsize(TextUtils.TruncateAt.END);
         if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
         bar.addView(heading,new LinearLayout.LayoutParams(0, -2, 1));
         findCode = new Button(this);
         findCode.setAllCaps(false); findCode.setTextColor(theme.accent); findCode.setBackground(null);
-        findCode.setText(R.string.ui_find); findCode.setContentDescription("Find in Smali");
+        findCode.setText(R.string.ui_find); findCode.setContentDescription(DexViewerActivity.this.getString(R.string.dex_viewer_find_in_smali));
         findCode.setMinWidth(dp(54)); findCode.setMinHeight(dp(48));
         findCode.setVisibility(View.GONE);
         findCode.setOnClickListener(v -> {
@@ -124,22 +124,22 @@ public final class DexViewerActivity extends Activity {
             updateFindButton();
         });
         bar.addView(findCode,new LinearLayout.LayoutParams(-2,dp(56)));
-        dexPicker=toolbarAction("DEX files","Filter by DEX file",this::showDexPicker);
+        dexPicker=toolbarAction("DEX files",DexViewerActivity.this.getString(R.string.dex_viewer_ui_filter_by_dex_file),this::showDexPicker);
         bar.addView(dexPicker,new LinearLayout.LayoutParams(-2,dp(56)));
-        saveCode=toolbarAction("Save","Save Smali as",this::chooseSmaliDestination);
+        saveCode=toolbarAction(DexViewerActivity.this.getString(R.string.dex_viewer_ui_save),DexViewerActivity.this.getString(R.string.dex_viewer_ui_save_smali_as),this::chooseSmaliDestination);
         bar.addView(saveCode,new LinearLayout.LayoutParams(-2,dp(56)));
-        referenceButton=toolbarAction("Refs","Open Smali references",this::chooseReference);
+        referenceButton=toolbarAction(DexViewerActivity.this.getString(R.string.dex_viewer_ui_refs),DexViewerActivity.this.getString(R.string.dex_viewer_ui_open_smali_references),this::chooseReference);
         bar.addView(referenceButton,new LinearLayout.LayoutParams(-2,dp(56)));
         screen.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         search = new EditText(this);
-        search.setSingleLine(); search.setHint("Find a class"); search.setTextSize(16);
+        search.setSingleLine(); search.setHint(DexViewerActivity.this.getString(R.string.dex_viewer_find_a_class)); search.setTextSize(16);
         search.setTextColor(theme.ink); search.setHintTextColor(theme.muted);
         search.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.setFilters(new InputFilter[]{new InputFilter.LengthFilter(100)});
         LinearLayout.LayoutParams searchLayout = new LinearLayout.LayoutParams(-1, dp(53)); searchLayout.setMargins(dp(16), 0, dp(16), 0);
         screen.addView(search, searchLayout);
         search.setEnabled(false);
-        status = label("Reading classes…", 13, theme.muted);
+        status = label(DexViewerActivity.this.getString(R.string.dex_viewer_reading_classes), 13, theme.muted);
         status.setPadding(dp(16),dp(8),dp(16),dp(8));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         screen.addView(status, new LinearLayout.LayoutParams(-1,-2));
@@ -211,7 +211,7 @@ public final class DexViewerActivity extends Activity {
                     }
                     referenceHistory.clear(); restoreLocation=null;
                     restoreFind = null;
-                    if (exportKey != null) rejectExport("The selected class is no longer available.");
+                    if (exportKey != null) rejectExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_the_selected_class_is_no_longer_available));
                 }
             };
         });
@@ -255,7 +255,7 @@ public final class DexViewerActivity extends Activity {
     private void showFiltered(List<DexInspector.Item> rows) {
         if (showingCode) return;
         adapter.items = rows; adapter.notifyDataSetChanged();
-        status.setText(rows.isEmpty() ? (classes.isEmpty() ? "No classes are defined." : "No matching classes.")
+        status.setText(rows.isEmpty() ? (classes.isEmpty() ? DexViewerActivity.this.getString(R.string.dex_viewer_no_classes_are_defined) : DexViewerActivity.this.getString(R.string.dex_viewer_no_matching_classes))
                 : java.text.NumberFormat.getIntegerInstance().format(rows.size()) + (rows.size() == 1 ? " class" : " classes") + " · Read-only Smali");
     }
 
@@ -305,13 +305,13 @@ public final class DexViewerActivity extends Activity {
         else codePane.restoreLocation(location);
         restoreFind=null; restoreLocation=null;
         if(anchor!=null)codePane.showMember(anchor);
-        else if(wanted!=null && wanted.member!=null)noteExport("Class opened. That member isn't in the displayed Smali.");
+        else if(wanted!=null && wanted.member!=null)noteExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_class_opened_that_member_isn_t_in_the));
         referenceButton.setVisibility(links.isEmpty()?View.GONE:View.VISIBLE);
         findCode.setVisibility(View.VISIBLE);
         updateFindButton();
         saveBytes=bytes; saveDigest=digest;
         if (exportKey!=null && (!exportKey.equals(selectedKey) || exportDigest==null || !exportDigest.equals(saveDigest)))
-            rejectExport("The selected Smali changed. Open it again before saving.");
+            rejectExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_the_selected_smali_changed_open_it_again_before));
         updateSaveButton();
         finishExportIfReady();
     }
@@ -324,10 +324,10 @@ public final class DexViewerActivity extends Activity {
             unique.putIfAbsent(link.label(),link);
             if(unique.size()>=MAX_CHOICES)break;
         }
-        if(unique.isEmpty()){noteExport("This class has no other references.");return;}
+        if(unique.isEmpty()){noteExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_this_class_has_no_other_references));return;}
         List<SmaliReferences.Ref> choices=new ArrayList<>(unique.values());
         String[] labels=unique.keySet().toArray(new String[0]);
-        showReferenceDialog("Smali references",labels,which->followReference(choices.get(which)));
+        showReferenceDialog(DexViewerActivity.this.getString(R.string.dex_viewer_activity_detail_smali_references),labels,which->followReference(choices.get(which)));
     }
 
     private void followReference(SmaliReferences.Ref ref) {
@@ -335,11 +335,11 @@ public final class DexViewerActivity extends Activity {
         DexInspector.Item local=openedIndex.exact(ref.owner,currentClass.dex);
         if(local!=null){jump(local,ref);return;}
         List<DexInspector.Item> targets=openedIndex.targets(ref.owner);
-        if(targets.isEmpty()){noteExport("External reference. That class isn't in these DEX files.");return;}
+        if(targets.isEmpty()){noteExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_external_reference_that_class_isn_t_in_these));return;}
         if(targets.size()==1){jump(targets.get(0),ref);return;}
         String[] labels=new String[targets.size()];
         for(int i=0;i<labels.length;i++)labels[i]=targets.get(i).dex;
-        showReferenceDialog("Choose a DEX file",labels,which->jump(targets.get(which),ref));
+        showReferenceDialog(DexViewerActivity.this.getString(R.string.dex_viewer_activity_detail_choose_a_dex_file),labels,which->jump(targets.get(which),ref));
     }
 
     private void showReferenceDialog(String title,String[] rows,java.util.function.IntConsumer accept) {
@@ -349,7 +349,7 @@ public final class DexViewerActivity extends Activity {
                     referenceDialog=null;
                     window.dismiss();
                     accept.accept(which);
-                }).setNegativeButton("Close",null).create();
+                }).setNegativeButton(DexViewerActivity.this.getString(R.string.dex_viewer_close),null).create();
         referenceDialog=dialog;
         dialog.setOnDismissListener(window->{if(referenceDialog==dialog)referenceDialog=null;});
         dialog.show();
@@ -386,21 +386,21 @@ public final class DexViewerActivity extends Activity {
     }
 
     private void updateDexPicker() {
-        dexPicker.setText(selectedDex==null?"DEX files":selectedDex);
-        dexPicker.setContentDescription(selectedDex==null?"Filter by DEX file: All DEX files":"Filter by DEX file: "+selectedDex);
+        dexPicker.setText(selectedDex==null?DexViewerActivity.this.getString(R.string.dex_viewer_dex_files):selectedDex);
+        dexPicker.setContentDescription(selectedDex==null?DexViewerActivity.this.getString(R.string.dex_viewer_filter_by_dex_file_all_dex_files):DexViewerActivity.this.getString(R.string.dex_viewer_filter_by_dex_file, selectedDex));
     }
 
     private void showDexPicker() {
         if(showingCode || dexEntries.size()<2 || dexDialog!=null) return;
         String[] labels=new String[dexEntries.size()+1];
-        labels[0]="All DEX files";
+        labels[0]=DexViewerActivity.this.getString(R.string.dex_viewer_all_dex_files);
         for(int i=0;i<dexEntries.size();i++)labels[i+1]=dexEntries.get(i);
-        dexDialog=new AlertDialog.Builder(this).setTitle("DEX entries")
+        dexDialog=new AlertDialog.Builder(this).setTitle(DexViewerActivity.this.getString(R.string.dex_viewer_dex_entries))
                 .setSingleChoiceItems(labels,selectedDex==null?0:dexEntries.indexOf(selectedDex)+1,(dialog,which)->{
                     selectedDex=which==0?null:labels[which];
                     dialog.dismiss();
                     updateDexPicker(); main.removeCallbacks(refreshResults); filterClasses();
-                }).setNegativeButton("Cancel",null).create();
+                }).setNegativeButton(DexViewerActivity.this.getString(R.string.dex_viewer_cancel),null).create();
         dexDialog.setOnDismissListener(dialog -> dexDialog=null);
         dexDialog.show();
     }
@@ -408,10 +408,10 @@ public final class DexViewerActivity extends Activity {
     private void chooseSmaliDestination() {
         if(saveBytes==null || saveDigest==null || selectedKey==null || exportKey!=null) return;
         Intent create=SmaliDocumentExport.picker(this,selectedKey.substring(selectedKey.indexOf('/')+1));
-        if (create==null) { noteExport("Android's local Files picker is unavailable."); return; }
+        if (create==null) { noteExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_android_s_local_files_picker_is_unavailable)); return; }
         exportKey=selectedKey; exportDigest=saveDigest; updateSaveButton();
         try { startActivityForResult(create,CREATE_SMALI); }
-        catch (android.content.ActivityNotFoundException | SecurityException unavailable) { rejectExport("Android's local Files picker is unavailable."); }
+        catch (android.content.ActivityNotFoundException | SecurityException unavailable) { rejectExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_android_s_local_files_picker_is_unavailable)); }
     }
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
@@ -419,7 +419,7 @@ public final class DexViewerActivity extends Activity {
         if(request!=CREATE_SMALI || exportKey==null) return;
         if(result!=RESULT_OK) { clearExport(); return; }
         if(data==null || data.getData()==null || (data.getFlags()&Intent.FLAG_GRANT_WRITE_URI_PERMISSION)==0) {
-            rejectExport("Android did not return a writable new document."); return;
+            rejectExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_android_did_not_return_a_writable_new_document)); return;
         }
         exportDestination=data.getData();
         finishExportIfReady();
@@ -428,24 +428,24 @@ public final class DexViewerActivity extends Activity {
     private void finishExportIfReady() {
         if(exportDestination==null || saveBytes==null || !java.util.Objects.equals(exportKey,selectedKey)) return;
         if(exportDigest==null || !exportDigest.equals(saveDigest)) {
-            rejectExport("The selected Smali changed. Open it again before saving."); return;
+            rejectExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_the_selected_smali_changed_open_it_again_before)); return;
         }
         Uri uri=exportDestination;
         byte[] contents=saveBytes;
         clearExport();
         Context context=getApplicationContext();
         try { EXPORT.execute(() -> writeSmali(context,uri,contents)); }
-        catch(RejectedExecutionException busy) { noteExport("Another Smali save is finishing. Try again."); }
+        catch(RejectedExecutionException busy) { noteExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_another_smali_save_is_finishing_try_again)); }
     }
 
     private static void writeSmali(Context context,Uri destination,byte[] contents) {
         String response;
         try {
             SmaliDocumentExport.write(context,destination,contents);
-            response="Smali saved";
+            response=context.getString(R.string.dex_viewer_smali_saved);
         } catch (Exception failure) {
-            response=failure instanceof IOException && failure.getMessage()!=null ? failure.getMessage()
-                    : "Could not save Smali. The picker may have created an empty or partial document.";
+            response=failure instanceof IOException && failure.getMessage()!=null ? FailureText.display(context, failure.getMessage())
+                    : context.getString(R.string.dex_viewer_could_not_save_smali_the_picker_may_have);
         }
         String message=response;
         EXPORT_MAIN.post(() -> Toast.makeText(context,message,Toast.LENGTH_LONG).show());
@@ -461,8 +461,8 @@ public final class DexViewerActivity extends Activity {
 
     private void updateFindButton() {
         boolean opened = codePane != null && codePane.isFinding();
-        findCode.setText(opened ? "Close find" : "Find");
-        findCode.setContentDescription(opened ? "Close find" : "Find in Smali");
+        findCode.setText(opened ? DexViewerActivity.this.getString(R.string.dex_viewer_close_find) : DexViewerActivity.this.getString(R.string.dex_viewer_find));
+        findCode.setContentDescription(opened ? DexViewerActivity.this.getString(R.string.dex_viewer_close_find) : DexViewerActivity.this.getString(R.string.dex_viewer_find_in_smali));
     }
 
     private CharSequence colorize(String code) {
@@ -508,20 +508,20 @@ public final class DexViewerActivity extends Activity {
                 try { callback = task.run(); }
                 catch (Exception | StackOverflowError | OutOfMemoryError failure) {
                     String message = failure instanceof IOException && failure.getMessage() != null
-                            ? failure.getMessage() : failure instanceof OutOfMemoryError
-                            ? "This DEX needs more memory to inspect." : "Could not inspect this DEX data.";
+                            ? FailureText.display(DexViewerActivity.this, failure.getMessage()) : failure instanceof OutOfMemoryError
+                            ? DexViewerActivity.this.getString(R.string.dex_viewer_activity_detail_this_dex_needs_more_memory_to_inspect) : DexViewerActivity.this.getString(R.string.dex_viewer_activity_detail_could_not_inspect_this_dex_data);
                     callback = () -> showError(message);
                 }
                 Runnable result = callback;
                 if (!Thread.currentThread().isInterrupted())
                     main.post(() -> { if (!destroyed && !isFinishing() && generation == turn) result.run(); });
             });
-        } catch (RejectedExecutionException busy) { showError("The previous inspection is still finishing. Reopen this viewer to retry."); }
+        } catch (RejectedExecutionException busy) { showError(DexViewerActivity.this.getString(R.string.dex_viewer_the_previous_inspection_is_still_finishing_reopen_this)); }
     }
 
     private void showError(String message) {
-        if(exportKey!=null)rejectExport("Smali could not be reopened. Nothing was written.");
-        status.setText(showingCode ? "Smali is unavailable" : "DEX inspection unavailable");
+        if(exportKey!=null)rejectExport(DexViewerActivity.this.getString(R.string.dex_viewer_ui_smali_could_not_be_reopened_nothing_was_written));
+        status.setText(showingCode ? DexViewerActivity.this.getString(R.string.dex_viewer_smali_is_unavailable) : DexViewerActivity.this.getString(R.string.dex_viewer_dex_inspection_unavailable));
         content.removeAllViews();
         TextView explain = label(message, 15, theme.muted);
         explain.setPadding(dp(16),dp(16),dp(16),dp(16));

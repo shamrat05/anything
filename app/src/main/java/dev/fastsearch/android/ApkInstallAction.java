@@ -294,7 +294,7 @@ final class ApkInstallAction {
                 return;
             }
             if (closed || !snapshot.isFile() || expired(snapshot)) {
-                toast(activity, "The APK preview expired. Reopen it to install.");
+                toast(activity, activity.getString(R.string.apk_install_action_the_apk_preview_expired_reopen_it_to_install));
                 return;
             }
             Uri uri = new Uri.Builder().scheme("content").authority(BuildConfig.APPLICATION_ID + ".apk")
@@ -302,7 +302,7 @@ final class ApkInstallAction {
             try {
                 Intent intent = installerIntent(activity, uri);
                 if (intent == null) {
-                    toast(activity, "Android’s package installer is unavailable.");
+                    toast(activity, activity.getString(R.string.apk_install_action_android_s_package_installer_is_unavailable));
                     return;
                 }
                 // No persisted URI permission. The system installer retains its short-lived read
@@ -320,7 +320,7 @@ final class ApkInstallAction {
                     }, Math.max(0, CACHE_LIFETIME_MILLIS - (System.currentTimeMillis() - staged.lastModified())));
                 }
             } catch (ActivityNotFoundException | SecurityException unavailableInstaller) {
-                toast(activity, "Android could not open the installer. Check your device’s installation settings.");
+                toast(activity, activity.getString(R.string.apk_install_action_android_could_not_open_the_installer_check_your));
             }
         }
 

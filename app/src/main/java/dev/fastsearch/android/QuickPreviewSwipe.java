@@ -74,8 +74,8 @@ final class QuickPreviewSwipe extends FrameLayout {
 
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
         super.onInitializeAccessibilityNodeInfo(info);
-        if(previous!=null)info.addAction(new AccessibilityNodeInfo.AccessibilityAction(PREVIOUS,"Previous file"));
-        if(next!=null)info.addAction(new AccessibilityNodeInfo.AccessibilityAction(NEXT,"Next file"));
+        if(previous!=null)info.addAction(new AccessibilityNodeInfo.AccessibilityAction(PREVIOUS,QuickPreviewSwipe.this.getContext().getString(R.string.quick_preview_swipe_detail_previous_file)));
+        if(next!=null)info.addAction(new AccessibilityNodeInfo.AccessibilityAction(NEXT,QuickPreviewSwipe.this.getContext().getString(R.string.quick_preview_swipe_detail_next_file)));
     }
 
     @Override public boolean performAccessibilityAction(int action,Bundle args){

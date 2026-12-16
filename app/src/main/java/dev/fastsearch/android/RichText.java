@@ -28,7 +28,7 @@ final class RichText {
     private static final class SafeLink extends URLSpan {
         SafeLink(String url){super(url.trim());}
         @Override public void onClick(android.view.View view){try{view.getContext().startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(getURL())));}
-            catch(android.content.ActivityNotFoundException|SecurityException unavailable){android.widget.Toast.makeText(view.getContext(),"No app can open this link",android.widget.Toast.LENGTH_SHORT).show();}}
+            catch(android.content.ActivityNotFoundException|SecurityException unavailable){android.widget.Toast.makeText(view.getContext(),view.getContext().getString(R.string.rich_text_no_app_can_open_this_link),android.widget.Toast.LENGTH_SHORT).show();}}
     }
     private static final class Renderer extends AbstractVisitor {
         final SpannableStringBuilder out=new SpannableStringBuilder();

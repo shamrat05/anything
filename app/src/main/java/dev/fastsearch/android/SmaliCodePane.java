@@ -62,13 +62,13 @@ final class SmaliCodePane extends LinearLayout {
         find.setTextSize(16);
         find.setTextColor(theme.ink);
         find.setHintTextColor(theme.muted);
-        find.setHint("Find in Smali");
+        find.setHint(context.getString(R.string.smali_code_pane_find_in_smali));
         find.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         find.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         find.setFilters(new InputFilter[] { new InputFilter.LengthFilter(SmaliFind.MAX_QUERY) });
         row.addView(find, new LinearLayout.LayoutParams(0,dp(49),1));
-        previous = arrow(context, "↑", "Previous match", theme.accent, () -> step(-1));
-        next = arrow(context, "↓", "Next match", theme.accent, () -> step(1));
+        previous = arrow(context, "↑", context.getString(R.string.smali_code_pane_detail_previous_match), theme.accent, () -> step(-1));
+        next = arrow(context, "↓", context.getString(R.string.smali_code_pane_detail_next_match), theme.accent, () -> step(1));
         row.addView(previous, new LinearLayout.LayoutParams(dp(48),dp(48)));
         row.addView(next, new LinearLayout.LayoutParams(dp(48),dp(48)));
         findPanel.addView(row, new LinearLayout.LayoutParams(-1,-2));
@@ -259,7 +259,7 @@ final class SmaliCodePane extends LinearLayout {
         boolean has = hits.length > 0;
         next.setEnabled(has); previous.setEnabled(has);
         if (!has) {
-            count.setText(query.isEmpty() ? "Type text to find a match" : "No matches");
+            count.setText(query.isEmpty() ? SmaliCodePane.this.getContext().getString(R.string.smali_code_pane_type_text_to_find_a_match) : SmaliCodePane.this.getContext().getString(R.string.smali_code_pane_no_matches));
             return;
         }
         if (wanted != null) current = Math.max(0,Math.min(wanted,hits.length-1));

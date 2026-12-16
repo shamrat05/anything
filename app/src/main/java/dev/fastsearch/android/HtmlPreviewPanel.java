@@ -120,7 +120,7 @@ final class HtmlPreviewPanel extends LinearLayout {
         value.setTextSize(15);value.setTypeface(Typeface.MONOSPACE);value.setTextIsSelectable(true);
         value.setPadding(dp(12),dp(10),dp(12),dp(24));FileViewerActivity.simpleTextLayout(value);
         Runnable bind=()->{
-            if(model==null)value.setText(text.text.isEmpty()?"This file is empty.":text.text);
+            if(model==null)value.setText(text.text.isEmpty()?HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_this_file_is_empty):text.text);
             else value.setText(CodePreviewStyle.style(model,theme.dark,theme.muted,dp(46),dp(9),
                     Math.max(1,Math.round(value.getPaint().measureText("    ")))));
         };
@@ -195,7 +195,7 @@ final class HtmlPreviewPanel extends LinearLayout {
                 }
             };
             web=pageView;
-            pageView.setContentDescription("Rendered local HTML");
+            pageView.setContentDescription(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_rendered_local_html));
             android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(pageView,false);
             WebSettings settings=pageView.getSettings();
             settings.setJavaScriptEnabled(false);
@@ -254,7 +254,7 @@ final class HtmlPreviewPanel extends LinearLayout {
                 }
                 @Override public WebResourceResponse shouldInterceptRequest(WebView view,String url){return blocked();}
                 @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
-                    if(web==view){destroyWeb();content.removeAllViews();message("HTML preview paused. Switch to Code to read the source.");}
+                    if(web==view){destroyWeb();content.removeAllViews();message(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_ui_html_preview_paused_switch_to_code_to_read));}
                     return true;
                 }
             });
@@ -273,7 +273,7 @@ final class HtmlPreviewPanel extends LinearLayout {
             mountWeb();
             pageView.loadDataWithBaseURL(previewUrl,shown.html,"text/html","UTF-8",previewUrl);
         } catch(RuntimeException unavailable){
-            destroyWeb();content.removeAllViews();message("HTML rendering needs Android System WebView. Code is still available.");
+            destroyWeb();content.removeAllViews();message(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_ui_html_rendering_needs_android_system_web_view_code));
         }
     }
     private static Uri uriOrNull(String url){return url==null?null:Uri.parse(url);}
@@ -310,10 +310,9 @@ final class HtmlPreviewPanel extends LinearLayout {
         if(consent!=null)return;
         File folder=new File(source).getParentFile();
         if(folder==null)return;
-        consent=new AlertDialog.Builder(getContext()).setTitle("Use folder assets?")
-                .setMessage("Read supported styles, images, fonts and small media referenced from “"+folder.getName()
-                        +"” and its subfolders for this preview. Scripts, links outside the page, and the network stay off.")
-                .setNegativeButton("Cancel",null).setPositiveButton("Use folder",(dialog,which)->loadAssets()).create();
+        consent=new AlertDialog.Builder(getContext()).setTitle(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_use_folder_assets))
+                .setMessage(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_read_supported_styles_images_fonts_and_small_media, folder.getName()))
+                .setNegativeButton(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_cancel),null).setPositiveButton(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_use_folder),(dialog,which)->loadAssets()).create();
         consent.setOnDismissListener(dialog->consent=null);consent.show();
     }
 
@@ -337,8 +336,8 @@ final class HtmlPreviewPanel extends LinearLayout {
                     if(closed||turn!=request)return;
                     pending=null;
                     if(ready==null) {
-                        status.setText(opened?"Folder assets took too long. Keeping the offline preview."
-                                :"Folder assets aren’t accessible through the standard file view.");
+                        status.setText(opened?HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_folder_assets_took_too_long_keeping_the_offline)
+                                :HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_folder_assets_aren_t_accessible_through_the_standard));
                         return;
                     }
                     folderEnabled=true;page=ready;

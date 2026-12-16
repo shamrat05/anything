@@ -28,7 +28,7 @@ final class FileProperties {
     }
 
     static AppSheet show(Activity host, FileEntry entry, String path, FileIndex fileIndex) {
-        AppSheet sheet = new AppSheet(host, "Properties");
+        AppSheet sheet = new AppSheet(host, host.getString(R.string.file_properties_properties));
         UiTheme theme = sheet.theme;
         sheet.content.setPadding(0,0,0,sheet.dp(4));
         LinearLayout summary = new LinearLayout(host);
@@ -52,27 +52,27 @@ final class FileProperties {
         if (Build.VERSION.SDK_INT >= 28) name.setAccessibilityHeading(true);
         name.setTextIsSelectable(true);
         title.addView(name);
-        title.addView(sheet.text(StorageMapView.typeLabel(entry),12,theme.muted));
+        title.addView(sheet.text(StorageMapView.typeLabel(host,entry),12,theme.muted));
         sheet.content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
 
         String size = entry.directory ? "Calculating…"
-                : entry.size < 0 ? "Unavailable" : Formatter.formatFileSize(host,entry.size);
+                : entry.size < 0 ? host.getString(R.string.file_properties_detail_unavailable) : Formatter.formatFileSize(host,entry.size);
         String modified = entry.modified > 0 ? DateFormat.getDateTimeInstance(
-                DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(entry.modified)) : "Unavailable";
+                DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(entry.modified)) : host.getString(R.string.file_properties_detail_unavailable);
         LinearLayout stats = new LinearLayout(host);
         stats.setPadding(0,sheet.dp(10),0,sheet.dp(5));
-        LinearLayout sizeField=field(sheet,"Size",size);
+        LinearLayout sizeField=field(sheet,host.getString(R.string.file_properties_size),size);
         TextView sizeValue=(TextView)sizeField.getChildAt(1);
         stats.addView(sizeField,new LinearLayout.LayoutParams(0,-2,1f));
         LinearLayout.LayoutParams modifiedSize = new LinearLayout.LayoutParams(0,-2,1.4f);
         modifiedSize.setMarginStart(sheet.dp(10));
-        stats.addView(field(sheet,"Modified",modified),modifiedSize);
+        stats.addView(field(sheet,host.getString(R.string.file_properties_modified),modified),modifiedSize);
         sheet.content.addView(stats,new LinearLayout.LayoutParams(-1,-2));
 
         boolean canCopy = path != null && !path.isEmpty();
-        LinearLayout location = field(sheet,"Location",canCopy ? path : "Unavailable");
+        LinearLayout location = field(sheet,host.getString(R.string.file_properties_location),canCopy ? path : host.getString(R.string.file_properties_unavailable));
         if (canCopy) {
-            TextView copy = sheet.text("Copy path",13,theme.accent);
+            TextView copy = sheet.text(host.getString(R.string.file_properties_copy_path),13,theme.accent);
             copy.setMinHeight(sheet.dp(48));
             copy.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
             copy.setPaddingRelative(sheet.dp(6),0,sheet.dp(6),0);
@@ -81,13 +81,13 @@ final class FileProperties {
             copy.setOnClickListener(v -> {
                 ClipboardManager clipboard = host.getSystemService(ClipboardManager.class);
                 if (clipboard == null) return;
-                clipboard.setPrimaryClip(ClipData.newPlainText("File path",path));
-                if (Build.VERSION.SDK_INT < 33) Toast.makeText(host,"Path copied",Toast.LENGTH_SHORT).show();
+                clipboard.setPrimaryClip(ClipData.newPlainText(host.getString(R.string.file_properties_ui_file_path),path));
+                if (Build.VERSION.SDK_INT < 33) Toast.makeText(host,host.getString(R.string.file_properties_path_copied),Toast.LENGTH_SHORT).show();
             });
             location.addView(copy,new LinearLayout.LayoutParams(-2,-2));
         }
         sheet.content.addView(location,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout association=field(sheet,"Associated app","");
+        LinearLayout association=field(sheet,host.getString(R.string.file_properties_associated_app),"");
         association.setVisibility(android.view.View.GONE);
         sheet.content.addView(association,new LinearLayout.LayoutParams(-1,-2));
         sheet.show();
@@ -99,7 +99,7 @@ final class FileProperties {
                 if(badge==null||!sheet.isShowing()||host.isDestroyed())return;
                 boolean folder=badge.source==AppFileOwners.Source.APP_FOLDER;
                 TextView caption=(TextView)association.getChildAt(0), value=(TextView)association.getChildAt(1);
-                caption.setText(folder?"Associated app":"Media contributor");
+                caption.setText(folder?host.getString(R.string.file_properties_associated_app):host.getString(R.string.file_properties_media_contributor));
                 value.setText(host.getString(R.string.ui_three_lines,badge.label,badge.packageName,
                         host.getString(folder?R.string.release_app_folder_association:R.string.release_media_association)));
                 value.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);

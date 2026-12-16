@@ -46,10 +46,10 @@ final class EpubReaderPanel extends LinearLayout {
         bookTitle.setMaxLines(2);bookTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(Build.VERSION.SDK_INT>=28)bookTitle.setAccessibilityHeading(true);
         bookTitle.setPadding(dp(16),dp(12),dp(16),0);addView(bookTitle,new LayoutParams(-1,-2));
-        summary=label("Chapter "+(page.index+1)+" of "+page.chapters.size()+" · Text view",13);
+        summary=label(owner.getString(R.string.epub_reader_panel_chapter_of_text_view, (page.index+1), page.chapters.size()),13);
         summary.setPadding(dp(16),dp(4),dp(16),dp(4));addView(summary,new LayoutParams(-1,-2));
         if(pictures==null||pictures.isEmpty()){
-            TextView body=paragraph(page.chapterIssue!=null?page.chapterIssue:page.text.isEmpty()?"No readable text in this chapter.":page.text,textSize);
+            TextView body=paragraph(page.chapterIssue!=null?page.chapterIssue:page.text.isEmpty()?owner.getString(R.string.epub_reader_panel_detail_no_readable_text_in_this_chapter):page.text,textSize);
             scroll=scroller.make(body);scroll.setFillViewport(true);scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
         }else{
             LinearLayout story=new LinearLayout(owner);story.setOrientation(VERTICAL);
@@ -67,21 +67,21 @@ final class EpubReaderPanel extends LinearLayout {
                 offset=Math.max(at,Math.min(page.text.length(),picture.source.end));
             }
             appendParagraph(story,offset,page.text.length(),textSize);
-            if(story.getChildCount()==0)story.addView(paragraph("No readable text in this chapter.",textSize),new LayoutParams(-1,-2));
+            if(story.getChildCount()==0)story.addView(paragraph(owner.getString(R.string.epub_reader_panel_detail_no_readable_text_in_this_chapter),textSize),new LayoutParams(-1,-2));
             scroll=scroller.make(paragraphs.toArray(new TextView[0]));scroll.setFillViewport(true);
             scroll.addView(story,new ScrollView.LayoutParams(-1,-2));
         }
         addView(scroll,new LayoutParams(-1,0,1));
         LinearLayout dock=new LinearLayout(owner);dock.setGravity(Gravity.CENTER_VERTICAL);
         dock.setPadding(dp(6),0,dp(6),dp(4));
-        Button back=button("Previous",()->jump.accept(page.index-1));back.setEnabled(page.index>0);
-        back.setContentDescription("Previous chapter");
-        Button contents=button("Contents",this::contents);contents.setContentDescription("Chapter contents");
-        Button next=button("Next",()->jump.accept(page.index+1));next.setEnabled(page.index+1<page.chapters.size());
-        next.setContentDescription("Next chapter");
+        Button back=button(owner.getString(R.string.epub_reader_panel_previous),()->jump.accept(page.index-1));back.setEnabled(page.index>0);
+        back.setContentDescription(owner.getString(R.string.epub_reader_panel_previous_chapter));
+        Button contents=button(owner.getString(R.string.epub_reader_panel_contents),this::contents);contents.setContentDescription(owner.getString(R.string.epub_reader_panel_chapter_contents));
+        Button next=button(owner.getString(R.string.epub_reader_panel_next),()->jump.accept(page.index+1));next.setEnabled(page.index+1<page.chapters.size());
+        next.setContentDescription(owner.getString(R.string.epub_reader_panel_next_chapter));
         dock.addView(back,new LayoutParams(0,dp(50),1));dock.addView(contents,new LayoutParams(0,dp(50),1));
         dock.addView(next,new LayoutParams(0,dp(50),1));addView(dock,new LayoutParams(-1,-2));
-        Button style=button("Reading appearance",this::style);addView(style,new LayoutParams(-1,dp(48)));
+        Button style=button(owner.getString(R.string.epub_reader_panel_reading_appearance),this::style);addView(style,new LayoutParams(-1,dp(48)));
         applyAppearance();
     }
     private void appendParagraph(LinearLayout story,int from,int to,int size){
@@ -102,7 +102,7 @@ final class EpubReaderPanel extends LinearLayout {
     }
     void setReadingSize(int value){for(TextView paragraph:paragraphs)paragraph.setTextSize(value);}
     private void contents(){
-        AppSheet sheet=new AppSheet(owner,"Contents",true);
+        AppSheet sheet=new AppSheet(owner,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contents),true);
         activeSheet.accept(sheet);
         ListView chapters=new ListView(owner);
         chapters.setDividerHeight(dp(1));
@@ -115,7 +115,7 @@ final class EpubReaderPanel extends LinearLayout {
                 row.setMinHeight(dp(52));row.setPadding(dp(16),dp(8),dp(16),dp(8));row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
                 String title=page.chapters.get(i).title;
                 row.setText(i==page.index?owner.getString(R.string.release_selected_chapter,title):title);
-                row.setContentDescription("Chapter "+(i+1)+", "+title+(i==page.index?", current chapter":""));
+                row.setContentDescription(row.getContext().getString(R.string.epub_reader_panel_chapter, (i+1), title, (i==page.index?", current chapter":"")));
                 return row;
             }
         });
@@ -124,20 +124,20 @@ final class EpubReaderPanel extends LinearLayout {
         sheet.show();chapters.setSelection(page.index);
     }
     private void style(){
-        AppSheet sheet=new AppSheet(owner,"Reading appearance");
+        AppSheet sheet=new AppSheet(owner,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_reading_appearance));
         activeSheet.accept(sheet);
-        sheet.content.addView(sheet.text("Reflowed text and supported local images · No fixed layout or active content.",14,sheet.theme.muted));
+        sheet.content.addView(sheet.text(EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_reflowed_text_and_supported_local_images_no_fixed),14,sheet.theme.muted));
         LinearLayout size=new LinearLayout(owner);
-        Button less=button("Smaller text",()->resize.accept(-1)),more=button("Larger text",()->resize.accept(1));
+        Button less=button(EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_smaller_text),()->resize.accept(-1)),more=button(EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_larger_text),()->resize.accept(1));
         size.addView(less,new LayoutParams(0,dp(50),1));size.addView(more,new LayoutParams(0,dp(50),1));
         sheet.content.addView(size);
-        option(sheet,"Font: System sans serif",()->setFont(0));
-        option(sheet,"Font: Serif",()->setFont(1));
-        option(sheet,"Contrast: Follow app",()->setPalette(0));
-        option(sheet,"Contrast: Light",()->setPalette(1));
-        option(sheet,"Contrast: Sepia",()->setPalette(2));
-        option(sheet,"Contrast: Dark",()->setPalette(3));
-        sheet.action("Done",true,false,null);sheet.show();
+        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_font_system_sans_serif),()->setFont(0));
+        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_font_serif),()->setFont(1));
+        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contrast_follow_app),()->setPalette(0));
+        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contrast_light),()->setPalette(1));
+        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contrast_sepia),()->setPalette(2));
+        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contrast_dark),()->setPalette(3));
+        sheet.action(EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_done),true,false,null);sheet.show();
     }
     private void option(AppSheet sheet,String caption,Runnable run){
         Button choice=button(caption,run);choice.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);

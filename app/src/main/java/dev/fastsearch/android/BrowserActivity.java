@@ -3293,7 +3293,7 @@ public class BrowserActivity extends Activity {
         }
         if(!addresses.isEmpty()){
             ClipboardManager clipboard=getSystemService(ClipboardManager.class);
-            if(clipboard!=null)clipboard.setPrimaryClip(ClipData.newPlainText("Tab links",String.join("\n",addresses)));
+            if(clipboard!=null)clipboard.setPrimaryClip(ClipData.newPlainText(BrowserActivity.this.getString(R.string.browser_ui_tab_links),String.join("\n",addresses)));
         }
     }
 
@@ -3494,7 +3494,7 @@ public class BrowserActivity extends Activity {
             }else{
                 ClipboardManager clipboard=getSystemService(ClipboardManager.class);
                 if(clipboard==null)return;
-                ClipData clip=ClipData.newPlainText("Page link",page.url);
+                ClipData clip=ClipData.newPlainText(BrowserActivity.this.getString(R.string.browser_ui_page_link),page.url);
                 PersistableBundle metadata=new PersistableBundle();
                 metadata.putBoolean("android.content.extra.IS_SENSITIVE",true);
                 clip.getDescription().setExtras(metadata);

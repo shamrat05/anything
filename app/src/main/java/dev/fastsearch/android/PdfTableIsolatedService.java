@@ -59,9 +59,9 @@ public final class PdfTableIsolatedService extends Service {
                 if(pages<1||pages>4096||page<0||page>=pages)throw new IOException("This PDF page is outside the supported range.");
                 reply=pack(source.read(page),pages);
             }
-        }catch(SecurityException denied){reply=error("Locked or protected PDF files cannot be converted.");}
-        catch(IOException refused){reply=error(refused.getMessage()==null?"The selected PDF page could not be read.":refused.getMessage());}
-        catch(Exception|LinkageError refused){reply=error("This PDF or Android's text analysis is unsupported.");}
+        }catch(SecurityException denied){reply=error(PdfTableIsolatedService.this.getString(R.string.pdf_table_isolated_service_ui_locked_or_protected_pdf_files_cannot_be_converted));}
+        catch(IOException refused){reply=error(refused.getMessage()==null?PdfTableIsolatedService.this.getString(R.string.pdf_table_isolated_service_ui_the_selected_pdf_page_could_not_be_read):refused.getMessage());}
+        catch(Exception|LinkageError refused){reply=error(PdfTableIsolatedService.this.getString(R.string.pdf_table_isolated_service_ui_this_pdf_or_android_s_text_analysis_is));}
         finally{inNativeJob=false;lifecycle.removeCallbacks(deadline);}
         if(message.replyTo!=null)try{
             Message answer=Message.obtain();answer.what=RESULT;answer.arg1=message.arg1;answer.arg2=message.arg2;

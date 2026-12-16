@@ -34,7 +34,7 @@ final class LoadingSkeleton extends View {
 
     LoadingSkeleton(Context context, int style) {
         super(context); this.style = style;
-        theme=UiTheme.resolve(context);setBackgroundColor(theme.surface); setContentDescription("Loading");
+        theme=UiTheme.resolve(context);setBackgroundColor(theme.surface); setContentDescription(context.getString(R.string.loading_skeleton_loading));
         brandMark=context.getDrawable(R.drawable.ic_launcher_foreground);
         brandTitle=getResources().getFont(R.font.inter_medium);
         brandCaption=getResources().getFont(R.font.inter_regular);
@@ -102,6 +102,6 @@ final class LoadingSkeleton extends View {
         canvas.drawText(getContext().getString(R.string.app_name),x,y+dp(64),paint);
         paint.setTypeface(brandCaption);
         paint.setTextSize(dp(14));
-        canvas.drawText("Find files by name, across folders.",x,y+dp(88),paint);
+        canvas.drawText(LoadingSkeleton.this.getContext().getString(R.string.loading_skeleton_detail_find_files_by_name_across_folders),x,y+dp(88),paint);
     }
 }

@@ -46,13 +46,13 @@ public final class PdfTextIsolatedService extends Service {
                 reply=pack(PdfNativeText.extract(input,range));
             }
         }catch(SecurityException denied){
-            reply=error("Locked or unsupported protected PDFs are not converted.");
+            reply=error(PdfTextIsolatedService.this.getString(R.string.pdf_text_isolated_service_ui_locked_or_unsupported_protected_pdfs_are_not_converted));
         }catch(IOException refused){
-            reply=error(refused.getMessage()==null?"The PDF could not be read.":refused.getMessage());
+            reply=error(refused.getMessage()==null?PdfTextIsolatedService.this.getString(R.string.pdf_text_isolated_service_ui_the_pdf_could_not_be_read):refused.getMessage());
         }catch(OutOfMemoryError exhausted){
-            reply=error("The private PDF reader ran out of memory. Try a smaller PDF.");
+            reply=error(PdfTextIsolatedService.this.getString(R.string.pdf_text_isolated_service_ui_the_private_pdf_reader_ran_out_of_memory));
         }catch(Exception|LinkageError refused){
-            reply=error("This PDF or Android's text extraction is unsupported.");
+            reply=error(PdfTextIsolatedService.this.getString(R.string.pdf_text_isolated_service_ui_this_pdf_or_android_s_text_extraction_is));
         }
         Message answer=Message.obtain();answer.what=RESULT;answer.arg1=incoming.arg1;answer.arg2=incoming.what;answer.setData(reply);
         if(incoming.replyTo!=null)try{incoming.replyTo.send(answer);}catch(RemoteException canceled){/* caller closed */}

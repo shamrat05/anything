@@ -35,16 +35,16 @@ final class ArchiveTextEditor {
                          Consumer<AppSheet> dismissed, Runnable preview, Runnable reloaded) {
         Context context = activity.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
-        AppSheet sheet = new AppSheet(activity, "Edit ZIP text");
+        AppSheet sheet = new AppSheet(activity, activity.getString(R.string.archive_text_editor_edit_zip_text));
         TextView memberLabel = sheet.text(ZipDirectory.safeLabel(member), 14, sheet.theme.ink);
         memberLabel.setMaxLines(2); sheet.content.addView(memberLabel);
-        TextView description = sheet.text("Saving keeps the previous ZIP as a backup beside it.", 13, sheet.theme.muted);
+        TextView description = sheet.text(activity.getString(R.string.archive_text_editor_saving_keeps_the_previous_zip_as_a_backup), 13, sheet.theme.muted);
         description.setPadding(0, sheet.dp(5), 0, sheet.dp(9)); sheet.content.addView(description);
-        TextView status = sheet.text("Checking the archive…", 13, sheet.theme.muted);
+        TextView status = sheet.text(activity.getString(R.string.archive_text_editor_checking_the_archive), 13, sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
         EditText editor = new EditText(activity);
-        editor.setContentDescription("ZIP text content");
+        editor.setContentDescription(activity.getString(R.string.archive_text_editor_zip_text_content));
         editor.setTextColor(sheet.theme.ink);
         editor.setTypeface(Typeface.MONOSPACE);
         editor.setTextSize(14);
@@ -67,8 +67,8 @@ final class ArchiveTextEditor {
         });
         sheet.content.addView(editor, new LinearLayout.LayoutParams(-1, -2));
         sheet.content.setFocusableInTouchMode(true); sheet.content.requestFocus();
-        Button previewButton = sheet.action("Preview", false, false, null);
-        Button save = sheet.action("Save ZIP", true, false, null);
+        Button previewButton = sheet.action(activity.getString(R.string.archive_text_editor_preview), false, false, null);
+        Button save = sheet.action(activity.getString(R.string.archive_text_editor_save_zip), true, false, null);
         save.setEnabled(false);
         sheet.setCanceledOnTouchOutside(false);
         ArchiveEditedCopy.Draft[] current = new ArchiveEditedCopy.Draft[1];
@@ -93,7 +93,7 @@ final class ArchiveTextEditor {
                         save.setOnClickListener(view -> save(context, worker, main, sheet, editor, status, save, draft, false, busy, reloaded));
                     });
                 } catch (Exception failure) {
-                    main.post(() -> { if (sheet.isShowing()) status.setText(reason(failure, "This ZIP text can't be edited here.")); });
+                    main.post(() -> { if (sheet.isShowing()) status.setText(reason(context,failure, context.getString(R.string.zip_editor_this_zip_text_can_t_be_edited_here))); });
                 }
             });
         } catch (RejectedExecutionException unavailable) {
@@ -115,9 +115,9 @@ final class ArchiveTextEditor {
             if (next != null) next.run();
         };
         if (draft != null && !draft.text.contentEquals(editor.getText())) {
-            new android.app.AlertDialog.Builder(activity).setTitle("Discard ZIP changes?")
-                    .setNegativeButton("Keep editing", null)
-                    .setPositiveButton("Discard", (dialog, which) -> commit.run()).show();
+            new android.app.AlertDialog.Builder(activity).setTitle(activity.getString(R.string.archive_text_editor_discard_zip_changes))
+                    .setNegativeButton(activity.getString(R.string.archive_text_editor_keep_editing), null)
+                    .setPositiveButton(activity.getString(R.string.archive_text_editor_discard), (dialog, which) -> commit.run()).show();
         } else commit.run();
     }
 
@@ -138,8 +138,8 @@ final class ArchiveTextEditor {
                     try { FileIndex.get(context).reconcilePaths(copy ? Collections.singletonList(output)
                             : java.util.Arrays.asList(output, replacement.backup)); }
                     catch (RuntimeException unavailable) { /* The archive is already saved. */ }
-                    String message = copy ? "Saved " + new File(output).getName() + " beside the original."
-                            : "ZIP saved. Backup: " + new File(replacement.backup).getName();
+                    String message = copy ? context.getString(R.string.zip_editor_saved,new File(output).getName())
+                            : context.getString(R.string.zip_editor_backup,new File(replacement.backup).getName());
                     main.post(() -> {
                         busy[0] = false;
                         Toast.makeText(context, message, Toast.LENGTH_LONG).show();
@@ -149,7 +149,7 @@ final class ArchiveTextEditor {
                 } catch (Exception failure) {
                     main.post(() -> {
                         busy[0] = false;
-                        String message = reason(failure, "The ZIP save did not finish.");
+                        String message = reason(context,failure, context.getString(R.string.zip_editor_the_zip_save_did_not_finish));
                         if (sheet.isShowing()) {
                             status.setText(message); save.setEnabled(true); editor.setEnabled(true);
                             if (!copy && failure instanceof ArchiveEditedCopy.DirectUnavailable) {
@@ -168,8 +168,8 @@ final class ArchiveTextEditor {
         }
     }
 
-    private static String reason(Exception failure, String fallback) {
-        String message = failure instanceof IOException ? failure.getMessage() : null;
+    private static String reason(Context context,Exception failure, String fallback) {
+        String message = failure instanceof IOException ? FailureText.display(context, failure.getMessage()) : null;
         return message == null || message.isEmpty() ? fallback : message;
     }
 }

@@ -426,9 +426,7 @@ final class BrowserTorrentReceiveRuntimeSheet {
                         if (exporting != null) {
                             boolean maybePublished = cancelExport();
                             exportOutcomeShown = true;
-                            notice(maybePublished ? "The QA Downloads confirmation is uncertain. Check the reviewed"
-                                    + " folder before attempting another copy." : "The private receipt was revoked."
-                                    + " No final Downloads publish was started.");
+                            notice(maybePublished ? Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_qa_downloads_confirmation_is_uncertain_check_the) : Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_private_receipt_was_revoked_no_final_downloads));
                         } else if (!exportOutcomeShown) {
                             notice(str(R.string.browser_torrent_direct_runtime_run_failed));
                         }
@@ -450,20 +448,20 @@ final class BrowserTorrentReceiveRuntimeSheet {
                 line(str(R.string.browser_torrent_direct_runtime_file, String.join("/", file.originalPath), size(file.bytes)));
                 if (file.bytes <= BrowserTorrentRuntimeOneFileExport.MAX_BYTES
                         && runtime != null && runtime.canReviewDownloads(receiving)) {
-                    button("Review QA Downloads copy of file #" + file.index,
+                    button(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_review_qa_downloads_copy_of_file, file.index),
                             () -> reviewDownloads(receipt, file.index));
                 }
             }
             BrowserTorrentReceiveRuntime.SeedSource seed = runtime == null || receiving == null
                     ? null : runtime.completeSeedSource(receiving);
-            if (seed != null) button("Review one separate complete-fixture QA seed upload",
+            if (seed != null) button(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_review_one_separate_complete_fixture_qa_seed_upload),
                     () -> openCompleteSeed(seed));
             button(str(R.string.browser_torrent_direct_runtime_discard_close), this::close);
         }
 
         private void openCompleteSeed(BrowserTorrentReceiveRuntime.SeedSource seed) {
             if (!showing() || !seed.available()) {
-                notice("The complete private receipt is no longer available for QA seed review.");
+                notice(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_complete_private_receipt_is_no_longer_available));
                 return;
             }
             try {
@@ -476,7 +474,7 @@ final class BrowserTorrentReceiveRuntimeSheet {
             } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
                 // Never link or expose the seed engine in the normal app.
             }
-            notice("The optional QA seed review is unavailable. No upload was started.");
+            notice(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_optional_qa_seed_review_is_unavailable_no));
         }
 
         private void reviewDownloads(BrowserTorrentPrivateStagingSink.Receipt receipt, int index) {
@@ -492,8 +490,8 @@ final class BrowserTorrentReceiveRuntimeSheet {
                 code(review.name);
                 line("Closing the sheet or losing the live receipt cancels before final publication."
                         + " It does not undo any publication already started. No automatic retry.");
-                CheckBox confirmed = confirm("I approve this one verified file being copied to Downloads.");
-                Button save = button("Save this one verified file", () -> {
+                CheckBox confirmed = confirm(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_i_approve_this_one_verified_file_being_copied));
+                Button save = button(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_save_this_one_verified_file), () -> {
                     if (!confirmed.isChecked()) return;
                     try {
                         BrowserTorrentRuntimeOneFileExport.Permit permit =
@@ -502,20 +500,19 @@ final class BrowserTorrentReceiveRuntimeSheet {
                                                 .SAVE_EXACT_ONE_VERIFIED_QA_FILE_TO_DOWNLOADS);
                         runExport(permit);
                     } catch (IOException | RuntimeException revoked) {
-                        notice("The one-file approval expired or the receipt is no longer live."
-                                + " No final Downloads publish was started.");
+                        notice(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_one_file_approval_expired_or_the_receipt));
                     }
                 });
                 save.setEnabled(false);
                 confirmed.setOnCheckedChangeListener((view, checked) -> save.setEnabled(checked));
-                button("Back without saving", () -> {
+                button(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_back_without_saving), () -> {
                     BrowserTorrentPrivateStagingSink.Receipt current = runtime == null || receiving == null
                             ? null : runtime.privateReceipt(receiving);
                     if (current != null && receipt.transactionId.equals(current.transactionId)) showReceipt(current);
-                    else notice("The verified private receipt is no longer live.");
+                    else notice(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_verified_private_receipt_is_no_longer_live));
                 });
             } catch (IOException | RuntimeException revoked) {
-                notice("The selected sealed file is no longer eligible for the QA Downloads copy.");
+                notice(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_selected_sealed_file_is_no_longer_eligible));
             }
         }
 
@@ -523,7 +520,7 @@ final class BrowserTorrentReceiveRuntimeSheet {
             if (!showing() || exporting != null) { permit.cancel(); return; }
             exporting = permit;
             render("Verifying one QA Downloads copy", "No network is used. No other file will be copied.");
-            button("Cancel and close", this::close);
+            button(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_cancel_and_close), this::close);
             exportWorker = new FutureTask<>(() -> {
                 BrowserTorrentRuntimeOneFileExport.Result result = null;
                 try { result = BrowserTorrentRuntimeOneFileExport.exportOnce(app, permit); }
@@ -536,16 +533,14 @@ final class BrowserTorrentReceiveRuntimeSheet {
                 if (exporting != permit) return;
                 boolean maybePublished = cancelExport();
                 exportOutcomeShown = true;
-                if (showing()) notice(maybePublished ? "The final Downloads confirmation timed out."
-                        + " Check the reviewed folder before another copy." : "The QA copy was cancelled"
-                        + " before final publication.");
+                if (showing()) notice(maybePublished ? Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_final_downloads_confirmation_timed_out_check_the) : Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_qa_copy_was_cancelled_before_final_publication));
             };
             try {
                 READER.execute(exportWorker);
                 MAIN.postDelayed(exportDeadline, EXPORT_WAIT_MS);
             } catch (RejectedExecutionException busy) {
                 cancelExport();
-                notice("Another QA file operation is closing. No Downloads copy was started.");
+                notice(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_another_qa_file_operation_is_closing_no_downloads));
             }
         }
 
@@ -559,15 +554,13 @@ final class BrowserTorrentReceiveRuntimeSheet {
             exporting = null;
             exportOutcomeShown = true;
             if (result == null || !result.confirmed) {
-                notice(permit.beganPublication() ? "One QA Downloads copy could not be confirmed."
-                        + " Check the reviewed folder before retrying." : "The QA copy could not be verified"
-                        + " and did not start final publication.");
+                notice(permit.beganPublication() ? Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_one_qa_downloads_copy_could_not_be_confirmed) : Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_the_qa_copy_could_not_be_verified_and));
                 return;
             }
             render("Verified QA Downloads copy saved", size(result.bytes) + " verified.");
             line(BrowserTorrentRuntimeOneFileExport.FOLDER);
             code(result.filename);
-            button("Close QA receipt", this::close);
+            button(Sheet.this.activity.getString(R.string.browser_torrent_receive_runtime_sheet_close_qa_receipt), this::close);
         }
 
         /** Returns whether final publication may already have started. */

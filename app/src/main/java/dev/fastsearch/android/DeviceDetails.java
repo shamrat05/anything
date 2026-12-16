@@ -43,7 +43,7 @@ final class DeviceDetails {
                 || (result.domain == DeviceSearch.SMS && BuildConfig.SMS_ENABLED && DeviceSearch.hasSms(activity))) {
             return new DeviceDetails(activity, result, closed).show();
         }
-        Toast.makeText(activity, "Access is not enabled", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, activity.getString(R.string.device_details_access_is_not_enabled), Toast.LENGTH_SHORT).show();
         return null;
     }
 
@@ -63,14 +63,14 @@ final class DeviceDetails {
         this.activity = activity;
         this.result = result;
         boolean sms = result.domain == DeviceSearch.SMS;
-        sheet = new AppSheet(activity, sms ? "SMS conversation" : "Contact details", true);
+        sheet = new AppSheet(activity, sms ? activity.getString(R.string.device_details_sms_conversation) : activity.getString(R.string.device_details_contact_details), true);
         if (sheet.getWindow() != null) sheet.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
         TextView name = sheet.text(result.title, 22, sheet.theme.ink);
         name.setPadding(sheet.dp(12), sheet.dp(8), sheet.dp(12), sheet.dp(6));
         name.setMaxLines(3);
         sheet.content.addView(name, new LinearLayout.LayoutParams(-1, -2));
-        TextView notice = sheet.text(sms ? "On-device · read only · SMS text" : "From your device contacts", 13, sheet.theme.muted);
+        TextView notice = sheet.text(sms ? activity.getString(R.string.device_details_on_device_read_only_sms_text) : activity.getString(R.string.device_details_from_your_device_contacts), 13, sheet.theme.muted);
         notice.setPadding(sheet.dp(12), 0, sheet.dp(12), sheet.dp(8));
         sheet.content.addView(notice, new LinearLayout.LayoutParams(-1, -2));
 
@@ -82,11 +82,11 @@ final class DeviceDetails {
         sheet.content.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         if (sms) {
-            older = navigation("Older", -1);
-            newer = navigation("Newer", 1);
+            older = navigation(activity.getString(R.string.device_details_older), -1);
+            newer = navigation(activity.getString(R.string.device_details_newer), 1);
         } else {
             older = newer = null;
-            sheet.action("Open in Contacts", true, false, this::openContacts);
+            sheet.action(activity.getString(R.string.device_details_open_in_contacts), true, false, this::openContacts);
         }
         sheet.setOnDismissListener(dialog -> {
             closed = true;
@@ -110,7 +110,7 @@ final class DeviceDetails {
         button.setAllCaps(false);
         button.setText(title);
         button.setTextColor(sheet.theme.ink);
-        button.setContentDescription(title + " messages");
+        button.setContentDescription(DeviceDetails.this.activity.getString(R.string.device_details_messages, title));
         button.setOnClickListener(v -> loadThread(direction));
         sheet.actions.addView(button, new LinearLayout.LayoutParams(0, sheet.dp(48), 1));
         button.setEnabled(false);
@@ -118,7 +118,7 @@ final class DeviceDetails {
     }
 
     private void loadContact() {
-        replaceWithMessage("Loading contact details…");
+        replaceWithMessage(DeviceDetails.this.activity.getString(R.string.device_details_ui_loading_contact_details));
         try {
             work.execute(() -> {
                 Map<String, String> fields = new LinkedHashMap<>();
@@ -131,7 +131,7 @@ final class DeviceDetails {
                             ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE,
                             ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE,
                             ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE};
-                    String[] labels = {"Phone", "Email", "Organization", "Address"};
+                    String[] labels = {activity.getString(R.string.device_details_phone), activity.getString(R.string.device_details_email), activity.getString(R.string.device_details_organization), activity.getString(R.string.device_details_address)};
                     String clause = ContactsContract.Data.CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + " IN (?,?,?,?)";
                     String[] columns = {ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1};
                     try (Cursor rows = query(resolver, ContactsContract.Data.CONTENT_URI, columns, clause,
@@ -148,14 +148,14 @@ final class DeviceDetails {
                     }
                 } catch (Exception unavailable) {
                     // Do not echo provider exception messages or contact data to a log.
-                    if (!cancel.isCanceled()) main.post(() -> replaceIfOpen("Contact details couldn't be loaded."));
+                    if (!cancel.isCanceled()) main.post(() -> replaceIfOpen(activity.getString(R.string.device_details_contact_details_couldn_t_be_loaded)));
                     return;
                 }
                 if (!cancel.isCanceled()) main.post(() -> {
                     if (!isOpen()) return;
                     if (!DeviceSearch.hasContacts(activity)) { sheet.dismiss(); return; }
                     content.removeAllViews();
-                    if (fields.isEmpty()) { append("No phone, email, organization or address on this contact.", null, false); return; }
+                    if (fields.isEmpty()) { append(activity.getString(R.string.device_details_no_phone_email_organization_or_address_on_this_contact), null, false); return; }
                     for (Map.Entry<String, String> field : fields.entrySet())
                         append(field.getKey().substring(field.getValue().length() + 1), field.getValue(), false);
                 });
@@ -167,7 +167,7 @@ final class DeviceDetails {
         if (!DeviceSearch.hasContacts(activity) || result.uri == null) return;
         try { activity.startActivity(new Intent(Intent.ACTION_VIEW, result.uri)); }
         catch (RuntimeException unavailable) {
-            Toast.makeText(activity, "No contacts app available", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, DeviceDetails.this.activity.getString(R.string.device_details_no_contacts_app_available), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -186,7 +186,7 @@ final class DeviceDetails {
                 || !BuildConfig.SMS_ENABLED || !DeviceSearch.hasSms(activity)) return;
         SmsPage previous = page;
         setBusy(true);
-        replaceWithMessage("Loading messages…");
+        replaceWithMessage(DeviceDetails.this.activity.getString(R.string.device_details_ui_loading_messages));
         try {
             work.execute(() -> {
                 try {
@@ -228,7 +228,7 @@ final class DeviceDetails {
                     if (!cancel.isCanceled()) main.post(() -> {
                         if (!isOpen()) return;
                         page = null;
-                        replaceWithMessage("SMS couldn't be loaded. This device may restrict access.");
+                        replaceWithMessage(DeviceDetails.this.activity.getString(R.string.device_details_ui_sms_couldn_t_be_loaded_this_device_may));
                         setBusy(false);
                     });
                 }
@@ -284,8 +284,8 @@ final class DeviceDetails {
             String meta = direction(row.type);
             if (row.date > 0) meta += " · " + dates.format(new java.util.Date(row.date));
             boolean selected = Long.toString(row.id).equals(result.id);
-            if (selected) meta = "Opened message · " + meta;
-            TextView box = append(row.body.isEmpty() ? "No text" : row.body, meta, selected);
+            if (selected) meta = activity.getString(R.string.device_message_opened,meta);
+            TextView box = append(row.body.isEmpty() ? activity.getString(R.string.device_details_no_text) : row.body, meta, selected);
             if (selected) anchor = box;
         }
         TextView position = anchor;
@@ -296,15 +296,15 @@ final class DeviceDetails {
         setBusy(false);
     }
 
-    private static String direction(int type) {
+    private String direction(int type) {
         switch (type) {
-            case Sms.MESSAGE_TYPE_INBOX: return "Received";
-            case Sms.MESSAGE_TYPE_SENT: return "Sent";
-            case Sms.MESSAGE_TYPE_DRAFT: return "Draft";
+            case Sms.MESSAGE_TYPE_INBOX: return activity.getString(R.string.device_details_received);
+            case Sms.MESSAGE_TYPE_SENT: return activity.getString(R.string.device_details_sent);
+            case Sms.MESSAGE_TYPE_DRAFT: return activity.getString(R.string.device_details_draft);
             case Sms.MESSAGE_TYPE_OUTBOX:
-            case Sms.MESSAGE_TYPE_QUEUED: return "Pending";
-            case Sms.MESSAGE_TYPE_FAILED: return "Not sent";
-            default: return "SMS";
+            case Sms.MESSAGE_TYPE_QUEUED: return activity.getString(R.string.device_details_pending);
+            case Sms.MESSAGE_TYPE_FAILED: return activity.getString(R.string.device_details_not_sent);
+            default: return activity.getString(R.string.device_details_sms);
         }
     }
 

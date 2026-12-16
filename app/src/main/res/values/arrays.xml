@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- browser_transfer_ui -->
+    <string-array name="browser_transfer_ui_queue_categories">
+        <item>All</item>
+        <item>Active</item>
+        <item>Finished</item>
+        <item>Errors</item>
+    </string-array>
+    <string-array name="browser_transfer_ui_file_types">
+        <item>All types</item>
+        <item>Videos</item>
+        <item>Music</item>
+        <item>Subtitles</item>
+        <item>Photos</item>
+        <item>Documents</item>
+        <item>Archives</item>
+        <item>Apps</item>
+        <item>Torrents</item>
+        <item>Other</item>
+    </string-array>
+    <string-array name="browser_transfer_ui_sort_methods">
+        <item>Newest first</item>
+        <item>Filename</item>
+        <item>Largest first</item>
+    </string-array>
+    <!-- browser_workspace -->
+    <string-array name="browser_workspace_tips">
+        <item>Tap the address bar to find pinned sites and recent pages.</item>
+        <item>Try Pause or Resume on the transfer row. The three-dot menu has more actions.</item>
+        <item>Use the folder button in Downloads to browse saved files in Anything.</item>
+    </string-array>
+    <string-array name="browser_workspace_tutorial">
+        <item>Open the browser and enter an address or a search phrase.</item>
+        <item>Play a clip to find available media. Tap the numbered media button to choose a quality or subtitle.</item>
+        <item>Open Downloads to check progress. Tap a completed item to preview it.</item>
+        <item>For a direct file, open Downloads, tap Add, and review the link before starting.</item>
+    </string-array>
+    <!-- folder_scope_sizes -->
+    <string-array name="folder_scope_sort_options">
+        <item>Name A–Z</item>
+        <item>Name Z–A</item>
+        <item>Largest first</item>
+        <item>Smallest first</item>
+    </string-array>
+    <string-array name="cleaner_result_views" tools:ignore="MissingTranslation">
+        <item>"List"</item>
+        <item>"Compact list"</item>
+        <item>"Grid"</item>
+    </string-array>
+    <string-array name="cleaner_result_sorts" tools:ignore="MissingTranslation">
+        <item>"Scan order"</item>
+        <item>"Name (A–Z)"</item>
+        <item>"Largest first"</item>
+        <item>"Smallest first"</item>
+        <item>"Newest first"</item>
+        <item>"Oldest first"</item>
+        <item>"Folder"</item>
+    </string-array>
+    <string-array name="home_categories" tools:ignore="MissingTranslation">
+        <item>"Anything"</item>
+        <item>"Files"</item>
+        <item>"Folders"</item>
+        <item>"Audio"</item>
+        <item>"Documents"</item>
+        <item>"Executables"</item>
+        <item>"Photos"</item>
+        <item>"Videos"</item>
+        <item>"Archives"</item>
+        <item>"Apps"</item>
+        <item>"Contacts"</item>
+        <item>"SMS"</item>
+    </string-array>
+    <string-array name="viewer_control_timeout" tools:ignore="MissingTranslation">
+        <item>"After 3 seconds"</item>
+        <item>"After 5 seconds"</item>
+        <item>"After 10 seconds"</item>
+        <item>"After 30 seconds"</item>
+        <item>"Never"</item>
+    </string-array>
+    <string-array name="home_themes" tools:ignore="MissingTranslation">
+        <item>System</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string-array name="home_section_labels" tools:ignore="MissingTranslation">
+        <item>Added date unknown</item>
+        <item>Date unknown</item>
+        <item>Size unknown</item>
+        <item>No recorded size</item>
+        <item>Under 1 KB</item>
+        <item>1 KB to 1 MB</item>
+        <item>1 to 10 MB</item>
+        <item>10 to 100 MB</item>
+        <item>100 MB to 1 GB</item>
+        <item>1 GB and above</item>
+    </string-array>
+    <string-array name="folder_tree_labels" tools:ignore="MissingTranslation">
+        <item>Current location</item>
+        <item>Reading folders…</item>
+        <item>Could not read. Collapse and expand to retry.</item>
+        <item>No subfolders</item>
+    </string-array>
+</resources>

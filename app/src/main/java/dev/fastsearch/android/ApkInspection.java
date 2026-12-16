@@ -40,20 +40,20 @@ final class ApkInspection {
         PackageManager pm=context.getPackageManager();
         String path=snapshot.getAbsolutePath();
         PackageInfo metadata=archive(pm,path,PackageManager.GET_PERMISSIONS,apk.packageName);
-        String permissions=permissions(metadata);
-        String splits=splits(pm,metadata,apk,path);
+        String permissions=permissions(context,metadata);
+        String splits=splits(context,pm,metadata,apk,path);
         String abis;
         try{
             ApkInspectionFacts.NativeABIs nativeInfo=ApkInspectionFacts.nativeABIs(ZipDirectory.read(fd));
-            abis=nativeInfo.names.isEmpty()?(nativeInfo.partial?"None found in the portion inspected.":"No native library entries listed.")
+            abis=nativeInfo.names.isEmpty()?(nativeInfo.partial?context.getString(R.string.apk_details_none_found_in_the_portion_inspected):context.getString(R.string.apk_details_no_native_library_entries_listed))
                     :String.join(", ",nativeInfo.names);
-            if(nativeInfo.partial)abis+="\nZIP directory scan was limited; other entries may exist.";
+            if(nativeInfo.partial)abis+="\n" + context.getString(R.string.apk_details_limited);
         }catch(IOException|RuntimeException invalid){
             PreviewText.cancelled();
-            abis="The native library entries could not be fully read.";
+            abis=context.getString(R.string.apk_details_the_native_library_entries_could_not_be_fully_read);
         }
         PreviewText.cancelled();
-        String signer=signers(pm,apk,path);
+        String signer=signers(context,pm,apk,path);
         PreviewText.cancelled();
         return new Report(permissions,signer,abis,splits,apk.fileSha256);
     }
@@ -66,24 +66,24 @@ final class ApkInspection {
         }catch(RuntimeException unavailable){return null;}
     }
 
-    private static String permissions(PackageInfo info){
-        if(info==null)return "Android could not read the requested permissions.";
+    private static String permissions(Context context,PackageInfo info){
+        if(info==null)return context.getString(R.string.apk_details_android_could_not_read_the_requested_permissions);
         String[] raw=info.requestedPermissions;
-        if(raw==null||raw.length==0)return "No permissions requested in this APK.";
+        if(raw==null||raw.length==0)return context.getString(R.string.apk_details_no_permissions_requested_in_this_apk);
         TreeSet<String> shown=new TreeSet<>();
         boolean partial=raw.length>MAX_PERMISSIONS;
         for(int i=0;i<Math.min(MAX_PERMISSIONS,raw.length);i++){
             String name=clean(raw[i],180);
             if(name==null)partial=true;else shown.add(name);
         }
-        String result=raw.length+" reported as requested · "+"This does not mean the app was granted them.";
+        String result=context.getResources().getQuantityString(R.plurals.apk_requested,raw.length,raw.length);
         if(!shown.isEmpty())result+="\n\n"+String.join("\n",shown);
-        return partial?result+"\n\nSome declarations were not shown.":result;
+        return partial?result+"\n\n" + context.getString(R.string.apk_details_partial):result;
     }
 
     @SuppressWarnings("deprecation")
-    private static String signers(PackageManager pm,ApkInstallAction.Details apk,String path){
-        if(apk.size>MAX_SIGNING_BYTES)return "Not checked: signer inspection is limited to APKs up to 128 MiB.";
+    private static String signers(Context context,PackageManager pm,ApkInstallAction.Details apk,String path){
+        if(apk.size>MAX_SIGNING_BYTES)return context.getString(R.string.apk_details_not_checked_signer_inspection_is_limited_to_apks_up);
         PackageInfo info=archive(pm,path,Build.VERSION.SDK_INT>=28
                 ?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES,apk.packageName);
         Signature[] signatures=null;
@@ -92,7 +92,7 @@ final class ApkInspection {
                     ?(info.signingInfo==null?null:info.signingInfo.getApkContentsSigners()):info.signatures;
         }catch(RuntimeException ignored){ /* Report unavailable below. */ }
         if(signatures==null||signatures.length==0)
-            return "Android did not report a signer certificate. The APK may be unsigned, changed or unreadable.";
+            return context.getString(R.string.apk_details_android_did_not_report_a_signer_certificate_the_apk);
         Set<String> fingerprints=new LinkedHashSet<>();
         try {
             CertificateFactory factory=CertificateFactory.getInstance("X.509");
@@ -109,19 +109,19 @@ final class ApkInspection {
                 }catch(java.security.cert.CertificateException|RuntimeException invalid){ /* Skip unreadable signer. */ }
             }
         }catch(java.security.cert.CertificateException unavailable){ /* Report unavailable below. */ }
-        if(fingerprints.isEmpty())return "Android reported a signer, but its certificate fingerprint could not be read.";
+        if(fingerprints.isEmpty())return context.getString(R.string.apk_details_android_reported_a_signer_but_its_certificate_fingerprint_could);
         String available=String.join("\n\n",fingerprints);
-        if(signatures.length!=fingerprints.size())available+="\n\nSome reported signer certificates were not individually listed.";
+        if(signatures.length!=fingerprints.size())available+="\n\n" + context.getString(R.string.apk_details_certificates);
         return available;
     }
 
-    private static String splits(PackageManager pm,PackageInfo info,ApkInstallAction.Details apk,String path){
+    private static String splits(Context context,PackageManager pm,PackageInfo info,ApkInstallAction.Details apk,String path){
         LinkedHashSet<String> parts=new LinkedHashSet<>();
-        String result=apk.splitRequired?"Android metadata indicates additional split files may be needed."
-                :"No split requirement was detected in this APK.";
-        if(info==null||info.applicationInfo==null)return result+"\nDetailed split declarations are unavailable.";
+        String result=apk.splitRequired?context.getString(R.string.apk_details_android_metadata_indicates_additional_split_files_may_be_needed)
+                :context.getString(R.string.apk_details_no_split_requirement_was_detected_in_this_apk);
+        if(info==null||info.applicationInfo==null)return result+"\n" + context.getString(R.string.apk_details_splits);
         boolean limited=false;
-        addNamed(parts,"Platform split",info.splitNames);
+        addNamed(parts,context.getString(R.string.apk_details_platform_split),info.splitNames);
         ApplicationInfo application=info.applicationInfo;
         application.sourceDir=path;application.publicSourceDir=path;
         try{
@@ -133,22 +133,22 @@ final class ApkInspection {
                     if(Thread.currentThread().isInterrupted())break;
                     if(xml.getEventType()!=XmlPullParser.START_TAG)continue;
                     if(xml.getDepth()==1&&"manifest".equals(xml.getName())){
-                        add(parts,"Split name",xml.getAttributeValue(null,"split"));
+                        add(parts,context.getString(R.string.apk_details_split_name),xml.getAttributeValue(null,"split"));
                         String configuration=xml.getAttributeValue(null,"configForSplit");
                         if(configuration==null)configuration=xml.getAttributeValue(ANDROID,"configForSplit");
-                        add(parts,"Configuration for",configuration);
-                        add(parts,"Required split types",xml.getAttributeValue(ANDROID,"requiredSplitTypes"));
-                        add(parts,"Provided split types",xml.getAttributeValue(ANDROID,"splitTypes"));
+                        add(parts,context.getString(R.string.apk_details_configuration_for),configuration);
+                        add(parts,context.getString(R.string.apk_details_required_split_types),xml.getAttributeValue(ANDROID,"requiredSplitTypes"));
+                        add(parts,context.getString(R.string.apk_details_provided_split_types),xml.getAttributeValue(ANDROID,"splitTypes"));
                     }else if(xml.getDepth()==2&&"uses-split".equals(xml.getName()))
-                        add(parts,"Declared dependency",xml.getAttributeValue(ANDROID,"name"));
+                        add(parts,context.getString(R.string.apk_details_declared_dependency),xml.getAttributeValue(ANDROID,"name"));
                 }
                 limited=n>=12_000;
             }
         }catch(Exception unavailable){
-            result+="\nDetailed manifest split declarations are unavailable.";
+            result+="\n" + context.getString(R.string.apk_details_manifest);
         }
         if(!parts.isEmpty())result+="\n\n"+String.join("\n",parts);
-        if(limited||parts.size()>=MAX_SPLITS)result+="\nSplit declarations were limited.";
+        if(limited||parts.size()>=MAX_SPLITS)result+="\n" + context.getString(R.string.apk_details_truncated);
         return result;
     }
 

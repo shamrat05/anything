@@ -54,8 +54,8 @@ final class FundingSupport {
         button(sheet, ui, single, R.string.funding_surface_address, R.drawable.ic_copy, teal, true, () -> {
             ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
             if (clipboard == null) return;
-            clipboard.setPrimaryClip(ClipData.newPlainText("USDT on Tron (TRC20)", ADDRESS));
-            Toast.makeText(activity, "USDT address copied", Toast.LENGTH_SHORT).show();
+            clipboard.setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.funding_support_ui_usdt_on_tron_trc20), ADDRESS));
+            Toast.makeText(activity, activity.getString(R.string.funding_support_usdt_address_copied), Toast.LENGTH_SHORT).show();
         });
         ImageView qr = graphic(activity, "anything-usdt-tron-qr.svg", "USDT receiving address QR for Tron (TRC20)");
         if (qr != null) {
@@ -110,7 +110,7 @@ final class FundingSupport {
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException unavailable) {
-            Toast.makeText(activity, "No browser found", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, activity.getString(R.string.funding_support_no_browser_found), Toast.LENGTH_SHORT).show();
         }
     }
 }

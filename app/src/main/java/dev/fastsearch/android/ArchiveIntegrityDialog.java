@@ -24,19 +24,19 @@ final class ArchiveIntegrityDialog {
     static AppSheet open(Activity owner,ExecutorService worker,Uri uri,String path,boolean root,
                          String expected,String name,Consumer<AppSheet> dismissed){
         Context context=owner.getApplicationContext();
-        AppSheet sheet=new AppSheet(owner,"Test archive integrity");
+        AppSheet sheet=new AppSheet(owner,owner.getString(R.string.archive_integrity_dialog_test_archive_integrity));
         CancellationSignal cancel=new CancellationSignal();
         Future<?>[] pending=new Future<?>[1];
         ProgressBar progress=new ProgressBar(owner);
         progress.setIndeterminate(true);
-        TextView status=sheet.text("Checking "+ZipDirectory.safeLabel(name)+"…",14,sheet.theme.ink);
+        TextView status=sheet.text(owner.getString(R.string.archive_integrity_dialog_checking, ZipDirectory.safeLabel(name)),14,sheet.theme.ink);
         status.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);
-        TextView scope=sheet.text("Checks ZIP data and CRCs only. It does not verify signatures, detect malware, or say whether an APK is safe to install.",13,sheet.theme.muted);
+        TextView scope=sheet.text(owner.getString(R.string.archive_integrity_dialog_checks_zip_data_and_crcs_only_it_does),13,sheet.theme.muted);
         scope.setPadding(0,sheet.dp(10),0,0);
         sheet.content.addView(status);
         sheet.content.addView(progress);
         sheet.content.addView(scope);
-        Button done=sheet.action("Cancel",true,false,null);
+        Button done=sheet.action(owner.getString(R.string.archive_integrity_dialog_cancel),true,false,null);
         sheet.setOnDismissListener(dialog->{
             if(pending[0]!=null&&!pending[0].isDone())pending[0].cancel(true);
             cancel.cancel();
@@ -62,12 +62,12 @@ final class ArchiveIntegrityDialog {
                                 ParcelFileDescriptor.dup(descriptor.getFileDescriptor()))){
                             ArchiveIntegrity.Result checked=ArchiveIntegrity.check(file.getChannel(),cancel::isCanceled);
                             result=before.equals(RootFileProvider.identity(Os.fstat(descriptor.getFileDescriptor())))
-                                    ? summary(checked):"File changed while testing. The result was discarded.";
+                                    ? summary(owner,checked):owner.getString(R.string.archive_integrity_dialog_detail_file_changed_while_testing_the_result_was_discarded);
                         }
                     }
                 }catch(Exception problem){
                     if(cancel.isCanceled()||Thread.currentThread().isInterrupted())return;
-                    result="Could not test this archive. Its ZIP directory may be damaged, split, or inaccessible.";
+                    result=owner.getString(R.string.archive_integrity_dialog_detail_could_not_test_this_archive_its_zip_directory_may_be);
                 }
                 final String outcome=result;
                 ui.post(()->{
@@ -89,20 +89,21 @@ final class ArchiveIntegrityDialog {
         return sheet;
     }
 
-    static String summary(ArchiveIntegrity.Result result){
+    static String summary(android.content.Context context, ArchiveIntegrity.Result result){
         if(result.passed()){
-            if(result.entries==0)return "Empty ZIP archive. No file contents to test.";
-            return "Passed: "+result.verified+" of "+result.entries+" entries verified.";
+            if(result.entries==0)return context.getString(R.string.archive_integrity_dialog_detail_empty);
+            return context.getResources().getQuantityString(R.plurals.archive_passed_count,
+                    (int)Math.min(Integer.MAX_VALUE,result.entries),result.verified,result.entries);
         }
-        StringBuilder text=new StringBuilder(result.damaged>0?"Archive data failed the check.":"Partial check. This archive has not passed.");
-        text.append("\n\nVerified: ").append(result.verified).append(" of ").append(result.entries);
-        if(result.damaged>0)text.append("\nFailed: ").append(result.damaged);
-        if(result.unsupported>0)text.append("\nEncrypted or unsupported: ").append(result.unsupported);
-        if(result.overBudget>0)text.append("\nOver the check limit: ").append(result.overBudget);
-        if(result.unlisted>0)text.append("\nBeyond the ZIP directory limit: ").append(result.unlisted);
-        if(result.firstDamagedEntry!=null)text.append("\n\nFirst failure: ").append(result.firstDamagedEntry);
+        StringBuilder text=new StringBuilder(context.getString(result.damaged>0
+                ? R.string.archive_integrity_dialog_detail_damaged
+                : R.string.archive_integrity_dialog_detail_partial));
+        text.append("\n\n").append(context.getString(R.string.archive_integrity_dialog_detail_verified,result.verified,result.entries));
+        if(result.damaged>0)text.append("\n").append(context.getString(R.string.archive_integrity_dialog_detail_damaged_value,result.damaged));
+        if(result.unsupported>0)text.append("\n").append(context.getString(R.string.archive_integrity_dialog_detail_unsupported_value,result.unsupported));
+        if(result.overBudget>0)text.append("\n").append(context.getString(R.string.archive_integrity_dialog_detail_over_budget_value,result.overBudget));
+        if(result.unlisted>0)text.append("\n").append(context.getString(R.string.archive_integrity_dialog_detail_unlisted_value,result.unlisted));
+        if(result.firstDamagedEntry!=null)text.append("\n\n").append(context.getString(R.string.archive_integrity_dialog_detail_first_damaged_entry_value,result.firstDamagedEntry));
         return text.toString();
     }
-
-    private ArchiveIntegrityDialog(){}
 }

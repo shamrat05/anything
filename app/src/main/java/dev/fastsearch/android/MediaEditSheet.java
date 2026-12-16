@@ -52,15 +52,15 @@ final class MediaEditSheet {
         this.worker=worker;this.path=path;this.identity=identity;this.app=activity.getApplicationContext();
         playbackUs=Math.max(0L,playbackMs*1000L);
         sheet=new AppSheet(activity,audioOnly?AUDIO_COPY_LABEL:LABEL);
-        TextView intro=sheet.text(audioOnly?"Save a new M4A with just the audio. The video stays untouched.":"Keep the original. New clips are saved beside it without re-encoding.",14,sheet.theme.ink);
+        TextView intro=sheet.text(audioOnly?activity.getString(R.string.media_edit_sheet_save_a_new_m4_a_with_just_the):activity.getString(R.string.media_edit_sheet_keep_the_original_new_clips_are_saved_beside),14,sheet.theme.ink);
         intro.setPadding(0,0,0,sheet.dp(12));sheet.content.addView(intro);
-        status=sheet.text("Checking the media tracks…",14,sheet.theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        status=sheet.text(activity.getString(R.string.media_edit_sheet_checking_the_media_tracks),14,sheet.theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
         spinner=new ProgressBar(activity);
         LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(sheet.dp(26),sheet.dp(26));
         size.topMargin=sheet.dp(8);sheet.content.addView(spinner,size);
-        sheet.action("Cancel",false,false,null);
-        primary=sheet.action(audioOnly?"Save M4A copy":"Review cut",true,false,null);primary.setOnClickListener(v->{if(plan==null)review();else save();});
+        sheet.action(activity.getString(R.string.media_edit_sheet_cancel),false,false,null);
+        primary=sheet.action(audioOnly?activity.getString(R.string.media_edit_sheet_save_m4_a_copy):activity.getString(R.string.media_edit_sheet_review_cut),true,false,null);primary.setOnClickListener(v->{if(plan==null)review();else save();});
         primary.setEnabled(false);
         sheet.setOnDismissListener(d->{if(pending!=null)pending.cancel(true);});
     }
@@ -75,7 +75,7 @@ final class MediaEditSheet {
                     status.setText(sheet.getContext().getString(R.string.polish_media_audio_copy,
                             time(ready.source.duration)));
                 });
-            }catch(Exception failure){showFailure(failure,"This video’s audio could not be inspected.");}
+            }catch(Exception failure){showFailure(failure,MediaEditSheet.this.app.getString(R.string.media_edit_sheet_ui_this_video_s_audio_could_not_be_inspected));}
         });
     }
     private void load(){
@@ -90,19 +90,19 @@ final class MediaEditSheet {
                     fields=new LinearLayout(sheet.getContext());fields.setOrientation(LinearLayout.VERTICAL);sheet.content.addView(fields);
                     split=new Switch(sheet.getContext());split.setText(R.string.ui_split_into_two_files);split.setMinHeight(sheet.dp(48));
                     fields.addView(split);
-                    startLabel=label("Start");start=timeField("Start",0);
-                    endLabel=label("End");end=timeField("End",source.duration);
+                    startLabel=label(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_start));start=timeField(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_detail_start),0);
+                    endLabel=label(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_end));end=timeField(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_detail_end),source.duration);
                     split.setOnCheckedChangeListener((v,enabled)->{
-                        startLabel.setText(enabled?"Split at":"Start");
-                        start.setHint(enabled?"Split at":"Start");
-                        start.setContentDescription(enabled?"Split at":"Start");
+                        startLabel.setText(enabled?MediaEditSheet.this.app.getString(R.string.media_edit_sheet_split_at):MediaEditSheet.this.app.getString(R.string.media_edit_sheet_start));
+                        start.setHint(enabled?MediaEditSheet.this.app.getString(R.string.media_edit_sheet_split_at):MediaEditSheet.this.app.getString(R.string.media_edit_sheet_start));
+                        start.setContentDescription(enabled?MediaEditSheet.this.app.getString(R.string.media_edit_sheet_split_at):MediaEditSheet.this.app.getString(R.string.media_edit_sheet_start));
                         endLabel.setVisibility(enabled?View.GONE:View.VISIBLE);
                         end.setVisibility(enabled?View.GONE:View.VISIBLE);
                         start.setText(time(enabled&&playbackUs>0&&playbackUs<source.duration?playbackUs:enabled?source.duration/2:0));
                     });
                     primary.setEnabled(true);
                 });
-            }catch(Exception failure){showFailure(failure,"This media file could not be inspected.");}
+            }catch(Exception failure){showFailure(failure,MediaEditSheet.this.app.getString(R.string.media_edit_sheet_ui_this_media_file_could_not_be_inspected));}
         });
     }
     private TextView label(String value){
@@ -135,12 +135,12 @@ final class MediaEditSheet {
                             time(ready.bounds[0]),time(ready.bounds[1]),time(ready.bounds[2]))
                             :sheet.getContext().getString(R.string.polish_media_trim_review,time(ready.bounds[0]),
                                     time(ready.bounds[1])));
-                    Button back=sheet.action("Adjust",false,false,null);
+                    Button back=sheet.action(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_adjust),false,false,null);
                     back.setOnClickListener(v->{sheet.actions.removeView(back);fields.setVisibility(View.VISIBLE);setFieldsEnabled(true);
                         plan=null;primary.setText(R.string.ui_review_cut);status.setText(R.string.ui_edit_the_requested_cut_times);});
-                    primary.setText(ready.split?"Save both":"Save clip");primary.setEnabled(true);
+                    primary.setText(ready.split?MediaEditSheet.this.app.getString(R.string.media_edit_sheet_save_both):MediaEditSheet.this.app.getString(R.string.media_edit_sheet_save_clip));primary.setEnabled(true);
                 });
-            }catch(Exception failure){showFailure(failure,"No compatible cut was found.");}
+            }catch(Exception failure){showFailure(failure,MediaEditSheet.this.app.getString(R.string.media_edit_sheet_ui_no_compatible_cut_was_found));}
         });
     }
     private void save(){
@@ -152,16 +152,16 @@ final class MediaEditSheet {
         submit(()->{
             List<String> outputs=new ArrayList<>();String problem=null;
             try{outputs=MediaLosslessTrim.export(app,approved);}
-            catch(MediaLosslessTrim.ExportException partial){outputs=partial.saved;problem=partial.getMessage();}
-            catch(Exception failure){problem=failure instanceof IOException?failure.getMessage():null;if(problem==null)problem="Could not save next to the original.";}
+            catch(MediaLosslessTrim.ExportException partial){outputs=partial.saved;problem=FailureText.display(MediaEditSheet.this.app, partial.getMessage());}
+            catch(Exception failure){problem=failure instanceof IOException?FailureText.display(MediaEditSheet.this.app, failure.getMessage()):null;if(problem==null)problem=MediaEditSheet.this.app.getString(R.string.media_edit_sheet_detail_could_not_save_next_to_the_original);}
             if(!outputs.isEmpty())FileIndex.get(app).reconcilePaths(outputs);
             List<String> saved=outputs;String warning=problem;
             main.post(()->{
                 if(!sheet.isShowing())return;
-                setBusy(false);StringBuilder receipt=new StringBuilder(warning==null?"Saved without re-encoding.":warning);
+                setBusy(false);StringBuilder receipt=new StringBuilder(warning==null?app.getString(R.string.media_lossless_saved):warning);
                 for(String path:saved)receipt.append("\n").append(new java.io.File(path).getName());
                 status.setText(receipt.toString());
-                sheet.actions.removeAllViews();sheet.action("Done",true,false,null);
+                sheet.actions.removeAllViews();sheet.action(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_done),true,false,null);
             });
         });
     }
@@ -173,10 +173,10 @@ final class MediaEditSheet {
     }
     private void submit(Runnable work){
         try{pending=worker.submit(work);}
-        catch(java.util.concurrent.RejectedExecutionException busy){showFailure(busy,"File access is busy. Try again.");}
+        catch(java.util.concurrent.RejectedExecutionException busy){showFailure(busy,MediaEditSheet.this.app.getString(R.string.media_edit_sheet_ui_file_access_is_busy_try_again));}
     }
     private void showFailure(Exception failure,String fallback){
-        String message=failure instanceof IOException?failure.getMessage():fallback;
+        String message=failure instanceof IOException?FailureText.display(MediaEditSheet.this.app, failure.getMessage()):fallback;
         main.post(()->{
             if(!sheet.isShowing())return;
             setBusy(false);status.setText(message==null?fallback:message);setFieldsEnabled(true);

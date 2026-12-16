@@ -24,7 +24,7 @@ final class SelectionPreparation {
         sheet.setOnDismissListener(dialog->{closed=true;if(pending!=null)pending.cancel(true);this.changed=null;snapshot=null;});
         try{pending=executor.submit(()->{
             FileClipboard.Snapshot captured=null;String problem=null;
-            try{captured=FileClipboard.capture(context,selection,true,root);}catch(Exception failure){problem=failure.getMessage();}
+            try{captured=FileClipboard.capture(context,selection,true,root);}catch(Exception failure){problem=FailureText.display(context, failure.getMessage());}
             FileClipboard.Snapshot result=captured;String failure=problem;
             MAIN.post(()->{SelectionPreparation state=owner.get();if(state==null||state.closed)return;state.snapshot=result;state.error=failure;if(state.changed!=null)state.changed.run();});
         });}catch(java.util.concurrent.RejectedExecutionException busy){error="File access is busy. Try again.";changed.run();}

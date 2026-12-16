@@ -7,8 +7,6 @@ import android.content.SharedPreferences;
 /** This setting applies to every full-size photo and video preview. */
 final class ViewerAutoHideSettings {
     static final String TITLE="Auto-hide controls";
-    private static final String[] OPTIONS={
-            "After 3 seconds","After 5 seconds","After 10 seconds","After 30 seconds","Never"};
 
     static int delay(Activity activity){
         return ViewerAutoHidePolicy.delayMillis(prefs(activity)
@@ -19,13 +17,13 @@ final class ViewerAutoHideSettings {
         SharedPreferences prefs=prefs(activity);
         int selected=ViewerAutoHidePolicy.indexOf(prefs.getInt(ViewerAutoHidePolicy.PREFERENCE,
                 ViewerAutoHidePolicy.DEFAULT_SECONDS));
-        return new AlertDialog.Builder(activity).setTitle(TITLE)
-                .setSingleChoiceItems(OPTIONS,selected,(dialog,which)->{
+        return new AlertDialog.Builder(activity).setTitle(R.string.menu_auto_hide_controls)
+                .setSingleChoiceItems(R.array.viewer_control_timeout,selected,(dialog,which)->{
                     prefs.edit().putInt(ViewerAutoHidePolicy.PREFERENCE,ViewerAutoHidePolicy.choice(which)).apply();
                     dialog.dismiss();
                     if(changed!=null)changed.run();
                 })
-                .setNegativeButton("Cancel",null).show();
+                .setNegativeButton(activity.getString(R.string.viewer_auto_hide_settings_cancel),null).show();
     }
 
     private static SharedPreferences prefs(Activity activity){return activity.getSharedPreferences("ui",0);}

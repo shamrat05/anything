@@ -16,20 +16,20 @@ final class ApkInspectionSheet {
     private ApkInspectionSheet() {}
 
     static AppSheet create(Activity host,ApkInstallAction.Details apk,ExecutorService worker,Consumer<AppSheet> closed){
-        AppSheet sheet=new AppSheet(host,"APK inspection",true);
+        AppSheet sheet=new AppSheet(host,host.getString(R.string.apk_inspection_sheet_apk_inspection),true);
         ScrollView scroll=new ScrollView(host);
         LinearLayout report=new LinearLayout(host);
         report.setOrientation(LinearLayout.VERTICAL);
         report.setPadding(sheet.dp(12),sheet.dp(8),sheet.dp(12),sheet.dp(18));
         sheet.content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         scroll.addView(report,new ScrollView.LayoutParams(-1,-2));
-        report.addView(sheet.text("Read-only facts from this APK. This does not say whether it’s safe to install.",14,sheet.theme.muted));
-        section(sheet,report,"APK file SHA-256",apk.fileSha256);
-        TextView status=sheet.text("Reading package details…",13,sheet.theme.muted);
+        report.addView(sheet.text(host.getString(R.string.apk_inspection_sheet_read_only_facts_from_this_apk_this_does),14,sheet.theme.muted));
+        section(sheet,report,host.getString(R.string.apk_inspection_sheet_apk_file_sha_256),apk.fileSha256);
+        TextView status=sheet.text(host.getString(R.string.apk_inspection_sheet_reading_package_details),13,sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         status.setPadding(0,sheet.dp(12),0,0);report.addView(status);
         Future<?>[] task=new Future<?>[1];
-        sheet.action("Done",true,false,null);
+        sheet.action(host.getString(R.string.apk_inspection_sheet_done),true,false,null);
         sheet.setOnDismissListener(dialog->{
             if(task[0]!=null)task[0].cancel(true);
             if(closed!=null)closed.accept(sheet);
@@ -45,10 +45,10 @@ final class ApkInspectionSheet {
                         if(!sheet.isShowing()||host.isDestroyed())return;
                         if(result==null){status.setText(R.string.ui_more_details_could_not_be_read_reopen_the_apk_to);return;}
                         status.setVisibility(View.GONE);
-                        section(sheet,report,"Requested permissions",result.permissions);
-                        section(sheet,report,"Signer certificate SHA-256",result.certificates);
-                        section(sheet,report,"Native library ABIs",result.nativeABIs);
-                        section(sheet,report,"Split APK declarations",result.splits);
+                        section(sheet,report,host.getString(R.string.apk_inspection_sheet_requested_permissions),result.permissions);
+                        section(sheet,report,host.getString(R.string.apk_inspection_sheet_signer_certificate_sha_256),result.certificates);
+                        section(sheet,report,host.getString(R.string.apk_inspection_sheet_native_library_abis),result.nativeABIs);
+                        section(sheet,report,host.getString(R.string.apk_inspection_sheet_split_apk_declarations),result.splits);
                     });
                 });
             }catch(RejectedExecutionException busy){status.setText(R.string.ui_inspection_is_busy_reopen_this_panel_to_retry);}

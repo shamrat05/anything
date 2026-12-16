@@ -55,13 +55,13 @@ final class HexInspectionSheet {
         columns=activity.getResources().getConfiguration().screenWidthDp>=660?16:8;
         LinearLayout content=sheet.content;
         content.setPaddingRelative(0,0,0,sheet.dp(4));
-        total=sheet.text(entry.name+"  ·  Read only",13,sheet.theme.muted);
+        total=sheet.text(activity.getString(R.string.hex_inspection_sheet_read_only, entry.name),13,sheet.theme.muted);
         total.setSingleLine();total.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         content.addView(total,new LinearLayout.LayoutParams(-1,sheet.dp(24)));
 
         LinearLayout jump=row();
-        offset=input("Byte offset","Offset (decimal or 0x…)",22);
-        go=button("Go",()->goTo());
+        offset=input(activity.getString(R.string.hex_inspection_sheet_byte_offset),activity.getString(R.string.hex_inspection_sheet_offset_decimal_or_0x),22);
+        go=button(activity.getString(R.string.hex_inspection_sheet_go),()->goTo());
         jump.addView(offset,new LinearLayout.LayoutParams(0,sheet.dp(48),1));
         jump.addView(go,new LinearLayout.LayoutParams(sheet.dp(68),sheet.dp(48)));
         content.addView(jump);
@@ -71,8 +71,8 @@ final class HexInspectionSheet {
         });
 
         LinearLayout search=row();
-        pattern=input("Hex bytes to find","Hex bytes, e.g. 50 4B",3*HexInspection.MAX_PATTERN+16);
-        find=button("Find",()->findNext());
+        pattern=input(activity.getString(R.string.hex_inspection_sheet_hex_bytes_to_find),activity.getString(R.string.hex_inspection_sheet_hex_bytes_e_g_50_4_b),3*HexInspection.MAX_PATTERN+16);
+        find=button(activity.getString(R.string.hex_inspection_sheet_find),()->findNext());
         search.addView(pattern,new LinearLayout.LayoutParams(0,sheet.dp(48),1));
         search.addView(find,new LinearLayout.LayoutParams(sheet.dp(106),sheet.dp(48)));
         content.addView(search);
@@ -99,8 +99,8 @@ final class HexInspectionSheet {
         codeScroll.setBackground(AppSheet.shape(sheet.theme.surface,sheet.dp(12)));
         content.addView(codeScroll,new LinearLayout.LayoutParams(-1,0,1));
 
-        previous=button("Previous page",()->load(Math.max(0,page-HexInspection.PAGE_BYTES),null));
-        next=button("Next page",()->load(page+HexInspection.PAGE_BYTES,null));
+        previous=button(activity.getString(R.string.hex_inspection_sheet_previous_page),()->load(Math.max(0,page-HexInspection.PAGE_BYTES),null));
+        next=button(activity.getString(R.string.hex_inspection_sheet_next_page),()->load(page+HexInspection.PAGE_BYTES,null));
         sheet.actions.addView(previous,new LinearLayout.LayoutParams(0,sheet.dp(48),1));
         sheet.actions.addView(next,new LinearLayout.LayoutParams(0,sheet.dp(48),1));
         content.setFocusableInTouchMode(true);content.requestFocus();
@@ -125,12 +125,12 @@ final class HexInspectionSheet {
             if(length>=0&&(length==0&&requested!=0||length>0&&requested>=length))
                 throw new IllegalArgumentException("Offset is outside this file.");
             load(requested,null);
-        }catch(IllegalArgumentException invalid){message.setText(invalid.getMessage());}
+        }catch(IllegalArgumentException invalid){message.setText(FailureText.display(HexInspectionSheet.this.owner, invalid.getMessage()));}
     }
 
     private void findNext(){
         try{load(cursor,HexInspection.parsePattern(pattern.getText().toString()));}
-        catch(IllegalArgumentException invalid){message.setText(invalid.getMessage());}
+        catch(IllegalArgumentException invalid){message.setText(FailureText.display(HexInspectionSheet.this.owner, invalid.getMessage()));}
     }
 
     private void load(long requested,byte[] needle){
@@ -139,13 +139,13 @@ final class HexInspectionSheet {
         if(keyboard!=null)keyboard.hideSoftInputFromWindow(offset.getWindowToken(),0);
         long start=needle!=null&&Arrays.equals(needle,lastPattern)&&nextFind>=0?nextFind:requested;
         String expected=identity;
-        update(true);message.setText(needle==null?"Reading bytes…":"Finding exact bytes…");
+        update(true);message.setText(needle==null?HexInspectionSheet.this.owner.getString(R.string.hex_inspection_sheet_reading_bytes):HexInspectionSheet.this.owner.getString(R.string.hex_inspection_sheet_finding_exact_bytes));
         try{
             job=worker.submit(()->{
                 Outcome outcome;
                 try{outcome=read(requested,start,needle,expected);}
                 catch(Exception failure){outcome=new Outcome(failure instanceof IOException
-                        ?failure.getMessage():"The file is no longer readable with ordinary storage access.");}
+                        ?FailureText.display(HexInspectionSheet.this.owner, failure.getMessage()):HexInspectionSheet.this.owner.getString(R.string.hex_inspection_sheet_detail_the_file_is_no_longer_readable_with_ordinary_storage_access));}
                 Outcome result=outcome;
                 if(!closed&&!Thread.currentThread().isInterrupted())ui.post(()->apply(result,needle));
             });
@@ -245,7 +245,7 @@ final class HexInspectionSheet {
         go.setEnabled(!busy&&length>=0);find.setEnabled(!busy&&length>0);
         previous.setEnabled(!busy&&page>0);
         next.setEnabled(!busy&&length>=0&&length-page>HexInspection.PAGE_BYTES);
-        find.setText(nextFind>=0&&(length-nextFind)>0?"Find next":"Find");
+        find.setText(nextFind>=0&&(length-nextFind)>0?HexInspectionSheet.this.owner.getString(R.string.hex_inspection_sheet_find_next):HexInspectionSheet.this.owner.getString(R.string.hex_inspection_sheet_find));
     }
 
     private LinearLayout row(){

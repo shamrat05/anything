@@ -161,7 +161,7 @@ final class MenuDialog extends Dialog {
             this.item=item;
             boolean enabled=item.isEnabled(), active=item.isChecked();
             GroupedSurface.bind(this,theme,columns==1||verticalColumnGroups?edges:GroupedSurface.SINGLE,active);
-            label.setText(item.getTitle());
+            label.setText(display(item.getTitle()));
             label.setTypeface(active?medium:regular);
             label.setEnabled(enabled);
             String text=item.getTitle()==null?"":item.getTitle().toString();
@@ -195,7 +195,7 @@ final class MenuDialog extends Dialog {
         @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
             super.onInitializeAccessibilityNodeInfo(info);
             if(item==null)return;
-            info.setText(item.getTitle());info.setEnabled(item.isEnabled());
+            info.setText(display(item.getTitle()));info.setEnabled(item.isEnabled());
             info.setCanOpenPopup(item.hasSubMenu());
             info.setCheckable(item.isCheckable());info.setChecked(item.isChecked());
         }
@@ -262,9 +262,9 @@ final class MenuDialog extends Dialog {
         content.addView(empty,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,rowHeight));
         if(applyAction!=null){
             LinearLayout footer=new LinearLayout(getContext());footer.setGravity(Gravity.CENTER_VERTICAL);
-            footer.addView(footerButton("All",()->{allAction.run();filterChanged();}),new LinearLayout.LayoutParams(0,dp(48),1));
-            footer.addView(footerButton("Clear",()->{clearAction.run();filterChanged();}),new LinearLayout.LayoutParams(0,dp(48),1));
-            applyButton=footerButton("Apply",()->{if(canApply.getAsBoolean()){dismiss();applyAction.run();}});
+            footer.addView(footerButton(MenuDialog.this.getContext().getString(R.string.menu_dialog_all),()->{allAction.run();filterChanged();}),new LinearLayout.LayoutParams(0,dp(48),1));
+            footer.addView(footerButton(MenuDialog.this.getContext().getString(R.string.menu_dialog_clear),()->{clearAction.run();filterChanged();}),new LinearLayout.LayoutParams(0,dp(48),1));
+            applyButton=footerButton(MenuDialog.this.getContext().getString(R.string.menu_dialog_apply),()->{if(canApply.getAsBoolean()){dismiss();applyAction.run();}});
             footer.addView(applyButton,new LinearLayout.LayoutParams(0,dp(48),1));
             content.addView(footer,new LinearLayout.LayoutParams(-1,dp(48)));
             applyButton.setEnabled(canApply.getAsBoolean());
@@ -277,7 +277,7 @@ final class MenuDialog extends Dialog {
             }
             else if(liveAction!=null&&liveAction.test(levels.get(levels.size()-1),item)){
                 filterChanged();
-                if(item.isCheckable())list.announceForAccessibility(item.getTitle()+(item.isChecked()?", on":", off"));
+                if(item.isCheckable())list.announceForAccessibility(getContext().getString(item.isChecked()?R.string.menu_checked_on:R.string.menu_checked_off,display(item.getTitle())));
             }else{
                 String value=item.getTitle().toString();
                 if(!opensPage.test(value)){dismiss();action.accept(value);return;}
@@ -328,6 +328,10 @@ final class MenuDialog extends Dialog {
         label.setIncludeFontPadding(false);label.setGravity(Gravity.CENTER_VERTICAL);
         label.setEllipsize(TextUtils.TruncateAt.END);
         return label;
+    }
+
+    private CharSequence display(CharSequence command){
+        return MenuLabels.display(getContext(),command);
     }
 
     private static int menuResource(String label,String level){
@@ -422,7 +426,7 @@ final class MenuDialog extends Dialog {
         getWindow().setAttributes(params);
     }
     private void render(){clearPick();boolean nested=levels.size()>1;header.setVisibility(nested||applyAction!=null?View.VISIBLE:View.GONE);back.setVisibility(nested?View.VISIBLE:View.GONE);
-        title.setText(titles.get(titles.size()-1));back.setContentDescription("Back to "+titles.get(Math.max(0,titles.size()-2)));
+        title.setText(display(titles.get(titles.size()-1)));back.setContentDescription(MenuDialog.this.getContext().getString(R.string.menu_dialog_back_to, display(titles.get(Math.max(0,titles.size()-2)))));
         items.clear();Menu current=levels.get(levels.size()-1);for(int n=0;n<current.size();n++)if(current.getItem(n).isVisible())items.add(current.getItem(n));
         int rows=(items.size()+columns-1)/columns;
         int chrome=dp(10)+(nested||applyAction!=null?rowHeight:0)+(applyAction!=null?dp(48):0);
@@ -433,7 +437,7 @@ final class MenuDialog extends Dialog {
         adapter.notifyDataSetChanged();
         if(list instanceof ListView)((ListView)list).setSelectionFromTop(0,0);
         else list.setSelection(list.isInTouchMode()?android.widget.AdapterView.INVALID_POSITION:0);
-        setTitle(titles.get(titles.size()-1));
+        setTitle(display(titles.get(titles.size()-1)));
         if(!list.isInTouchMode()){
             if(nested)back.requestFocus();else if(!items.isEmpty())list.requestFocus();
         }

@@ -57,7 +57,7 @@ final class ToolWorkbenchUi {
         ImageButton back = new ImageButton(activity);
         back.setImageResource(R.drawable.ic_back);
         back.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
-        back.setContentDescription("Back");
+        back.setContentDescription(ToolWorkbenchUi.this.activity.getString(R.string.tool_workbench_ui_back));
         back.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.highlight), null,
                 AppSheet.shape(Color.WHITE, dp(14))));
         back.setPadding(dp(13), dp(13), dp(13), dp(13));
@@ -203,8 +203,8 @@ final class ToolWorkbenchUi {
                 activity.hasWindowFocus(),field.isShown(),field.getText());
         if(displayed==null)return;
         ClipboardManager clipboard=activity.getSystemService(ClipboardManager.class);
-        if(clipboard==null){copyMessage("Android clipboard is unavailable.");return;}
-        ClipData clip=ClipData.newPlainText("Anything output",displayed);
+        if(clipboard==null){copyMessage(ToolWorkbenchUi.this.activity.getString(R.string.tool_workbench_ui_detail_android_clipboard_is_unavailable));return;}
+        ClipData clip=ClipData.newPlainText(ToolWorkbenchUi.this.activity.getString(R.string.tool_workbench_ui_ui_anything_output),displayed);
         PersistableBundle metadata=new PersistableBundle();
         // This documented key is harmless on older Android versions and honored by
         // clipboard implementations that support it, without linking a newer field.
@@ -212,8 +212,8 @@ final class ToolWorkbenchUi {
         clip.getDescription().setExtras(metadata);
         try{
             clipboard.setPrimaryClip(clip);
-            if(Build.VERSION.SDK_INT<33)copyMessage("Output copied");
-        }catch(RuntimeException denied){copyMessage("Android could not copy the output.");}
+            if(Build.VERSION.SDK_INT<33)copyMessage(ToolWorkbenchUi.this.activity.getString(R.string.tool_workbench_ui_detail_output_copied));
+        }catch(RuntimeException denied){copyMessage(ToolWorkbenchUi.this.activity.getString(R.string.tool_workbench_ui_detail_android_could_not_copy_the_output));}
     }
 
     private void copyMessage(String text) {

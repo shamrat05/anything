@@ -68,16 +68,16 @@ public final class PdfWorkbookActivity extends Activity {
                     insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
-        LinearLayout top=new LinearLayout(this);top.addView(button("Back",v->finish()));
-        TextView title=label("PDF to Excel",theme.ink,20);top.addView(title,new LinearLayout.LayoutParams(0,dp(54),1));
+        LinearLayout top=new LinearLayout(this);top.addView(button(PdfWorkbookActivity.this.getString(R.string.pdf_workbook_back),v->finish()));
+        TextView title=label(PdfWorkbookActivity.this.getString(R.string.pdf_workbook_pdf_to_excel),theme.ink,20);top.addView(title,new LinearLayout.LayoutParams(0,dp(54),1));
         content.addView(top);
-        status=label("Reading selectable text on page "+(page+1)+"…",theme.muted,14);
+        status=label(PdfWorkbookActivity.this.getString(R.string.pdf_workbook_reading_selectable_text_on_page, (page+1)),theme.muted,14);
         status.setPadding(dp(16),dp(6),dp(16),dp(12));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(status);
         ScrollView vertical=new ScrollView(this);
         review=new LinearLayout(this);review.setOrientation(LinearLayout.VERTICAL);vertical.addView(review);
         content.addView(vertical,new LinearLayout.LayoutParams(-1,0,1));
-        save=button("Save XLSX copy",v->pickDestination());save.setEnabled(false);
+        save=button(PdfWorkbookActivity.this.getString(R.string.pdf_workbook_save_xlsx_copy),v->pickDestination());save.setEnabled(false);
         content.addView(save,new LinearLayout.LayoutParams(-1,dp(56)));
         setContentView(content);
         if(state!=null){picking=state.getBoolean("pickerOpen");restoredDestination=state.getParcelable("pendingDestination");}
@@ -106,7 +106,7 @@ public final class PdfWorkbookActivity extends Activity {
                         finishReview(data,identity,stat);
                     });
                 });
-            }catch(Exception failure){error(failure,"Couldn't open the PDF. Nothing was exported.");}
+            }catch(Exception failure){error(failure,PdfWorkbookActivity.this.getString(R.string.pdf_workbook_ui_couldn_t_open_the_pdf_nothing_was_exported));}
             finally{if(input!=null)try{input.close();}catch(IOException ignored){}}
         });
     }
@@ -123,7 +123,7 @@ public final class PdfWorkbookActivity extends Activity {
                         Uri output=restoredDestination;restoredDestination=null;picking=false;saveTo(output);
                     }
                 });
-            }catch(IOException failure){error(failure,"Couldn't verify a table on this page. Nothing was exported.");}
+            }catch(IOException failure){error(failure,PdfWorkbookActivity.this.getString(R.string.pdf_workbook_ui_couldn_t_verify_a_table_on_this_page));}
         });
     }
 
@@ -145,7 +145,7 @@ public final class PdfWorkbookActivity extends Activity {
             for(String value:row)line.addView(cell(value,false,false));
             grid.addView(line);
         }
-        side.setContentDescription("Workbook preview. Swipe horizontally for more columns.");
+        side.setContentDescription(PdfWorkbookActivity.this.getString(R.string.pdf_workbook_workbook_preview_swipe_horizontally_for_more_columns));
         review.addView(side,new LinearLayout.LayoutParams(-1,-2));
         save.setEnabled(!picking&&!saving);
     }
@@ -212,11 +212,11 @@ public final class PdfWorkbookActivity extends Activity {
                     if(closed)return;
                     saving=false;save.setEnabled(true);status.setText(getString(R.string.polish_workbook_saved,name));
                 });
-            }catch(Exception failure){error(failure,"Couldn't verify the saved copy. The source PDF was not changed.");}
+            }catch(Exception failure){error(failure,PdfWorkbookActivity.this.getString(R.string.pdf_workbook_ui_couldn_t_verify_the_saved_copy_the_source));}
         });
     }
     private void error(Throwable failure,String fallback){
-        String value=failure instanceof IOException?failure.getMessage():null;
+        String value=failure instanceof IOException?FailureText.display(PdfWorkbookActivity.this, failure.getMessage()):null;
         runOnUiThread(()->{if(!closed){saving=false;status.setText(value==null?fallback:value);save.setEnabled(ready!=null&&!picking);}});
     }
     private TextView label(String text,int color,int size){TextView label=new TextView(this);label.setText(text);label.setTextColor(color);

@@ -83,8 +83,8 @@ final class FileActionCard extends LinearLayout {
         };
         close.setImageResource(R.drawable.ic_close);
         close.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
-        close.setContentDescription("Close file actions");
-        close.setTooltipText("Close file actions");
+        close.setContentDescription(context.getString(R.string.file_action_card_close_file_actions));
+        close.setTooltipText(context.getString(R.string.file_action_card_close_file_actions));
         close.setPadding(dp(15),dp(15),dp(15),dp(15));
         android.graphics.drawable.StateListDrawable feedback=new android.graphics.drawable.StateListDrawable();
         feedback.addState(new int[]{android.R.attr.state_pressed},rounded(theme.selected,12));
@@ -123,9 +123,9 @@ final class FileActionCard extends LinearLayout {
                 : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         if (bound != entry) {
             name.setText(entry.name);
-            path.setText(entry.parent.isEmpty() ? "File location unavailable" : entry.path());
-            name.setContentDescription("Copy filename: "+entry.name);
-            path.setContentDescription(entry.parent.isEmpty()?"File location unavailable":"Copy full path: "+entry.path());
+            path.setText(entry.parent.isEmpty() ? FileActionCard.this.getContext().getString(R.string.file_action_card_file_location_unavailable) : entry.path());
+            name.setContentDescription(FileActionCard.this.getContext().getString(R.string.file_action_card_copy_filename, entry.name));
+            path.setContentDescription(entry.parent.isEmpty()?FileActionCard.this.getContext().getString(R.string.file_action_card_file_location_unavailable):FileActionCard.this.getContext().getString(R.string.file_action_card_copy_full_path, entry.path()));
             Drawable fileIcon=UiTheme.fileGlyph(getContext(),entry);
             if(fileIcon!=null){
                 fileIcon=fileIcon.mutate();
@@ -193,20 +193,20 @@ final class FileActionCard extends LinearLayout {
         view.setPaddingRelative(dp(3),dp(3),dp(3),dp(3));
         view.setCompoundDrawablePadding(dp(6));
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,rounded(0xffffffff,9)));
-        view.setTooltipText(wholePath?"Copy full path":"Copy filename");
+        view.setTooltipText(wholePath?view.getContext().getString(R.string.file_action_card_copy_full_path_2):view.getContext().getString(R.string.file_action_card_copy_filename_2));
         Drawable glyph=getContext().getDrawable(R.drawable.ic_copy);
         if(glyph!=null){glyph=glyph.mutate();glyph.setTint(theme.glyphInk());glyph.setBounds(0,0,dp(15),dp(15));}
         view.setTag(glyph);
         view.setOnClickListener(clicked->{
             FileEntry entry=bound;
             if(tracking||entry==null||wholePath&&entry.parent.isEmpty())return;
-            ClipData clip=ClipData.newPlainText(wholePath?"File path":"File name",wholePath?entry.path():entry.name);
+            ClipData clip=ClipData.newPlainText(wholePath?FileActionCard.this.getContext().getString(R.string.file_action_card_ui_file_path):FileActionCard.this.getContext().getString(R.string.file_action_card_ui_file_name),wholePath?entry.path():entry.name);
             if(BuildConfig.DEBUG&&probeClipboard!=null){probeClipboard.accept(clip);return;}
             ClipboardManager clipboard=getContext().getSystemService(ClipboardManager.class);
             if(clipboard==null)return;
             clipboard.setPrimaryClip(clip);
             if(Build.VERSION.SDK_INT<33)android.widget.Toast.makeText(getContext(),
-                    wholePath?"Path copied":"Filename copied",android.widget.Toast.LENGTH_SHORT).show();
+                    wholePath?view.getContext().getString(R.string.file_action_card_path_copied):view.getContext().getString(R.string.file_action_card_filename_copied),android.widget.Toast.LENGTH_SHORT).show();
         });
     }
 
@@ -269,7 +269,7 @@ final class FileActionCard extends LinearLayout {
             String value = item.getTitle().toString();
             if (!value.equals(label)) {
                 label = value;
-                button.setText(value);
+                button.setText(MenuLabels.display(getContext(),value));
             }
             int nextIcon = matchingIcon(value);
             boolean nextDanger = nextIcon == R.drawable.ic_delete;
@@ -320,11 +320,11 @@ final class FileActionCard extends LinearLayout {
     }
 
     private void updateDetails(FileEntry entry,String measured) {
-        String size = measured!=null?measured:entry.directory && entry.size <= 0 ? "Calculating size"
-                : entry.size < 0 ? "Size unavailable" : Formatter.formatShortFileSize(getContext(), entry.size);
+        String size = measured!=null?measured:entry.directory && entry.size <= 0 ? FileActionCard.this.getContext().getString(R.string.file_action_card_detail_calculating_size)
+                : entry.size < 0 ? FileActionCard.this.getContext().getString(R.string.file_action_card_detail_size_unavailable) : Formatter.formatShortFileSize(getContext(), entry.size);
         String modified = entry.modified > 0 ? dates.format(new Date(entry.modified)) : "";
         metadata.setText(modified.isEmpty()?size:size+"  ·  "+modified);
-        metadata.setContentDescription(StorageMapView.typeLabel(entry)+", "+size
+        metadata.setContentDescription(StorageMapView.typeLabel(getContext(),entry)+", "+size
                 +(modified.isEmpty()?"":", modified "+modified));
     }
 

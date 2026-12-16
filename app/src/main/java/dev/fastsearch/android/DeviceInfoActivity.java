@@ -61,11 +61,11 @@ public final class DeviceInfoActivity extends Activity {
         });
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(theme.chrome);
         bar.setPaddingRelative(dp(12),dp(6),dp(12),dp(8));
-        bar.addView(ui.iconButton(R.drawable.ic_back,"Back",this::finish),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView title=ui.text("Device info",20,theme.ink,true);ui.heading(title);
+        bar.addView(ui.iconButton(R.drawable.ic_back,DeviceInfoActivity.this.getString(R.string.device_info_ui_back),this::finish),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView title=ui.text(DeviceInfoActivity.this.getString(R.string.device_info_device_info),20,theme.ink,true);ui.heading(title);
         title.setPaddingRelative(dp(12),dp(4),dp(8),dp(4));
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        refresh=ui.iconButton(R.drawable.ic_refresh,"Refresh",()->request(true));
+        refresh=ui.iconButton(R.drawable.ic_refresh,DeviceInfoActivity.this.getString(R.string.device_info_ui_refresh),()->request(true));
         refresh.setTag("device-refresh");
         bar.addView(refresh,new LinearLayout.LayoutParams(dp(48),dp(48)));
         AnythingNavigation.addHome(bar,this,theme);root.addView(bar);
@@ -75,24 +75,24 @@ public final class DeviceInfoActivity extends Activity {
         body.setPadding(dp(14),dp(2),dp(14),dp(16));scroll.addView(body);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout shortcuts=new LinearLayout(this);
-        ui.addAction(shortcuts,ui.action("Open storage overview",true,()->{setResult(SHOW_STORAGE);finish();}));
-        ui.addAction(shortcuts,ui.action("Android battery usage",false,this::openBatteryUsage));
+        ui.addAction(shortcuts,ui.action(DeviceInfoActivity.this.getString(R.string.device_info_open_storage_overview),true,()->{setResult(SHOW_STORAGE);finish();}));
+        ui.addAction(shortcuts,ui.action(DeviceInfoActivity.this.getString(R.string.device_info_android_battery_usage),false,this::openBatteryUsage));
         LinearLayout.LayoutParams shortcutsPlacement=new LinearLayout.LayoutParams(-1,-2);
         shortcutsPlacement.bottomMargin=dp(10);
         body.addView(shortcuts,shortcutsPlacement);
 
-        LinearLayout battery=section(body,"Battery and charging");chargingPanel=battery;
+        LinearLayout battery=section(body,DeviceInfoActivity.this.getString(R.string.device_info_battery_and_charging));chargingPanel=battery;
         LinearLayout overview=column();overview.setPaddingRelative(dp(12),dp(8),dp(12),dp(10));
         overview.setBackground(AppSheet.shape(theme.selected,dp(14)));
-        TextView batteryLabel=ui.text("Battery",13,theme.muted,true);overview.addView(batteryLabel);
+        TextView batteryLabel=ui.text(DeviceInfoActivity.this.getString(R.string.device_info_battery),13,theme.muted,true);overview.addView(batteryLabel);
         LinearLayout glance=new LinearLayout(this);glance.setGravity(Gravity.CENTER_VERTICAL);
-        level=ui.text(DeviceSnapshot.UNKNOWN,28,theme.ink,true);
+        level=ui.text(getString(R.string.device_unknown),28,theme.ink,true);
         glance.addView(level,new LinearLayout.LayoutParams(0,-2,1));
-        chargeState=ui.text(DeviceSnapshot.UNKNOWN,14,theme.ink,true);
+        chargeState=ui.text(getString(R.string.device_unknown),14,theme.ink,true);
         chargeState.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);chargeState.setPaddingRelative(dp(6),0,0,0);
         glance.addView(chargeState,new LinearLayout.LayoutParams(0,-2,1));overview.addView(glance);
-        eta=row(overview,"Est. time to full");
-        sampled=ui.text("Reading available system data…",12,theme.muted,false);overview.addView(sampled);
+        eta=row(overview,DeviceInfoActivity.this.getString(R.string.device_info_est_time_to_full));
+        sampled=ui.text(DeviceInfoActivity.this.getString(R.string.device_info_reading_available_system_data),12,theme.muted,false);overview.addView(sampled);
         battery.addView(overview,new LinearLayout.LayoutParams(-1,-2));
         live=new Switch(this);
         live.setText(R.string.ui_live_battery_samples_every_2_s);live.setTextColor(theme.ink);live.setTextSize(14);
@@ -116,41 +116,41 @@ public final class DeviceInfoActivity extends Activity {
             trendPanel.setVisibility(on?View.VISIBLE:View.GONE);
             if(on&&canLive())request(false);else schedule();
         });
-        source=row(battery,"Power source");
-        current=row(battery,"Net battery current");
-        average=row(battery,"Device-reported average current");
-        voltage=row(battery,"Battery voltage");
-        temp=row(battery,"Battery temperature");
-        health=row(battery,"Battery condition");
-        explain(battery,"Positive current enters the battery; negative means the battery is supplying power. These are battery readings, not charger watts or USB cable speed. Phones may omit, repeat or report inconsistent readings.");
-        explain(battery,"The estimate comes from Android and changes with use. Live samples stop when this panel leaves view. Readings are not saved.");
+        source=row(battery,DeviceInfoActivity.this.getString(R.string.device_info_power_source));
+        current=row(battery,DeviceInfoActivity.this.getString(R.string.device_info_net_battery_current));
+        average=row(battery,DeviceInfoActivity.this.getString(R.string.device_info_device_reported_average_current));
+        voltage=row(battery,DeviceInfoActivity.this.getString(R.string.device_info_battery_voltage));
+        temp=row(battery,DeviceInfoActivity.this.getString(R.string.device_info_battery_temperature));
+        health=row(battery,DeviceInfoActivity.this.getString(R.string.device_info_battery_condition));
+        explain(battery,DeviceInfoActivity.this.getString(R.string.device_info_ui_positive_current_enters_the_battery_negative_means_the));
+        explain(battery,DeviceInfoActivity.this.getString(R.string.device_info_ui_the_estimate_comes_from_android_and_changes_with));
 
-        LinearLayout device=section(body,"Device and Android");
-        row(device,"Manufacturer").setText(known(Build.MANUFACTURER));
-        row(device,"Model").setText(known(Build.MODEL));
-        row(device,"Android").setText(getString(R.string.release_android_version,known(Build.VERSION.RELEASE),Build.VERSION.SDK_INT));
-        row(device,"Security patch").setText(known(Build.VERSION.SECURITY_PATCH));
+        LinearLayout device=section(body,DeviceInfoActivity.this.getString(R.string.device_info_device_and_android));
+        row(device,DeviceInfoActivity.this.getString(R.string.device_info_manufacturer)).setText(known(Build.MANUFACTURER));
+        row(device,DeviceInfoActivity.this.getString(R.string.device_info_model)).setText(known(Build.MODEL));
+        row(device,DeviceInfoActivity.this.getString(R.string.device_info_android)).setText(getString(R.string.release_android_version,known(Build.VERSION.RELEASE),Build.VERSION.SDK_INT));
+        row(device,DeviceInfoActivity.this.getString(R.string.device_info_security_patch)).setText(known(Build.VERSION.SECURITY_PATCH));
         if(Build.VERSION.SDK_INT>=31){
             String company=known(Build.SOC_MANUFACTURER),chip=known(Build.SOC_MODEL);
-            row(device,"Processor").setText(DeviceSnapshot.UNKNOWN.equals(company)?chip:company+" · "+chip);
-        }else row(device,"Processor").setText(R.string.ui_model_unavailable_before_android_12);
-        row(device,"CPU threads available to app").setText(String.valueOf(Runtime.getRuntime().availableProcessors()));
+            row(device,DeviceInfoActivity.this.getString(R.string.device_info_processor)).setText(getString(R.string.device_unknown).equals(company)?chip:company+" · "+chip);
+        }else row(device,DeviceInfoActivity.this.getString(R.string.device_info_processor)).setText(R.string.ui_model_unavailable_before_android_12);
+        row(device,DeviceInfoActivity.this.getString(R.string.device_info_cpu_threads_available_to_app)).setText(String.valueOf(Runtime.getRuntime().availableProcessors()));
         String[] abis=Build.SUPPORTED_ABIS;
-        row(device,"Supported ABIs").setText(abis==null||abis.length==0?DeviceSnapshot.UNKNOWN:String.join(", ",abis));
+        row(device,DeviceInfoActivity.this.getString(R.string.device_info_supported_abis)).setText(abis==null||abis.length==0?getString(R.string.device_unknown):String.join(", ",abis));
 
-        LinearLayout display=section(body,"Display");
-        mode=row(display,"Active display mode");
-        dpi=row(display,"Android logical density");
-        explain(display,"Active resolution and nominal refresh rate can differ from the native panel or app frame rate.");
+        LinearLayout display=section(body,DeviceInfoActivity.this.getString(R.string.device_info_display));
+        mode=row(display,DeviceInfoActivity.this.getString(R.string.device_info_active_display_mode));
+        dpi=row(display,DeviceInfoActivity.this.getString(R.string.device_info_android_logical_density));
+        explain(display,DeviceInfoActivity.this.getString(R.string.device_info_ui_active_resolution_and_nominal_refresh_rate_can_differ));
 
-        LinearLayout capacity=section(body,"Memory and storage");
-        memory=row(capacity,"Available / system RAM");
-        memoryStatus=row(capacity,"Memory pressure");
-        storage=row(capacity,"Available / Android data volume");
-        explain(capacity,"Available RAM includes reclaimable memory. Storage reflects Android’s data filesystem, not total advertised flash or removable drives.");
-        LinearLayout heat=section(body,"Thermal");
-        thermal=row(heat,"System thermal status");
-        explain(heat,"Android reports throttling severity, not a measured CPU temperature.");
+        LinearLayout capacity=section(body,DeviceInfoActivity.this.getString(R.string.device_info_memory_and_storage));
+        memory=row(capacity,DeviceInfoActivity.this.getString(R.string.device_info_available_system_ram));
+        memoryStatus=row(capacity,DeviceInfoActivity.this.getString(R.string.device_info_memory_pressure));
+        storage=row(capacity,DeviceInfoActivity.this.getString(R.string.device_info_available_android_data_volume));
+        explain(capacity,DeviceInfoActivity.this.getString(R.string.device_info_ui_available_ram_includes_reclaimable_memory_storage_reflects_android));
+        LinearLayout heat=section(body,DeviceInfoActivity.this.getString(R.string.device_info_thermal));
+        thermal=row(heat,DeviceInfoActivity.this.getString(R.string.device_info_system_thermal_status));
+        explain(heat,DeviceInfoActivity.this.getString(R.string.device_info_ui_android_reports_throttling_severity_not_a_measured_cpu));
 
         scroll.setOnScrollChangeListener((v,x,y,previousX,previousY)->schedule());
         setContentView(root);
@@ -180,7 +180,7 @@ public final class DeviceInfoActivity extends Activity {
             Intent action=batteryUsageIntent(getPackageManager());
             if(action!=null){startActivity(action);return;}
         }catch(RuntimeException unavailable){/* An OEM may not expose the action to this app. */}
-        android.widget.Toast.makeText(this,"Open Battery in Android Settings to see app usage.",android.widget.Toast.LENGTH_LONG).show();
+        android.widget.Toast.makeText(this,DeviceInfoActivity.this.getString(R.string.device_info_open_battery_in_android_settings_to_see_app),android.widget.Toast.LENGTH_LONG).show();
     }
 
     private boolean canLive(){
@@ -214,20 +214,20 @@ public final class DeviceInfoActivity extends Activity {
     private void show(DeviceSnapshot sample,boolean full,int session){
         sampled.setText(getString(R.string.release_device_sampled,
                 java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(new Date(sample.time))));
-        level.setText(sample.level==null?DeviceSnapshot.UNKNOWN:sample.level+"%");
-        chargeState.setText(sample.chargeStatus());source.setText(sample.inputSource());
+        level.setText(sample.level==null?getString(R.string.device_unknown):getString(R.string.device_level,sample.level));
+        chargeState.setText(sample.chargeStatus(this));source.setText(sample.inputSource(this));
         current.setText(amps(sample.current));average.setText(amps(sample.average));
         voltage.setText(unit(sample.volts,"%.3f V"));temp.setText(unit(sample.temp,"%.1f °C"));
-        health.setText(sample.batteryCondition());eta.setText(eta(sample.eta,sample.batteryStatus));
+        health.setText(sample.batteryCondition(this));eta.setText(eta(sample.eta,sample.batteryStatus));
         if(!full&&session==trendEpoch&&canLive()){
             trend.add(sample.current);
             updateTrend();
         }
         if(!full)return;
         memory.setText(capacity(sample.availableRam,sample.totalRam));
-        memoryStatus.setText(!sample.ramHealthKnown?DeviceSnapshot.UNKNOWN:sample.lowMemory?"Low memory reported":"Normal");
+        memoryStatus.setText(!sample.ramHealthKnown?getString(R.string.device_unknown):sample.lowMemory?DeviceInfoActivity.this.getString(R.string.device_info_low_memory_reported):DeviceInfoActivity.this.getString(R.string.device_info_normal));
         storage.setText(capacity(sample.availableStorage,sample.totalStorage));
-        thermal.setText(sample.thermalStatus());
+        thermal.setText(sample.thermalStatus(this));
     }
     private void updateTrend(){
         double[] samples=trend.snapshot();
@@ -243,7 +243,7 @@ public final class DeviceInfoActivity extends Activity {
         try{
             Display shown=Build.VERSION.SDK_INT>=30?getDisplay():getWindowManager().getDefaultDisplay();
             Display.Mode active=shown==null?null:shown.getMode();
-            if(active==null||active.getPhysicalWidth()<=0||active.getPhysicalHeight()<=0)mode.setText(DeviceSnapshot.UNKNOWN);
+            if(active==null||active.getPhysicalWidth()<=0||active.getPhysicalHeight()<=0)mode.setText(getString(R.string.device_unknown));
             else{
                 float rate=active.getRefreshRate();
                 String size=String.format(Locale.getDefault(),"%d × %d px",active.getPhysicalWidth(),active.getPhysicalHeight());
@@ -251,36 +251,36 @@ public final class DeviceInfoActivity extends Activity {
                         ?String.format(Locale.getDefault(),"%.1f Hz",rate):getString(R.string.release_refresh_unknown)));
             }
             int density=getResources().getDisplayMetrics().densityDpi;
-            dpi.setText(density>0?density+" dpi":DeviceSnapshot.UNKNOWN);
-        }catch(RuntimeException unavailable){mode.setText(DeviceSnapshot.UNKNOWN);dpi.setText(DeviceSnapshot.UNKNOWN);}
+            dpi.setText(density>0?DeviceInfoActivity.this.getString(R.string.device_info_dpi, density):getString(R.string.device_unknown));
+        }catch(RuntimeException unavailable){mode.setText(getString(R.string.device_unknown));dpi.setText(getString(R.string.device_unknown));}
     }
-    private static String amps(Double reading){
-        if(reading==null)return DeviceSnapshot.UNKNOWN;
-        if(reading==0d)return "0 mA (reported)";
+    private String amps(Double reading){
+        if(reading==null)return getString(R.string.device_unknown);
+        if(reading==0d)return DeviceInfoActivity.this.getString(R.string.battery_0_ma_reported);
         return String.format(Locale.getDefault(),Math.abs(reading)<1?"%+.3f mA":"%+.1f mA",reading);
     }
-    private static String unit(Double reading,String format){
-        return reading==null?DeviceSnapshot.UNKNOWN:String.format(Locale.getDefault(),format,reading);
+    private String unit(Double reading,String format){
+        return reading==null?getString(R.string.device_unknown):String.format(Locale.getDefault(),format,reading);
     }
-    private static String eta(Long minutes,int status){
-        if(status==android.os.BatteryManager.BATTERY_STATUS_FULL)return "Full";
+    private String eta(Long minutes,int status){
+        if(status==android.os.BatteryManager.BATTERY_STATUS_FULL)return DeviceInfoActivity.this.getString(R.string.battery_full);
         if(status==android.os.BatteryManager.BATTERY_STATUS_DISCHARGING
-                ||status==android.os.BatteryManager.BATTERY_STATUS_NOT_CHARGING)return "Not charging";
-        if(minutes==null)return Build.VERSION.SDK_INT<28?"Unavailable on Android 8":DeviceSnapshot.UNKNOWN;
+                ||status==android.os.BatteryManager.BATTERY_STATUS_NOT_CHARGING)return DeviceInfoActivity.this.getString(R.string.battery_not_charging);
+        if(minutes==null)return Build.VERSION.SDK_INT<28?DeviceInfoActivity.this.getString(R.string.battery_unavailable_on_android_8):getString(R.string.device_unknown);
         long h=minutes/60,m=minutes%60;
-        return "About "+(h>0?h+" h ":"")+m+" min";
+        return h>0?getString(R.string.device_charge_hours,h,m):getString(R.string.device_charge_minutes,m);
     }
-    private static String capacity(long available,long total){
+    private String capacity(long available,long total){
         return bytes(available)+" / "+bytes(total);
     }
-    private static String bytes(long amount){
-        if(amount<0)return DeviceSnapshot.UNKNOWN;
+    private String bytes(long amount){
+        if(amount<0)return getString(R.string.device_unknown);
         double value=amount;String[] units={"B","KiB","MiB","GiB","TiB"};int i=0;
         while(value>=1024&&i<units.length-1){value/=1024;i++;}
         return String.format(Locale.getDefault(),i==0?"%.0f %s":"%.1f %s",value,units[i]);
     }
-    private static String known(String raw){
-        return raw==null||raw.trim().isEmpty()||"unknown".equalsIgnoreCase(raw.trim())?DeviceSnapshot.UNKNOWN:raw;
+    private String known(String raw){
+        return raw==null||raw.trim().isEmpty()||"unknown".equalsIgnoreCase(raw.trim())?getString(R.string.device_unknown):raw;
     }
 
     private LinearLayout section(LinearLayout parent,String name){
@@ -294,7 +294,7 @@ public final class DeviceInfoActivity extends Activity {
         LinearLayout pair=new LinearLayout(this);pair.setGravity(Gravity.CENTER_VERTICAL);
         pair.setPadding(0,dp(6),0,dp(6));
         TextView key=text(label,14,theme.muted);pair.addView(key,new LinearLayout.LayoutParams(0,-2,1));
-        TextView value=ui.text(DeviceSnapshot.UNKNOWN,14,theme.ink,true);value.setGravity(Gravity.END);
+        TextView value=ui.text(getString(R.string.device_unknown),14,theme.ink,true);value.setGravity(Gravity.END);
         value.setPaddingRelative(dp(6),0,0,0);pair.addView(value,new LinearLayout.LayoutParams(0,-2,1));
         parent.addView(pair,new LinearLayout.LayoutParams(-1,-2));return value;
     }

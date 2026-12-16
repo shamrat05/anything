@@ -213,7 +213,7 @@ final class ArchiveEditedCopy {
                             old.st_dev, old.st_ino, next.st_dev, next.st_ino, draft.originalSha256, expected));
                 } catch (Exception journalUnavailable) {
                     throw new DirectUnavailable("Could not protect this edit against interruption. "
-                            + "The original wasn't changed. Save a separate copy instead.", journalUnavailable);
+                            + app.getString(R.string.archive_edited_copy_detail_the_original_wasn_t_changed_save_a_separate_copy_instead), journalUnavailable);
                 }
                 verifyDirectory(parent, folder);
                 verifySource(draft.path, draft.identity, source);
@@ -466,10 +466,10 @@ final class ArchiveEditedCopy {
                 Recovery restored = recoverPendingEdit(app);
                 if (restored != null) {
                     reconcileRestored(app, restored);
-                    notice(app, "Restored the original ZIP after an interrupted edit.");
+                    notice(app, context.getString(R.string.archive_edited_copy_restored_the_original_zip_after_an_interrupted_edit));
                 }
             } catch (Exception unavailable) {
-                notice(app, "An interrupted ZIP edit needs review. No existing file was overwritten.");
+                notice(app, context.getString(R.string.archive_edited_copy_an_interrupted_zip_edit_needs_review_no_existing));
             } finally { RECOVERY_QUEUED.set(false); }
         }, "anything-zip-recovery").start();
     }

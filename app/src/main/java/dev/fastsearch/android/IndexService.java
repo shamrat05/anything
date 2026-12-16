@@ -20,8 +20,8 @@ public final class IndexService extends Service implements FileIndex.Listener {
         super.onCreate();
         index = FileIndex.get(this);
         NotificationManager manager = getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel("index", "File indexing", NotificationManager.IMPORTANCE_LOW));
-        startForeground(1, notification("Preparing file index"));
+        manager.createNotificationChannel(new NotificationChannel("index", IndexService.this.getString(R.string.index_service_ui_file_indexing), NotificationManager.IMPORTANCE_LOW));
+        startForeground(1, notification(getString(R.string.index_state_prepare)));
         index.addListener(this);
     }
 
@@ -43,7 +43,7 @@ public final class IndexService extends Service implements FileIndex.Listener {
         PendingIntent cancel = PendingIntent.getService(this, 1, new Intent(this, IndexService.class).setAction(CANCEL), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, "index").setSmallIcon(R.drawable.ic_search)
             .setContentTitle(getString(R.string.app_name)).setContentText(text).setContentIntent(open)
-            .setOngoing(true).setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null, "Stop indexing", cancel).build()).build();
+            .setOngoing(true).setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null, IndexService.this.getString(R.string.index_service_ui_stop_indexing), cancel).build()).build();
     }
 
     @Override public void onChanged(FileIndex.State state) {

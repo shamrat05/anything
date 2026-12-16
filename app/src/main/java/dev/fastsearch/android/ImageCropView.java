@@ -26,7 +26,7 @@ final class ImageCropView extends View {
     ImageCropView(Context context){
         super(context);
         density=getResources().getDisplayMetrics().density;
-        setContentDescription("Crop preview. Drag edges or corners to resize, or drag inside to move. Use Adjust edges for buttons and sliders.");
+        setContentDescription(context.getString(R.string.image_crop_view_crop_preview_drag_edges_or_corners_to_resize));
         setFocusable(true);
         setBackgroundColor(UiTheme.resolve(context).chrome);
     }

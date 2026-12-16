@@ -16,11 +16,11 @@ final class FileSections {
     final String[] labels;
     private final int[] starts;
     private FileSections(String[] labels,int[] starts){this.labels=labels;this.starts=starts;}
-    static FileSections build(List<FileEntry> rows,int sort){
+    static FileSections build(String[] text,List<FileEntry> rows,int sort){
         ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> starts=new ArrayList<>();
         boolean added=sort==RecentFiles.SORT, datesSort=sort==3||added;
         ZoneId zone=datesSort?ZoneId.systemDefault():null;
-        DateTimeFormatter dates=datesSort?DateTimeFormatter.ofPattern("d MMMM yyyy",Locale.getDefault()):null;
+        DateTimeFormatter dates=datesSort?DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(Locale.getDefault()):null;
         long dayStart=Long.MIN_VALUE,dayEnd=Long.MIN_VALUE;String dayLabel=null;
         String previous=null,nameLabel=null;int previousFirst=-1;
         for(int i=0;i<rows.size();i++){
@@ -28,13 +28,13 @@ final class FileSections {
             FileEntry entry=rows.get(i);String label;
             if(datesSort){
                 long date=added?entry.firstSeen():entry.modified;
-                if(date<=0)label=added?"Added date unknown":"Date unknown";
+                if(date<=0)label=added?text[0]:text[1];
                 else{if(date<dayStart||date>=dayEnd){LocalDate day=Instant.ofEpochMilli(date).atZone(zone).toLocalDate();
                         dayStart=day.atStartOfDay(zone).toInstant().toEpochMilli();dayEnd=day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();dayLabel=dates.format(day);}
                     label=dayLabel;}
             }
-            else if(sort==2)label=entry.size<0?"Size unknown":entry.size==0?"No recorded size":entry.size<1024?"Under 1 KB":entry.size<1024*1024?"1 KB to 1 MB":
-                    entry.size<10*1024*1024?"1 to 10 MB":entry.size<100*1024*1024?"10 to 100 MB":entry.size<1024L*1024*1024?"100 MB to 1 GB":"1 GB and above";
+            else if(sort==2)label=entry.size<0?text[2]:entry.size==0?text[3]:entry.size<1024?text[4]:entry.size<1024*1024?text[5]:
+                    entry.size<10*1024*1024?text[6]:entry.size<100*1024*1024?text[7]:entry.size<1024L*1024*1024?text[8]:text[9];
             else if(sort==1)label=entry.parent.isEmpty()?"/":entry.parent;
             else{int first=entry.name.isEmpty()?'#':entry.name.codePointAt(0);
                 if(first!=previousFirst){nameLabel=Character.isLetter(first)?new String(Character.toChars(first)).toUpperCase(Locale.ROOT):Character.isDigit(first)?"0-9":"#";previousFirst=first;}

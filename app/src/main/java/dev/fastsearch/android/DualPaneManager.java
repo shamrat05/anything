@@ -100,7 +100,7 @@ final class DualPaneManager {
         this.preview = preview;
         this.fileIntent=fileIntent;this.properties=properties;this.copyPath=copyPath;this.appOwnerBadges=appOwnerBadges;
         clipboardPresentAtOpen=FileClipboard.count(activity)>0;
-        locations.put(internal, "Internal storage");
+        locations.put(internal, activity.getString(R.string.dual_internal_storage));
         for (Map.Entry<String, String> volume : removable.entrySet()) locations.put(volume.getValue(), volume.getKey());
         for (String path : index.roots()) {
             if (valid(path) && !"/".equals(path)) {
@@ -117,7 +117,7 @@ final class DualPaneManager {
         if (useRoot && valid(scope) && !permitted(scope)) {
             locations.put(scope, "/".equals(scope) ? "Device root" : "Current location");
         }
-        sheet = new AppSheet(activity, "Two-pane Files", true);
+        sheet = new AppSheet(activity, activity.getString(R.string.dual_pane_manager_two_pane_files), true);
         fileActions=new FileHoldActions(sheet.theme,this::fileTargetAt,new FileHoldActions.QuickMode(
                 ()->activity.getSharedPreferences("ui",0).getBoolean(QuickPreviewCard.PREFERENCE,false),
                 index::isRootEnabled,worker));
@@ -125,16 +125,16 @@ final class DualPaneManager {
         sheet.fileHoldActions=fileActions;
         theme = sheet.theme;
         sheet.content.setPadding(0, dp(4), 0, dp(5));
-        left = new Pane("Left", saved.getBundle("left"), permitted(scope) ? scope : internal);
-        right = new Pane("Right", saved.getBundle("right"), internal);
+        left = new Pane(activity.getString(R.string.dual_left), saved.getBundle("left"), permitted(scope) ? scope : internal);
+        right = new Pane(activity.getString(R.string.dual_right), saved.getBundle("right"), internal);
         active = saved.getBoolean("rightActive") ? right : left;
 
         LinearLayout toolbar = new LinearLayout(activity);
         toolbar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setBackground(AppSheet.shape(theme.chrome, dp(12)));
-        back = icon(R.drawable.ic_back, "Previous folder", () -> active.back());
-        forward = icon(R.drawable.ic_back, "Next folder", () -> active.forward());
+        back = icon(R.drawable.ic_back, activity.getString(R.string.dual_pane_manager_previous_folder), () -> active.back());
+        forward = icon(R.drawable.ic_back, activity.getString(R.string.dual_pane_manager_next_folder), () -> active.forward());
         forward.setRotation(180f);
         for (ImageButton control : new ImageButton[]{back, forward}) {
             toolbar.addView(control, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -149,13 +149,13 @@ final class DualPaneManager {
                 AppSheet.shape(Color.WHITE, dp(8))));
         sync.setOnClickListener(view -> synchronizeOther());
         toolbar.addView(sync, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        up = icon(R.drawable.ic_back, "Parent folder", () -> {
+        up = icon(R.drawable.ic_back, activity.getString(R.string.dual_pane_manager_parent_folder), () -> {
             String path = active.upperPath();
             if (path != null) active.go(path);
         });
         up.setRotation(90f);
         toolbar.addView(up, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        ImageButton options = icon(R.drawable.ic_more, "Active pane options", () -> { });
+        ImageButton options = icon(R.drawable.ic_more, activity.getString(R.string.dual_pane_manager_active_pane_options), () -> { });
         options.setOnClickListener(this::showPaneMenu);
         toolbar.addView(options, new LinearLayout.LayoutParams(dp(48), dp(48)));
         sheet.actions.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(48)));
@@ -184,18 +184,18 @@ final class DualPaneManager {
         transferActions = new LinearLayout(activity);
         transferActions.setGravity(Gravity.CENTER_VERTICAL);
         sheet.content.addView(transferActions, new LinearLayout.LayoutParams(-1, -2));
-        copy = action("Copy", () -> prepare(false));
-        move = action("Move", () -> prepare(true));
-        destination = action("Choose destination", () -> {
+        copy = action(activity.getString(R.string.dual_pane_manager_copy), () -> prepare(false));
+        move = action(activity.getString(R.string.dual_pane_manager_move), () -> prepare(true));
+        destination = action(activity.getString(R.string.dual_pane_manager_choose_destination), () -> {
             Pane source = source();
             if (source == null) return;
             Pane target = source == left ? right : left;
             if (active != target) target.focus();
             else chooseLocation(target);
         });
-        delete = action("Delete",this::deleteSelection);
+        delete = action(activity.getString(R.string.dual_pane_manager_delete),this::deleteSelection);
         delete.setTextColor(theme.dark ? 0xFFFF9AAA : 0xFFBD3046);
-        stop = action("Stop transfer", () -> { if (ownTransfer && FileOperationService.getState().running) FileOperationService.cancel(activity); });
+        stop = action(activity.getString(R.string.dual_pane_manager_stop_transfer), () -> { if (ownTransfer && FileOperationService.getState().running) FileOperationService.cancel(activity); });
         sheet.setBackNavigation(() -> active.back());
         sheet.setOnDismissListener(d -> { close(); dismissed.accept(sheet); });
         FileOperationService.addListener(listener);
@@ -289,7 +289,7 @@ final class DualPaneManager {
         destination.setVisibility(choices && choosing ? View.VISIBLE : View.GONE);
         delete.setVisibility(choices ? View.VISIBLE : View.GONE);
         delete.setEnabled(choices && from.ready);
-        stop.setText(ownDeletion ? "Stop deletion" : "Stop transfer");
+        stop.setText(ownDeletion ? DualPaneManager.this.activity.getString(R.string.dual_pane_manager_stop_deletion) : DualPaneManager.this.activity.getString(R.string.dual_pane_manager_stop_transfer));
         stop.setVisibility(ownTransfer && op.running ? View.VISIBLE : View.GONE);
         transferActions.setVisibility(choices || ownTransfer && op.running ? View.VISIBLE : View.GONE);
 
@@ -301,22 +301,22 @@ final class DualPaneManager {
         }
         String message = "";
         if (op.running) message = ownTransfer && transferTarget != null ? op.status + "  ·  To " + shortFolder(transferTarget) : op.status;
-        else if (preparing) message = "Checking the selected items…";
-        else if (opening) message = "Opening preview…";
+        else if (preparing) message = DualPaneManager.this.activity.getString(R.string.dual_pane_manager_checking_the_selected_items);
+        else if (opening) message = DualPaneManager.this.activity.getString(R.string.dual_pane_manager_opening_preview);
         else if (!notice.isEmpty()) message = notice;
         else if (from != null) {
-            String count = from.selected.size() + " selected";
-            if (to.loading) message = count + "  ·  Checking " + to.label.toLowerCase(java.util.Locale.ROOT) + " folder…";
-            else if (!to.ready) message = count + "  ·  Destination couldn’t be opened";
-            else if (choosing) message = count + "  ·  Open a different destination folder";
+            String count = activity.getResources().getQuantityString(R.plurals.dual_selected_count,from.selected.size(),from.selected.size());
+            if (to.loading) message = activity.getString(R.string.dual_loading,count,to.label);
+            else if (!to.ready) message = activity.getString(R.string.dual_destination_failed,count);
+            else if (choosing) message = activity.getString(R.string.dual_choose_folder,count);
             else message = from.label + " → " + to.label + "  ·  " + count;
         }
         if (!TextUtils.equals(state.getText(), message)) state.setText(message);
         state.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
         if (from != null) {
-            copy.setContentDescription("Copy from " + from.label + " to " + to.label);
-            move.setContentDescription("Move from " + from.label + " to " + to.label);
-            delete.setContentDescription("Delete selected items in " + from.label.toLowerCase(java.util.Locale.ROOT) + " pane");
+            copy.setContentDescription(DualPaneManager.this.activity.getString(R.string.dual_pane_manager_copy_from_to, from.label, to.label));
+            move.setContentDescription(DualPaneManager.this.activity.getString(R.string.dual_pane_manager_move_from_to, from.label, to.label));
+            delete.setContentDescription(DualPaneManager.this.activity.getString(R.string.dual_pane_manager_delete_selected_items_in_pane, from.label.toLowerCase(java.util.Locale.ROOT)));
         }
         activeLabel.setText(active.label);
         Pane other = active == left ? right : left;
@@ -326,9 +326,9 @@ final class DualPaneManager {
         back.setAlpha(back.isEnabled() ? 1f : .42f);
         forward.setAlpha(forward.isEnabled() ? 1f : .42f);
         up.setAlpha(up.isEnabled() ? 1f : .42f);
-        describe(back, "Previous folder in " + active.label + " pane");
-        describe(forward, "Next folder in " + active.label + " pane");
-        describe(up, "Parent folder in " + active.label + " pane");
+        describe(back, activity.getString(R.string.dual_previous, active.label));
+        describe(forward, activity.getString(R.string.dual_next, active.label));
+        describe(up, activity.getString(R.string.dual_parent, active.label));
         sync.setEnabled(!preparing && active.ready && !active.path.equals(other.path));
         sync.setAlpha(sync.isEnabled() ? 1f : .42f);
         describe(sync, "Show " + active.label + " folder in " + other.label + " pane");
@@ -347,7 +347,7 @@ final class DualPaneManager {
         if (other.path.equals(active.path)) return;
         // This is navigation, not a transfer. Never discard the current source selection by syncing over it.
         if (source() == other) {
-            notice = "Clear the other pane’s selection to sync its folder.";
+            notice = DualPaneManager.this.activity.getString(R.string.dual_pane_manager_clear_the_other_pane_s_selection_to_sync);
             render();
             return;
         }
@@ -365,14 +365,14 @@ final class DualPaneManager {
         model.add("Refresh").setIcon(R.drawable.ic_refresh);
         boolean selectable=!opening&&!FileOperationService.getState().running&&current.ready;
         String all=current.entries.size()>FileClipboard.MAX_ITEMS
-                ?"Select all (limit "+FileClipboard.MAX_ITEMS+")":"Select all";
+                ?activity.getString(R.string.dual_limit,FileClipboard.MAX_ITEMS):anchor.getContext().getString(R.string.dual_pane_manager_select_all);
         model.add(all).setIcon(R.drawable.ic_select).setEnabled(selectable&&!current.entries.isEmpty()
                 &&current.entries.size()<=FileClipboard.MAX_ITEMS);
         model.add("Delete selected").setIcon(R.drawable.ic_delete)
                 .setEnabled(source()!=null&&!FileOperationService.getState().running);
         model.add("Clear selection").setIcon(R.drawable.ic_close)
                 .setEnabled(source()!=null&&!FileOperationService.getState().running);
-        MenuDialog next=new MenuDialog(activity,theme,anchor,model,"Active pane",choice->{
+        MenuDialog next=new MenuDialog(activity,theme,anchor,model,activity.getString(R.string.dual_active_pane),choice->{
             if(all.equals(choice)){current.selectAll();return;}
             switch(choice){
                 case "Storage locations":chooseLocation(current);break;
@@ -461,31 +461,31 @@ final class DualPaneManager {
                 } catch (Exception error) {
                     main.post(() -> {
                         if (closed) return;
-                        preparing = false; notice = errorText(error, "Could not prepare those items."); render();
+                        preparing = false; notice = errorText(error, activity.getString(R.string.dual_could_not_prepare_those_items)); render();
                     });
                 }
             });
         } catch (RejectedExecutionException ending) {
-            preparing = false; notice = "File access is busy."; render();
+            preparing = false; notice = DualPaneManager.this.activity.getString(R.string.dual_pane_manager_file_access_is_busy); render();
         }
     }
 
     private void confirm(FileClipboard.Snapshot snapshot, List<FileEntry> picked, String sourcePath,
                          String target, boolean moveFiles) {
-        if (FileOperationService.getState().running) { notice = "Another file operation is running."; return; }
+        if (FileOperationService.getState().running) { notice = DualPaneManager.this.activity.getString(R.string.dual_pane_manager_another_file_operation_is_running); return; }
         String count = picked.size() == 1 ? "1 item" : picked.size() + " items";
         confirmation = new AppSheet(activity, (moveFiles ? "Move " : "Copy ") + count + "?");
         AppSheet prompt = confirmation;
-        addConfirmationPath(prompt, "From", sourcePath);
-        addConfirmationPath(prompt, "To", target);
-        String safety = moveFiles ? "Existing files are never replaced. Use Copy to transfer between volumes."
-                : "Existing files are never replaced.";
+        addConfirmationPath(prompt, activity.getString(R.string.dual_from), sourcePath);
+        addConfirmationPath(prompt, activity.getString(R.string.dual_to), target);
+        String safety = moveFiles ? DualPaneManager.this.activity.getString(R.string.dual_pane_manager_existing_files_are_never_replaced_use_copy_to)
+                : DualPaneManager.this.activity.getString(R.string.dual_pane_manager_existing_files_are_never_replaced);
         TextView safetyLabel = prompt.text(safety, 12, theme.muted);
         safetyLabel.setPadding(0, dp(12), 0, 0);
         FileSelectionReview.attach(prompt,picked);
         prompt.fixedFooter(safetyLabel);
-        prompt.action("Cancel", false, false, null);
-        prompt.action(moveFiles ? "Move here" : "Copy here", true, false, () -> {
+        prompt.action(DualPaneManager.this.activity.getString(R.string.dual_pane_manager_cancel), false, false, null);
+        prompt.action(moveFiles ? DualPaneManager.this.activity.getString(R.string.dual_pane_manager_move_here) : DualPaneManager.this.activity.getString(R.string.dual_pane_manager_copy_here), true, false, () -> {
             if (closed) return;
             try {
                 if (useRoot && !index.isRootEnabled()) throw new IOException("Root file access changed.");
@@ -493,7 +493,7 @@ final class DualPaneManager {
                 FileOperationService.transfer(activity, target, snapshot);
                 notice = "";
             } catch (IOException error) {
-                ownTransfer = false; transferTarget = null; notice = errorText(error, "Could not start the transfer.");
+                ownTransfer = false; transferTarget = null; notice = errorText(error, activity.getString(R.string.dual_could_not_start_the_transfer));
             }
             render();
         });
@@ -510,8 +510,8 @@ final class DualPaneManager {
         prompt.content.addView(folder, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    private static String errorText(Exception error, String fallback) {
-        return error instanceof IOException && error.getMessage() != null ? error.getMessage() : fallback;
+    private String errorText(Exception error, String fallback) {
+        return error instanceof IOException && error.getMessage() != null ? FailureText.display(activity, error.getMessage()) : fallback;
     }
 
     private void showFileMenu(Pane pane, View anchor, FileEntry entry) {
@@ -614,17 +614,17 @@ final class DualPaneManager {
             Intent review=null;
             String error=null;
             try{review=ConnectedToolRoutes.prepare(activity.getApplicationContext(),entry,action);}
-            catch(Exception refused){error=refused.getMessage();}
+            catch(Exception refused){error=FailureText.display(DualPaneManager.this.activity, refused.getMessage());}
             final Intent ready=review;
             final String problem=error;
             activity.runOnUiThread(()->{
                 if(closed)return;
                 opening=false;
-                if(ready==null)notice=problem==null?"Can’t open that file in this tool.":problem;
+                if(ready==null)notice=problem==null?activity.getString(R.string.dual_can_t_open_that_file_in_this_tool):problem;
                 render();
                 if(ready!=null&&!activity.isFinishing()&&!activity.isDestroyed())activity.startActivity(ready);
             });
-        });}catch(RejectedExecutionException busy){opening=false;notice="File access is busy.";render();}
+        });}catch(RejectedExecutionException busy){opening=false;notice=DualPaneManager.this.activity.getString(R.string.dual_pane_manager_file_access_is_busy);render();}
     }
 
     private void openFile(Pane pane, FileEntry entry) {
@@ -649,11 +649,11 @@ final class DualPaneManager {
                         preview.accept(intent);
                         sheet.dismiss();
                     } catch (RuntimeException error) {
-                        PreviewSession.release(session.id); notice = "Preview could not open."; render();
+                        PreviewSession.release(session.id); notice = activity.getString(R.string.dual_preview_could_not_open); render();
                     }
                 });
             });
-        } catch (RejectedExecutionException ending) { opening = false; notice = "File access is busy."; render(); }
+        } catch (RejectedExecutionException ending) { opening = false; notice = DualPaneManager.this.activity.getString(R.string.dual_pane_manager_file_access_is_busy); render(); }
     }
 
     private void chooseLocation(Pane pane) {
@@ -778,7 +778,7 @@ final class DualPaneManager {
 
         void chrome(Pane from) {
             boolean current = active == this;
-            String meaning = from == null ? label : label + " · " + (from == this ? "Source" : "Destination");
+            String meaning = from == null ? label : label + " · " + (from == this ? activity.getString(R.string.dual_source) : activity.getString(R.string.dual_destination));
             role.setText(meaning);
             role.setTextColor(current ? theme.accent : theme.muted);
             pathLabel.setText(displayPath(path));
@@ -814,7 +814,7 @@ final class DualPaneManager {
                         children.removeIf(entry -> !showHidden && entry.hidden);
                         children.sort(ORDER); signal.throwIfCanceled(); delivered = children;
                     } catch (OperationCanceledException abandoned) { return; }
-                    catch (Exception problem) { error = errorText(problem, "This folder could not be read."); }
+                    catch (Exception problem) { error = errorText(problem, activity.getString(R.string.dual_this_folder_could_not_be_read)); }
                     List<FileEntry> result = delivered;
                     String problem = error;
                     main.post(() -> {
@@ -825,7 +825,7 @@ final class DualPaneManager {
                             for (FileEntry entry : entries) if (selected.containsKey(entry.path())) remaining.put(entry.path(), entry);
                             selected.clear(); selected.putAll(remaining);
                         }
-                        empty.setText(ready ? "No items in this folder" : problem);
+                        empty.setText(ready ? DualPaneManager.this.activity.getString(R.string.dual_pane_manager_no_items_in_this_folder) : problem);
                         retry.setVisibility(ready ? View.GONE : View.VISIBLE); adapter.notifyDataSetChanged(); render();
                     });
                 });
@@ -848,7 +848,7 @@ final class DualPaneManager {
             if (!ready || preparing || opening || FileOperationService.getState().running) return;
             focus(); Pane other = this == left ? right : left;
             if (selected.remove(entry.path()) == null) {
-                if (selected.size() >= FileClipboard.MAX_ITEMS) { notice = "Select no more than " + FileClipboard.MAX_ITEMS + " items."; render(); return; }
+                if (selected.size() >= FileClipboard.MAX_ITEMS) { notice = activity.getResources().getQuantityString(R.plurals.dual_select_max,FileClipboard.MAX_ITEMS,FileClipboard.MAX_ITEMS); render(); return; }
                 other.selected.clear(); other.adapter.notifyDataSetChanged();
                 selected.put(entry.path(), entry);
             }
@@ -914,7 +914,7 @@ final class DualPaneManager {
                 picture.setImageTintList(null);
                 picture.setImageDrawable(UiTheme.fileGlyph(activity,entry));
                 title.setText(entry.name);
-                String description=(entry.directory?"Open folder ":"Preview ")+entry.name;
+                String description=activity.getString(entry.directory?R.string.dual_open:R.string.dual_preview,entry.name);
                 item.setContentDescription(description);
                 appOwnerBadges.bind(item,entry,value->{
                     AppOwnerBadges.present(ownerMark,theme,value);
@@ -924,7 +924,7 @@ final class DualPaneManager {
                 item.setOnClickListener(view -> { focus(); if (entry.directory) go(entry.path()); else openFile(Pane.this, entry); });
                 item.setOnLongClickListener(view -> { showFileMenu(Pane.this,view,entry); return true; });
                 checked.setChecked(picked);
-                checked.setContentDescription((picked?"Deselect ":"Select ") + entry.name);
+                checked.setContentDescription(checked.getContext().getString(picked?R.string.pane_deselect_item:R.string.pane_select_item,entry.name));
                 checked.setOnClickListener(view -> { toggle(entry); checked.setChecked(selected.containsKey(entry.path())); });
                 checked.setOnLongClickListener(view -> { showFileMenu(Pane.this,view,entry); return true; });
                 return row;

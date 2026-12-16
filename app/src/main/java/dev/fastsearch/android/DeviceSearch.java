@@ -121,8 +121,8 @@ public final class DeviceSearch {
                     if (id <= previous) continue; previous = id; after = id;
                     String number = phone ? bounded(value(cursor, 2), 128) : "";
                     String label = bounded(value(cursor, 1), 256);
-                    if (label.isEmpty()) label = number.isEmpty() ? "Contact" : number;
-                    found.add(new Result(CONTACTS, Long.toString(id), label, number.isEmpty() ? "Contact" : number,
+                    if (label.isEmpty()) label = number.isEmpty() ? DeviceSearch.this.app.getString(R.string.device_search_detail_contact) : number;
+                    found.add(new Result(CONTACTS, Long.toString(id), label, number.isEmpty() ? DeviceSearch.this.app.getString(R.string.device_search_detail_contact) : number,
                             number, "", contactUri(id, value(cursor, phone ? 3 : 2))));
                     if (found.size() == MAX_RESULTS_PER_DOMAIN) return new Page(found, phase + ":" + after);
                 }
@@ -149,7 +149,7 @@ public final class DeviceSearch {
                 checkCanceled(signal); lastId = cursor.getLong(0); lastDate = cursor.getLong(3);
                 String address = bounded(value(cursor, 1), 160), body = value(cursor, 2);
                 String detail = bounded(body, MAX_DETAIL_CHARS);
-                if (body.length() > MAX_DETAIL_CHARS) detail += "\n\n[Message truncated at 8192 characters]";
+                if (body.length() > MAX_DETAIL_CHARS) detail += DeviceSearch.this.app.getString(R.string.device_search_detail_n_n_message_truncated_at_8192_characters);
                 if (lastDate > 0) detail = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(lastDate)) + "\n\n" + detail;
                 found.add(new Result(SMS, Long.toString(lastId), address.isEmpty() ? "SMS message" : address,
                         bounded(body, 180).replace('\n', ' ').replace('\r', ' '), detail, "", ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, lastId)));
@@ -250,7 +250,7 @@ public final class DeviceSearch {
                     if (contacts.containsKey(id)) continue;
                     String number = bounded(value(cursor, 2), 128);
                     String name = bounded(value(cursor, 1), 256);
-                    if (name.isEmpty()) name = number.isEmpty() ? "Contact" : number;
+                    if (name.isEmpty()) name = number.isEmpty() ? DeviceSearch.this.app.getString(R.string.device_search_detail_contact) : number;
                     contacts.put(id, new Result(CONTACTS, Long.toString(id), name, number,
                             number, "", contactUri(id, value(cursor, 3))));
                     if (contacts.size() == MAX_RESULTS_PER_DOMAIN) break;
@@ -271,8 +271,8 @@ public final class DeviceSearch {
                         long id = cursor.getLong(0);
                         if (contacts.containsKey(id)) continue;
                         String name = bounded(value(cursor, 1), 256);
-                        contacts.put(id, new Result(CONTACTS, Long.toString(id), name.isEmpty() ? "Contact" : name,
-                                "Contact", "", "", contactUri(id, value(cursor, 2))));
+                        contacts.put(id, new Result(CONTACTS, Long.toString(id), name.isEmpty() ? DeviceSearch.this.app.getString(R.string.device_search_detail_contact) : name,
+                                DeviceSearch.this.app.getString(R.string.device_search_detail_contact), "", "", contactUri(id, value(cursor, 2))));
                         if (contacts.size() == MAX_RESULTS_PER_DOMAIN) break;
                     }
                 }
@@ -299,7 +299,7 @@ public final class DeviceSearch {
                 String address = bounded(value(cursor, 1), 160);
                 String body = value(cursor, 2);
                 String detail = bounded(body, MAX_DETAIL_CHARS);
-                if (body.length() > MAX_DETAIL_CHARS) detail += "\n\n[Message truncated at 8192 characters]";
+                if (body.length() > MAX_DETAIL_CHARS) detail += DeviceSearch.this.app.getString(R.string.device_search_detail_n_n_message_truncated_at_8192_characters);
                 long date = cursor.getLong(3);
                 if (date > 0) detail = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
                         .format(new Date(date)) + "\n\n" + detail;

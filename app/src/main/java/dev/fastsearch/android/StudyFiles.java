@@ -43,7 +43,7 @@ final class StudyFiles {
     }
     static byte[] read(Context app,Uri uri)throws IOException{return read(app,uri,false);}
     static byte[] read(Context app,Uri uri,boolean backup)throws IOException{
-        requireLocalSource(app,uri,backup?"Choose a local Study backup from Files or Downloads.":"Choose a local card text file from Files or Downloads.");
+        requireLocalSource(app,uri,backup?app.getString(R.string.study_files_detail_choose_a_local_study_backup_from_files_or_downloads):app.getString(R.string.study_files_detail_choose_a_local_card_text_file_from_files_or_downloads));
         try(InputStream source=app.getContentResolver().openInputStream(uri)){
             return readContents(source,backup);
         }

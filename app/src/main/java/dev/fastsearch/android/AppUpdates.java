@@ -40,8 +40,8 @@ final class AppUpdates {
 
     static AppSheet dialog(Activity activity, UpdateRoute.Edition edition, Launcher launch, String versionName,
             int versionCode, ReleaseLookup lookup, Executor worker) {
-        AppSheet sheet = new AppSheet(activity, "App updates");
-        TextView version = sheet.text("Installed version " + versionName + " · build " + versionCode, 16, sheet.theme.ink);
+        AppSheet sheet = new AppSheet(activity, activity.getString(R.string.app_updates_app_updates));
+        TextView version = sheet.text(activity.getString(R.string.app_updates_installed_version_build, versionName, versionCode), 16, sheet.theme.ink);
         version.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
         sheet.content.addView(version, new LinearLayout.LayoutParams(-1,-2));
         append(sheet, edition.label);
@@ -54,8 +54,8 @@ final class AppUpdates {
         if (edition == UpdateRoute.Edition.PLAY) {
             releaseStatus.setText(R.string.app_updates_check_play);
             action(sheet, RELEASE_PAGE, false, () -> releasePage(launch, launchStatus, UpdateRoute.GITHUB_RELEASES));
-            action(sheet, "Open Google Play", true, () -> renderStatus(launchStatus, openPlay(launch),
-                    "Couldn’t open Google Play. Open the store and search for Anything."));
+            action(sheet, activity.getString(R.string.app_updates_open_google_play), true, () -> renderStatus(launchStatus, openPlay(launch),
+                    activity.getString(R.string.app_updates_ui_couldn_t_open_google_play_open_the_store)));
         } else if (edition.asset == null) {
             releaseStatus.setText(edition == UpdateRoute.Edition.PREVIEW
                     ? R.string.app_updates_preview_only : R.string.app_updates_same_source);
@@ -67,7 +67,7 @@ final class AppUpdates {
             action(sheet, RELEASE_PAGE, false, () -> releasePage(launch, launchStatus, currentPage[0]));
             Button download = action(sheet, GET_APK, true, () -> {
                 if (matchingDownload[0] != null) renderStatus(launchStatus, openWeb(launch, matchingDownload[0]),
-                        "Couldn’t open the same-edition download. Try GitHub releases.");
+                        activity.getString(R.string.app_updates_ui_couldn_t_open_the_same_edition_download_try));
             });
             download.setVisibility(View.GONE);
             sheet.content.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {

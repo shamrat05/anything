@@ -11,28 +11,28 @@ import java.util.function.Consumer;
 /** Requests the launcher's own confirmation only after the user chooses a widget. */
 final class WidgetPinSheet {
     static final String TITLE="Home screen widgets";
-    private static final String PICKER="On the home screen, touch and hold an empty space, then choose Widgets (or +). Look under Anything for Anything Search, Anything Files, or Anything Tools.";
+
 
     private WidgetPinSheet(){}
 
     static AppSheet create(Activity activity,Consumer<AppSheet> closed){
-        AppSheet sheet=new AppSheet(activity,TITLE);
+        AppSheet sheet=new AppSheet(activity,activity.getString(R.string.menu_home_screen_widgets));
         AppWidgetManager manager=AppWidgetManager.getInstance(activity);
         TextView intro=sheet.text(activity.getString(R.string.widget_tools_pin_intro),14,sheet.theme.ink);
         intro.setPadding(0,0,0,sheet.dp(10));
         sheet.content.addView(intro);
         boolean supported=supported(manager);
-        TextView status=sheet.text(supported?PICKER:"This launcher does not offer in-app widget pinning. "+PICKER,13,sheet.theme.muted);
+        TextView status=sheet.text(supported?activity.getString(R.string.widget_pin_instructions):activity.getString(R.string.widget_pin_sheet_this_launcher_does_not_offer_in_app_widget, activity.getString(R.string.widget_pin_instructions)),13,sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
         if(supported){
-            Button search=sheet.action("Add Search",true,false,null);
-            Button files=sheet.action("Add Files",true,false,null);
-            Button tools=sheet.action("Add Tools",true,false,null);
+            Button search=sheet.action(activity.getString(R.string.widget_pin_sheet_add_search),true,false,null);
+            Button files=sheet.action(activity.getString(R.string.widget_pin_sheet_add_files),true,false,null);
+            Button tools=sheet.action(activity.getString(R.string.widget_pin_sheet_add_tools),true,false,null);
             search.setOnClickListener(v->request(manager,activity,AnythingWidgetProvider.Search.class,status));
             files.setOnClickListener(v->request(manager,activity,AnythingWidgetProvider.Files.class,status));
             tools.setOnClickListener(v->request(manager,activity,WidgetToolsProvider.class,status));
-        }else sheet.action("Done",true,false,null);
+        }else sheet.action(activity.getString(R.string.widget_pin_sheet_done),true,false,null);
         sheet.setOnDismissListener(dialog->{if(closed!=null)closed.accept(sheet);});
         return sheet;
     }
@@ -47,10 +47,10 @@ final class WidgetPinSheet {
         try{
             if(!activity.isFinishing()&&!activity.isDestroyed()&&supported(manager)
                     &&manager.requestPinAppWidget(new ComponentName(activity,provider),null,null)){
-                status.setText(activity.getString(R.string.release_widget_finish,PICKER));
+                status.setText(activity.getString(R.string.release_widget_finish,activity.getString(R.string.widget_pin_instructions)));
                 return;
             }
         }catch(RuntimeException unavailable){ /* The launcher may reject requests while locked or restricted. */ }
-        status.setText(activity.getString(R.string.release_widget_rejected,PICKER));
+        status.setText(activity.getString(R.string.release_widget_rejected,activity.getString(R.string.widget_pin_instructions)));
     }
 }

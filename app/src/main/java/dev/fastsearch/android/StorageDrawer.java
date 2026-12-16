@@ -549,7 +549,7 @@ final class StorageDrawer extends Dialog {
     int dp(float value){return Math.round(owner.getResources().getDisplayMetrics().density*value);}
     private TextView label(String text,float size,int color){
         TextView label=new TextView(owner);label.setText(text);label.setTextSize(size);label.setTextColor(color);
-        label.setGravity(Gravity.CENTER_VERTICAL);label.setIncludeFontPadding(false);
+        label.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);label.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);label.setIncludeFontPadding(false);
         label.setTypeface(owner.getResources().getFont(R.font.inter));return label;
     }
     private RippleDrawable ripple(int fill,int ink,int radius){

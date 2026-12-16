@@ -71,35 +71,35 @@ public final class FileOperationService extends Service {
 
     public static synchronized void start(Context context, String destinationDirectory) throws IOException {
         FileOperationWorker.requirePath(destinationDirectory);
-        if (state.running || BUSY.get()) throw new IOException("A file operation is already running.");
+        if (state.running || BUSY.get()) throw new IOException(context.getString(R.string.operation_a_file_operation_is_already_running));
         int count = FileClipboard.count(context);
-        if (count == 0) throw new IOException("Copy or cut files or folders first.");
+        if (count == 0) throw new IOException(context.getString(R.string.operation_copy_or_cut_files_or_folders_first));
         BUSY.set(true);
         CANCEL_REQUESTED.set(false);
-        publish(new State(true, false, 0, count, "Preparing file operation", ""));
+        publish(new State(true, false, 0, count, context.getString(R.string.operation_preparing_file_operation), ""));
         try {
             context.getApplicationContext().startForegroundService(new Intent(context, FileOperationService.class).putExtra(DESTINATION, destinationDirectory));
         } catch (RuntimeException error) {
             BUSY.set(false);
-            publish(new State(false, false, 0, count, "File operation did not start", "Android could not start file operations."));
-            throw new IOException("Android could not start file operations.", error);
+            publish(new State(false, false, 0, count, context.getString(R.string.operation_file_operation_did_not_start), context.getString(R.string.operation_android_could_not_start_file_operations)));
+            throw new IOException(context.getString(R.string.operation_android_could_not_start_file_operations), error);
         }
     }
 
     /** Transfer this confirmed selection without touching the user's persistent clipboard. */
     static synchronized void transfer(Context context,String destination,FileClipboard.Snapshot snapshot)throws IOException{
         FileOperationWorker.requirePath(destination);
-        if(snapshot==null||snapshot.entries.length()==0)throw new IOException("Select files or folders first.");
-        if(state.running||!BUSY.compareAndSet(false,true))throw new IOException("A file operation is already running.");
+        if(snapshot==null||snapshot.entries.length()==0)throw new IOException(context.getString(R.string.operation_select_files_or_folders_first));
+        if(state.running||!BUSY.compareAndSet(false,true))throw new IOException(context.getString(R.string.operation_a_file_operation_is_already_running));
         CANCEL_REQUESTED.set(false);PENDING_TRANSFER.set(snapshot);
-        publish(new State(true,false,0,snapshot.entries.length(),"Preparing file operation",""));
+        publish(new State(true,false,0,snapshot.entries.length(),context.getString(R.string.operation_preparing_file_operation),""));
         try{
             context.getApplicationContext().startForegroundService(new Intent(context,FileOperationService.class)
                     .putExtra(DIRECT_TRANSFER,true).putExtra(DESTINATION,destination));
         }catch(RuntimeException error){
             PENDING_TRANSFER.set(null);BUSY.set(false);
-            publish(new State(false,false,0,snapshot.entries.length(),"File operation did not start","Android could not start file operations."));
-            throw new IOException("Android could not start file operations.",error);
+            publish(new State(false,false,0,snapshot.entries.length(),context.getString(R.string.operation_file_operation_did_not_start),context.getString(R.string.operation_android_could_not_start_file_operations)));
+            throw new IOException(context.getString(R.string.operation_android_could_not_start_file_operations),error);
         }
     }
 
@@ -115,16 +115,16 @@ public final class FileOperationService extends Service {
 
     static synchronized void delete(Context context,FileClipboard.Snapshot snapshot,
             java.util.function.BiConsumer<java.util.Set<String>,State> receipt)throws IOException{
-        if(state.running||!BUSY.compareAndSet(false,true))throw new IOException("A file operation is already running.");
+        if(state.running||!BUSY.compareAndSet(false,true))throw new IOException(context.getString(R.string.operation_a_file_operation_is_already_running));
         CANCEL_REQUESTED.set(false);PENDING_DELETE.set(new DeleteRequest(snapshot,receipt));
-        publish(new State(true,false,0,snapshot.entries.length(),"Preparing deletion",""));
+        publish(new State(true,false,0,snapshot.entries.length(),context.getString(R.string.operation_preparing_deletion),""));
         try{context.getApplicationContext().startForegroundService(new Intent(context,FileOperationService.class).putExtra("delete",true));}
-        catch(RuntimeException failure){PENDING_DELETE.set(null);BUSY.set(false);publish(new State(false,false,0,snapshot.entries.length(),"Deletion did not start","Android could not start deletion."));throw new IOException("Android could not start deletion.",failure);}
+        catch(RuntimeException failure){PENDING_DELETE.set(null);BUSY.set(false);publish(new State(false,false,0,snapshot.entries.length(),context.getString(R.string.operation_deletion_did_not_start),context.getString(R.string.operation_android_could_not_start_deletion)));throw new IOException(context.getString(R.string.operation_android_could_not_start_deletion),failure);}
     }
 
-    private static String deletionFailure(int completed,int total,String details){
-        return "Deleted "+completed+" of "+total+" items. "
-                +(details==null||details.isEmpty()?"The deletion did not finish.":details);
+    private String deletionFailure(int completed,int total,String details){
+        return getResources().getQuantityString(R.plurals.operation_delete_error,total,completed,total,
+                details==null||details.isEmpty()?FileOperationService.this.getString(R.string.operation_the_deletion_did_not_finish):details);
     }
 
     private static final class RenameRequest {
@@ -136,10 +136,10 @@ public final class FileOperationService extends Service {
     }
     static synchronized void rename(Context context,FileClipboard.Snapshot snapshot,java.util.Map<String,String> names)throws Exception{
         RenameRequest request=new RenameRequest(snapshot,names);
-        if(state.running||!BUSY.compareAndSet(false,true))throw new IOException("A file operation is already running.");
-        CANCEL_REQUESTED.set(false);PENDING_RENAME.set(request);publish(new State(true,false,0,snapshot.entries.length(),"Preparing rename",""));
+        if(state.running||!BUSY.compareAndSet(false,true))throw new IOException(context.getString(R.string.operation_a_file_operation_is_already_running));
+        CANCEL_REQUESTED.set(false);PENDING_RENAME.set(request);publish(new State(true,false,0,snapshot.entries.length(),context.getString(R.string.operation_preparing_rename),""));
         try{context.getApplicationContext().startForegroundService(new Intent(context,FileOperationService.class).putExtra("rename",true));}
-        catch(RuntimeException failure){PENDING_RENAME.set(null);BUSY.set(false);publish(new State(false,false,0,snapshot.entries.length(),"Rename did not start","Android could not start renaming."));throw new IOException("Android could not start renaming.",failure);}
+        catch(RuntimeException failure){PENDING_RENAME.set(null);BUSY.set(false);publish(new State(false,false,0,snapshot.entries.length(),context.getString(R.string.operation_rename_did_not_start),context.getString(R.string.operation_android_could_not_start_renaming)));throw new IOException(context.getString(R.string.operation_android_could_not_start_renaming),failure);}
     }
 
     /** Context is retained only for API symmetry; cancellation works without an Activity. */
@@ -163,8 +163,8 @@ public final class FileOperationService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel("file-operations", "File operations", NotificationManager.IMPORTANCE_LOW));
-        startForeground(NOTIFICATION, notification("Preparing file operation"));
+                new NotificationChannel("file-operations", FileOperationService.this.getString(R.string.operation_file_operations), NotificationManager.IMPORTANCE_LOW));
+        startForeground(NOTIFICATION, notification(FileOperationService.this.getString(R.string.operation_preparing_file_operation)));
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -195,15 +195,17 @@ public final class FileOperationService extends Service {
         State outcome = null;
         long storageStarted=android.os.SystemClock.elapsedRealtimeNanos(),storageFinished=0;
         try {
-            if (clipboard == null) throw new IOException("The file clipboard is empty or expired.");
-            if (CANCEL_REQUESTED.get()) throw new IOException("File operation stopped.");
+            if (clipboard == null) throw new IOException(FileOperationService.this.getString(R.string.operation_the_file_clipboard_is_empty_or_expired));
+            if (CANCEL_REQUESTED.get()) throw new IOException(FileOperationService.this.getString(R.string.operation_file_operation_stopped));
             if(!deleting&&renaming==null)FileOperationWorker.requirePath(destination);
             final JSONArray[] progressIndices = {committed};
             JSONObject request = deleting ? clipboard.deleteRequest()
                     : renaming != null ? renaming.request : clipboard.request(destination);
             FileOperationProcess.Progress progress = (done, count, indices) -> {
                 if (indices != null) progressIndices[0] = indices;
-                update(true, CANCEL_REQUESTED.get(), done, count, (deleting?"Deleting ":renaming!=null?"Renaming ":move ? "Moving " : "Copying ") + done + " of " + count + " items", "");
+                update(true, CANCEL_REQUESTED.get(), done, count, getResources().getQuantityString(
+                        deleting?R.plurals.operation_deleting:renaming!=null?R.plurals.operation_renaming:
+                        move?R.plurals.operation_moving:R.plurals.operation_copying,count,done,count), "");
             };
             try {
                 changed = true; // Reconcile conservatively even if an operation stops before its final record.
@@ -225,9 +227,11 @@ public final class FileOperationService extends Service {
                 if (deleting) changed = result.optBoolean("changed", true);
                 int done = committed.length();
                 boolean stopped = result.optBoolean("cancelled") || CANCEL_REQUESTED.get();
-                String status = result.optBoolean("ok") ? (deleting?"Deleted ":renaming!=null?"Renamed ":move ? "Moved " : "Copied ") + done + " items"
-                        : (stopped ? "Stopped after " : "Finished ") + done + " of " + total + " items";
-                String error=result.optBoolean("ok") ? "" : result.optString("error", "File operation failed.");
+                String status = result.optBoolean("ok") ? getResources().getQuantityString(
+                        deleting?R.plurals.operation_deleted:renaming!=null?R.plurals.operation_renamed:
+                        move?R.plurals.operation_moved:R.plurals.operation_copied,done,done)
+                        : getResources().getQuantityString(stopped?R.plurals.operation_stopped_after:R.plurals.operation_finished,total,done,total);
+                String error=result.optBoolean("ok") ? "" : FailureText.display(this,result.optString("error", getString(R.string.operation_file_operation_failed)));
                 outcome = new State(false, stopped, done, total, status, deleting&&!error.isEmpty()
                         ? deletionFailure(done,total,error):error);
             } finally {
@@ -235,17 +239,17 @@ public final class FileOperationService extends Service {
                 if (committed.length() == 0 && progressIndices[0].length() != 0) committed = progressIndices[0];
             }
         } catch (Exception failure) {
-            String error = failure instanceof IOException ? failure.getMessage() : "File operation failed. Refresh and try again.";
+            String error = failure instanceof IOException ? FailureText.display(FileOperationService.this, failure.getMessage()) : FileOperationService.this.getString(R.string.operation_file_operation_failed_refresh_and_try_again);
             outcome = new State(false, CANCEL_REQUESTED.get(), committed.length(), total,
-                    CANCEL_REQUESTED.get() ? "File operation stopped" : "File operation failed",
-                    deleting?deletionFailure(committed.length(),total,error):error == null ? "File operation failed." : error);
+                    CANCEL_REQUESTED.get() ? FileOperationService.this.getString(R.string.operation_file_operation_stopped) : FileOperationService.this.getString(R.string.operation_file_operation_failed),
+                    deleting?deletionFailure(committed.length(),total,error):error == null ? FileOperationService.this.getString(R.string.operation_file_operation_failed) : error);
         } finally {
             active = null;
             if (clipboard != null){if(deleting||renaming!=null)FileClipboard.deleted(this,clipboard,committed);else if(!direct)FileClipboard.completed(this, clipboard, committed);}
             if (changed || committed.length() != 0) {
                 boolean verifiedLeaves=deleting&&storageFinished!=0&&clipboard!=null
                         &&committed.length()==total&&allLeaves(clipboard);
-                if(!verifiedLeaves)update(true, CANCEL_REQUESTED.get(), committed.length(), total, "Updating file index", "");
+                if(!verifiedLeaves)update(true, CANCEL_REQUESTED.get(), committed.length(), total, FileOperationService.this.getString(R.string.operation_updating_file_index), "");
                 long indexStarted=android.os.SystemClock.elapsedRealtimeNanos();
                 try { java.util.List<String> paths;
                     if(renaming!=null){paths=new java.util.ArrayList<>();JSONArray entries=renaming.request.getJSONArray("entries");for(int i=0;i<entries.length();i++){
@@ -266,9 +270,9 @@ public final class FileOperationService extends Service {
                     if(failure instanceof InterruptedException)Thread.currentThread().interrupt();
                     State previous=outcome;
                     outcome=new State(false,CANCEL_REQUESTED.get(),committed.length(),total,
-                            previous==null?"File operation finished":previous.status,deleting
-                                    ? deletionFailure(committed.length(),total,"Could not update the index. Refresh to see the current files.")
-                                    : "File changes could not be saved. Refresh to retry.");
+                            previous==null?FileOperationService.this.getString(R.string.operation_file_operation_finished):previous.status,deleting
+                                    ? deletionFailure(committed.length(),total,FileOperationService.this.getString(R.string.operation_could_not_update_the_index_refresh_to_see_the))
+                                    : FileOperationService.this.getString(R.string.operation_file_changes_could_not_be_saved_refresh_to_retry));
                 }
             }
             // Final listeners may read the clipboard, so publish only after its
@@ -278,7 +282,7 @@ public final class FileOperationService extends Service {
                     : SupportLog.Event.COPY_FINISHED, clipboard != null && clipboard.root,
                     committed.length(), total);
             State finalState=outcome!=null?outcome:new State(false,true,committed.length(),total,
-                    "File operation stopped","File operation stopped.");
+                    FileOperationService.this.getString(R.string.operation_file_operation_stopped),FileOperationService.this.getString(R.string.operation_file_operation_stopped));
             publish(finalState);
             if(deleting&&deletion.receipt!=null){
                 java.util.Set<String> removed=new java.util.HashSet<>();
@@ -325,9 +329,9 @@ public final class FileOperationService extends Service {
     private Notification notification(String text) {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent stop = PendingIntent.getService(this, 2, new Intent(this, FileOperationService.class).setAction(CANCEL), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new Notification.Builder(this, "file-operations").setSmallIcon(R.drawable.ic_search).setContentTitle("File operations")
+        return new Notification.Builder(this, "file-operations").setSmallIcon(R.drawable.ic_search).setContentTitle(FileOperationService.this.getString(R.string.file_operation_service_file_operations))
                 .setContentText(text).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
-                .addAction(new Notification.Action.Builder(null, "Stop", stop).build()).build();
+                .addAction(new Notification.Action.Builder(null, FileOperationService.this.getString(R.string.operation_stop), stop).build()).build();
     }
 
     @Override public void onTimeout(int startId, int foregroundServiceType) { cancel(this); stopSelf(); }
@@ -338,7 +342,7 @@ public final class FileOperationService extends Service {
         // queued task run its finally block instead of abandoning BUSY forever.
         worker.shutdown();
         if (!submitted && state.running) publish(new State(false, true, state.completed, state.total,
-                "File operation stopped", ""));
+                FileOperationService.this.getString(R.string.operation_file_operation_stopped), ""));
         if (!submitted || taskFinished) BUSY.set(false);
         super.onDestroy();
     }

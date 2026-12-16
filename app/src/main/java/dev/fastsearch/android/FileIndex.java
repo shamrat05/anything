@@ -78,6 +78,7 @@ public final class FileIndex {
         public final long lastScanMillis;
         public final long scanDurationMillis;
         public final String status;
+        public final boolean updating;
         public final String error;
         /** Discovered rows in the current scan, separate from the committed index. */
         public final long discoveredItems;
@@ -87,6 +88,15 @@ public final class FileIndex {
                       int scannedDirectories, int deniedDirectories, int watchCount,
                       int totalDirectories, long lastScanMillis, long scanDurationMillis,
                       String status, String error, long discoveredItems, Boolean storageRoot) {
+            this(entries,scanning,loaded,scannedDirectories,deniedDirectories,watchCount,totalDirectories,
+                    lastScanMillis,scanDurationMillis,status,error,discoveredItems,storageRoot,false);
+        }
+
+        private State(List<FileEntry> entries, boolean scanning, boolean loaded,
+                      int scannedDirectories, int deniedDirectories, int watchCount,
+                      int totalDirectories, long lastScanMillis, long scanDurationMillis,
+                      String status, String error, long discoveredItems, Boolean storageRoot, boolean updating) {
+            this.updating=updating;
             this.entries = entries;
             this.scanning = scanning;
             this.loaded = loaded;
@@ -182,8 +192,7 @@ public final class FileIndex {
     private volatile Runnable foregroundDiscoveryProbe;
     private volatile boolean probeLiveWatching=true;
     private volatile List<String> rootPaths;
-    private volatile State state = new State(Collections.emptyList(), false, false,
-            0, 0, 0, 0, 0, 0, "Index has not been loaded.", "", 0, null);
+    private volatile State state;
     private long discoveredItems;
     // The following fields belong exclusively to the worker.
     private volatile Boolean activeRootMode;
@@ -220,6 +229,8 @@ public final class FileIndex {
     private FileIndex(Context context, String boundedProbeRoot, String databasePrefix) {
         Context application = context.getApplicationContext();
         this.context = application == null ? context : application;
+        state = new State(Collections.emptyList(), false, false, 0, 0, 0, 0, 0, 0,
+                this.context.getString(R.string.index_state_initial), "", 0, null);
         this.boundedProbeRoot = boundedProbeRoot;
         this.databasePrefix = databasePrefix;
         this.preferenceName = databasePrefix + "filename-index";
@@ -1073,7 +1084,7 @@ public final class FileIndex {
         Map<String,Set<String>> listings=new HashMap<>();Set<String> completeListings=new HashSet<>();
         try{
             rootPaths=selectedRoots(rootEnabled);checkCancelled(version);discoveredItems=0;
-            if(visible)publish(true,0,0,0,"Updating saved index","");
+            if(visible)publish(true,0,0,0,context.getString(R.string.index_state_updating),"",true);
             List<FileEntry> source=snapshot;Set<String> parents=new HashSet<>(),targetSet=targets==null?null:new HashSet<>(targets);
             List<String> denied=new ArrayList<>();
             if(targets!=null){
@@ -1100,7 +1111,9 @@ public final class FileIndex {
                     .put("liveRootDevice",liveDevice).put("liveRootInode",liveInode);
             FileOperationProcess.Progress callback=new FileOperationProcess.Progress(){
                 @Override public void onProgress(int completed,int total,org.json.JSONArray ignored){checkCancelled(version);discoveredItems=completed;
-                    if(visible)publish(true,completed,0,total,"Updating "+String.format(java.util.Locale.getDefault(),"%,d / %,d",completed,total),"");}
+                    if(visible)publish(true,completed,0,total,context.getString(R.string.index_state_progress,
+                            java.text.NumberFormat.getIntegerInstance().format(completed),
+                            java.text.NumberFormat.getIntegerInstance().format(total)),"",true);}
                 @Override public void onDelta(org.json.JSONObject delta)throws Exception{checkCancelled(version);
                     if(delta.has("listing")){String path=delta.getString("listing");Set<String> seen=listings.computeIfAbsent(path,ignored->new HashSet<>());org.json.JSONArray names=delta.getJSONArray("seen");
                         for(int i=0;i<names.length();i++)seen.add(names.getString(i));if(delta.optBoolean("complete"))completeListings.add(path);return;}
@@ -1148,11 +1161,15 @@ public final class FileIndex {
                 }
             }
             if(watchChanges)syncObservers();
-            publishStable("","Updated "+(additions.entries.size()+collapsed.size())+" entries. Checked "+result.optInt("checkedRows")+(targets!=null?" affected paths; listed ":force?" cached rows; listed ":" cached folders; listed ")+result.optInt("listedDirectories")+" changed/new folders."
-                +(result.optInt("accessErrors")>0?" Inaccessible entries retained.":""));
+            publishStable("",context.getString(R.string.index_state_updated,
+                    quantity(R.plurals.index_count_updated,additions.entries.size()+collapsed.size()),
+                    quantity(targets!=null?R.plurals.index_count_affected:force?R.plurals.index_count_rows:
+                            R.plurals.index_count_cached,result.optInt("checkedRows")),
+                    quantity(R.plurals.index_count_listed,result.optInt("listedDirectories")),
+                    result.optInt("accessErrors")>0?context.getString(R.string.index_state_retained):""));
             return result;
-        }catch(CancellationException stopped){reconcileNeeded=true;publishStable("","Update stopped. Saved index retained.");}
-        catch(Exception|OutOfMemoryError failure){reconcileNeeded=true;publishStable("Could not check file changes. Saved index retained. "+failureMessage(failure));}
+        }catch(CancellationException stopped){reconcileNeeded=true;publishStable("",context.getString(R.string.index_state_update_stopped_saved_index_retained));}
+        catch(Exception|OutOfMemoryError failure){reconcileNeeded=true;publishStable(context.getString(R.string.index_state_update_failed,failureMessage(failure)));}
         finally{updateProcess=null;if(snapshotFile!=null)snapshotFile.delete();}
         return null;
     }
@@ -1208,7 +1225,7 @@ public final class FileIndex {
         initialCatchUpDeferred = false;
         loaded = false;
         cacheLoadFailed = false;
-        publish(false, 0, 0, 0, "Loading saved filenames…", "");
+        publish(false, 0, 0, 0, context.getString(R.string.index_state_loading_saved_filenames), "");
         try {
             SQLiteDatabase db = database.getWritableDatabase();
             Runnable probe = cacheLoadProbe;
@@ -1244,7 +1261,7 @@ public final class FileIndex {
             SupportLog.record(SupportLog.Event.CACHE_LOAD_FAILED, Boolean.TRUE.equals(activeRootMode), 0, 0);
             // An unreadable database is not an empty one. Never run a replacement transaction
             // on an unverified store merely because reading its completion timestamp failed.
-            publishStable("Saved index could not be loaded. Refresh to retry opening it. " + failureMessage(failure));
+            publishStable(context.getString(R.string.index_state_loading_failed,failureMessage(failure)));
             return false;
         }
     }
@@ -1264,7 +1281,7 @@ public final class FileIndex {
                 try {
                     syncObservers();
                     publish(current.scanning, current.scannedDirectories, current.deniedDirectories,
-                            current.totalDirectories, stable ? stableStatus() : current.status, current.error);
+                            current.totalDirectories, stable ? stableStatus() : current.status, current.error, current.updating);
                 } finally {
                     initialObserversPending = false;
                     if (initialCatchUpDeferred) {
@@ -1348,7 +1365,7 @@ public final class FileIndex {
         long started = SystemClock.elapsedRealtime();
         lastProgress = 0;
         discoveredItems = 0;
-        publish(true, 0, 0, 0, root ? "Indexing root filenames…" : "Indexing shared-storage filenames…", "");
+        publish(true, 0, 0, 0, root ? context.getString(R.string.index_state_indexing_root_filenames) : context.getString(R.string.index_state_indexing_shared_storage_filenames), "");
         boolean committed = false;
         try {
             checkCancelled(version);
@@ -1410,13 +1427,12 @@ public final class FileIndex {
             SupportLog.record(SupportLog.Event.INDEX_STOPPED, root, 0, 0);
             found.clear();
             syncObservers();
-            if (version == scopeVersion.get()) publishStable("", "Indexing stopped. Previous completed index retained.");
+            if (version == scopeVersion.get()) publishStable("", context.getString(R.string.index_state_indexing_stopped_previous_completed_index_retained));
         } catch (OutOfMemoryError memory) {
             if (!committed) found.clear();
             SupportLog.record(SupportLog.Event.INDEX_MEMORY_LIMIT, root, 0, 0);
             syncObservers();
-            publishStable("Index exceeded available memory. " + (committed
-                    ? "Completed cache was saved." : "Previous completed index retained."));
+            publishStable(context.getString(committed?R.string.index_state_memory_saved:R.string.index_state_memory_retained));
         } catch (IOException | RuntimeException failure) {
             SupportLog.record(SupportLog.Event.INDEX_FAILED, root, 0, 0);
             if (!committed) found.clear();
@@ -1434,7 +1450,8 @@ public final class FileIndex {
         discoveredItems = found.entries.size();
         int denied = found.denied.size() + found.rootAccessErrors;
         publish(true, found.readable.size(), denied, found.readable.size() + found.denied.size(),
-                "Indexing: " + found.entries.size() + " items, " + found.readable.size() + " folders. Previous index remains searchable.", "");
+                context.getString(R.string.index_state_scanning,quantity(R.plurals.index_count_items,found.entries.size()),
+                        quantity(R.plurals.index_count_folders,found.readable.size())), "");
     }
 
     private void walk(File root, ScanData found, int version, boolean cancellable) {
@@ -1742,7 +1759,7 @@ public final class FileIndex {
             additions.clear();
             reconcileNeeded = true;
             SupportLog.record(SupportLog.Event.UPDATE_FAILED, Boolean.TRUE.equals(activeRootMode), 0, 0);
-            publishStable("Live update could not be saved. Refresh to reconcile. " + failureMessage(failure));
+            publishStable(context.getString(R.string.index_state_save_failed,failureMessage(failure)));
         }
     }
 
@@ -1831,27 +1848,32 @@ public final class FileIndex {
     }
 
     private String stableStatus() {
-        if (cacheLoadFailed) return "Saved index unavailable. Refresh to try again.";
-        if (lastScanMillis == 0) return rootEnabled ? "Root index is empty. Refresh to index /data, /system and other folders."
-                : "Shared-storage index is empty. Refresh to index accessible folders.";
+        if (cacheLoadFailed) return context.getString(R.string.index_state_saved_index_unavailable_refresh_to_try_again);
+        if (lastScanMillis == 0) return rootEnabled ? context.getString(R.string.index_state_root_index_is_empty_refresh_to_index_data_system)
+                : context.getString(R.string.index_state_shared_storage_index_is_empty_refresh_to_index_accessible);
         if (Boolean.TRUE.equals(activeRootMode)) {
-            return snapshot.size() + " items. Shared-storage watch requests: "+observers.size()+". Open Root folders can update while visible; refresh for changes elsewhere. "
-                    + rootAccessErrors + " access errors. Virtual folders, symlinks and "
-                    + rootExcludedPaths + " excluded paths/aliases skipped."
-                    + (scanWarning.isEmpty() ? "" : " " + scanWarning);
+            return context.getString(R.string.index_state_root_status,quantity(R.plurals.index_count_items,snapshot.size()),
+                    observers.size(),quantity(R.plurals.index_count_access,rootAccessErrors),
+                    quantity(R.plurals.index_count_excluded,rootExcludedPaths),scanWarning.isEmpty()?"":" "+scanWarning);
         }
         int gaps = Math.max(0, readableDirectories.size() - observers.size());
-        return snapshot.size() + " items. Watch requests: " + observers.size() + "/" + readableDirectories.size()
-                + ". " + deniedDirectories.size() + " folders denied. "
-                + (gaps > 0 ? gaps + " folders outside watch coverage. " : "")
-                + (reconcileNeeded ? "Change gap detected. Refresh required. " : "")
-                + "Android does not confirm watch registration; refresh after app restart.";
+        return context.getString(R.string.index_state_shared_status,quantity(R.plurals.index_count_items,snapshot.size()),
+                observers.size(),readableDirectories.size(),quantity(R.plurals.index_count_denied,deniedDirectories.size()),
+                gaps>0?quantity(R.plurals.index_count_gaps,gaps):"",reconcileNeeded?context.getString(R.string.index_state_gap):"");
+    }
+
+    private String quantity(int resource,int count){
+        return context.getResources().getQuantityString(resource,count,count);
     }
 
     private void publish(boolean scanning, int scanned, int denied, int total, String status, String error) {
+        publish(scanning,scanned,denied,total,status,error,false);
+    }
+
+    private void publish(boolean scanning, int scanned, int denied, int total, String status, String error, boolean updating) {
         // A foreground service must remain alive through cache preparation and scan commit.
         State next = new State(snapshot, scanning || scanQueued.get() || scopeScanPending.get(), loaded, scanned, denied, observers.size(), total,
-                lastScanMillis, scanDurationMillis, status, error, scanning ? discoveredItems : snapshot.size(), activeRootMode);
+                lastScanMillis, scanDurationMillis, status, error, scanning ? discoveredItems : snapshot.size(), activeRootMode, updating);
         state = next;
         main.post(() -> {
             for (Listener listener : listeners) listener.onChanged(next);

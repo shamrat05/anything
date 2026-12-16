@@ -60,15 +60,16 @@ public final class ToolInputPicker extends Activity {
     private static final long SEARCH_MILLIS=1_500, INDEX_VERIFY_MILLIS=600;
     private static final String PROFILE="profile",LIMIT="limit",START="start",PATHS="paths",IDENTITIES="identities";
     enum Profile {
-        JPEG_PNG("JPEG or PNG","jpg jpeg png"), SCAN_IMAGES("Scan photos","jpg jpeg png webp heic heif"),
-        AUDIO("Audio","aac m4a mp3 wav flac ogg opus amr aiff aif"),
-        VIDEO("Video","mp4 m4v webm mkv mov avi 3gp"), PDF("PDF","pdf"),
-        ARCHIVE("Archives","zip jar cbz 7z rar tar gz bz2 xz"), TEXT("Text","txt md markdown json xml html css js ts java kt csv tsv"),
-        STUDY("Study files","pdf csv tsv txt md studybak"), STUDY_DELIMITED("CSV or TSV","csv tsv"),
-        CSV("CSV","csv"), TSV("TSV","tsv"),
-        STUDY_BACKUP("Study backup","studybak"), ANY_FILE("Files","");
-        final String label,extensions;
-        Profile(String label,String extensions){this.label=label;this.extensions=" "+extensions+" ";}
+        JPEG_PNG(R.string.picker_profile_jpeg_png,"jpg jpeg png"), SCAN_IMAGES(R.string.picker_profile_scan_images,"jpg jpeg png webp heic heif"),
+        AUDIO(R.string.picker_profile_audio,"aac m4a mp3 wav flac ogg opus amr aiff aif"),
+        VIDEO(R.string.picker_profile_video,"mp4 m4v webm mkv mov avi 3gp"), PDF(R.string.picker_profile_pdf,"pdf"),
+        ARCHIVE(R.string.picker_profile_archive,"zip jar cbz 7z rar tar gz bz2 xz"), TEXT(R.string.picker_profile_text,"txt md markdown json xml html css js ts java kt csv tsv"),
+        STUDY(R.string.picker_profile_study,"pdf csv tsv txt md studybak"), STUDY_DELIMITED(R.string.picker_profile_study_delimited,"csv tsv"),
+        CSV(R.string.picker_profile_csv,"csv"), TSV(R.string.picker_profile_tsv,"tsv"),
+        STUDY_BACKUP(R.string.picker_profile_study_backup,"studybak"), ANY_FILE(R.string.picker_profile_any_file,"");
+        final int label;
+        final String extensions;
+        Profile(int label,String extensions){this.label=label;this.extensions=" "+extensions+" ";}
         boolean matches(String name){
             if(name==null||name.isEmpty())return false;
             if(this==ANY_FILE)return true;
@@ -158,7 +159,7 @@ public final class ToolInputPicker extends Activity {
     private static String primary(){return canonical(Environment.getExternalStorageDirectory());}
     private static Map<String,String> volumes(Context context){
         LinkedHashMap<String,String> roots=new LinkedHashMap<>();
-        if(!primary().isEmpty())roots.put(primary(),"Internal storage");
+        if(!primary().isEmpty())roots.put(primary(),context.getString(R.string.home_internal_storage));
         if(Build.VERSION.SDK_INT>=30){
             StorageManager storage=context.getSystemService(StorageManager.class);
             if(storage!=null)for(StorageVolume volume:storage.getStorageVolumes()){
@@ -177,7 +178,7 @@ public final class ToolInputPicker extends Activity {
     }
     static Selection capture(Context context,String path,Profile profile,String expected)throws Exception{
         if(!returnablePath(path)||!profile.matches(new File(path).getName())||rootFor(volumes(context),path)==null)
-            throw new IOException("Choose a readable "+profile.label+" file from shared storage.");
+            throw new IOException(context.getString(R.string.picker_readable_file,context.getString(profile.label)));
         try(ParcelFileDescriptor descriptor=SafeFileAccess.openLocal(path)){
             String identity=RootFileProvider.identity(Os.fstat(descriptor.getFileDescriptor()));
             if(expected!=null&&!identity.equals(expected))throw new IOException("This file changed. Choose it again.");
@@ -369,20 +370,20 @@ public final class ToolInputPicker extends Activity {
         } // On Android 8–10, the decor fits system bars and ADJUST_RESIZE handles the IME.
         LinearLayout panel=root.controls;
         LinearLayout header=new LinearLayout(this);header.setBackgroundColor(theme.chrome);header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(button("Cancel",()->finish()),new LinearLayout.LayoutParams(dp(86),dp(52)));
-        TextView title=text("Choose "+profile.label,18,theme.ink);
+        header.addView(button(ToolInputPicker.this.getString(R.string.tool_input_picker_cancel),()->finish()),new LinearLayout.LayoutParams(dp(86),dp(52)));
+        TextView title=text(ToolInputPicker.this.getString(R.string.tool_input_picker_choose, getString(profile.label)),18,theme.ink);
         if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
         title.setMaxLines(2);
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         header.setMinimumHeight(dp(54));panel.addView(header,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.addView(button("Up",this::up),new LinearLayout.LayoutParams(dp(59),dp(48)));
-        breadcrumb=text("Storage",13,theme.muted);breadcrumb.setMaxLines(2);
+        toolbar.addView(button(ToolInputPicker.this.getString(R.string.tool_input_picker_up),this::up),new LinearLayout.LayoutParams(dp(59),dp(48)));
+        breadcrumb=text(ToolInputPicker.this.getString(R.string.tool_input_picker_storage),13,theme.muted);breadcrumb.setMaxLines(2);
         toolbar.addView(breadcrumb,new LinearLayout.LayoutParams(0,dp(48),1));
-        toolbar.addView(button("Locations",this::locations),new LinearLayout.LayoutParams(dp(97),dp(48)));
+        toolbar.addView(button(ToolInputPicker.this.getString(R.string.tool_input_picker_locations),this::locations),new LinearLayout.LayoutParams(dp(97),dp(48)));
         panel.addView(toolbar);
         search=new EditText(this);search.setSingleLine();search.setTextColor(theme.ink);search.setHintTextColor(theme.muted);
-        search.setHint("Search files");search.setTextSize(14);
+        search.setHint(ToolInputPicker.this.getString(R.string.tool_input_picker_search_files));search.setTextSize(14);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         search.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8192)});
         search.setOnEditorActionListener((view,action,event)->{
@@ -403,8 +404,8 @@ public final class ToolInputPicker extends Activity {
             public void afterTextChanged(Editable editable){}
         });
         LinearLayout controls=new LinearLayout(this);controls.setPaddingRelative(dp(12),0,dp(12),dp(5));
-        scope=button("This folder",()->{allStorage=!allStorage;load(folder,false);});
-        filters=button("Filters",this::openFilters);sort=button("Sort",this::openSort);
+        scope=button(ToolInputPicker.this.getString(R.string.tool_input_picker_this_folder),()->{allStorage=!allStorage;load(folder,false);});
+        filters=button(ToolInputPicker.this.getString(R.string.tool_input_picker_filters),this::openFilters);sort=button(ToolInputPicker.this.getString(R.string.tool_input_picker_sort),this::openSort);
         controls.addView(scope,new LinearLayout.LayoutParams(0,dp(48),1.40f));
         controls.addView(filters,new LinearLayout.LayoutParams(0,dp(48),1));
         controls.addView(sort,new LinearLayout.LayoutParams(0,dp(48),.75f));
@@ -418,13 +419,13 @@ public final class ToolInputPicker extends Activity {
         status.setEllipsize(android.text.TextUtils.TruncateAt.END);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         root.body.addView(status,new LinearLayout.LayoutParams(-1,-2));
-        confirm=button("Use selection",this::confirmSelection);
+        confirm=button(ToolInputPicker.this.getString(R.string.tool_input_picker_use_selection),this::confirmSelection);
         confirm.setId(R.id.tool_picker_confirm);
         confirm.setBackground(theme.primaryAction(dp(14)));confirm.setTextColor(theme.primaryInk());
         if(offerAndroidFiles){
-            androidFiles=button("Android Files",this::requestAndroidFiles);
+            androidFiles=button(ToolInputPicker.this.getString(R.string.tool_input_picker_android_files),this::requestAndroidFiles);
             androidFiles.setId(R.id.tool_picker_android_files);
-            androidFiles.setContentDescription("Choose from Android Files");
+            androidFiles.setContentDescription(ToolInputPicker.this.getString(R.string.tool_input_picker_choose_from_android_files));
             androidFiles.setTextColor(theme.accent);
         }
         root.addActions(confirm,androidFiles,theme.chrome);
@@ -434,9 +435,9 @@ public final class ToolInputPicker extends Activity {
     private void requestAndroidFiles(){
         if(!offerAndroidFiles||picking||closed||isFinishing())return;
         if(selected.isEmpty()){handOff();return;}
-        showOptions(new android.app.AlertDialog.Builder(this).setTitle("Switch to Android Files?")
-                .setMessage("Your current selection will be cleared. Files already added to the draft won’t change.")
-                .setNegativeButton("Keep choosing",null).setPositiveButton("Switch",(d,w)->handOff()));
+        showOptions(new android.app.AlertDialog.Builder(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_switch_to_android_files))
+                .setMessage(ToolInputPicker.this.getString(R.string.tool_input_picker_your_current_selection_will_be_cleared_files_already))
+                .setNegativeButton(ToolInputPicker.this.getString(R.string.tool_input_picker_keep_choosing),null).setPositiveButton(ToolInputPicker.this.getString(R.string.tool_input_picker_switch),(d,w)->handOff()));
     }
     private void handOff(){
         setResult(REQUEST_ANDROID_FILES);finish();
@@ -453,7 +454,7 @@ public final class ToolInputPicker extends Activity {
         final boolean everywhere=allStorage;
         String root=rootFor(roots,next);
         if(!everywhere&&root==null){showLocations();return;}
-        breadcrumb.setText(everywhere?"All accessible shared storage":describe(roots,next));
+        breadcrumb.setText(everywhere?ToolInputPicker.this.getString(R.string.tool_input_picker_all_accessible_shared_storage):describe(roots,next));
         final String queryText=search.getText().toString().trim();
         lastQuery=queryText;
         final ToolPickerResults.Sort order=ordering;
@@ -461,7 +462,7 @@ public final class ToolInputPicker extends Activity {
         final Map<String,String> mounted=roots;
         SearchQuery.Options flags=new SearchQuery.Options();
         flags.matchCase=matchCase;flags.wholeWord=wholeWord;flags.matchPath=matchPath;flags.regex=regex;flags.tolerateTypos=typos;
-        status.setText(everywhere?"Searching shared storage…":"Opening folder…");
+        status.setText(everywhere?ToolInputPicker.this.getString(R.string.tool_input_picker_searching_shared_storage):ToolInputPicker.this.getString(R.string.tool_input_picker_opening_folder));
         loading=io.submit(()->{
             ToolPickerResults found=null;
             boolean limitedWalk=false;
@@ -487,10 +488,10 @@ public final class ToolInputPicker extends Activity {
                 }
                 checkCanceled();
             }catch(java.io.InterruptedIOException canceled){return;}
-            catch(QueryException malformed){issue=malformed.getMessage();}
+            catch(QueryException malformed){issue=FailureText.display(ToolInputPicker.this, malformed.getMessage());}
             catch(IOException|SecurityException unavailable){
-                issue=offerAndroidFiles?"Can’t read this location in Anything. Try Android Files below."
-                        :"Can’t read this location. Try a different shared folder.";
+                issue=offerAndroidFiles?ToolInputPicker.this.getString(R.string.picker_can_t_read_this_location_in_anything_try_android)
+                        :ToolInputPicker.this.getString(R.string.picker_can_t_read_this_location_try_a_different_shared);
             }
             final ToolPickerResults answer=found;
             final String error=issue;
@@ -504,13 +505,13 @@ public final class ToolInputPicker extends Activity {
                 adapter.notifyDataSetChanged();
                 boolean hasFiles=false;
                 for(Row row:visible)if(!row.folder){hasFiles=true;break;}
-                String notice=limited?"Limited scan of readable shared folders. It does not search root or cloud files."
-                        :answer.partial?(everywhere?"Showing some shared-storage matches. Narrow your search.":"Showing part of this folder. Narrow your search.")
+                String notice=limited?ToolInputPicker.this.getString(R.string.picker_limited_scan_of_readable_shared_folders_it_does_not)
+                        :answer.partial?(everywhere?ToolInputPicker.this.getString(R.string.picker_showing_some_shared_storage_matches_narrow_your_search):ToolInputPicker.this.getString(R.string.picker_showing_part_of_this_folder_narrow_your_search))
                         :"";
-                if(answer.typos)notice=appendHint(notice,"Showing similar names.");
+                if(answer.typos)notice=appendHint(notice,ToolInputPicker.this.getString(R.string.picker_showing_similar_names));
                 if(!hasFiles){
-                    if(visible.isEmpty())notice=appendHint(notice,queryText.isEmpty()?"No compatible files.":"No matching files.");
-                    if(offerAndroidFiles)notice=appendHint(notice,"If a file is missing, choose it from Android Files below.");
+                    if(visible.isEmpty())notice=appendHint(notice,queryText.isEmpty()?ToolInputPicker.this.getString(R.string.picker_no_compatible_files):ToolInputPicker.this.getString(R.string.picker_no_matching_files));
+                    if(offerAndroidFiles)notice=appendHint(notice,ToolInputPicker.this.getString(R.string.picker_if_a_file_is_missing_choose_it_from_android));
                 }
                 status.setText(notice);
             });
@@ -518,21 +519,28 @@ public final class ToolInputPicker extends Activity {
     }
     private static String appendHint(String prior,String detail){return prior.isEmpty()?detail:prior+" "+detail;}
     private void syncControls(){
-        scope.setText(allStorage?"All storage":"This folder");
-        scope.setContentDescription(allStorage?"Search scope: all accessible shared storage":"Search scope: this folder");
-        search.setHint(allStorage?"Search shared storage":"Search this folder");
-        filters.setText(fileType.isEmpty()?"Filters":"."+fileType.toUpperCase(Locale.ROOT));
-        filters.setContentDescription(fileType.isEmpty()?"Search filters":"Search filters: "+fileType.toUpperCase(Locale.ROOT));
-        sort.setText(ordering==ToolPickerResults.Sort.NAME?"Sort":ordering==ToolPickerResults.Sort.MODIFIED?"Newest":"Largest");
-        sort.setContentDescription("Sort: "+ordering.label);
+        scope.setText(allStorage?ToolInputPicker.this.getString(R.string.tool_input_picker_all_storage):ToolInputPicker.this.getString(R.string.tool_input_picker_this_folder));
+        scope.setContentDescription(allStorage?ToolInputPicker.this.getString(R.string.tool_input_picker_search_scope_all_accessible_shared_storage):ToolInputPicker.this.getString(R.string.tool_input_picker_search_scope_this_folder));
+        search.setHint(allStorage?ToolInputPicker.this.getString(R.string.tool_input_picker_search_shared_storage):ToolInputPicker.this.getString(R.string.tool_input_picker_search_this_folder));
+        filters.setText(fileType.isEmpty()?ToolInputPicker.this.getString(R.string.tool_input_picker_filters):"."+fileType.toUpperCase(Locale.ROOT));
+        filters.setContentDescription(fileType.isEmpty()?ToolInputPicker.this.getString(R.string.tool_input_picker_search_filters):ToolInputPicker.this.getString(R.string.tool_input_picker_search_filters_2, fileType.toUpperCase(Locale.ROOT)));
+        sort.setText(ordering==ToolPickerResults.Sort.NAME?ToolInputPicker.this.getString(R.string.tool_input_picker_sort):ordering==ToolPickerResults.Sort.MODIFIED?ToolInputPicker.this.getString(R.string.tool_input_picker_newest):ToolInputPicker.this.getString(R.string.tool_input_picker_largest));
+        sort.setContentDescription(ToolInputPicker.this.getString(R.string.tool_input_picker_sort_2, getString(sortLabel(ordering))));
+    }
+    private static int sortLabel(ToolPickerResults.Sort option){
+        switch(option){
+            case MODIFIED: return R.string.picker_sort_modified;
+            case LARGEST: return R.string.picker_sort_largest;
+            default: return R.string.picker_sort_name;
+        }
     }
     private void openSort(){
         if(picking||filterSheet!=null)return;
         android.view.Menu menu=theme.popup(this,sort).getMenu();
-        for(ToolPickerResults.Sort option:ToolPickerResults.Sort.values())menu.add(option.label)
+        for(ToolPickerResults.Sort option:ToolPickerResults.Sort.values())menu.add(sortLabel(option))
                 .setCheckable(true).setChecked(option==ordering);
-        showFilters(sort,menu,"Sort",label->{
-            for(ToolPickerResults.Sort option:ToolPickerResults.Sort.values())if(label.equals(option.label)){
+        showFilters(sort,menu,ToolInputPicker.this.getString(R.string.picker_sort),label->{
+            for(ToolPickerResults.Sort option:ToolPickerResults.Sort.values())if(label.equals(getString(sortLabel(option)))){
                 ordering=option;load(folder,false);break;
             }
         });
@@ -547,7 +555,7 @@ public final class ToolInputPicker extends Activity {
         menu.add("Regular expression").setCheckable(true).setChecked(regex);
         menu.add("Tolerate typos").setCheckable(true).setChecked(typos);
         if(!selected.isEmpty())menu.add("Review selected ("+selected.size()+")");
-        showFilters(filters,menu,"Search filters",label->{
+        showFilters(filters,menu,ToolInputPicker.this.getString(R.string.picker_search_filters),label->{
             switch(label){
                 case "Compatible file type":openTypes();return;
                 case "Match case":matchCase=!matchCase;break;
@@ -573,15 +581,15 @@ public final class ToolInputPicker extends Activity {
                 profile.extensions.trim();
         String[] choices=("all "+includes).split(" ");
         String[] labels=new String[choices.length];int checked=0;
-        labels[0]="All compatible types";
+        labels[0]=ToolInputPicker.this.getString(R.string.picker_all_compatible_types);
         for(int i=1;i<choices.length;i++){
             labels[i]=choices[i].toUpperCase(Locale.ROOT);
             if(choices[i].equals(fileType))checked=i;
         }
-        showOptions(new android.app.AlertDialog.Builder(this).setTitle("Compatible file type")
+        showOptions(new android.app.AlertDialog.Builder(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_compatible_file_type))
                 .setSingleChoiceItems(labels,checked,(dialog,which)->{
                     fileType=which==0?"":choices[which];dialog.dismiss();load(folder,false);
-                }).setNegativeButton("Cancel",null));
+                }).setNegativeButton(ToolInputPicker.this.getString(R.string.tool_input_picker_cancel),null));
     }
     private void showOptions(android.app.AlertDialog.Builder builder){
         if(optionsDialog!=null||closed)return;
@@ -597,9 +605,9 @@ public final class ToolInputPicker extends Activity {
             Selection item=shown.get(i);
             names[i]=item.name+"\n"+describe(roots,new File(item.path).getParent());keep[i]=true;
         }
-        showOptions(new android.app.AlertDialog.Builder(this).setTitle("Review selected files")
+        showOptions(new android.app.AlertDialog.Builder(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_review_selected_files))
                 .setMultiChoiceItems(names,keep,(dialog,which,checked)->keep[which]=checked)
-                .setNegativeButton("Cancel",null).setPositiveButton("Apply selection",(dialog,which)->{
+                .setNegativeButton(ToolInputPicker.this.getString(R.string.tool_input_picker_cancel),null).setPositiveButton(ToolInputPicker.this.getString(R.string.tool_input_picker_apply_selection),(dialog,which)->{
                     for(int i=0;i<keep.length;i++)if(!keep[i])selected.remove(shown.get(i).path);
                     updateSelection();
                 }));
@@ -622,8 +630,8 @@ public final class ToolInputPicker extends Activity {
                 if(revoked.isEmpty()){setResult(RESULT_OK,result(accepted));finish();return;}
                 for(String file:revoked)selected.remove(file);
                 updateSelection();
-                status.setText(revoked.size()==1?"One selected file changed or is no longer readable. Check your selection."
-                        :revoked.size()+" selected files changed or are no longer readable. Check your selection.");
+                status.setText(revoked.size()==1?ToolInputPicker.this.getString(R.string.tool_input_picker_one_selected_file_changed_or_is_no_longer)
+                        :ToolInputPicker.this.getResources().getQuantityString(R.plurals.tool_input_picker_selected_files_changed_or_are_no_longer_readable, revoked.size(), revoked.size()));
             });
         });
     }
@@ -632,12 +640,12 @@ public final class ToolInputPicker extends Activity {
         for(Map.Entry<String,String> volume:roots.entrySet())visible.add(new Row(volume.getKey(),volume.getValue(),true));
         String primary=primary();
         if(roots.containsKey(primary)){
-            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DOWNLOADS,"Downloads",true));
-            visible.add(new Row(primary+"/"+Environment.DIRECTORY_PICTURES,"Pictures",true));
-            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DCIM,"Camera",true));
-            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DOCUMENTS,"Documents",true));
+            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DOWNLOADS,ToolInputPicker.this.getString(R.string.picker_downloads),true));
+            visible.add(new Row(primary+"/"+Environment.DIRECTORY_PICTURES,ToolInputPicker.this.getString(R.string.picker_pictures),true));
+            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DCIM,ToolInputPicker.this.getString(R.string.picker_camera),true));
+            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DOCUMENTS,ToolInputPicker.this.getString(R.string.picker_documents),true));
         }
-        adapter.notifyDataSetChanged();status.setText(visible.isEmpty()?"No shared storage is available.":"Choose a location.");
+        adapter.notifyDataSetChanged();status.setText(visible.isEmpty()?ToolInputPicker.this.getString(R.string.tool_input_picker_no_shared_storage_is_available):ToolInputPicker.this.getString(R.string.tool_input_picker_choose_a_location));
     }
     private void locations(){allStorage=false;load(null,true);}
     private void up(){
@@ -674,8 +682,8 @@ public final class ToolInputPicker extends Activity {
             runOnUiThread(()->{
                 if(closed)return;
                 picking=false;
-                if(answer==null)status.setText(offerAndroidFiles?"Can’t read this file. Choose another file or try Android Files."
-                        :"Can’t read this file. Choose another file.");
+                if(answer==null)status.setText(offerAndroidFiles?ToolInputPicker.this.getString(R.string.tool_input_picker_can_t_read_this_file_choose_another_file)
+                        :ToolInputPicker.this.getString(R.string.tool_input_picker_can_t_read_this_file_choose_another_file_2));
                 else{if(limit==1)selected.clear();selected.put(answer.path,answer);status.setText("");}
                 updateSelection();
                 if(!search.getText().toString().trim().equals(lastQuery))load(folder,false);
@@ -686,8 +694,8 @@ public final class ToolInputPicker extends Activity {
         confirm.setEnabled(!picking&&!selected.isEmpty());confirm.setAlpha(confirm.isEnabled()?1f:.52f);
         if(androidFiles!=null)androidFiles.setEnabled(!picking);
         scope.setEnabled(!picking);filters.setEnabled(!picking);sort.setEnabled(!picking);
-        confirm.setText(selected.isEmpty()?(limit==1?"Use file":"Use selected files")
-                :selected.size()==1?"Use 1 file":"Use "+selected.size()+" files");
+        confirm.setText(selected.isEmpty()?(limit==1?ToolInputPicker.this.getString(R.string.tool_input_picker_use_file):ToolInputPicker.this.getString(R.string.tool_input_picker_use_selected_files))
+                :selected.size()==1?ToolInputPicker.this.getString(R.string.tool_input_picker_use_1_file):ToolInputPicker.this.getResources().getQuantityString(R.plurals.tool_input_picker_use_files, selected.size(), selected.size()));
         adapter.notifyDataSetChanged();
     }
     @Override protected void onDestroy(){
@@ -770,7 +778,8 @@ public final class ToolInputPicker extends Activity {
                 titles.addView(path);view.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
             }
             TextView indicator=text(row.folder?"›":checked?"✓":"",20,theme.accent);view.addView(indicator);
-            view.setContentDescription(row.label+(row.detail==null?"":", "+row.detail)+(row.folder?", folder":checked?", selected":""));
+            String spoken=row.detail==null?row.label:getString(R.string.picker_row_detail,row.label,row.detail);
+            view.setContentDescription(row.folder?getString(R.string.picker_row_folder,spoken):checked?getString(R.string.picker_row_selected,spoken):spoken);
             view.setSelected(checked);GroupedSurface.bind(view,theme,GroupedSurface.SINGLE,checked);return view;
         }
     }

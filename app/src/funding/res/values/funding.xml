@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="funding_surface_tag">INDEPENDENT DEVELOPMENT</string>
+    <string name="funding_surface_hero">Keep Anything improving</string>
+    <string name="funding_surface_copy">Optional support helps cover bug fixes and testing on real Android phones. Every app feature stays free.</string>
+    <string name="funding_surface_patreon">Monthly support</string>
+    <string name="funding_surface_patreon_copy">Support ongoing development through Patreon.</string>
+    <string name="funding_surface_patreon_action">Support on Patreon</string>
+    <string name="funding_surface_usdt">One-time support with USDT</string>
+    <string name="funding_surface_usdt_copy">Use Tron (TRC20). Send more than 0.01 USDT. Leave the memo blank.</string>
+    <string name="funding_surface_usdt_network">TRON · TRC20</string>
+    <string name="funding_surface_address">Copy USDT address</string>
+    <string name="funding_surface_page">Open support page</string>
+</resources>

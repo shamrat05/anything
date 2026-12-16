@@ -52,7 +52,9 @@ final class FolderTree {
 
     final List<Node> roots = new ArrayList<>();
 
-    FolderTree(Map<String, String> locations) {
+    private final String[] text;
+    FolderTree(Map<String, String> locations,String[] text) {
+        this.text=text;
         for (Map.Entry<String, String> location : locations.entrySet()) {
             roots.add(new Node(location.getKey(), location.getValue(), 0));
         }
@@ -73,7 +75,7 @@ final class FolderTree {
             }
         }
         if (nearest == null || parts.size() > MAX_DEPTH) {
-            nearest = new Node(current, "Current location", 0);
+            nearest = new Node(current, text[0], 0);
             roots.add(0, nearest);
             parts.clear();
         }
@@ -114,8 +116,8 @@ final class FolderTree {
             append(rows, child, siblings);
         }
         if (rows.size() >= MAX_ROWS) return;
-        if (node.loading) rows.add(new Row(null, node.depth + 1, "Reading folders…"));
-        else if (node.failed) rows.add(new Row(null, node.depth + 1, "Could not read. Collapse and expand to retry."));
-        else if (node.loaded && node.children.isEmpty()) rows.add(new Row(null, node.depth + 1, "No subfolders"));
+        if (node.loading) rows.add(new Row(null, node.depth + 1, text[1]));
+        else if (node.failed) rows.add(new Row(null, node.depth + 1, text[2]));
+        else if (node.loaded && node.children.isEmpty()) rows.add(new Row(null, node.depth + 1, text[3]));
     }
 }

@@ -21,7 +21,7 @@ final class PdfTextClient implements ServiceConnection {
     private final Context app;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Messenger answers=new Messenger(new Handler(Looper.getMainLooper(),this::received));
-    private final Runnable timeout=()->finish(null,"Reading the PDF took too long. Try a shorter page range or a smaller PDF.");
+    private final Runnable timeout=()->finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_reading_the_pdf_took_too_long_try_a));
     private ParcelFileDescriptor input,raster;
     private int operation,page,total;
     private BiConsumer<Bundle,String> done;
@@ -38,20 +38,20 @@ final class PdfTextClient implements ServiceConnection {
             if(problem!=null){completion.accept(null,problem);return;}
             int total;
             try{total=PdfWordRange.validateCount(data.getInt("total"));}
-            catch(IOException|RuntimeException rejected){completion.accept(null,"Android could not verify the PDF page count.");return;}
+            catch(IOException|RuntimeException rejected){completion.accept(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_detail_android_could_not_verify_the_pdf_page_count));return;}
             completion.accept(total,null);
         });
     }
     void extract(ParcelFileDescriptor descriptor,PdfWordRange selected,BiConsumer<List<PdfSelectableText.Page>,String> completion){
-        if(selected==null){PdfWordFiles.close(descriptor);completion.accept(null,"Choose the pages to convert.");return;}
+        if(selected==null){PdfWordFiles.close(descriptor);completion.accept(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_detail_choose_the_pages_to_convert));return;}
         request(descriptor,null,0,0,selected,PdfTextIsolatedService.EXTRACT,(data,problem)->{
             if(problem!=null){completion.accept(null,problem);return;}
             List<PdfSelectableText.Page> pages;
             try{
                 pages=PdfTextIsolatedService.unpack(data);
                 if(pages.size()!=selected.count())throw new IOException("Android did not return every selected page.");
-            }catch(IOException rejected){completion.accept(null,rejected.getMessage());return;}
-            catch(RuntimeException rejected){completion.accept(null,"The PDF page result could not be read.");return;}
+            }catch(IOException rejected){completion.accept(null,FailureText.display(PdfTextClient.this.app, rejected.getMessage()));return;}
+            catch(RuntimeException rejected){completion.accept(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_detail_the_pdf_page_result_could_not_be_read));return;}
             completion.accept(pages,null);
         });
     }
@@ -60,7 +60,7 @@ final class PdfTextClient implements ServiceConnection {
             if(problem!=null){completion.accept(null,problem);return;}
             int[] dimensions;
             try{dimensions=data.getIntArray("rasterSize");}catch(RuntimeException malformed){dimensions=null;}
-            if(dimensions==null||dimensions.length!=2){completion.accept(null,"No verified raster was returned.");return;}
+            if(dimensions==null||dimensions.length!=2){completion.accept(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_detail_no_verified_raster_was_returned));return;}
             completion.accept(dimensions,null);
         });
     }
@@ -70,8 +70,8 @@ final class PdfTextClient implements ServiceConnection {
         operation=action;page=number;total=count;
         try{
             bound=app.bindService(new Intent(app,PdfTextIsolatedService.class),this,Context.BIND_AUTO_CREATE);
-            if(!bound){finish(null,"Android could not start the private PDF reader.");return;}
-        }catch(RuntimeException unavailable){finish(null,"Android could not start the private PDF reader.");return;}
+            if(!bound){finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_android_could_not_start_the_private_pdf_reader));return;}
+        }catch(RuntimeException unavailable){finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_android_could_not_start_the_private_pdf_reader));return;}
         main.postDelayed(timeout,22_000);
     }
     @Override public void onServiceConnected(ComponentName name,IBinder channel){
@@ -84,22 +84,22 @@ final class PdfTextClient implements ServiceConnection {
             message.setData(data);
             new Messenger(channel).send(message);
         }catch(Exception unavailable){
-            finish(null,"The private PDF reader could not start extraction.");
+            finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_the_private_pdf_reader_could_not_start_extraction));
         }finally{PdfWordFiles.close(input);input=null;PdfWordFiles.close(raster);raster=null;}
     }
-    @Override public void onServiceDisconnected(ComponentName name){finish(null,"The private PDF reader stopped.");}
-    @Override public void onBindingDied(ComponentName name){finish(null,"The private PDF reader stopped.");}
-    @Override public void onNullBinding(ComponentName name){finish(null,"The private PDF reader is unavailable.");}
+    @Override public void onServiceDisconnected(ComponentName name){finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_the_private_pdf_reader_stopped));}
+    @Override public void onBindingDied(ComponentName name){finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_the_private_pdf_reader_stopped));}
+    @Override public void onNullBinding(ComponentName name){finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_the_private_pdf_reader_is_unavailable));}
     private int action(){return operation;}
     private boolean received(Message message){
         if(message.what!=PdfTextIsolatedService.RESULT||!bound||message.arg1!=generation||message.arg2!=action())return false;
         if(android.os.Build.VERSION.SDK_INT>=34&&!android.os.Process.isIsolatedUid(message.sendingUid)){
-            finish(null,"The PDF reader did not use the isolated process.");return true;
+            finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_the_pdf_reader_did_not_use_the_isolated));return true;
         }
         Bundle data;
         String error;
         try{data=message.getData();error=data.getString("error");}
-        catch(RuntimeException rejected){finish(null,"The extraction result could not be read.");return true;}
+        catch(RuntimeException rejected){finish(null,PdfTextClient.this.app.getString(R.string.pdf_text_client_ui_the_extraction_result_could_not_be_read));return true;}
         finish(error==null?data:null,error);
         return true;
     }

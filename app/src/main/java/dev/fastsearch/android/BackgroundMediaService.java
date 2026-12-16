@@ -44,7 +44,7 @@ public final class BackgroundMediaService extends Service {
     private static final String PAUSE = "dev.fastsearch.android.media.PAUSE";
     private static final String STOP = "dev.fastsearch.android.media.STOP";
     private static final String TOKEN = "singleUse";
-    private static final String DESCRIPTION = "Anything background playback";
+
     private static final int NOTIFICATION_ID = 29410;
     private static final long HANDOFF_TIMEOUT_MS = 8_000;
     private static final long PREPARE_TIMEOUT_MS = 20_000;
@@ -177,7 +177,7 @@ public final class BackgroundMediaService extends Service {
     private boolean foreground, receiverRegistered, ready, seeking, wantsPlay, playing, video;
     private int position, duration, focusGeneration, latestStartId;
     private float speed;
-    private final Runnable prepareTimeout = () -> fail("This file could not be prepared for background playback.");
+    private final Runnable prepareTimeout = () -> fail(BackgroundMediaService.this.getString(R.string.background_media_service_ui_this_file_could_not_be_prepared_for_background));
     private final Runnable pausedTimeout = this::endPlayback;
 
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
@@ -190,7 +190,7 @@ public final class BackgroundMediaService extends Service {
         super.onCreate();
         running = this;
         audio = getSystemService(AudioManager.class);
-        NotificationChannel channel = new NotificationChannel(CHANNEL, DESCRIPTION, NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel channel = new NotificationChannel(CHANNEL, getString(R.string.background_media_service_detail_description), NotificationManager.IMPORTANCE_LOW);
         channel.setSound(null, null);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
@@ -254,14 +254,14 @@ public final class BackgroundMediaService extends Service {
             next.setOnSeekCompleteListener(this::seekFinished);
             next.setOnCompletionListener(finished -> { if (finished == player) endPlayback(); });
             next.setOnErrorListener((failed, what, extra) -> {
-                if (failed == player) fail("This file cannot play in the background.");
+                if (failed == player) fail(BackgroundMediaService.this.getString(R.string.background_media_service_ui_this_file_cannot_play_in_the_background));
                 return true;
             });
             next.prepareAsync();
             MAIN.postDelayed(prepareTimeout, PREPARE_TIMEOUT_MS);
         } catch (Exception failure) {
             if (!foreground) promote(notification(false));
-            fail("Background playback is unavailable for this file.");
+            fail(BackgroundMediaService.this.getString(R.string.background_media_service_ui_background_playback_is_unavailable_for_this_file));
         }
     }
 
@@ -271,7 +271,7 @@ public final class BackgroundMediaService extends Service {
             boolean hasAudio = false;
             for (MediaPlayer.TrackInfo track : current.getTrackInfo())
                 if (track.getTrackType() == MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO) { hasAudio = true; break; }
-            if (!hasAudio) { fail("This file does not have a playable audio track."); return; }
+            if (!hasAudio) { fail(BackgroundMediaService.this.getString(R.string.background_media_service_ui_this_file_does_not_have_a_playable_audio)); return; }
             duration = Math.max(0, current.getDuration());
             ready = true;
             session.setMetadata(mediaMetadata());
@@ -283,7 +283,7 @@ public final class BackgroundMediaService extends Service {
                 MAIN.removeCallbacks(prepareTimeout);
                 maybeStart();
             }
-        } catch (RuntimeException invalid) { fail("This file could not be prepared for background playback."); }
+        } catch (RuntimeException invalid) { fail(BackgroundMediaService.this.getString(R.string.background_media_service_ui_this_file_could_not_be_prepared_for_background)); }
     }
 
     private void seekFinished(MediaPlayer current) {
@@ -310,7 +310,7 @@ public final class BackgroundMediaService extends Service {
         }
         if (!obtainFocus()) {
             pausePlayback();
-            Toast.makeText(this, "Audio focus is unavailable. Tap Play to try again.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, BackgroundMediaService.this.getString(R.string.background_media_service_audio_focus_is_unavailable_tap_play_to_try), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -319,7 +319,7 @@ public final class BackgroundMediaService extends Service {
             if (speed != 1f) try { player.setPlaybackParams(player.getPlaybackParams().setSpeed(speed)); }
             catch (RuntimeException unsupported) { speed = 1f; }
             updatePresentation();
-        } catch (RuntimeException invalid) { fail("This file cannot play in the background."); }
+        } catch (RuntimeException invalid) { fail(BackgroundMediaService.this.getString(R.string.background_media_service_ui_this_file_cannot_play_in_the_background)); }
     }
 
     private boolean obtainFocus() {
@@ -371,7 +371,7 @@ public final class BackgroundMediaService extends Service {
             player.seekTo(position, MediaPlayer.SEEK_CLOSEST);
             MAIN.removeCallbacks(prepareTimeout);
             MAIN.postDelayed(prepareTimeout, PREPARE_TIMEOUT_MS);
-        } catch (RuntimeException invalid) { fail("This file could not seek to that position."); }
+        } catch (RuntimeException invalid) { fail(BackgroundMediaService.this.getString(R.string.background_media_service_ui_this_file_could_not_seek_to_that_position)); }
     }
 
     private void createSession() {
@@ -398,7 +398,7 @@ public final class BackgroundMediaService extends Service {
 
     private MediaMetadata mediaMetadata() {
         // OS media controls may show metadata on the lock screen; never include a private title or path.
-        String title = video ? "Audio from a video" : "Local audio";
+        String title = video ? BackgroundMediaService.this.getString(R.string.background_media_service_detail_audio_from_a_video) : BackgroundMediaService.this.getString(R.string.background_media_service_detail_local_audio);
         return new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, "Anything")
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, duration).build();
@@ -419,21 +419,21 @@ public final class BackgroundMediaService extends Service {
         if (ready && duration > 0) actions |= PlaybackState.ACTION_SEEK_TO;
         session.setPlaybackState(new PlaybackState.Builder().setActions(actions)
                 .setState(state, position, playing ? speed : 0f, SystemClock.elapsedRealtime())
-                .addCustomAction(STOP, "Stop", R.drawable.ic_stop).build());
+                .addCustomAction(STOP, BackgroundMediaService.this.getString(R.string.background_media_service_detail_stop), R.drawable.ic_stop).build());
     }
 
     private Notification notification(boolean withSession) {
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_audio).setContentTitle(DESCRIPTION)
-                .setContentText(!withSession ? "Preparing audio" : video ? "Audio from a video" : "Local audio")
+                .setSmallIcon(R.drawable.ic_audio).setContentTitle(getString(R.string.background_media_service_detail_description))
+                .setContentText(!withSession ? BackgroundMediaService.this.getString(R.string.background_media_service_preparing_audio) : video ? BackgroundMediaService.this.getString(R.string.background_media_service_audio_from_a_video) : BackgroundMediaService.this.getString(R.string.background_media_service_local_audio))
                 .setCategory(Notification.CATEGORY_TRANSPORT).setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(playing);
         if (withSession && session != null) {
             boolean showPause = playing || !ready && wantsPlay;
             builder.addAction(new Notification.Action.Builder(
-                    showPause ? R.drawable.ic_pause : R.drawable.ic_play, showPause ? "Pause" : "Play",
+                    showPause ? R.drawable.ic_pause : R.drawable.ic_play, showPause ? BackgroundMediaService.this.getString(R.string.background_media_service_ui_pause) : BackgroundMediaService.this.getString(R.string.background_media_service_ui_play),
                     showPause ? pauseCommand : playCommand).build());
-            builder.addAction(new Notification.Action.Builder(R.drawable.ic_stop, "Stop", stopCommand).build());
+            builder.addAction(new Notification.Action.Builder(R.drawable.ic_stop, BackgroundMediaService.this.getString(R.string.background_media_service_ui_stop), stopCommand).build());
             builder.setDeleteIntent(stopCommand);
             builder.setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken())
                     .setShowActionsInCompactView(0, 1));

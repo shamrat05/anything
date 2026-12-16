@@ -185,8 +185,8 @@ final class MediaLosslessTrim {
                     cancelled();requireFolder(proc,parent.getPath());stage.requireStaged();
                     int error=NativeMoves.renameNoReplace(utf8(stage.path),utf8(proc+"/"+stage.output));
                     if(error!=0)throw new IOException(error==OsConstants.EEXIST
-                            ?"An output with that name already exists. It was not replaced."
-                            :"Could not safely save beside the original. The original was not replaced.");
+                            ?context.getString(R.string.media_lossless_trim_detail_an_output_with_that_name_already_exists_it_was_not)
+                            :context.getString(R.string.media_lossless_trim_detail_could_not_safely_save_beside_the_original_the_original_was));
                     stage.published=true;
                     saved.add(new File(parent,stage.output).getPath());
                 }
@@ -269,8 +269,8 @@ final class MediaLosslessTrim {
                 if(control!=null)control.beginPublish();
                 int error=NativeMoves.renameNoReplace(utf8(stage.path),utf8(proc+"/"+output));
                 if(error!=0)throw new IOException(error==OsConstants.EEXIST
-                        ?"A copy with this name already exists. It was not replaced."
-                        :"Could not safely save beside the originals. Neither original was replaced.");
+                        ?context.getString(R.string.media_lossless_trim_detail_a_copy_with_this_name_already_exists_it_was_not)
+                        :context.getString(R.string.media_lossless_trim_detail_could_not_safely_save_beside_the_originals_neither_original_was));
                 stage.published=true;
                 return new File(parent,stage.output).getPath();
             }

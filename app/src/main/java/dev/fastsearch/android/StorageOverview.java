@@ -33,8 +33,8 @@ final class StorageOverview {
 
     private StorageOverview(Activity activity,List<Volume> volumes,Consumer<String> open){
         this.volumes=volumes;
-        sheet=new AppSheet(activity,"Storage overview");
-        TextView description=sheet.text("Space on each volume. Open a volume to browse its folders.",13,sheet.theme.muted);
+        sheet=new AppSheet(activity,activity.getString(R.string.storage_overview_storage_overview));
+        TextView description=sheet.text(activity.getString(R.string.storage_overview_space_on_each_volume_open_a_volume_to),13,sheet.theme.muted);
         description.setPadding(0,0,0,sheet.dp(14));
         sheet.content.addView(description);
         for(Volume volume:volumes){
@@ -50,7 +50,7 @@ final class StorageOverview {
             arrow.setBounds(0,0,sheet.dp(18),sheet.dp(18));
             name.setCompoundDrawablesRelative(null,null,arrow,null);
             card.addView(name,new LinearLayout.LayoutParams(-1,sheet.dp(48)));
-            TextView value=sheet.text("Checking space…",13,sheet.theme.muted);
+            TextView value=sheet.text(activity.getString(R.string.storage_overview_checking_space),13,sheet.theme.muted);
             value.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             card.addView(value,new LinearLayout.LayoutParams(-1,-2));
             labels.add(value);
@@ -89,7 +89,7 @@ final class StorageOverview {
     private Future<?> measure(Activity owner,ExecutorService worker,Function<Long,String> format){
         try{return worker.submit(()->{
             for(int i=0;i<volumes.size()&&!Thread.currentThread().isInterrupted();i++){
-                String description="Space information unavailable";int fill=-1;
+                String description=owner.getString(R.string.storage_overview_detail_space_information_unavailable);int fill=-1;
                 try{
                     StatFs stats=new StatFs(volumes.get(i).capacityPath);
                     long total=stats.getTotalBytes();
@@ -98,15 +98,15 @@ final class StorageOverview {
                         long available=Math.max(0,Math.min(free,stats.getAvailableBytes()));
                         long used=total-free;
                         fill=(int)Math.round(1000.0*used/total);
-                        description=format.apply(used)+" used  ·  "+format.apply(available)+" available";
-                        if(free>available)description+="\n"+format.apply(free-available)+" reserved by the system";
+                        description=owner.getString(R.string.storage_overview_detail_space,format.apply(used),format.apply(available));
+                        if(free>available)description+="\n"+owner.getString(R.string.storage_overview_detail_reserved,format.apply(free-available));
                     }
                 }catch(RuntimeException unavailable){/* Mounted volumes may be removed before StatFs runs. */}
                 String value=description;int progress=fill, position=i;
                 owner.runOnUiThread(()->{if(sheet.isShowing()&&!owner.isDestroyed())update(position,value,progress);});
             }
         });}catch(RejectedExecutionException busy){
-            for(int i=0;i<volumes.size();i++)update(i,"Space information unavailable",-1);
+            for(int i=0;i<volumes.size();i++)update(i,owner.getString(R.string.storage_overview_detail_space_information_unavailable),-1);
             return null;
         }
     }

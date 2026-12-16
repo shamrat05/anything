@@ -170,7 +170,7 @@ final class AudioJoinSheet {
         status.setText(canceled?text(R.string.audio_join_canceled):message);
     }
     private void failure(Exception error,String fallback){
-        String message=error instanceof IOException?error.getMessage():null;
+        String message=error instanceof IOException?FailureText.display(AudioJoinSheet.this.app, error.getMessage()):null;
         if(error instanceof AudioJoinRules.Failure){
             switch(((AudioJoinRules.Failure)error).kind){
                 case MISMATCH:message=text(R.string.audio_join_mismatch);break;

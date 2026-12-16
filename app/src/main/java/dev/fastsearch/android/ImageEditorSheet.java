@@ -59,32 +59,32 @@ final class ImageEditorSheet {
 
     ImageEditorSheet(Activity activity,ExecutorService worker,ImageEditCopy.Source source,Consumer<AppSheet> onClose){
         this.activity=activity;app=activity.getApplicationContext();this.worker=worker;this.source=source;
-        sheet=new AppSheet(activity,"Edit image",true);
+        sheet=new AppSheet(activity,activity.getString(R.string.image_editor_sheet_edit_image),true);
         sheet.setCanceledOnTouchOutside(false);
         sheet.setUserCloseAction(this::requestClose);
         sheet.setBackNavigation(()->{requestClose();return true;});
-        compare=button("Original",this::compare);
+        compare=button(activity.getString(R.string.image_editor_sheet_original),this::compare);
         sheet.headerAction(compare);
         FrameLayout preview=new FrameLayout(activity);
         image=new ZoomPreviewView(activity);
-        image.setContentDescription("Edited image preview. Pinch to zoom or double tap.");
+        image.setContentDescription(activity.getString(R.string.image_editor_sheet_edited_image_preview_pinch_to_zoom_or_double));
         cropView=new ImageCropView(activity);
         cropView.setVisibility(View.GONE);
         cropView.listener(value->{draftCrop=value;updateSize();});
         preview.addView(image,new FrameLayout.LayoutParams(-1,-1));
         preview.addView(cropView,new FrameLayout.LayoutParams(-1,-1));
         sheet.content.addView(preview,new LinearLayout.LayoutParams(-1,0,1.3f));
-        sizes=caption("Reading image dimensions…");sizes.setGravity(Gravity.CENTER);
+        sizes=caption(activity.getString(R.string.image_editor_sheet_ui_reading_image_dimensions));sizes.setGravity(Gravity.CENTER);
         sheet.content.addView(sizes,new LinearLayout.LayoutParams(-1,-2));
         tabs=row();sheet.content.addView(tabs);
         toolScroll=new ScrollView(activity);toolScroll.setFillViewport(false);
         body=column();toolScroll.addView(body,new ScrollView.LayoutParams(-1,-2));
         sheet.content.addView(toolScroll,new LinearLayout.LayoutParams(-1,0,1));
-        status=caption("Preparing editor…");
+        status=caption(activity.getString(R.string.image_editor_sheet_ui_preparing_editor));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
         controls=row();sheet.content.addView(controls);
-        save=sheet.action("Save copy",true,false,null);save.setOnClickListener(v->save());
+        save=sheet.action(activity.getString(R.string.image_editor_sheet_save_copy),true,false,null);save.setOnClickListener(v->save());
         sheet.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 |WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         sheet.setOnDismissListener(dialog->{
@@ -160,7 +160,7 @@ final class ImageEditorSheet {
         if(draftCrop==null){
             for(int i=0;i<3;i++){
                 final int next=i;
-                Button choice=put(tabs,new String[]{"Crop & rotate","Adjust","Export"}[i],()->{
+                Button choice=put(tabs,new String[]{ImageEditorSheet.this.activity.getString(R.string.image_editor_crop_rotate),ImageEditorSheet.this.activity.getString(R.string.image_editor_adjust),ImageEditorSheet.this.activity.getString(R.string.image_editor_export)}[i],()->{
                     tab=next;rebuild();toolScroll.scrollTo(0,0);
                 });
                 choice.setSelected(i==tab);
@@ -173,24 +173,24 @@ final class ImageEditorSheet {
     }
 
     private void addHistory(){
-        put(controls,"Undo",()->history(true));
-        put(controls,"Redo",()->history(false));
-        put(controls,"Reset",()->{set(new State(ORIGINAL,ImageEditCopy.Format.PNG),true);rebuild();});
+        put(controls,ImageEditorSheet.this.activity.getString(R.string.image_editor_undo),()->history(true));
+        put(controls,ImageEditorSheet.this.activity.getString(R.string.image_editor_redo),()->history(false));
+        put(controls,ImageEditorSheet.this.activity.getString(R.string.image_editor_reset),()->{set(new State(ORIGINAL,ImageEditCopy.Format.PNG),true);rebuild();});
     }
     private void geometry(){
         LinearLayout r=row();body.addView(r);
-        put(r,"Crop",this::toggleCrop);put(r,"Rotate 90°",()->{setEdit(state.edit.rotate());rebuild();});
+        put(r,ImageEditorSheet.this.activity.getString(R.string.image_editor_crop),this::toggleCrop);put(r,ImageEditorSheet.this.activity.getString(R.string.image_editor_rotate_90),()->{setEdit(state.edit.rotate());rebuild();});
         r=row();body.addView(r);
-        put(r,"Flip ↔",()->{setEdit(state.edit.mirror(true));rebuild();}).setContentDescription("Flip horizontally");
-        put(r,"Flip ↕",()->{setEdit(state.edit.mirror(false));rebuild();}).setContentDescription("Flip vertically");
+        put(r,"Flip ↔",()->{setEdit(state.edit.mirror(true));rebuild();}).setContentDescription(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_flip_horizontally));
+        put(r,"Flip ↕",()->{setEdit(state.edit.mirror(false));rebuild();}).setContentDescription(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_flip_vertically));
         slider(body,R.string.polish_image_straighten,-25,25,state.edit.straighten,"°",v->toneChange(state.edit.straighten(v)));
-        body.addView(caption("Straightening trims the outer corners to keep the frame filled."));
+        body.addView(caption(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_ui_straightening_trims_the_outer_corners_to_keep_the)));
     }
     private void tone(){
         LinearLayout presets=row();body.addView(presets);
-        put(presets,"Natural",()->preset(0,0,0,0));
-        put(presets,"Vivid",()->preset(0,22,30,0));
-        put(presets,"B&W",()->preset(0,13,-100,0)).setContentDescription("Black and white preset");
+        put(presets,ImageEditorSheet.this.activity.getString(R.string.image_editor_natural),()->preset(0,0,0,0));
+        put(presets,ImageEditorSheet.this.activity.getString(R.string.image_editor_vivid),()->preset(0,22,30,0));
+        put(presets,"B&W",()->preset(0,13,-100,0)).setContentDescription(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_black_and_white_preset));
         ImageEditPlan.Edit e=state.edit;
         slider(body,R.string.polish_image_brightness,-100,100,e.brightness,"",v->toneChange(state.edit.tone(v,state.edit.contrast,state.edit.saturation,state.edit.warmth)));
         slider(body,R.string.polish_image_contrast,-100,100,e.contrast,"",v->toneChange(state.edit.tone(state.edit.brightness,v,state.edit.saturation,state.edit.warmth)));
@@ -209,15 +209,14 @@ final class ImageEditorSheet {
             b.setSelected(format==state.format);if(format==state.format)selectStyle(b);
         }
         LinearLayout resizing=row();body.addView(resizing);
-        Button maximum=put(resizing,"Best fit",()->{setEdit(state.edit.export(0,state.edit.quality));rebuild();});
-        maximum.setContentDescription("Best fit, largest safe output without upscaling");
-        put(resizing,state.edit.edge==0?"Set size":state.edit.edge+" px max",this::chooseSize);
+        Button maximum=put(resizing,ImageEditorSheet.this.activity.getString(R.string.image_editor_best_fit),()->{setEdit(state.edit.export(0,state.edit.quality));rebuild();});
+        maximum.setContentDescription(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_best_fit_largest_safe_output_without_upscaling));
+        put(resizing,state.edit.edge==0?ImageEditorSheet.this.activity.getString(R.string.image_editor_set_size):activity.getString(R.string.image_max_edge,state.edit.edge),this::chooseSize);
         if(state.format!=ImageEditCopy.Format.PNG)
             slider(body,R.string.polish_image_quality,55,100,state.edit.quality,"%",v->toneChange(state.edit.export(state.edit.edge,v)));
-        body.addView(caption((state.format==ImageEditCopy.Format.PNG?"Lossless edited pixels; transparency preserved."
-                :state.format==ImageEditCopy.Format.JPEG?"JPEG is lossy and puts white behind transparency."
-                :"WebP is lossy and preserves transparency.")
-                +" Saves in Downloads without original metadata such as location."));
+        body.addView(caption((state.format==ImageEditCopy.Format.PNG?activity.getString(R.string.image_save_png)
+                :state.format==ImageEditCopy.Format.JPEG?activity.getString(R.string.image_save_jpeg)
+                :activity.getString(R.string.image_save_webp))));
     }
     private void chooseSize(){
         if(!usable())return;
@@ -232,30 +231,30 @@ final class ImageEditorSheet {
         size.setText(digits.format(Math.max(dimensions[0],dimensions[1])));
         size.selectAll();size.setContentDescription(activity.getText(R.string.polish_image_long_edge));
         LinearLayout panel=column();int p=sheet.dp(22);panel.setPadding(p,0,p,0);panel.addView(size);
-        AlertDialog d=new AlertDialog.Builder(activity).setTitle("Resize copy")
-                .setMessage("Set the longest edge. The aspect ratio stays the same.")
-                .setView(panel).setNegativeButton("Cancel",null).setPositiveButton("Apply",null).create();
+        AlertDialog d=new AlertDialog.Builder(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_resize_copy))
+                .setMessage(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_set_the_longest_edge_the_aspect_ratio_stays))
+                .setView(panel).setNegativeButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_cancel),null).setPositiveButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_apply),null).create();
         d.setOnShowListener(ignored->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             int value;
             try{value=Integer.parseInt(size.getText().toString());}
             catch(NumberFormatException invalid){value=0;}
-            if(value<1||value>maximum){size.setError("Enter 1–"+maximum+" pixels.");return;}
+            if(value<1||value>maximum){size.setError(ImageEditorSheet.this.activity.getResources().getQuantityString(R.plurals.image_editor_sheet_enter_1_pixels, maximum, maximum));return;}
             setEdit(state.edit.export(value,state.edit.quality));rebuild();d.dismiss();
         }));
         d.show();
     }
 
     private void cropTools(){
-        body.addView(caption("Drag a crop edge or corner; drag inside to move it. Ratios center a starting frame."));
+        body.addView(caption(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_ui_drag_a_crop_edge_or_corner_drag_inside)));
         LinearLayout r=row();body.addView(r);
-        put(r,"Full",()->setDraft(ImageEditPlan.Crop.FULL));
+        put(r,ImageEditorSheet.this.activity.getString(R.string.image_editor_full),()->setDraft(ImageEditPlan.Crop.FULL));
         put(r,"1:1",()->aspect(1));
         put(r,"4:3",()->aspect(4f/3));
         r=row();body.addView(r);
         put(r,"3:4",()->aspect(3f/4));
         put(r,"16:9",()->aspect(16f/9));
-        put(r,"Adjust edges",this::adjustEdges);
-        put(controls,"Cancel crop",()->finishCrop(false));Button apply=put(controls,"Apply crop",()->finishCrop(true));selectStyle(apply);
+        put(r,ImageEditorSheet.this.activity.getString(R.string.image_editor_adjust_edges),this::adjustEdges);
+        put(controls,ImageEditorSheet.this.activity.getString(R.string.image_editor_cancel_crop),()->finishCrop(false));Button apply=put(controls,ImageEditorSheet.this.activity.getString(R.string.image_editor_apply_crop),()->finishCrop(true));selectStyle(apply);
     }
     private void setDraft(ImageEditPlan.Crop value){
         if(draftCrop==null)return;
@@ -298,9 +297,9 @@ final class ImageEditorSheet {
                 @Override public void onStopTrackingTouch(SeekBar seek){}
             });
         }
-        new AlertDialog.Builder(activity).setTitle("Adjust crop edges").setView(scroll)
-                .setNegativeButton("Cancel",null)
-                .setPositiveButton("Apply edges",(dialog,which)->setDraft(
+        new AlertDialog.Builder(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_adjust_crop_edges)).setView(scroll)
+                .setNegativeButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_cancel),null)
+                .setPositiveButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_apply_edges),(dialog,which)->setDraft(
                         new ImageEditPlan.Crop(values[0],values[1],1000-values[2],1000-values[3]))).show();
     }
 
@@ -350,8 +349,8 @@ final class ImageEditorSheet {
             controls.getChildAt(2).setEnabled(ready&&!state.same(new State(ORIGINAL,ImageEditCopy.Format.PNG))&&!sliderTracking);
         }
         compare.setEnabled(ready&&draftCrop==null);
-        compare.setText(comparing?"Edited":"Original");
-        compare.setContentDescription(comparing?"Show edited picture":"Show original picture");
+        compare.setText(comparing?ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_edited):ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_original));
+        compare.setContentDescription(comparing?ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_show_edited_picture):ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_show_original_picture));
         save.setVisibility(draftCrop==null?View.VISIBLE:View.GONE);
         save.setEnabled(ready&&draftCrop==null&&!comparing&&!sliderTracking&&readyVersion==version);
     }
@@ -376,7 +375,7 @@ final class ImageEditorSheet {
             previewWork=worker.submit(()->{
                 Bitmap result=null;String issue=null;
                 try{result=ImageEditCopy.render(app,source,render,format,true);}
-                catch(OutOfMemoryError memory){issue="Not enough memory for this preview.";}
+                catch(OutOfMemoryError memory){issue=ImageEditorSheet.this.activity.getString(R.string.image_editor_not_enough_memory_for_this_preview);}
                 catch(Exception error){issue=errorText(error);}
                 final Bitmap built=result;final String failure=issue;
                 activity.runOnUiThread(()->{
@@ -391,7 +390,7 @@ final class ImageEditorSheet {
                         if(crop&&draftCrop!=null)cropView.show(bitmap,draftCrop);
                         else{image.setImage(bitmap,1);if(zoom==null)image.fit();else image.restore(zoom[0],zoom[1],zoom[2]);}
                         readyVersion=expected;
-                        status.setText(crop?"Drag to frame the crop.":original?"Original is unchanged.":"Edits are applied only to the saved copy.");
+                        status.setText(crop?ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_drag_to_frame_the_crop):original?ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_original_is_unchanged):ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_edits_are_applied_only_to_the_saved_copy));
                     }
                     updateButtons();
                     if(!closed&&previewPending)renderPreview();
@@ -415,7 +414,7 @@ final class ImageEditorSheet {
             if(error!=null)status.setText(error);
             else{
                 saved=requested;
-                status.setText(name.isEmpty()?"Copy saved in Downloads.":"Saved in Downloads: "+name);
+                status.setText(name.isEmpty()?ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_copy_saved_in_downloads):ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_saved_in_downloads, name));
             }
             updateButtons();
         });
@@ -425,9 +424,9 @@ final class ImageEditorSheet {
         if(saving){status.setText(R.string.ui_please_wait_for_the_copy_to_finish_saving);return;}
         if(draftCrop!=null){finishCrop(false);return;}
         if(state.same(saved)){sheet.dismiss();return;}
-        new AlertDialog.Builder(activity).setTitle("Discard unsaved edits?")
-                .setMessage("Previously saved copies and the original will stay unchanged.")
-                .setNegativeButton("Keep editing",null).setPositiveButton("Discard",(dialog,which)->sheet.dismiss()).show();
+        new AlertDialog.Builder(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_discard_unsaved_edits))
+                .setMessage(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_previously_saved_copies_and_the_original_will_stay))
+                .setNegativeButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_keep_editing),null).setPositiveButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_discard),(dialog,which)->sheet.dismiss()).show();
     }
 
     private interface Task<T>{T run()throws Exception;}
@@ -437,16 +436,16 @@ final class ImageEditorSheet {
             work=worker.submit(()->{
                 T result=null;String issue=null;
                 try{result=action.run();}
-                catch(OutOfMemoryError memory){issue="Not enough memory. Try a smaller copy.";}
+                catch(OutOfMemoryError memory){issue=ImageEditorSheet.this.activity.getString(R.string.image_editor_not_enough_memory_try_a_smaller_copy);}
                 catch(Exception error){issue=errorText(error);}
                 final T output=result;final String failure=issue;
                 activity.runOnUiThread(()->{work=null;if(!closed)done.accept(output,failure);});
             });
-        }catch(java.util.concurrent.RejectedExecutionException unavailable){done.accept(null,"The editor is unavailable. Close it and try again.");}
+        }catch(java.util.concurrent.RejectedExecutionException unavailable){done.accept(null,ImageEditorSheet.this.activity.getString(R.string.image_editor_the_editor_is_unavailable_close_it_and_try_again));}
     }
-    private static String errorText(Exception error){
-        return error instanceof IOException&&error.getMessage()!=null?error.getMessage()
-                :"Couldn’t process the picture. Check file access and free space.";
+    private String errorText(Exception error){
+        return error instanceof IOException&&error.getMessage()!=null?FailureText.display(ImageEditorSheet.this.activity, error.getMessage())
+                :ImageEditorSheet.this.activity.getString(R.string.image_editor_couldn_t_process_the_picture_check_file_access_and);
     }
     private LinearLayout row(){return new LinearLayout(activity);}
     private LinearLayout column(){LinearLayout l=new LinearLayout(activity);l.setOrientation(LinearLayout.VERTICAL);return l;}

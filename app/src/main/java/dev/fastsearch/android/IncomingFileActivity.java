@@ -60,7 +60,7 @@ public final class IncomingFileActivity extends Activity {
         content.addView(detail,new LinearLayout.LayoutParams(-1,-2));
         buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.VERTICAL);
         content.addView(buttons);
-        addButton("Close",this::finish);
+        addButton(IncomingFileActivity.this.getString(R.string.incoming_file_ui_close),this::finish);
         scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
         setContentView(scroll);
     }
@@ -69,11 +69,11 @@ public final class IncomingFileActivity extends Activity {
         title.setText(file.name);buttons.removeAllViews();
         if(file.path!=null)detail.setText(R.string.ui_anything_verified_the_exact_file_in_shared_storage);
         else detail.setText(R.string.ui_the_other_app_didn_t_reveal_a_verifiable_location_search);
-        if(file.path!=null)addButton("Locate in Anything",()->navigate(file,true));
-        if(file.canPreview())addButton("Preview read-only",()->preview(file));
-        else detail.append("\n\nNo read-only preview is available for this file.");
-        if(file.path==null)addButton("Search by name",()->navigate(file,false));
-        addButton("Close",this::finish);
+        if(file.path!=null)addButton(IncomingFileActivity.this.getString(R.string.incoming_file_ui_locate_in_anything),()->navigate(file,true));
+        if(file.canPreview())addButton(IncomingFileActivity.this.getString(R.string.incoming_file_ui_preview_read_only),()->preview(file));
+        else detail.append(IncomingFileActivity.this.getString(R.string.incoming_file_activity_detail_n_n_no_read_only_preview_is_available_for_this));
+        if(file.path==null)addButton(IncomingFileActivity.this.getString(R.string.incoming_file_ui_search_by_name),()->navigate(file,false));
+        addButton(IncomingFileActivity.this.getString(R.string.incoming_file_ui_close),this::finish);
     }
     private void preview(IncomingFile.Verified file){
         if(future!=null)return;
@@ -83,7 +83,7 @@ public final class IncomingFileActivity extends Activity {
         run(workerSignal,()->file.openPreview(app,workerSignal),uri->{
             try{showFile(file);startActivity(FileViewerActivity.intent(this,uri,file.name,null,file.size));}
             catch(RuntimeException unavailable){
-                ArchivePreviewSources.release(uri);showFile(file);detail.append("\n\nCould not open the preview.");
+                ArchivePreviewSources.release(uri);showFile(file);detail.append(IncomingFileActivity.this.getString(R.string.incoming_file_activity_detail_n_n_could_not_open_the_preview));
             }
         });
     }
@@ -104,7 +104,7 @@ public final class IncomingFileActivity extends Activity {
                 T result=null;String error=null;
                 try{result=action.call();}
                 catch(Exception unable){
-                    error="The other app didn’t provide a usable file. Save or download it, then open it in Anything.";
+                    error=IncomingFileActivity.this.getString(R.string.incoming_file_activity_detail_the_other_app_didn_t_provide_a_usable_file_save);
                 }
                 T obtained=result;String failure=error;
                 if(!main.post(()->{
@@ -116,11 +116,11 @@ public final class IncomingFileActivity extends Activity {
             });
             deadline=()->{
                 if(closed||request!=serial||future==null)return;
-                cancelWork();failed("The other app didn’t respond in time. Open a local copy in Anything instead.");
+                cancelWork();failed(IncomingFileActivity.this.getString(R.string.incoming_file_activity_detail_the_other_app_didn_t_respond_in_time_open_a));
             };
             main.postDelayed(deadline,8000);
         }catch(java.util.concurrent.RejectedExecutionException busy){
-            signal=null;failed("Another file is being checked. Try again in a moment.");
+            signal=null;failed(IncomingFileActivity.this.getString(R.string.incoming_file_activity_detail_another_file_is_being_checked_try_again_in_a_moment));
         }
     }
     private void failed(String reason){
