@@ -640,7 +640,7 @@ final class StorageMapView extends ListView {
             }
             if(appOwnerBadges!=null)appOwnerBadges.bind(this,showTileMarks?tile.entry:null,value->{
                 appOwnerMark=value==null?null:new AppOwnerBadges.Artwork(theme,value.bitmap);
-                setContentDescription(AppOwnerBadges.describe(ownerDescription,value));
+                setContentDescription(AppOwnerBadges.describe(getContext(),ownerDescription,value));
                 invalidate();
             });
             updateSelection();

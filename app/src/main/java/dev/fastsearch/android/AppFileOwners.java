@@ -50,7 +50,7 @@ final class AppFileOwners implements AutoCloseable {
         Badge(Icon icon,String packageName,Source source){
             bitmap=icon.bitmap;label=icon.label;this.packageName=packageName;this.source=source;
         }
-        String accessibilityLabel(){return (source==Source.APP_FOLDER?"Associated app: ":"Media contributor: ")+label;}
+        String accessibilityLabel(Context context){return context.getString(source==Source.APP_FOLDER?R.string.badge_associated:R.string.badge_contributor,label);}
     }
 
     static final int MAX_ROWS=64;

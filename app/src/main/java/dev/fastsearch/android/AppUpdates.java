@@ -44,7 +44,15 @@ final class AppUpdates {
         TextView version = sheet.text(activity.getString(R.string.app_updates_installed_version_build, versionName, versionCode), 16, sheet.theme.ink);
         version.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
         sheet.content.addView(version, new LinearLayout.LayoutParams(-1,-2));
-        append(sheet, edition.label);
+        int editionLabel;
+        switch(edition){
+            case STANDARD: editionLabel=R.string.update_edition_standard;break;
+            case SMS: editionLabel=R.string.update_edition_sms;break;
+            case PLAY: editionLabel=R.string.update_edition_play;break;
+            case PREVIEW: editionLabel=R.string.update_edition_preview;break;
+            default: editionLabel=R.string.update_edition_unknown;break;
+        }
+        append(sheet, activity.getString(editionLabel));
         TextView releaseStatus = append(sheet, "");
         releaseStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         TextView launchStatus = append(sheet, "");
@@ -53,19 +61,19 @@ final class AppUpdates {
 
         if (edition == UpdateRoute.Edition.PLAY) {
             releaseStatus.setText(R.string.app_updates_check_play);
-            action(sheet, RELEASE_PAGE, false, () -> releasePage(launch, launchStatus, UpdateRoute.GITHUB_RELEASES));
+            action(sheet, activity.getString(R.string.update_release_page), false, () -> releasePage(launch, launchStatus, UpdateRoute.GITHUB_RELEASES));
             action(sheet, activity.getString(R.string.app_updates_open_google_play), true, () -> renderStatus(launchStatus, openPlay(launch),
                     activity.getString(R.string.app_updates_ui_couldn_t_open_google_play_open_the_store)));
         } else if (edition.asset == null) {
             releaseStatus.setText(edition == UpdateRoute.Edition.PREVIEW
                     ? R.string.app_updates_preview_only : R.string.app_updates_same_source);
-            action(sheet, RELEASE_PAGE, true, () -> releasePage(launch, launchStatus, UpdateRoute.GITHUB_RELEASES));
+            action(sheet, activity.getString(R.string.update_release_page), true, () -> releasePage(launch, launchStatus, UpdateRoute.GITHUB_RELEASES));
         } else {
             releaseStatus.setText(R.string.app_updates_checking_github);
             String[] currentPage = {UpdateRoute.GITHUB_RELEASES};
             String[] matchingDownload = {null};
-            action(sheet, RELEASE_PAGE, false, () -> releasePage(launch, launchStatus, currentPage[0]));
-            Button download = action(sheet, GET_APK, true, () -> {
+            action(sheet, activity.getString(R.string.update_release_page), false, () -> releasePage(launch, launchStatus, currentPage[0]));
+            Button download = action(sheet, activity.getString(R.string.update_get_apk), true, () -> {
                 if (matchingDownload[0] != null) renderStatus(launchStatus, openWeb(launch, matchingDownload[0]),
                         activity.getString(R.string.app_updates_ui_couldn_t_open_the_same_edition_download_try));
             });
@@ -126,7 +134,7 @@ final class AppUpdates {
 
     private static void releasePage(Launcher launch, TextView status, String url) {
         status.setTextIsSelectable(true);
-        renderStatus(status, openWeb(launch, url), "Couldn’t open GitHub. Copy this link into your browser:\n" + url);
+        renderStatus(status, openWeb(launch, url), status.getContext().getString(R.string.update_link_failed,url));
     }
 
     static boolean openPlay(Launcher launch) {

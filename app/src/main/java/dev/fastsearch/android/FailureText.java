@@ -296,7 +296,7 @@ final class FailureText {
                 R.string.failure_file_operation_worker_a_selected_path_changed_refresh_and_select_it_again,
                 R.string.failure_file_operation_worker_only_folders_and_regular_files_can_be_selected,
                 R.string.failure_file_operation_worker_file_access_failed_refresh_and_try_again,
-                R.string.failure_file_operation_worker_file_operation_stopped_completed_items_were_kept,
+                R.string.failure_file_operation_worker_file_operation_stopped_completed_items_were_retained,
                 R.string.failure_file_preview_player_invalid_local_media_range,
                 R.string.failure_file_preview_player_could_not_read_local_media,
                 R.string.failure_file_viewer_activity_the_archive_changed_reopen_it_before_extracting,
@@ -864,6 +864,13 @@ final class FailureText {
                 R.string.failure_study_text_this_deck_exceeds_the_2_000_card_export_limit,
                 R.string.failure_study_text_export_canceled,
                 R.string.failure_study_text_this_deck_exceeds_the_2_mi_b_text_copy_limit,
+                R.string.failure_study_files_the_backup_exceeds_mib_or_could_not,
+                R.string.failure_study_files_the_card_file_exceeds_mib_or_could,
+                R.string.failure_offline_ocr_offline_text_recognition_is_not_included_in,
+                R.string.failure_offline_ocr_offline_text_recognition_requires_a_bit_android,
+                R.string.failure_csv_preview_this_file_has_an_incomplete_quoted_field,
+                R.string.failure_study_store_this_answer_is_no_longer_the_most,
+                R.string.failure_epub_text_book_this_chapter_could_not_be_read_safely,
         }) index.put(english.getString(id), id);
         byMessage = index;
         return index;

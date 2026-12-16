@@ -918,7 +918,7 @@ final class DualPaneManager {
                 item.setContentDescription(description);
                 appOwnerBadges.bind(item,entry,value->{
                     AppOwnerBadges.present(ownerMark,theme,value);
-                    item.setContentDescription(AppOwnerBadges.describe(description,value));
+                    item.setContentDescription(AppOwnerBadges.describe(activity,description,value));
                 });
                 item.setFocusable(true);
                 item.setOnClickListener(view -> { focus(); if (entry.directory) go(entry.path()); else openFile(Pane.this, entry); });

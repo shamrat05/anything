@@ -82,7 +82,7 @@ final class VideoSoundtrack {
                     &&VideoMixRules.config(added.getByteBuffer("csd-0"),rate,channels);
         }catch(IOException|RuntimeException invalid){return false;}
     }
-    static void mix(Plan plan,int originalPercent,FileDescriptor video,FileDescriptor chosen,FileDescriptor output,
+    static void mix(android.content.Context context,Plan plan,int originalPercent,FileDescriptor video,FileDescriptor chosen,FileDescriptor output,
                     File cache,java.util.function.Consumer<String> progress)throws Exception{
         if(!canMix(plan)||originalPercent<0||originalPercent>100)throw unsupported();
         stop();
@@ -91,18 +91,18 @@ final class VideoSoundtrack {
             MediaClipAppend.requireIdentity(video,plan.video);MediaClipAppend.requireIdentity(chosen,plan.audio);
             MediaCopyValidation.requirePlainMp4(video,Os.fstat(video).st_size);
             MediaCopyValidation.requirePlainMp4(chosen,Os.fstat(chosen).st_size);
-            progress.accept("Decoding the video’s original AAC…");
+            progress.accept(context.getString(R.string.soundtrack_phase_decoding_the_video_s_original_aac));
             int originalIndex=1-plan.video.reference;
             File original=VideoAacDecoder.decode(video,originalIndex,plan.video.tracks.get(originalIndex),work);
-            progress.accept("Decoding the selected AAC…");
+            progress.accept(context.getString(R.string.soundtrack_phase_decoding_the_selected_aac));
             File added=VideoAacDecoder.decode(chosen,0,plan.audio.tracks.get(0),work);
-            progress.accept("Mixing PCM and encoding fresh AAC…");
+            progress.accept(context.getString(R.string.soundtrack_phase_mixing_pcm_and_encoding_fresh_aac));
             File mixed=PcmWavStage.mix(original,added,originalPercent,work);
             File encoded=PcmAacEncoder.encode(mixed,work,plan.videoUs);
             MediaLosslessTrim.Source aac=MediaLosslessTrim.inspect(encoded.getCanonicalPath(),null);
             if(aac.video||aac.tracks.size()!=1)throw unsupported();
             requireFit(plan.videoUs,aac.duration);
-            progress.accept("Copying the original video and verifying the new tracks…");
+            progress.accept(context.getString(R.string.soundtrack_phase_copying_the_original_video_and_verifying_the_new_tracks));
             try(ParcelFileDescriptor temp=SafeFileAccess.openLocal(aac.path)){
                 write(new Plan(plan.video,aac,plan.videoUs,aac.duration),video,temp.getFileDescriptor(),output);
             }

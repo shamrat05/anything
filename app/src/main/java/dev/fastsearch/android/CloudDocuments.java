@@ -56,10 +56,12 @@ final class CloudDocuments {
 
     static final class Item {
         final String id,name,mime;
+        final boolean unnamed;
+        String label(Context context){return unnamed?context.getString(R.string.cloud_unnamed):name;}
         final int flags;
         final long size,modified;
         Item(String id,String name,String mime,int flags,long size,long modified){
-            this.id=id;this.name=name;this.mime=mime;this.flags=flags;this.size=size;this.modified=modified;
+            this.id=id;this.unnamed=name==null||name.isEmpty();this.name=unnamed?"Unnamed item":name;this.mime=mime;this.flags=flags;this.size=size;this.modified=modified;
         }
         boolean folder(){return Document.MIME_TYPE_DIR.equals(mime);}
         boolean virtual(){return (flags&Document.FLAG_VIRTUAL_DOCUMENT)!=0
@@ -245,7 +247,7 @@ final class CloudDocuments {
                 Uri root=Uri.parse(grants.get(i));
                 try{
                     Item item=single(resolver,DocumentsContract.buildDocumentUriUsingTree(root,DocumentsContract.getTreeDocumentId(root)),signal);
-                    labels.set(i,item.name);
+                    labels.set(i,item.label(activity));
                 }catch(IOException|SecurityException unavailable){labels.set(i,names.get(i)+" · unavailable");}
             }
             return ()->showRows(savedRows(labels),position->enter(Uri.parse(grants.get(position)),false));
@@ -269,7 +271,7 @@ final class CloudDocuments {
         boolean enabledForThisTree=sessionWrite;
         Set<String> ancestors=new HashSet<>();
         for(Item node:stack)ancestors.add(node.id);
-        showStatus(parent.name,CloudDocuments.this.activity.getString(R.string.cloud_documents_ui_reading_folder));
+        showStatus(parent.label(activity),CloudDocuments.this.activity.getString(R.string.cloud_documents_ui_reading_folder));
         showEmpty(CloudDocuments.this.activity.getString(R.string.cloud_documents_loading_folder),CloudDocuments.this.activity.getString(R.string.cloud_documents_waiting_for_the_selected_provider));
         showRows(Collections.emptyList(),position->{});
         run(signal->{
@@ -283,7 +285,7 @@ final class CloudDocuments {
             return ()->{
                 stack.set(stack.size()-1,named);
                 List<FolderRow> labels=new ArrayList<>();
-                for(Item item:found.children)labels.add(new FolderRow(item.name,rowDetail(item),rowIcon(item),item.folder()));
+                for(Item item:found.children)labels.add(new FolderRow(item.label(activity),rowDetail(item),rowIcon(item),item.folder()));
                 String note=found.providerError?activity.getString(R.string.cloud_the_provider_couldn_t_finish_loading_tap_refresh)
                         :found.limited?activity.getResources().getQuantityString(R.plurals.cloud_limited,MAX_ROWS,MAX_ROWS)
                         :found.loading?activity.getString(R.string.cloud_provider_is_still_loading_tap_refresh)
@@ -292,7 +294,7 @@ final class CloudDocuments {
                 boolean mayCreate=writable&&complete&&CloudDocumentActions.creatable(named);
                 setTools(!writable,mayCreate,mayCreate);
                 String access=writable?activity.getString(R.string.cloud_edits_allowed_this_session):activity.getString(R.string.cloud_read_only);
-                showStatus(named.name,note.isEmpty()?access:access+"\n"+note);
+                showStatus(named.label(activity),note.isEmpty()?access:access+"\n"+note);
                 showEmpty(complete?CloudDocuments.this.activity.getString(R.string.cloud_documents_this_folder_is_empty):found.loading?CloudDocuments.this.activity.getString(R.string.cloud_documents_still_loading):CloudDocuments.this.activity.getString(R.string.cloud_documents_no_items_could_be_shown),
                         complete?(mayCreate?CloudDocuments.this.activity.getString(R.string.cloud_documents_create_a_folder_or_save_a_copy_here):CloudDocuments.this.activity.getString(R.string.cloud_documents_go_up_or_refresh_to_check_again))
                                 :found.loading?CloudDocuments.this.activity.getString(R.string.cloud_documents_refresh_once_the_provider_has_loaded_this_folder):CloudDocuments.this.activity.getString(R.string.cloud_documents_refresh_or_use_the_provider_s_app));
@@ -358,10 +360,10 @@ final class CloudDocuments {
         String meta=item.virtual()?CloudDocuments.this.activity.getString(R.string.cloud_documents_provider_document_native_items_such_as_docs_and):item.mime;
         if(item.size>=0)meta+="\n"+android.text.format.Formatter.formatFileSize(activity,item.size);
         if(item.modified>0)meta+="\nModified "+java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(item.modified));
-        AppSheet dialog=prompt(item.name,meta);
+        AppSheet dialog=prompt(item.label(activity),meta);
         boolean localCopy=ConnectedLocalCopy.eligible(item);
         if(!localCopy){
-            String reason=!ConnectedLocalCopy.supported()?ConnectedLocalCopy.UNSUPPORTED
+            String reason=!ConnectedLocalCopy.supported()?activity.getString(R.string.cloud_copy_os_requirement)
                     :item.virtual()?activity.getString(R.string.cloud_provider_native_documents_have_no_local_file_bytes_export)
                     :(item.flags&Document.FLAG_PARTIAL)!=0?CloudDocuments.this.activity.getString(R.string.cloud_documents_this_provider_file_is_incomplete_refresh_or_open)
                     :item.size<0?CloudDocuments.this.activity.getString(R.string.cloud_documents_this_provider_did_not_report_a_file_size)
@@ -385,7 +387,7 @@ final class CloudDocuments {
     private void confirmLocalCopy(Item file,Uri source){
         if(closed||mutating||!ConnectedLocalCopy.eligible(file))return;
         AppSheet confirmation=prompt(CloudDocuments.this.activity.getString(R.string.cloud_documents_save_a_local_copy),
-                CloudDocuments.this.activity.getString(R.string.cloud_documents_anything_reads_this_file_from_its_provider_and, file.name, android.text.format.Formatter.formatFileSize(activity,file.size)));
+                CloudDocuments.this.activity.getString(R.string.cloud_documents_anything_reads_this_file_from_its_provider_and, file.label(activity), android.text.format.Formatter.formatFileSize(activity,file.size)));
         addPromptAction(confirmation,CloudDocuments.this.activity.getString(R.string.cloud_documents_cancel),false,confirmation::dismiss);
         addPromptAction(confirmation,CloudDocuments.this.activity.getString(R.string.cloud_documents_choose_local_location),true,()->{
             confirmation.dismiss();prepareLocalCopy(file,source);
@@ -395,7 +397,7 @@ final class CloudDocuments {
 
     private void prepareLocalCopy(Item file,Uri source){
         if(closed||mutating)return;
-        if(!ConnectedLocalCopy.supported()){toast(ConnectedLocalCopy.UNSUPPORTED);return;}
+        if(!ConnectedLocalCopy.supported()){toast(activity.getString(R.string.cloud_copy_os_requirement));return;}
         Intent picker=ConnectedLocalCopy.picker(activity,file.name);
         if(picker==null){toast(CloudDocuments.this.activity.getString(R.string.cloud_documents_trusted_android_files_is_unavailable_nothing_was_saved));return;}
         cancel();mutating=true;setControlsEnabled(false);
@@ -505,7 +507,7 @@ final class CloudDocuments {
         status.setText(R.string.ui_opening_a_read_only_copy_of_the_text);
         run(signal->{
             ProviderTextDraft draft=CloudDocumentActions.readText(activity.getApplicationContext(),root,parent.id,source,signal);
-            return ()->{status.setText(activity.getString(R.string.release_provider_edits_session,parent.name));showDraft(root,parent,source,draft);};
+            return ()->{status.setText(activity.getString(R.string.release_provider_edits_session,parent.label(activity)));showDraft(root,parent,source,draft);};
         });
     }
 
@@ -522,13 +524,13 @@ final class CloudDocuments {
         body.setHint(CloudDocuments.this.activity.getString(R.string.cloud_documents_plain_text));body.setContentDescription(CloudDocuments.this.activity.getString(R.string.cloud_documents_revised_text));
         body.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(ProviderTextDraft.MAX_BYTES)});
         body.setText(draft.text);
-        AppSheet editor=prompt(CloudDocuments.this.activity.getString(R.string.cloud_documents_edit_copy_of, source.name),CloudDocuments.this.activity.getString(R.string.cloud_documents_the_original_is_read_only_nothing_is_saved));
+        AppSheet editor=prompt(CloudDocuments.this.activity.getString(R.string.cloud_documents_edit_copy_of, source.label(activity)),CloudDocuments.this.activity.getString(R.string.cloud_documents_the_original_is_read_only_nothing_is_saved));
         addPromptInput(editor,body);
         addPromptAction(editor,CloudDocuments.this.activity.getString(R.string.cloud_documents_discard_draft),false,editor::dismiss);
         addPromptAction(editor,CloudDocuments.this.activity.getString(R.string.cloud_documents_review_copy),true,()->{
             try{
                 byte[] revised=draft.revise(body.getText().toString());
-                askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_save_revised_copy),CloudDocuments.this.activity.getString(R.string.cloud_documents_save_a_new_text_file_in_the_provider, parent.name),
+                askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_save_revised_copy),CloudDocuments.this.activity.getString(R.string.cloud_documents_save_a_new_text_file_in_the_provider, parent.label(activity)),
                         ProviderTextDraft.copyName(source.name),CloudDocuments.this.activity.getString(R.string.cloud_documents_save_revised_copy_2),name->{
                     change(root,parent,CloudDocuments.this.activity.getString(R.string.cloud_documents_checking_original_and_saving_a_new_copy),CloudDocuments.this.activity.getString(R.string.cloud_documents_revised_copy_saved_and_read_back),()->
                             CloudDocumentActions.saveRevisedText(activity.getApplicationContext(),root,parent.id,source,draft,name,revised));
@@ -601,7 +603,7 @@ final class CloudDocuments {
         String id=text(cursor,Document.COLUMN_DOCUMENT_ID),mime=text(cursor,Document.COLUMN_MIME_TYPE);
         if(id==null||id.isEmpty()||mime==null||mime.isEmpty())return null;
         String label=text(cursor,Document.COLUMN_DISPLAY_NAME);
-        return new Item(id,label==null||label.isEmpty()?"Unnamed item":label.replace('\n',' ').replace('\r',' '),mime,(int)number(cursor,Document.COLUMN_FLAGS,0),
+        return new Item(id,label==null?null:label.replace('\n',' ').replace('\r',' '),mime,(int)number(cursor,Document.COLUMN_FLAGS,0),
                 number(cursor,Document.COLUMN_SIZE,-1),number(cursor,Document.COLUMN_LAST_MODIFIED,-1));
     }
 
@@ -763,14 +765,14 @@ final class CloudDocuments {
     private void newFolder(){
         Item parent=currentFolder();Uri root=tree;
         if(parent==null||!sessionWrite||!CloudDocumentActions.creatable(parent))return;
-        askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_new_folder_2),CloudDocuments.this.activity.getString(R.string.cloud_documents_create_an_empty_folder_in, parent.name),"",CloudDocuments.this.activity.getString(R.string.cloud_documents_create_folder),name->
+        askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_new_folder_2),CloudDocuments.this.activity.getString(R.string.cloud_documents_create_an_empty_folder_in, parent.label(activity)),"",CloudDocuments.this.activity.getString(R.string.cloud_documents_create_folder),name->
                 change(root,parent,CloudDocuments.this.activity.getString(R.string.cloud_documents_creating_folder),CloudDocuments.this.activity.getString(R.string.cloud_documents_folder_created),()->CloudDocumentActions.create(
                         activity.getApplicationContext(),root,parent.id,name,Document.MIME_TYPE_DIR,null)));
     }
     private void renameItem(Item item){
         Item parent=currentFolder();Uri root=tree;
         if(parent==null||!sessionWrite||!CloudDocumentActions.renameable(item))return;
-        askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_rename_2, item.name),CloudDocuments.this.activity.getString(R.string.cloud_documents_change_the_name_in_file_contents_won_t, parent.name),item.name,
+        askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_rename_2, item.label(activity)),CloudDocuments.this.activity.getString(R.string.cloud_documents_change_the_name_in_file_contents_won_t, parent.label(activity)),item.name,
                 CloudDocuments.this.activity.getString(R.string.cloud_documents_rename_3),name->change(root,parent,CloudDocuments.this.activity.getString(R.string.cloud_documents_renaming),CloudDocuments.this.activity.getString(R.string.cloud_documents_renamed),()->CloudDocumentActions.rename(
                         activity.getApplicationContext(),root,parent.id,item,name)));
     }
@@ -791,7 +793,7 @@ final class CloudDocuments {
         Uri source=data.getData();
         run(signal->{
             CloudDocuments.Item item=CloudDocumentActions.source(activity.getApplicationContext(),source);
-            return ()->askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_save_a_copy_here),CloudDocuments.this.activity.getString(R.string.cloud_documents_copy_to_the_provider_will_receive_a_copy, item.name, parent.name),item.name,
+            return ()->askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_save_a_copy_here),CloudDocuments.this.activity.getString(R.string.cloud_documents_copy_to_the_provider_will_receive_a_copy, item.name, parent.label(activity)),item.name,
                     CloudDocuments.this.activity.getString(R.string.cloud_documents_save_copy),name->change(root,parent,CloudDocuments.this.activity.getString(R.string.cloud_documents_saving_and_checking_a_new_copy),CloudDocuments.this.activity.getString(R.string.cloud_documents_copy_saved_and_read_back),()->
                             CloudDocumentActions.saveCopy(activity.getApplicationContext(),root,parent.id,source,item,name)));
         });

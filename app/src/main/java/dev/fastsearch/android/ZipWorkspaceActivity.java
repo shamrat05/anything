@@ -211,7 +211,7 @@ public final class ZipWorkspaceActivity extends Activity {
             if (value.equals(shown.text)) {status.setText(R.string.ui_no_changes_to_save); return;}
             confirm(ZipWorkspaceActivity.this.getString(R.string.zip_workspace_save_changes_in_workspace), ZipWorkspaceActivity.this.getString(R.string.zip_workspace_a_verified_backup_will_be_kept_before_replacing),
                     ZipWorkspaceActivity.this.getString(R.string.zip_workspace_save), () -> execute(ZipWorkspaceActivity.this.getString(R.string.zip_workspace_ui_saving_workspace_zip_and_verifying_its_backup), () -> store.save(shown,value),
-                            saved -> open(shown.id,"Workspace ZIP saved. A verified backup is available."),""));
+                            saved -> open(shown.id,ZipWorkspaceActivity.this.getString(R.string.workspace_workspace_zip_saved_a_verified_backup_is_available)),""));
         });
         action(ZipWorkspaceActivity.this.getString(R.string.zip_workspace_back_to_zip),false,this::goBack);
     }

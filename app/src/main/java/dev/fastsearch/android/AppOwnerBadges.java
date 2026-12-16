@@ -208,8 +208,8 @@ final class AppOwnerBadges implements AutoCloseable {
         }
     }
 
-    static String describe(String label,AppFileOwners.Badge value){
-        return value==null?label:label+", "+value.accessibilityLabel();
+    static String describe(Context context,String label,AppFileOwners.Badge value){
+        return value==null?label:label+", "+value.accessibilityLabel(context);
     }
 
     /** Installed icon on a neutral, contrasting ring; no icon substitution. */

@@ -3770,8 +3770,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             h.picture.setContentDescription(h.ownerActionDescription);
             appOwnerBadges.bind(h.root,e,badge->{
                 AppOwnerBadges.present(h.appOwner,theme,badge);
-                h.root.setContentDescription(AppOwnerBadges.describe(h.ownerDescription,badge));
-                h.picture.setContentDescription(AppOwnerBadges.describe(h.ownerActionDescription,badge));
+                h.root.setContentDescription(AppOwnerBadges.describe(MainActivity.this,h.ownerDescription,badge));
+                h.picture.setContentDescription(AppOwnerBadges.describe(MainActivity.this,h.ownerActionDescription,badge));
             });
             return h.root;}
         // SDK 36 annotates these API 23 Layout constants using the equal-valued API 29 LineBreaker constants.

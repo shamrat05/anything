@@ -434,4 +434,8 @@
         <item quantity="one">Showing %1$d of %2$d change.</item>
         <item quantity="other">Showing %1$d of %2$d changes.</item>
     </plurals>
+    <plurals name="media_export_partial" tools:ignore="MissingTranslation">
+        <item quantity="one">%1$s Saved %2$d new file before the export stopped.</item>
+        <item quantity="other">%1$s Saved %2$d new files before the export stopped.</item>
+    </plurals>
 </resources>

@@ -235,7 +235,7 @@ final class HelpSheet {
                 13, ui.tone(SupportReaderUi.TEAL), true, 0);
         question(HelpSheet.this.activity.getString(R.string.help_sheet_files_missing), HelpSheet.this.activity.getString(R.string.help_sheet_check_the_folder_and_filters_first_in_the));
         question(HelpSheet.this.activity.getString(R.string.help_sheet_how_do_i_update),
-                HelpSheet.this.activity.getString(R.string.help_sheet_open_the_three_dot_menu_check_for_updates, (AppUpdates.installed(activity) == UpdateRoute.Edition.PREVIEW ? " This preview stays on its separate update channel." : "")));
+                HelpSheet.this.activity.getString(AppUpdates.installed(activity)==UpdateRoute.Edition.PREVIEW ? R.string.help_update_preview : R.string.help_sheet_open_the_three_dot_menu_check_for_updates));
         question(HelpSheet.this.activity.getString(R.string.help_sheet_does_anything_need_root), HelpSheet.this.activity.getString(R.string.help_sheet_no_shared_storage_works_without_root_protected_folders));
         question(HelpSheet.this.activity.getString(R.string.help_sheet_a_file_won_t_preview), HelpSheet.this.activity.getString(R.string.help_sheet_the_file_may_be_damaged_or_its_format));
     }

@@ -1839,7 +1839,8 @@
     <string name="help_sheet_no_recent_app_exits_reported_by_android" tools:ignore="MissingTranslation">"No recent app exits reported by Android."</string>
     <string name="help_sheet_no_shared_storage_works_without_root_protected_folders" tools:ignore="MissingTranslation">"No. Shared storage works without root. Protected folders require root access that you explicitly grant in your root manager."</string>
     <string name="help_sheet_open_email_draft" tools:ignore="MissingTranslation">"Open email draft"</string>
-    <string name="help_sheet_open_the_three_dot_menu_check_for_updates" tools:ignore="MissingTranslation">"Open the three-dot menu → Check for updates. It checks GitHub for a newer build, or opens Google Play for the Play edition. For a GitHub install, get the same-edition APK and open it in Android’s installer. Don’t uninstall first. Anything doesn’t download or install updates in the background.%1$s"</string>
+    <string name="help_sheet_open_the_three_dot_menu_check_for_updates" tools:ignore="MissingTranslation">"Open the three-dot menu → Check for updates. It checks GitHub for a newer build, or opens Google Play for the Play edition. For a GitHub install, get the same-edition APK and open it in Android’s installer. Don’t uninstall first. Anything doesn’t download or install updates in the background."</string>
+    <string name="help_update_preview" tools:ignore="MissingTranslation">"Open the three-dot menu → Check for updates. It checks GitHub for a newer build, or opens Google Play for the Play edition. For a GitHub install, get the same-edition APK and open it in Android’s installer. Don’t uninstall first. Anything doesn’t download or install updates in the background. This preview stays on its separate update channel."</string>
     <string name="help_sheet_paste_the_report_into_the_form_message_then" tools:ignore="MissingTranslation">"Paste the report into the form message, then review before sending."</string>
     <string name="help_sheet_report_copied" tools:ignore="MissingTranslation">"Report copied"</string>
     <string name="help_sheet_steps_expected_result_and_actual_result" tools:ignore="MissingTranslation">"Steps, expected result, and actual result"</string>
@@ -4137,7 +4138,7 @@
     <string name="failure_file_operation_worker_a_selected_path_changed_refresh_and_select_it_again" tools:ignore="MissingTranslation">"A selected path changed. Refresh and select it again."</string>
     <string name="failure_file_operation_worker_only_folders_and_regular_files_can_be_selected" tools:ignore="MissingTranslation">"Only folders and regular files can be selected."</string>
     <string name="failure_file_operation_worker_file_access_failed_refresh_and_try_again" tools:ignore="MissingTranslation">"File access failed. Refresh and try again."</string>
-    <string name="failure_file_operation_worker_file_operation_stopped_completed_items_were_kept" tools:ignore="MissingTranslation">"File operation stopped. Completed items were kept."</string>
+    <string name="failure_file_operation_worker_file_operation_stopped_completed_items_were_retained" tools:ignore="MissingTranslation">"File operation stopped. Completed items were retained."</string>
     <!-- FilePreviewPlayer error messages -->
     <string name="failure_file_preview_player_invalid_local_media_range" tools:ignore="MissingTranslation">"Invalid local media range."</string>
     <string name="failure_file_preview_player_could_not_read_local_media" tools:ignore="MissingTranslation">"Could not read local media."</string>
@@ -4792,4 +4793,31 @@
     <string name="failure_study_text_this_deck_exceeds_the_2_000_card_export_limit" tools:ignore="MissingTranslation">"This deck exceeds the 2,000-card export limit."</string>
     <string name="failure_study_text_export_canceled" tools:ignore="MissingTranslation">"Export canceled."</string>
     <string name="failure_study_text_this_deck_exceeds_the_2_mi_b_text_copy_limit" tools:ignore="MissingTranslation">"This deck exceeds the 2 MiB text copy limit."</string>
+    <string name="update_release_page" tools:ignore="MissingTranslation">"GitHub releases"</string>
+    <string name="update_get_apk" tools:ignore="MissingTranslation">"Get this APK"</string>
+    <string name="update_edition_standard" tools:ignore="MissingTranslation">"Standard · GitHub"</string>
+    <string name="update_edition_sms" tools:ignore="MissingTranslation">"SMS edition · GitHub"</string>
+    <string name="update_edition_play" tools:ignore="MissingTranslation">"Google Play edition"</string>
+    <string name="update_edition_preview" tools:ignore="MissingTranslation">"Preview build"</string>
+    <string name="update_edition_unknown" tools:ignore="MissingTranslation">"Unrecognized edition"</string>
+    <string name="update_link_failed" tools:ignore="MissingTranslation">"Couldn’t open GitHub. Copy this link into your browser:\n%1$s"</string>
+    <string name="badge_associated" tools:ignore="MissingTranslation">"Associated app: %1$s"</string>
+    <string name="badge_contributor" tools:ignore="MissingTranslation">"Media contributor: %1$s"</string>
+    <string name="soundtrack_phase_decoding_the_video_s_original_aac" tools:ignore="MissingTranslation">"Decoding the video’s original AAC…"</string>
+    <string name="soundtrack_phase_decoding_the_selected_aac" tools:ignore="MissingTranslation">"Decoding the selected AAC…"</string>
+    <string name="soundtrack_phase_mixing_pcm_and_encoding_fresh_aac" tools:ignore="MissingTranslation">"Mixing PCM and encoding fresh AAC…"</string>
+    <string name="soundtrack_phase_copying_the_original_video_and_verifying_the_new_tracks" tools:ignore="MissingTranslation">"Copying the original video and verifying the new tracks…"</string>
+    <string name="media_copy_failed" tools:ignore="MissingTranslation">"The device could not copy these media samples."</string>
+    <string name="audio_save_failure" tools:ignore="MissingTranslation">"%1$s Originals were not changed. Check the chosen copy if it was created."</string>
+    <string name="workspace_workspace_zip_saved_a_verified_backup_is_available" tools:ignore="MissingTranslation">"Workspace ZIP saved. A verified backup is available."</string>
+    <string name="cloud_unnamed" tools:ignore="MissingTranslation">"Unnamed item"</string>
+    <string name="cloud_copy_os_requirement" tools:ignore="MissingTranslation">"Saving a verified local copy requires Android 8.1 or newer. Use the provider’s app to save a copy."</string>
+    <string name="cloud_copy_recheck" tools:ignore="MissingTranslation">"%1$s Before retrying, check %2$s in the local folder you selected in Android Files. A new file may be empty or incomplete."</string>
+    <string name="failure_study_files_the_backup_exceeds_mib_or_could_not" tools:ignore="MissingTranslation">"The backup exceeds 16 MiB or could not be read."</string>
+    <string name="failure_study_files_the_card_file_exceeds_mib_or_could" tools:ignore="MissingTranslation">"The card file exceeds 2 MiB or could not be read."</string>
+    <string name="failure_offline_ocr_offline_text_recognition_is_not_included_in" tools:ignore="MissingTranslation">"Offline text recognition is not included in this build."</string>
+    <string name="failure_offline_ocr_offline_text_recognition_requires_a_bit_android" tools:ignore="MissingTranslation">"Offline text recognition requires a 64-bit Android app process. You can still scan and save PDFs."</string>
+    <string name="failure_csv_preview_this_file_has_an_incomplete_quoted_field" tools:ignore="MissingTranslation">"This file has an incomplete quoted field or an invalid field separator."</string>
+    <string name="failure_study_store_this_answer_is_no_longer_the_most" tools:ignore="MissingTranslation">"This answer is no longer the most recent unchanged review. Nothing was undone."</string>
+    <string name="failure_epub_text_book_this_chapter_could_not_be_read_safely" tools:ignore="MissingTranslation">"This chapter could not be read safely. Choose another chapter in Contents."</string>
 </resources>

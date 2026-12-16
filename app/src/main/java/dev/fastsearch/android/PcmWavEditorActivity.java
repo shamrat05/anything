@@ -283,8 +283,7 @@ public final class PcmWavEditorActivity extends Activity {
                     String saved=PcmWavDocuments.publish(app,item,output,name,other,aac);
                     return ()->status.setText(getString(R.string.polish_pcm_saved,saved));
                 }catch(Exception failure){
-                    throw new IOException(message(failure,PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_ui_the_audio_copy_could_not_be_saved))
-                            +" Originals were not changed. Check the chosen copy if it was created.",failure);
+                    throw new IOException(getString(R.string.audio_save_failure,message(failure,getString(R.string.pcm_wav_editor_ui_the_audio_copy_could_not_be_saved))),failure);
                 }finally{output.delete();}
             });
         }

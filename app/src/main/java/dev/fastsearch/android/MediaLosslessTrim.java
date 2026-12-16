@@ -192,8 +192,8 @@ final class MediaLosslessTrim {
                 }
                 return saved;
             }catch(Exception failure){
-                String message=failure instanceof IOException?failure.getMessage():"The device could not copy these media samples.";
-                if(!saved.isEmpty())message+=" Saved "+saved.size()+" new file before the export stopped.";
+                String message=failure instanceof IOException?FailureText.display(context,failure.getMessage()):context.getString(R.string.media_copy_failed);
+                if(!saved.isEmpty())message=context.getResources().getQuantityString(R.plurals.media_export_partial,saved.size(),message,saved.size());
                 throw new ExportException(message,saved,failure);
             }finally{
                 for(Staged stage:stages)stage.close();
@@ -215,7 +215,7 @@ final class MediaLosslessTrim {
     static String exportSoundtrackMix(Context context,VideoSoundtrack.Plan plan,int originalPercent,
                                       java.util.function.Consumer<String> progress)throws Exception{
         return exportPair(context,plan.video,plan.audio," - mixed audio.mp4",
-                (one,two,output)->VideoSoundtrack.mix(plan,originalPercent,one,two,output,context.getCacheDir(),progress));
+                (one,two,output)->VideoSoundtrack.mix(context,plan,originalPercent,one,two,output,context.getCacheDir(),progress));
     }
 
     static String exportAudioJoin(Context context,AudioClipJoin.Plan plan,AudioJoinControl control)throws Exception{
