@@ -115,8 +115,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private Spinner category;
     private ImageButton refresh,viewMode,sortButton,optionsButton,pasteButton,clearSearch,subtypeButton,locationsButton;
     private TextView status,message,emptyText,selectionCount,sectionLabel,folderPath,mapSelection;
-    private LinearLayout resultStrip, gridControls;
-    private Button gridSelect,gridModePill;
+    private LinearLayout resultStrip;
+    private ImageButton gridSelect;
     private LinearLayout folderBar;
     private LinearLayout mapLegend,mapSizeKey;
     private TextView mapLayoutToggle;
@@ -1116,17 +1116,17 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         subtypeButton=icon(R.drawable.ic_subtype,MainActivity.this.getString(R.string.home_file_extensions));subtypeButton.setId(R.id.file_subtypes);subtypeButton.setVisibility(View.GONE);
         subtypeButton.setOnClickListener(v->showSubtypes(false));controls.addView(subtypeButton);
         LinearLayout toolActions=iconGroup();
-        viewMode=icon(R.drawable.ic_list,MainActivity.this.getString(R.string.home_change_view));viewMode.setId(R.id.view_mode);viewMode.setOnClickListener(v->chooseView());addGroupedIcon(toolActions,viewMode);
+        viewMode=icon(R.drawable.ic_list,MainActivity.this.getString(R.string.home_change_view));viewMode.setId(R.id.view_mode);viewMode.setOnClickListener(this::chooseView);addGroupedIcon(toolActions,viewMode);
+        gridSelect=icon(R.drawable.ic_select,getString(R.string.home_select_multiple_files));
+        gridSelect.setId(R.id.grid_select);
+        gridSelect.setVisibility(View.GONE);
+        gridSelect.setOnClickListener(this::startGridSelection);
+        addGroupedIcon(toolActions,gridSelect);
         sortButton=icon(R.drawable.ic_sort,MainActivity.this.getString(R.string.home_sort_results));sortButton.setId(R.id.sort);sortButton.setOnClickListener(this::showSort);addGroupedIcon(toolActions,sortButton);
         optionsButton=icon(R.drawable.ic_options,MainActivity.this.getString(R.string.home_search_options));optionsButton.setId(R.id.search_options);optionsButton.setOnClickListener(v->searchOptions());addGroupedIcon(toolActions,optionsButton);updateSearchOptionsBadge();
         pasteButton=icon(R.drawable.ic_paste,MainActivity.this.getString(R.string.home_paste_files));pasteButton.setId(R.id.paste);pasteButton.setOnClickListener(v->paste());if(windowInTools)addGroupedIcon(toolActions,windows);addGroupedIcon(toolActions,pasteButton);
         // Keep the grid commands in the existing toolbar. On narrow screens secondary
         // actions can scroll without squeezing the category or shrinking touch targets.
-        LinearLayout toolbar=row();
-        gridControls=row();
-        gridControls.setVisibility(View.GONE);
-        toolbar.addView(gridControls,new LinearLayout.LayoutParams(-2,dp(48)));
-        toolbar.addView(toolActions,new LinearLayout.LayoutParams(-2,dp(48)));
         HorizontalScrollView actionsViewport=new HorizontalScrollView(this){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
                 int available=MeasureSpec.getSize(widthSpec);
@@ -1135,7 +1135,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 super.onMeasure(widthSpec,heightSpec);
             }
         };
-        actionsViewport.addView(toolbar,new FrameLayout.LayoutParams(-2,dp(48)));
+        actionsViewport.addView(toolActions,new FrameLayout.LayoutParams(-2,dp(48)));
         controls.addView(actionsViewport,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(controls);
         selectionBar=row();selectionBar.setId(R.id.selection_bar);selectionBar.setBackgroundColor(CHROME);selectionBar.setVisibility(View.GONE);
         ImageButton close=icon(R.drawable.ic_close,MainActivity.this.getString(R.string.home_clear_selection));close.setOnClickListener(v->clearSelection());selectionBar.addView(close);
@@ -1206,26 +1206,6 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         status.setPaddingRelative(dp(4),0,dp(12),0);
         resultStrip.addView(status,new LinearLayout.LayoutParams(0,-1,3));
         body.addView(resultStrip,new FrameLayout.LayoutParams(-1,dp(24),Gravity.TOP));
-        gridControls.setGravity(Gravity.CENTER_VERTICAL);
-
-        gridModePill=makeGridPill(MainActivity.this.getString(R.string.home_grid),MainActivity.this.getString(R.string.home_grid_layout_change_view));
-        gridModePill.setId(R.id.grid_mode_pill);
-        gridModePill.setOnClickListener(v->chooseView(v));
-        gridControls.addView(gridModePill,new LinearLayout.LayoutParams(-2,dp(48)));
-
-        gridSelect=makeGridPill(MainActivity.this.getString(R.string.home_select),MainActivity.this.getString(R.string.home_select_multiple_files));
-        gridSelect.setId(R.id.grid_select);
-        // Align the checkbox and its text as one small group, rather than centering
-        // the label in a separately sized box.
-        gridSelect.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-        android.graphics.drawable.Drawable selectMark=getDrawable(R.drawable.ic_select).mutate();
-        selectMark.setTint(theme.ink);selectMark.setBounds(0,0,dp(15),dp(15));
-        gridSelect.setCompoundDrawablesRelative(selectMark,null,null,null);
-        gridSelect.setCompoundDrawablePadding(dp(3));
-        gridSelect.setOnClickListener(v->startGridSelection(v));
-        LinearLayout.LayoutParams selectParams=new LinearLayout.LayoutParams(-2,dp(48));
-        selectParams.setMarginStart(dp(2));
-        gridControls.addView(gridSelect,selectParams);
         skeleton=new LoadingSkeleton(this,activeLayout==3?LoadingSkeleton.GRID:LoadingSkeleton.LIST);skeleton.setVisibility(View.GONE);body.addView(skeleton,new FrameLayout.LayoutParams(-1,-1));
         empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(24),dp(16),dp(24),dp(16));empty.setBackgroundColor(theme.surface);
         emptyText=text(MainActivity.this.getString(R.string.home_loading_index),16);emptyText.setGravity(Gravity.CENTER);empty.addView(emptyText,new LinearLayout.LayoutParams(-1,-2));
@@ -1593,25 +1573,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         ((BaseAdapter)category.getAdapter()).notifyDataSetChanged();category.setContentDescription(mask==0?MainActivity.this.getString(R.string.home_search_category):MainActivity.this.getString(R.string.home_file_types, typeLabel()));
         if(storageMap&&!mapSearchResults&&mask!=0){setStorageMap(true,true);return;}
         clearSelection();replaceResults();runSearch();}
-    private void viewModeIcon(int style){if(viewMode!=null)viewMode.setImageResource(style==3?R.drawable.ic_grid:style==2?R.drawable.ic_compact:R.drawable.ic_list);}
-    private Button makeGridPill(String label,String description){
-        Button pill=button(label);
-        pill.setTextColor(theme.ink);pill.setContentDescription(description);
-        pill.setTextSize(13);pill.setMinWidth(dp(48));pill.setMinimumWidth(dp(48));
-        pill.setPadding(dp(9),0,dp(9),0);pill.setStateListAnimator(null);
-        android.graphics.drawable.GradientDrawable fill=background(theme.chrome,24);
-        fill.setStroke(dp(1),theme.line);
-        android.graphics.drawable.InsetDrawable face=new android.graphics.drawable.InsetDrawable(
-                fill,dp(1),dp(9),dp(1),dp(9));
-        pill.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf(theme.dark?0x25FFFFFF:0x28155CCE),face,null));
-        pill.setPadding(dp(9),0,dp(9),0);
-        pill.setVisibility(View.GONE);
-        return pill;
+    private void viewModeIcon(int style){
+        if(viewMode==null)return;
+        viewMode.setImageResource(style==3?R.drawable.ic_grid:style==2?R.drawable.ic_compact:R.drawable.ic_list);
+        String label=getString(style==3?R.string.home_grid_layout_change_view:R.string.home_change_view);
+        viewMode.setContentDescription(label);
+        viewMode.setTooltipText(label);
     }
-
-    private View layoutTarget(){return gridModePill!=null&&gridModePill.isShown()?gridModePill:viewMode;}
-    private void chooseView(){chooseView(layoutTarget());}
     private void chooseView(View anchor){
         boolean mapAvailable=!isDeviceCategory(category.getSelectedItemPosition());
         String[] choices={"Automatic","List","Compact list","Grid","Storage map","Map results"};
@@ -2127,7 +2095,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         SpotlightTour.Step browse=tourSidebar(MainActivity.this.getString(R.string.home_browse_a_folder),MainActivity.this.getString(R.string.home_files_shows_the_current_folder_tap_a_folder),MainActivity.this.getString(R.string.home_files));
         SpotlightTour.Step map=tourSidebar(MainActivity.this.getString(R.string.home_see_what_takes_up_space),MainActivity.this.getString(R.string.home_larger_blocks_hold_more_data_and_color_marks),MainActivity.this.getString(R.string.home_storage_map));
         SpotlightTour.Step tabs=tourSidebar(MainActivity.this.getString(R.string.home_keep_another_folder_open),MainActivity.this.getString(R.string.home_create_a_tab_here_drag_its_grip_to),MainActivity.this.getString(R.string.home_workspace_tabs));
-        SpotlightTour.Step layout=tourControl(MainActivity.this.getString(R.string.home_switch_the_result_layout),MainActivity.this.getString(R.string.home_view_offers_automatic_list_compact_list_and_grid),()->layoutTarget());
+        SpotlightTour.Step layout=tourControl(MainActivity.this.getString(R.string.home_switch_the_result_layout),MainActivity.this.getString(R.string.home_view_offers_automatic_list_compact_list_and_grid),()->viewMode);
         SpotlightTour.Step sort=tourControl(MainActivity.this.getString(R.string.home_sort_results),MainActivity.this.getString(R.string.home_sort_by_name_path_size_or_modified_recently),()->sortButton);
         SpotlightTour.Step categoryHold=tourControl(MainActivity.this.getString(R.string.home_hold_anything_to_combine_file_types),
                 MainActivity.this.getString(R.string.home_tap_anything_for_one_category_hold_that_same),()->category);
@@ -2163,8 +2131,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 tourControl(MainActivity.this.getString(R.string.home_file_access_and_start_location),MainActivity.this.getString(R.string.home_settings_storage_indexing_controls_file_access_start_location),()->findViewById(R.id.overflow))),
             new SpotlightTour.Topic(MainActivity.this.getString(R.string.home_map_sort_view),MainActivity.this.getString(R.string.home_read_the_map_change_the_layout_and_set),
                 map,
-                tourControl(MainActivity.this.getString(R.string.home_map_your_search_results),MainActivity.this.getString(R.string.home_choose_view_then_map_results_to_compare_sizes),()->layoutTarget()),
-                tourControl(MainActivity.this.getString(R.string.home_browse_while_in_map),MainActivity.this.getString(R.string.home_search_within_the_current_folder_or_tap_the),()->mapListButton.isShown()?mapListButton:layoutTarget()),
+                tourControl(MainActivity.this.getString(R.string.home_map_your_search_results),MainActivity.this.getString(R.string.home_choose_view_then_map_results_to_compare_sizes),()->viewMode),
+                tourControl(MainActivity.this.getString(R.string.home_browse_while_in_map),MainActivity.this.getString(R.string.home_search_within_the_current_folder_or_tap_the),()->mapListButton.isShown()?mapListButton:viewMode),
                 tourControl(MainActivity.this.getString(R.string.home_read_the_map_legend),MainActivity.this.getString(R.string.home_color_compares_file_sizes_from_blue_to_red),()->mapLegend.isShown()?mapLegend:locationsButton),
                 sort,layout),
             new SpotlightTour.Topic(MainActivity.this.getString(R.string.home_tabs_two_panes),MainActivity.this.getString(R.string.home_keep_different_folders_open_and_transfer_between_panes),
@@ -2417,11 +2385,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         resultStrip.setVisibility(top>0?View.VISIBLE:View.GONE);
         sectionLabel.setVisibility(hasSection?View.VISIBLE:View.GONE);
         boolean offerSelection=canSelect&&!selectionMode;
-        boolean showGridPill=offerSelection&&activeLayout==3;
         if(gridSelect!=null)gridSelect.setVisibility(offerSelection?View.VISIBLE:View.GONE);
-        if(gridModePill!=null)gridModePill.setVisibility(showGridPill?View.VISIBLE:View.GONE);
-        if(gridControls!=null)gridControls.setVisibility(offerSelection?View.VISIBLE:View.GONE);
-        if(viewMode!=null)viewMode.setVisibility(showGridPill?View.GONE:View.VISIBLE);
         if(hasSection){
             DeviceSearch.Result device=adapter.deviceAt(position);
             String label=device==null?adapter.sections.labelAt(Math.max(0,position-adapter.devices.size())):categoryLabels[device.domain+8];

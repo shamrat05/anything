@@ -1818,8 +1818,6 @@
     <string name="folder_path_dialog_type_path" tools:ignore="MissingTranslation">"Type path"</string>
     <string name="folder_path_dialog_use_current_folder" tools:ignore="MissingTranslation">"Use current folder"</string>
     <!-- funding_support -->
-    <string name="funding_support_no_browser_found" tools:ignore="MissingTranslation">"No browser found"</string>
-    <string name="funding_support_usdt_address_copied" tools:ignore="MissingTranslation">"USDT address copied"</string>
     <!-- help_sheet -->
     <string name="help_sheet_a_file_won_t_preview" tools:ignore="MissingTranslation">"A file won’t preview?"</string>
     <string name="help_sheet_add_at_least_10_characters_describing_what_happened" tools:ignore="MissingTranslation">"Add at least 10 characters describing what happened"</string>
@@ -3060,9 +3058,7 @@
     <string name="home_pictures" tools:ignore="MissingTranslation">"Pictures"</string>
     <string name="home_on_this_device" tools:ignore="MissingTranslation">"On this device"</string>
     <string name="home_space_information_unavailable" tools:ignore="MissingTranslation">"Space information unavailable"</string>
-    <string name="home_grid" tools:ignore="MissingTranslation">"Grid"</string>
     <string name="home_grid_layout_change_view" tools:ignore="MissingTranslation">"Grid layout. Change view"</string>
-    <string name="home_select" tools:ignore="MissingTranslation">"Select"</string>
     <string name="home_select_multiple_files" tools:ignore="MissingTranslation">"Select multiple files"</string>
     <string name="home_date_unknown" tools:ignore="MissingTranslation">"Date unknown"</string>
     <string name="home_tap_files_to_select_them" tools:ignore="MissingTranslation">"Tap files to select them"</string>

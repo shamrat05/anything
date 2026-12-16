@@ -2,4 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- funding_support_ui -->
     <string name="funding_support_ui_usdt_on_tron_trc20" tools:ignore="MissingTranslation">"USDT on Tron (TRC20)"</string>
+    <string name="funding_support_no_browser_found" tools:ignore="MissingTranslation">"No browser found"</string>
+    <string name="funding_support_usdt_address_copied" tools:ignore="MissingTranslation">"USDT address copied"</string>
 </resources>
