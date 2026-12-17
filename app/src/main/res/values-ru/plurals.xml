@@ -1,0 +1,639 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <plurals name="battery_trend_range">
+        <item quantity="one">"Ток: от %1$s до %2$s (последний %3$d замер)"</item>
+        <item quantity="other">"Ток: от %1$s до %2$s (последние %3$d замеров)"</item>
+        <item quantity="few">"Ток: от %1$s до %2$s (последние %3$d замера)"</item>
+        <item quantity="many">"Ток: от %1$s до %2$s (последние %3$d замеров)"</item>
+    </plurals>
+    <plurals name="browser_captured_media">
+        <item quantity="one">"Найден %d медиафайл"</item>
+        <item quantity="other">"Найдено %d медиафайла"</item>
+        <item quantity="few">"Найдено %d медиафайла"</item>
+        <item quantity="many">"Найдено %d медиафайлов"</item>
+    </plurals>
+    <plurals name="browser_page_translate_limited">
+        <item quantity="one">"В предпросмотр вошёл первый %1$,d символ текста."</item>
+        <item quantity="other">"В предпросмотр вошли первые %1$,d символа текста."</item>
+        <item quantity="few">"В предпросмотр вошли первые %1$,d символа текста."</item>
+        <item quantity="many">"В предпросмотр вошли первые %1$,d символов текста."</item>
+    </plurals>
+    <plurals name="browser_hls_queue_progress">
+        <item quantity="one">"%1$s · сегмент %2$d/%3$d · %4$s"</item>
+        <item quantity="other">"%1$s · сегмент %2$d/%3$d · %4$s"</item>
+        <item quantity="few">"%1$s · сегмент %2$d/%3$d · %4$s"</item>
+        <item quantity="many">"%1$s · сегмент %2$d/%3$d · %4$s"</item>
+    </plurals>
+    <plurals name="browser_transfer_ui_hls_paused_count">
+        <item quantity="one">"Пауза после %1$d сегмента."</item>
+        <item quantity="other">"Пауза после %1$d сегментов."</item>
+        <item quantity="few">"Пауза после %1$d сегментов."</item>
+        <item quantity="many">"Пауза после %1$d сегментов."</item>
+    </plurals>
+    <plurals name="browser_workspace_backup_pages">
+        <item quantity="one">"%d новая закладка"</item>
+        <item quantity="other">"%d новой закладки"</item>
+        <item quantity="few">"%d новые закладки"</item>
+        <item quantity="many">"%d новых закладок"</item>
+    </plurals>
+    <plurals name="browser_workspace_backup_pins">
+        <item quantity="one">"%d новый закреплённый сайт"</item>
+        <item quantity="other">"%d новых закреплённых сайтов"</item>
+        <item quantity="few">"%d новых закреплённых сайта"</item>
+        <item quantity="many">"%d новых закреплённых сайтов"</item>
+    </plurals>
+    <plurals name="cleaner_review_selected">
+        <item quantity="one">"Выбрана %1$s копия · %2$s к проверке. Ничего не удалено."</item>
+        <item quantity="other">"Выбрано %1$s копии · %2$s к проверке. Ничего не удалено."</item>
+        <item quantity="few">"Выбрано %1$s копии · %2$s к проверке. Ничего не удалено."</item>
+        <item quantity="many">"Выбрано %1$s копий · %2$s к проверке. Ничего не удалено."</item>
+    </plurals>
+    <plurals name="cleaner_review_trash_authorization">
+        <item quantity="one">"Переместить %1$s копию в Корзину (исключено: %2$s). Android может запросить подтверждение. Место сразу не освободится."</item>
+        <item quantity="other">"Переместить %1$s копии в Корзину (исключено: %2$s). Android может запросить подтверждение. Место сразу не освободится."</item>
+        <item quantity="few">"Переместить %1$s копии в Корзину (исключено: %2$s). Android может запросить подтверждение. Место сразу не освободится."</item>
+        <item quantity="many">"Переместить %1$s копий в Корзину (исключено: %2$s). Android может запросить подтверждение. Место сразу не освободится."</item>
+    </plurals>
+    <plurals name="cleaner_result_group_copies">
+        <item quantity="one">"%1$s · %2$s копия"</item>
+        <item quantity="other">"%1$s · %2$s копии"</item>
+        <item quantity="few">"%1$s · %2$s копии"</item>
+        <item quantity="many">"%1$s · %2$s копий"</item>
+    </plurals>
+    <plurals name="cleaner_active_filters">
+        <item quantity="one">"Активен %1$s фильтр"</item>
+        <item quantity="other">"Активно %1$s фильтра"</item>
+        <item quantity="few">"Активны %1$s фильтра"</item>
+        <item quantity="many">"Активно %1$s фильтров"</item>
+    </plurals>
+    <plurals name="compare_folders_skipped">
+        <item quantity="one">"Пропущен %1$d объект (ссылка, спецфайл или точка монтирования)."</item>
+        <item quantity="other">"Пропущено %1$d объекта (ссылки, спецфайлы или точки монтирования)."</item>
+        <item quantity="few">"Пропущено %1$d объекта (ссылки, спецфайлы или точки монтирования)."</item>
+        <item quantity="many">"Пропущено %1$d объектов (ссылки, спецфайлы или точки монтирования)."</item>
+    </plurals>
+    <plurals name="home_count_results">
+        <item quantity="one">"%1$s результат"</item>
+        <item quantity="other">"%1$s результата"</item>
+        <item quantity="few">"%1$s результата"</item>
+        <item quantity="many">"%1$s результатов"</item>
+    </plurals>
+    <plurals name="home_count_indexed_matches">
+        <item quantity="one">"%1$s совпадение в индексе"</item>
+        <item quantity="other">"%1$s совпадения в индексе"</item>
+        <item quantity="few">"%1$s совпадения в индексе"</item>
+        <item quantity="many">"%1$s совпадений в индексе"</item>
+    </plurals>
+    <plurals name="home_count_map_items">
+        <item quantity="one">"%1$s элемент"</item>
+        <item quantity="other">"%1$s элемента"</item>
+        <item quantity="few">"%1$s элемента"</item>
+        <item quantity="many">"%1$s элементов"</item>
+    </plurals>
+    <plurals name="home_count_map_visible">
+        <item quantity="one">"Элементы: %1$s из %2$s"</item>
+        <item quantity="other">"Элементы: %1$s из %2$s"</item>
+        <item quantity="few">"Элементы: %1$s из %2$s"</item>
+        <item quantity="many">"Элементы: %1$s из %2$s"</item>
+    </plurals>
+    <plurals name="html_preview_assets_count">
+        <item quantity="one">"Загружен %1$d ресурс из папки"</item>
+        <item quantity="other">"Загружено %1$d ресурса из папки"</item>
+        <item quantity="few">"Загружено %1$d ресурса из папки"</item>
+        <item quantity="many">"Загружено %1$d ресурсов из папки"</item>
+    </plurals>
+    <plurals name="polish_hex_size">
+        <item quantity="one">"%1$s · %2$s байт · Только чтение"</item>
+        <item quantity="other">"%1$s · %2$s байта · Только чтение"</item>
+        <item quantity="few">"%1$s · %2$s байта · Только чтение"</item>
+        <item quantity="many">"%1$s · %2$s байт · Только чтение"</item>
+    </plurals>
+    <plurals name="release_thumbnails_cleared">
+        <item quantity="one">"Очищена %1$s миниатюра"</item>
+        <item quantity="other">"Очищено %1$s миниатюры"</item>
+        <item quantity="few">"Очищено %1$s миниатюры"</item>
+        <item quantity="many">"Очищено %1$s миниатюр"</item>
+    </plurals>
+    <plurals name="release_pages">
+        <item quantity="one">"%1$s страница"</item>
+        <item quantity="other">"%1$s страницы"</item>
+        <item quantity="few">"%1$s страницы"</item>
+        <item quantity="many">"%1$s страниц"</item>
+    </plurals>
+    <plurals name="release_slides">
+        <item quantity="one">"%1$s слайд"</item>
+        <item quantity="other">"%1$s слайда"</item>
+        <item quantity="few">"%1$s слайда"</item>
+        <item quantity="many">"%1$s слайдов"</item>
+    </plurals>
+    <plurals name="release_worksheets">
+        <item quantity="one">"%1$s лист"</item>
+        <item quantity="other">"%1$s листа"</item>
+        <item quantity="few">"%1$s листа"</item>
+        <item quantity="many">"%1$s листов"</item>
+    </plurals>
+    <plurals name="release_entries">
+        <item quantity="one">"%1$s запись"</item>
+        <item quantity="other">"%1$s записи"</item>
+        <item quantity="few">"%1$s записи"</item>
+        <item quantity="many">"%1$s записей"</item>
+    </plurals>
+    <plurals name="release_package_entries">
+        <item quantity="one">"%1$s элемент в пакете"</item>
+        <item quantity="other">"%1$s элемента в пакете"</item>
+        <item quantity="few">"%1$s элемента в пакете"</item>
+        <item quantity="many">"%1$s элементов в пакете"</item>
+    </plurals>
+    <plurals name="release_matches">
+        <item quantity="one">"%1$s совпадение"</item>
+        <item quantity="other">"%1$s совпадения"</item>
+        <item quantity="few">"%1$s совпадения"</item>
+        <item quantity="many">"%1$s совпадений"</item>
+    </plurals>
+    <plurals name="release_package_partial_matches">
+        <item quantity="one">"Показано %1$s совпадение в первых %2$s из %3$s элементов пакета."</item>
+        <item quantity="other">"Показано %1$s совпадения в первых %2$s из %3$s элементов пакета."</item>
+        <item quantity="few">"Показано %1$s совпадения в первых %2$s из %3$s элементов пакета."</item>
+        <item quantity="many">"Показано %1$s совпадений в первых %2$s из %3$s элементов пакета."</item>
+    </plurals>
+    <plurals name="delete_review_title">
+        <item quantity="one">"Удалить элемент?"</item>
+        <item quantity="other">"Удалить %d элементов?"</item>
+        <item quantity="few">"Удалить %d элемента?"</item>
+        <item quantity="many">"Удалить %d элементов?"</item>
+    </plurals>
+    <plurals name="storage_map_partial_coverage">
+        <item quantity="one">"Карта неполная: не удалось проверить %1$s папку. Размеры учтены только для доступных файлов."</item>
+        <item quantity="other">"Карта неполная: не удалось проверить %1$s папки. Размеры учтены только для доступных файлов."</item>
+        <item quantity="few">"Карта неполная: не удалось проверить %1$s папки. Размеры учтены только для доступных файлов."</item>
+        <item quantity="many">"Карта неполная: не удалось проверить %1$s папок. Размеры учтены только для доступных файлов."</item>
+    </plurals>
+    <plurals name="storage_map_no_verified_coverage">
+        <item quantity="one">"Нет доступных для карты файлов. Не удалось проверить %1$s папку — выберите другую."</item>
+        <item quantity="other">"Нет доступных для карты файлов. Не удалось проверить %1$s папки — попробуйте другую папку."</item>
+        <item quantity="few">"Нет доступных для карты файлов. Не удалось проверить %1$s папки — попробуйте другую папку."</item>
+        <item quantity="many">"Нет доступных для карты файлов. Не удалось проверить %1$s папок — попробуйте другую папку."</item>
+    </plurals>
+    <plurals name="home_index_entries">
+        <item quantity="one">"%1$s файл или папка"</item>
+        <item quantity="other">"%1$s файла или папки"</item>
+        <item quantity="few">"%1$s файла или папки"</item>
+        <item quantity="many">"%1$s файлов и папок"</item>
+    </plurals>
+    <plurals name="home_index_watches">
+        <item quantity="one">"%1$s отслеживаемая папка"</item>
+        <item quantity="other">"%1$s отслеживаемой папки"</item>
+        <item quantity="few">"%1$s отслеживаемые папки"</item>
+        <item quantity="many">"%1$s отслеживаемых папок"</item>
+    </plurals>
+    <plurals name="home_index_denied">
+        <item quantity="one">"%1$s недоступная папка"</item>
+        <item quantity="other">"%1$s недоступной папки"</item>
+        <item quantity="few">"%1$s недоступные папки"</item>
+        <item quantity="many">"%1$s недоступных папок"</item>
+    </plurals>
+    <plurals name="cleaner_file_count">
+        <item quantity="one">"%1$s файл"</item>
+        <item quantity="other">"%1$s файла"</item>
+        <item quantity="few">"%1$s файла"</item>
+        <item quantity="many">"%1$s файлов"</item>
+    </plurals>
+    <plurals name="home_exported_files">
+        <item quantity="one">"Экспортирован %1$s файл"</item>
+        <item quantity="other">"Экспортировано %1$s файла"</item>
+        <item quantity="few">"Экспортировано %1$s файла"</item>
+        <item quantity="many">"Экспортировано %1$s файлов"</item>
+    </plurals>
+    <plurals name="viewer_selected_files">
+        <item quantity="one">"%1$d выбранный файл"</item>
+        <item quantity="other">"%1$d выбранного файла"</item>
+        <item quantity="few">"%1$d выбранных файла"</item>
+        <item quantity="many">"%1$d выбранных файлов"</item>
+    </plurals>
+    <plurals name="file_rename_rename_items">
+        <item quantity="one">"Переименовать %1$d элемент"</item>
+        <item quantity="other">"Переименовать %1$d элемента"</item>
+        <item quantity="few">"Переименовать %1$d элемента"</item>
+        <item quantity="many">"Переименовать %1$d элементов"</item>
+    </plurals>
+    <plurals name="cleaner_sheet_byte_for_byte_copies">
+        <item quantity="one">"%1$s побайтовая копия"</item>
+        <item quantity="other">"%1$s побайтовой копии"</item>
+        <item quantity="few">"%1$s побайтовые копии"</item>
+        <item quantity="many">"%1$s побайтовых копий"</item>
+    </plurals>
+    <plurals name="operation_delete_error">
+        <item quantity="one">"Удалено %1$d из %2$d. %3$s"</item>
+        <item quantity="other">"Удалено %1$d из %2$d. %3$s"</item>
+        <item quantity="few">"Удалено %1$d из %2$d. %3$s"</item>
+        <item quantity="many">"Удалено %1$d из %2$d. %3$s"</item>
+    </plurals>
+    <plurals name="operation_deleting">
+        <item quantity="one">"Удаление: %1$d из %2$d"</item>
+        <item quantity="other">"Удаление: %1$d из %2$d"</item>
+        <item quantity="few">"Удаление: %1$d из %2$d"</item>
+        <item quantity="many">"Удаление: %1$d из %2$d"</item>
+    </plurals>
+    <plurals name="operation_renaming">
+        <item quantity="one">"Переименование: %1$d из %2$d"</item>
+        <item quantity="other">"Переименование: %1$d из %2$d"</item>
+        <item quantity="few">"Переименование: %1$d из %2$d"</item>
+        <item quantity="many">"Переименование: %1$d из %2$d"</item>
+    </plurals>
+    <plurals name="operation_moving">
+        <item quantity="one">"Перемещение: %1$d из %2$d"</item>
+        <item quantity="other">"Перемещение: %1$d из %2$d"</item>
+        <item quantity="few">"Перемещение: %1$d из %2$d"</item>
+        <item quantity="many">"Перемещение: %1$d из %2$d"</item>
+    </plurals>
+    <plurals name="operation_copying">
+        <item quantity="one">"Копирование: %1$d из %2$d"</item>
+        <item quantity="other">"Копирование: %1$d из %2$d"</item>
+        <item quantity="few">"Копирование: %1$d из %2$d"</item>
+        <item quantity="many">"Копирование: %1$d из %2$d"</item>
+    </plurals>
+    <plurals name="operation_stopped_after">
+        <item quantity="one">"Остановлено: %1$d из %2$d"</item>
+        <item quantity="other">"Остановлено: %1$d из %2$d"</item>
+        <item quantity="few">"Остановлено: %1$d из %2$d"</item>
+        <item quantity="many">"Остановлено: %1$d из %2$d"</item>
+    </plurals>
+    <plurals name="operation_finished">
+        <item quantity="one">"Обработано %1$d из %2$d"</item>
+        <item quantity="other">"Обработано %1$d из %2$d"</item>
+        <item quantity="few">"Обработано %1$d из %2$d"</item>
+        <item quantity="many">"Обработано %1$d из %2$d"</item>
+    </plurals>
+    <plurals name="operation_deleted">
+        <item quantity="one">"Удалён %1$d элемент"</item>
+        <item quantity="other">"Удалено %1$d элемента"</item>
+        <item quantity="few">"Удалено %1$d элемента"</item>
+        <item quantity="many">"Удалено %1$d элементов"</item>
+    </plurals>
+    <plurals name="operation_renamed">
+        <item quantity="one">"Переименован %1$d элемент"</item>
+        <item quantity="other">"Переименовано %1$d элемента"</item>
+        <item quantity="few">"Переименовано %1$d элемента"</item>
+        <item quantity="many">"Переименовано %1$d элементов"</item>
+    </plurals>
+    <plurals name="operation_moved">
+        <item quantity="one">"Перемещён %1$d элемент"</item>
+        <item quantity="other">"Перемещено %1$d элемента"</item>
+        <item quantity="few">"Перемещено %1$d элемента"</item>
+        <item quantity="many">"Перемещено %1$d элементов"</item>
+    </plurals>
+    <plurals name="operation_copied">
+        <item quantity="one">"Скопирован %1$d элемент"</item>
+        <item quantity="other">"Скопировано %1$d элемента"</item>
+        <item quantity="few">"Скопировано %1$d элемента"</item>
+        <item quantity="many">"Скопировано %1$d элементов"</item>
+    </plurals>
+    <plurals name="cleaner_deleted_count">
+        <item quantity="one">"Удалён %1$s файл."</item>
+        <item quantity="other">"Удалено %1$s файла."</item>
+        <item quantity="few">"Удалено %1$s файла."</item>
+        <item quantity="many">"Удалено %1$s файлов."</item>
+    </plurals>
+    <plurals name="cleaner_group_count">
+        <item quantity="one">"%1$s группа · %2$s"</item>
+        <item quantity="other">"%1$s группы · %2$s"</item>
+        <item quantity="few">"%1$s группы · %2$s"</item>
+        <item quantity="many">"%1$s групп · %2$s"</item>
+    </plurals>
+    <plurals name="pdf_to_word_pdf_has_choose_the_pages_to_convert">
+        <item quantity="one">"В PDF %1$d страница. Выберите страницы для конвертации."</item>
+        <item quantity="other">"В PDF %1$d страницы. Выберите страницы для конвертации."</item>
+        <item quantity="few">"В PDF %1$d страницы. Выберите страницы для конвертации."</item>
+        <item quantity="many">"В PDF %1$d страниц. Выберите страницы для конвертации."</item>
+    </plurals>
+    <plurals name="pdf_to_word_this_pdf_has_enter_one_page_or_a">
+        <item quantity="one">"В PDF %1$d страница. Укажите одну страницу или диапазон (до %2$d стр.).\nНапример: 2 или 2-5."</item>
+        <item quantity="other">"В PDF %1$d страницы. Укажите одну страницу или диапазон (до %2$d стр.).\nНапример: 2 или 2-5."</item>
+        <item quantity="few">"В PDF %1$d страницы. Укажите одну страницу или диапазон (до %2$d стр.).\nНапример: 2 или 2-5."</item>
+        <item quantity="many">"В PDF %1$d страниц. Укажите одну страницу или диапазон (до %2$d стр.).\nНапример: 2 или 2-5."</item>
+    </plurals>
+    <plurals name="pdf_to_word_selected_no_readable_text_review_before_saving">
+        <item quantity="one">"На %1$d выбранной странице не найден читаемый текст. Проверьте результат перед сохранением."</item>
+        <item quantity="other">"На %1$d выбранных страницах не найден читаемый текст. Проверьте результат перед сохранением."</item>
+        <item quantity="few">"На %1$d выбранных страницах не найден читаемый текст. Проверьте результат перед сохранением."</item>
+        <item quantity="many">"На %1$d выбранных страницах не найден читаемый текст. Проверьте результат перед сохранением."</item>
+    </plurals>
+    <plurals name="cleaner_sheet_save_up_to_choices">
+        <item quantity="one">"Можно сохранить до %1$d отметки."</item>
+        <item quantity="other">"Можно сохранить до %1$d отметки."</item>
+        <item quantity="few">"Можно сохранить до %1$d отметок."</item>
+        <item quantity="many">"Можно сохранить до %1$d отметок."</item>
+    </plurals>
+    <plurals name="cleaner_sheet_select_up_to_files_at_a_time">
+        <item quantity="one">"Можно выбрать до %1$d файла за раз."</item>
+        <item quantity="other">"Можно выбрать до %1$d файла за раз."</item>
+        <item quantity="few">"Можно выбрать до %1$d файлов за раз."</item>
+        <item quantity="many">"Можно выбрать до %1$d файлов за раз."</item>
+    </plurals>
+    <plurals name="home_resume_latest_previews">
+        <item quantity="one">"Открыть последний · %1$d предпросмотр"</item>
+        <item quantity="other">"Открыть последний · %1$d предпросмотра"</item>
+        <item quantity="few">"Открыть последний · %1$d предпросмотра"</item>
+        <item quantity="many">"Открыть последний · %1$d предпросмотров"</item>
+    </plurals>
+    <plurals name="home_resume_latest_of_previews">
+        <item quantity="one">"Открыть последний предпросмотр (всего %1$d)"</item>
+        <item quantity="other">"Открыть последний предпросмотр (всего %1$d)"</item>
+        <item quantity="few">"Открыть последний из %1$d предпросмотров"</item>
+        <item quantity="many">"Открыть последний из %1$d предпросмотров"</item>
+    </plurals>
+    <plurals name="image_editor_sheet_enter_1_pixels">
+        <item quantity="one">"Введите от 1 до %1$d пикселя."</item>
+        <item quantity="other">"Введите от 1 до %1$d пикселя."</item>
+        <item quantity="few">"Введите от 1 до %1$d пикселей."</item>
+        <item quantity="many">"Введите от 1 до %1$d пикселей."</item>
+    </plurals>
+    <plurals name="tool_input_picker_selected_files_changed_or_are_no_longer_readable">
+        <item quantity="one">"%1$d выбранный файл изменился или больше недоступен для чтения. Проверьте выбор."</item>
+        <item quantity="other">"%1$d выбранных файлов изменились или больше недоступны для чтения. Проверьте выбор."</item>
+        <item quantity="few">"%1$d выбранных файла изменились или больше недоступны для чтения. Проверьте выбор."</item>
+        <item quantity="many">"%1$d выбранных файлов изменились или больше недоступны для чтения. Проверьте выбор."</item>
+    </plurals>
+    <plurals name="tool_input_picker_use_files">
+        <item quantity="one">"Использовать %1$d файл"</item>
+        <item quantity="other">"Использовать %1$d файла"</item>
+        <item quantity="few">"Использовать %1$d файла"</item>
+        <item quantity="many">"Использовать %1$d файлов"</item>
+    </plurals>
+    <plurals name="pdf_to_word_selected_no_selectable_text_and_will_be_blank">
+        <item quantity="one">"На %1$d выбранной странице нет текстового слоя — в копии она будет пустой. Распознавание (OCR) не выполнялось."</item>
+        <item quantity="other">"На %1$d выбранных страницах нет текстового слоя — в копии они будут пустыми. Распознавание (OCR) не выполнялось."</item>
+        <item quantity="few">"На %1$d выбранных страницах нет текстового слоя — в копии они будут пустыми. Распознавание (OCR) не выполнялось."</item>
+        <item quantity="many">"На %1$d выбранных страницах нет текстового слоя — в копии они будут пустыми. Распознавание (OCR) не выполнялось."</item>
+    </plurals>
+    <plurals name="study_cards_due">
+        <item quantity="one">"%1$s\n%2$d карточка · %3$d к повторению"</item>
+        <item quantity="other">"%1$s\n%2$d карточки · %3$d к повторению"</item>
+        <item quantity="few">"%1$s\n%2$d карточки · %3$d к повторению"</item>
+        <item quantity="many">"%1$s\n%2$d карточек · %3$d к повторению"</item>
+    </plurals>
+    <plurals name="study_cards_review_events">
+        <item quantity="one">"%1$d карточка · %2$s"</item>
+        <item quantity="other">"%1$d карточки · %2$s"</item>
+        <item quantity="few">"%1$d карточки · %2$s"</item>
+        <item quantity="many">"%1$d карточек · %2$s"</item>
+    </plurals>
+    <plurals name="study_records_new_exact_duplicates_skipped">
+        <item quantity="one">"%1$d запись · новых: %2$d · %3$s"</item>
+        <item quantity="other">"%1$d записи · новых: %2$d · %3$s"</item>
+        <item quantity="few">"%1$d записи · новых: %2$d · %3$s"</item>
+        <item quantity="many">"%1$d записей · новых: %2$d · %3$s"</item>
+    </plurals>
+    <plurals name="study_events">
+        <item quantity="one">"%1$d повторение"</item>
+        <item quantity="other">"%1$d повторения"</item>
+        <item quantity="few">"%1$d повторения"</item>
+        <item quantity="many">"%1$d повторений"</item>
+    </plurals>
+    <plurals name="study_duplicates">
+        <item quantity="one">"%1$d точный дубликат пропущен"</item>
+        <item quantity="other">"%1$d точных дубликатов пропущено"</item>
+        <item quantity="few">"%1$d точных дубликата пропущено"</item>
+        <item quantity="many">"%1$d точных дубликатов пропущено"</item>
+    </plurals>
+    <plurals name="viewer_archive_records">
+        <item quantity="one">"Показана %1$d первая запись архива."</item>
+        <item quantity="other">"Показаны первые %1$d записи архива."</item>
+        <item quantity="few">"Показаны первые %1$d записи архива."</item>
+        <item quantity="many">"Показаны первые %1$d записей архива."</item>
+    </plurals>
+    <plurals name="index_count_items">
+        <item quantity="one">"%1$d элемент"</item>
+        <item quantity="other">"%1$d элемента"</item>
+        <item quantity="few">"%1$d элемента"</item>
+        <item quantity="many">"%1$d элементов"</item>
+    </plurals>
+    <plurals name="index_count_folders">
+        <item quantity="one">"%1$d папка"</item>
+        <item quantity="other">"%1$d папки"</item>
+        <item quantity="few">"%1$d папки"</item>
+        <item quantity="many">"%1$d папок"</item>
+    </plurals>
+    <plurals name="index_count_access">
+        <item quantity="one">"%1$d ошибка доступа"</item>
+        <item quantity="other">"%1$d ошибки доступа"</item>
+        <item quantity="few">"%1$d ошибки доступа"</item>
+        <item quantity="many">"%1$d ошибок доступа"</item>
+    </plurals>
+    <plurals name="index_count_excluded">
+        <item quantity="one">"%1$d исключённый путь/псевдоним"</item>
+        <item quantity="other">"%1$d исключённого пути/псевдонима"</item>
+        <item quantity="few">"%1$d исключённых пути/псевдонима"</item>
+        <item quantity="many">"%1$d исключённых путей/псевдонимов"</item>
+    </plurals>
+    <plurals name="index_count_denied">
+        <item quantity="one">"%1$d папка без доступа"</item>
+        <item quantity="other">"%1$d папки без доступа"</item>
+        <item quantity="few">"%1$d папки без доступа"</item>
+        <item quantity="many">"%1$d папок без доступа"</item>
+    </plurals>
+    <plurals name="index_count_gaps">
+        <item quantity="one">" %1$d папка не отслеживается."</item>
+        <item quantity="other">" %1$d папок не отслеживается."</item>
+        <item quantity="few">" %1$d папки не отслеживаются."</item>
+        <item quantity="many">" %1$d папок не отслеживается."</item>
+    </plurals>
+    <plurals name="index_count_updated">
+        <item quantity="one">"Обновлена %1$d запись"</item>
+        <item quantity="other">"Обновлено %1$d записи"</item>
+        <item quantity="few">"Обновлено %1$d записи"</item>
+        <item quantity="many">"Обновлено %1$d записей"</item>
+    </plurals>
+    <plurals name="index_count_affected">
+        <item quantity="one">"Проверен %1$d затронутый путь"</item>
+        <item quantity="other">"Проверено %1$d затронутых путей"</item>
+        <item quantity="few">"Проверены %1$d затронутых пути"</item>
+        <item quantity="many">"Проверено %1$d затронутых путей"</item>
+    </plurals>
+    <plurals name="index_count_rows">
+        <item quantity="one">"Проверена %1$d строка кэша"</item>
+        <item quantity="other">"Проверено %1$d строки кэша"</item>
+        <item quantity="few">"Проверено %1$d строки кэша"</item>
+        <item quantity="many">"Проверено %1$d строк кэша"</item>
+    </plurals>
+    <plurals name="index_count_cached">
+        <item quantity="one">"Проверена %1$d папка из кэша"</item>
+        <item quantity="other">"Проверено %1$d папки из кэша"</item>
+        <item quantity="few">"Проверено %1$d папки из кэша"</item>
+        <item quantity="many">"Проверено %1$d папок из кэша"</item>
+    </plurals>
+    <plurals name="index_count_listed">
+        <item quantity="one">"Прочитана %1$d новая или изменённая папка"</item>
+        <item quantity="other">"Прочитано %1$d новых или изменённых папок"</item>
+        <item quantity="few">"Прочитаны %1$d новые или изменённые папки"</item>
+        <item quantity="many">"Прочитано %1$d новых или изменённых папок"</item>
+    </plurals>
+    <plurals name="home_totals_files">
+        <item quantity="one">"%1$s файл"</item>
+        <item quantity="other">"%1$s файла"</item>
+        <item quantity="few">"%1$s файла"</item>
+        <item quantity="many">"%1$s файлов"</item>
+    </plurals>
+    <plurals name="home_totals_folders">
+        <item quantity="one">"%1$s папка"</item>
+        <item quantity="other">"%1$s папки"</item>
+        <item quantity="few">"%1$s папки"</item>
+        <item quantity="many">"%1$s папок"</item>
+    </plurals>
+    <plurals name="home_search_options_active">
+        <item quantity="one">"Параметры поиска, активен %1$d"</item>
+        <item quantity="other">"Параметры поиска, активно %1$d"</item>
+        <item quantity="few">"Параметры поиска, активно %1$d"</item>
+        <item quantity="many">"Параметры поиска, активно %1$d"</item>
+    </plurals>
+    <plurals name="home_selection_count">
+        <item quantity="one">"Выбран %1$s элемент"</item>
+        <item quantity="other">"Выбрано %1$s элемента"</item>
+        <item quantity="few">"Выбрано %1$s элемента"</item>
+        <item quantity="many">"Выбрано %1$s элементов"</item>
+    </plurals>
+    <plurals name="home_pending_move">
+        <item quantity="one">"%1$d к перемещению"</item>
+        <item quantity="other">"%1$d к перемещению"</item>
+        <item quantity="few">"%1$d к перемещению"</item>
+        <item quantity="many">"%1$d к перемещению"</item>
+    </plurals>
+    <plurals name="home_clipboard_copied">
+        <item quantity="one">"Скопировано: %1$d"</item>
+        <item quantity="other">"Скопировано: %1$d"</item>
+        <item quantity="few">"Скопировано: %1$d"</item>
+        <item quantity="many">"Скопировано: %1$d"</item>
+    </plurals>
+    <plurals name="home_extension_files">
+        <item quantity="one">"%1$s, %2$s файл"</item>
+        <item quantity="other">"%1$s, %2$s файла"</item>
+        <item quantity="few">"%1$s, %2$s файла"</item>
+        <item quantity="many">"%1$s, %2$s файлов"</item>
+    </plurals>
+    <plurals name="dual_select_max">
+        <item quantity="one">"Выберите не более %1$d элемента."</item>
+        <item quantity="other">"Выберите не более %1$d элемента."</item>
+        <item quantity="few">"Выберите не более %1$d элементов."</item>
+        <item quantity="many">"Выберите не более %1$d элементов."</item>
+    </plurals>
+    <plurals name="dual_selected_count">
+        <item quantity="one">"Выбрано: %1$d"</item>
+        <item quantity="other">"Выбрано: %1$d"</item>
+        <item quantity="few">"Выбрано: %1$d"</item>
+        <item quantity="many">"Выбрано: %1$d"</item>
+    </plurals>
+    <plurals name="cleaner_checked">
+        <item quantity="one">"%1$s · проверено: %2$s"</item>
+        <item quantity="other">"%1$s · проверено: %2$s"</item>
+        <item quantity="few">"%1$s · проверено: %2$s"</item>
+        <item quantity="many">"%1$s · проверено: %2$s"</item>
+    </plurals>
+    <plurals name="cleaner_skipped">
+        <item quantity="one">"%1$s · пропущено: %2$s"</item>
+        <item quantity="other">"%1$s · пропущено: %2$s"</item>
+        <item quantity="few">"%1$s · пропущено: %2$s"</item>
+        <item quantity="many">"%1$s · пропущено: %2$s"</item>
+    </plurals>
+    <plurals name="cleaner_changed_choice">
+        <item quantity="one">"%1$s. %2$s сохранённая отметка больше не совпадает."</item>
+        <item quantity="other">"%1$s. %2$s сохранённой отметки больше не совпадает."</item>
+        <item quantity="few">"%1$s. %2$s сохранённые отметки больше не совпадают."</item>
+        <item quantity="many">"%1$s. %2$s сохранённых отметок больше не совпадают."</item>
+    </plurals>
+    <plurals name="cleaner_hidden_choice">
+        <item quantity="one">" · скрыто фильтром: %1$s"</item>
+        <item quantity="other">" · скрыто фильтром: %1$s"</item>
+        <item quantity="few">" · скрыто фильтром: %1$s"</item>
+        <item quantity="many">" · скрыто фильтром: %1$s"</item>
+    </plurals>
+    <plurals name="apk_requested">
+        <item quantity="one">"Запрошено: %1$d · Это не означает, что доступ предоставлен приложению."</item>
+        <item quantity="other">"Запрошено: %1$d · Это не означает, что доступ предоставлен приложению."</item>
+        <item quantity="few">"Запрошено: %1$d · Это не означает, что доступ предоставлен приложению."</item>
+        <item quantity="many">"Запрошено: %1$d · Это не означает, что доступ предоставлен приложению."</item>
+    </plurals>
+    <plurals name="cloud_saved_folders">
+        <item quantity="one">"%1$d сохранённая папка · Только чтение"</item>
+        <item quantity="other">"%1$d сохранённых папок · Только чтение"</item>
+        <item quantity="few">"%1$d сохранённые папки · Только чтение"</item>
+        <item quantity="many">"%1$d сохранённых папок · Только чтение"</item>
+    </plurals>
+    <plurals name="cloud_limited">
+        <item quantity="one">"Показан %1$d первый элемент. Остальные откройте в исходном приложении."</item>
+        <item quantity="other">"Показаны первые %1$d элементов. Остальные откройте в исходном приложении."</item>
+        <item quantity="few">"Показаны первые %1$d элемента. Остальные откройте в исходном приложении."</item>
+        <item quantity="many">"Показаны первые %1$d элементов. Остальные откройте в исходном приложении."</item>
+    </plurals>
+    <plurals name="study_available_slots">
+        <item quantity="one">"В колоде осталось место только для %1$d карточки."</item>
+        <item quantity="other">"В колоде осталось место только для %1$d карточек."</item>
+        <item quantity="few">"В колоде осталось место только для %1$d карточек."</item>
+        <item quantity="many">"В колоде осталось место только для %1$d карточек."</item>
+    </plurals>
+    <plurals name="study_restored">
+        <item quantity="one">"В новую колоду восстановлена %1$d карточка и %2$s."</item>
+        <item quantity="other">"В новую колоду восстановлено %1$d карточек и %2$s."</item>
+        <item quantity="few">"В новую колоду восстановлены %1$d карточки и %2$s."</item>
+        <item quantity="many">"В новую колоду восстановлено %1$d карточек и %2$s."</item>
+    </plurals>
+    <plurals name="subtitle_cues">
+        <item quantity="one">"Субтитры добавлены · %1$d реплика"</item>
+        <item quantity="other">"Субтитры добавлены · %1$d реплики"</item>
+        <item quantity="few">"Субтитры добавлены · %1$d реплики"</item>
+        <item quantity="many">"Субтитры добавлены · %1$d реплик"</item>
+    </plurals>
+    <plurals name="archive_passed_count">
+        <item quantity="one">"Проверка записей пройдена: %1$d из %2$d."</item>
+        <item quantity="other">"Проверка записей пройдена: %1$d из %2$d."</item>
+        <item quantity="few">"Проверка записей пройдена: %1$d из %2$d."</item>
+        <item quantity="many">"Проверка записей пройдена: %1$d из %2$d."</item>
+    </plurals>
+    <plurals name="compare_lines">
+        <item quantity="one">"%1$d строка"</item>
+        <item quantity="other">"%1$d строки"</item>
+        <item quantity="few">"%1$d строки"</item>
+        <item quantity="many">"%1$d строк"</item>
+    </plurals>
+    <plurals name="compare_classes">
+        <item quantity="one">"Объявлен %1$d класс"</item>
+        <item quantity="other">"Объявлено %1$d класса"</item>
+        <item quantity="few">"Объявлено %1$d класса"</item>
+        <item quantity="many">"Объявлено %1$d классов"</item>
+    </plurals>
+    <plurals name="compare_entries">
+        <item quantity="one">"%1$d запись"</item>
+        <item quantity="other">"%1$d записи"</item>
+        <item quantity="few">"%1$d записи"</item>
+        <item quantity="many">"%1$d записей"</item>
+    </plurals>
+    <plurals name="compare_count_added">
+        <item quantity="one">"Добавлено: %1$d"</item>
+        <item quantity="other">"Добавлено: %1$d"</item>
+        <item quantity="few">"Добавлено: %1$d"</item>
+        <item quantity="many">"Добавлено: %1$d"</item>
+    </plurals>
+    <plurals name="compare_count_removed">
+        <item quantity="one">"Удалено: %1$d"</item>
+        <item quantity="other">"Удалено: %1$d"</item>
+        <item quantity="few">"Удалено: %1$d"</item>
+        <item quantity="many">"Удалено: %1$d"</item>
+    </plurals>
+    <plurals name="compare_count_changed">
+        <item quantity="one">"Изменено: %1$d"</item>
+        <item quantity="other">"Изменено: %1$d"</item>
+        <item quantity="few">"Изменено: %1$d"</item>
+        <item quantity="many">"Изменено: %1$d"</item>
+    </plurals>
+    <plurals name="compare_showing">
+        <item quantity="one">"Показано изменений: %1$d из %2$d."</item>
+        <item quantity="other">"Показано изменений: %1$d из %2$d."</item>
+        <item quantity="few">"Показано изменений: %1$d из %2$d."</item>
+        <item quantity="many">"Показано изменений: %1$d из %2$d."</item>
+    </plurals>
+    <plurals name="media_export_partial">
+        <item quantity="one">"%1$s До остановки экспорта сохранён %2$d новый файл."</item>
+        <item quantity="other">"%1$s До остановки экспорта сохранено %2$d новых файлов."</item>
+        <item quantity="few">"%1$s До остановки экспорта сохранено %2$d новых файла."</item>
+        <item quantity="many">"%1$s До остановки экспорта сохранено %2$d новых файлов."</item>
+    </plurals>
+</resources>
