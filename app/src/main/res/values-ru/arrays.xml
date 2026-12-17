@@ -1,0 +1,101 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string-array name="browser_transfer_ui_queue_categories">
+        <item>"Все"</item>
+        <item>"Активные"</item>
+        <item>"Завершённые"</item>
+        <item>"Ошибки"</item>
+    </string-array>
+    <string-array name="browser_transfer_ui_file_types">
+        <item>"Все типы"</item>
+        <item>"Видео"</item>
+        <item>"Музыка"</item>
+        <item>"Субтитры"</item>
+        <item>"Фото"</item>
+        <item>"Документы"</item>
+        <item>"Архивы"</item>
+        <item>"Приложения"</item>
+        <item>"Торренты"</item>
+        <item>"Другое"</item>
+    </string-array>
+    <string-array name="browser_transfer_ui_sort_methods">
+        <item>"Сначала новые"</item>
+        <item>"По имени"</item>
+        <item>"Сначала крупные"</item>
+    </string-array>
+    <string-array name="browser_workspace_tips">
+        <item>"Нажмите на адресную строку, чтобы открыть закреплённые сайты и недавние страницы."</item>
+        <item>"В строке загрузки доступны «Пауза» и «Продолжить», а в меню с тремя точками — остальные действия."</item>
+        <item>"Кнопка папки в «Загрузках» открывает сохранённые файлы в Anything."</item>
+    </string-array>
+    <string-array name="browser_workspace_tutorial">
+        <item>"Откройте браузер и введите адрес сайта или поисковый запрос."</item>
+        <item>"Запустите ролик, чтобы обнаружить медиафайлы. Нажмите на кнопку с числом, чтобы выбрать качество или субтитры."</item>
+        <item>"Откройте «Загрузки», чтобы следить за ходом скачивания. Нажмите на готовый файл для предпросмотра."</item>
+        <item>"Чтобы скачать файл по прямой ссылке, откройте «Загрузки», нажмите «Добавить» и проверьте ссылку перед загрузкой."</item>
+    </string-array>
+    <string-array name="folder_scope_sort_options">
+        <item>"По имени (А–Я)"</item>
+        <item>"По имени (Я–А)"</item>
+        <item>"Сначала крупные"</item>
+        <item>"Сначала мелкие"</item>
+    </string-array>
+    <string-array name="cleaner_result_views">
+        <item>"Список"</item>
+        <item>"Компактный список"</item>
+        <item>"Сетка"</item>
+    </string-array>
+    <string-array name="cleaner_result_sorts">
+        <item>"Порядок сканирования"</item>
+        <item>"Имя (А–Я)"</item>
+        <item>"Сначала крупные"</item>
+        <item>"Сначала мелкие"</item>
+        <item>"Сначала новые"</item>
+        <item>"Сначала старые"</item>
+        <item>"Папка"</item>
+    </string-array>
+    <string-array name="home_categories">
+        <item>"Anything"</item>
+        <item>"Файлы"</item>
+        <item>"Папки"</item>
+        <item>"Аудио"</item>
+        <item>"Документы"</item>
+        <item>"Исполняемые"</item>
+        <item>"Фото"</item>
+        <item>"Видео"</item>
+        <item>"Архивы"</item>
+        <item>"Приложения"</item>
+        <item>"Контакты"</item>
+        <item>"SMS"</item>
+    </string-array>
+    <string-array name="viewer_control_timeout">
+        <item>"Через 3 секунды"</item>
+        <item>"Через 5 секунд"</item>
+        <item>"Через 10 секунд"</item>
+        <item>"Через 30 секунд"</item>
+        <item>"Никогда"</item>
+    </string-array>
+    <string-array name="home_themes">
+        <item>"Как в системе"</item>
+        <item>"Светлая"</item>
+        <item>"Тёмная"</item>
+    </string-array>
+    <string-array name="home_section_labels">
+        <item>"Дата добавления неизвестна"</item>
+        <item>"Дата неизвестна"</item>
+        <item>"Размер неизвестен"</item>
+        <item>"Размер не указан"</item>
+        <item>"Меньше 1 КБ"</item>
+        <item>"От 1 КБ до 1 МБ"</item>
+        <item>"От 1 до 10 МБ"</item>
+        <item>"От 10 до 100 МБ"</item>
+        <item>"От 100 МБ до 1 ГБ"</item>
+        <item>"1 ГБ и больше"</item>
+    </string-array>
+    <string-array name="folder_tree_labels">
+        <item>"Текущая папка"</item>
+        <item>"Чтение папок…"</item>
+        <item>"Не удалось прочитать. Сверните и разверните, чтобы повторить."</item>
+        <item>"Нет подпапок"</item>
+    </string-array>
+</resources>
