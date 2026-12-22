@@ -28,7 +28,7 @@ public final class DuplicateFinder {
             "^copy[ _-](?:of )?.+|.+(?:[ _-]+copy(?:[ _-]*\\d+)?|[ _-]*\\((?:copy(?:[ _-]*\\d+)?|[1-9]\\d{0,4})\\))$");
 
     public static final class Limits {
-        public static final Limits DEFAULT = new Limits(100_000,4096,2L*1024*1024*1024);
+        public static final Limits DEFAULT = new Limits(100_000,20_000,8L*1024*1024*1024);
         public final int maxRows, maxOpenAttempts;
         public final long maxBytes;
         public Limits(int maxRows,int maxOpenAttempts,long maxBytes){
@@ -40,6 +40,8 @@ public final class DuplicateFinder {
     /** Implementations must refuse virtual, unauthorized, symlinked and non-regular paths. */
     public interface Access {
         default DigestCache digestCache(){return null;}
+        /** Current metadata without opening, when it is precise enough to recognise remembered contents. */
+        default Stamp peek(FileEntry entry)throws IOException{return null;}
         boolean eligible(FileEntry entry);
         ReadFile open(FileEntry entry)throws IOException;
     }
@@ -48,6 +50,30 @@ public final class DuplicateFinder {
     public static final class DigestCache {
         private final java.util.LinkedHashMap<String,Cached> entries =
                 new java.util.LinkedHashMap<>(128,.75f,true);
+        private static final int MAX=20_000;
+        public synchronized void save(java.io.DataOutput out)throws IOException{
+            out.writeInt(1);out.writeInt(entries.size());
+            for(Cached item:entries.values()){
+                out.writeUTF(item.stamp.objectKey);out.writeUTF(item.stamp.revision);
+                out.writeLong(item.stamp.size);out.writeLong(item.stamp.linkCount);
+                write(out,item.prefix);write(out,item.digest);
+            }
+        }
+        public synchronized void load(java.io.DataInput in)throws IOException{
+            if(in.readInt()!=1)return;
+            for(int left=Math.min(MAX,in.readInt());left>0;left--){
+                Stamp stamp=new Stamp(in.readUTF(),in.readUTF(),in.readLong(),in.readLong());
+                Digest prefix=read(in),digest=read(in);
+                entries.putIfAbsent(stamp.objectKey,new Cached(stamp,prefix,digest));
+            }
+        }
+        private static void write(java.io.DataOutput out,Digest digest)throws IOException{
+            out.writeBoolean(digest!=null);if(digest!=null)out.write(digest.bytes);
+        }
+        private static Digest read(java.io.DataInput in)throws IOException{
+            if(!in.readBoolean())return null;
+            byte[] bytes=new byte[32];in.readFully(bytes);return new Digest(bytes);
+        }
         private static final class Cached {
             final Stamp stamp;
             final Digest prefix,digest;
@@ -63,7 +89,7 @@ public final class DuplicateFinder {
         private synchronized void remember(Stamp stamp,Digest digest,boolean prefix){
             Digest other=lookup(stamp,!prefix);
             entries.put(stamp.objectKey,prefix?new Cached(stamp,digest,other):new Cached(stamp,other,digest));
-            if(entries.size()>4096)entries.remove(entries.keySet().iterator().next());
+            if(entries.size()>MAX)entries.remove(entries.keySet().iterator().next());
         }
     }
 
@@ -242,7 +268,8 @@ public final class DuplicateFinder {
             checkCancelled(cancelled);
             if(item.getValue().files!=null)sizes.add(item.getKey());
         }
-        sort(sizes,Comparator.naturalOrder(),cancelled);
+        // Largest first: if a limit is reached, the copies worth the most space are already found.
+        sort(sizes,Comparator.reverseOrder(),cancelled);
 
         ArrayList<Match> matches=new ArrayList<>();
         Map<String,Verified> seenObjects=new HashMap<>();
@@ -252,7 +279,7 @@ public final class DuplicateFinder {
         for(long size:sizes){
             checkCancelled(cancelled);
             if(p.attempts>=limits.maxOpenAttempts){p.openLimited=true;break;}
-            if(size>(limits.maxBytes-p.bytes)/2){p.bytesLimited=true;break;}
+            if(size>(limits.maxBytes-p.bytes)/2){p.bytesLimited=true;continue;}
             ArrayList<FileEntry> candidates=bySize.remove(size).files;
             sort(candidates,PATH,cancelled);
             // Reserve room for the worst case (identical prefixes). Never displace a
@@ -334,6 +361,15 @@ public final class DuplicateFinder {
 
     private static Verified hash(FileEntry entry,Access access,MessageDigest digest,byte[] buffer,
                                  Progress p,Set<String> unstable,BooleanSupplier cancelled,boolean prefix)throws IOException{
+        DigestCache memory=access.digestCache();
+        if(memory!=null)try{
+            Stamp now=access.peek(entry);
+            Digest known=now==null||now.size!=entry.size?null:memory.lookup(now,prefix);
+            if(known!=null){
+                if(!prefix)p.verified++;
+                return new Verified(known,new Member(entry,now));
+            }
+        }catch(IOException|SecurityException unavailable){/* Opening below reports it. */}
         try(ReadFile file=access.open(entry)){
             Stamp before=file.stamp();
             if(before.size!=entry.size){unstable.add(before.objectKey);p.changed++;return null;}

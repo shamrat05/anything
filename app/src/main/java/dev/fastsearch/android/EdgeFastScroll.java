@@ -161,7 +161,23 @@ final class EdgeFastScroll {
             if(!focused&&releasePick!=null)releasePick.clear();
             super.onWindowFocusChanged(focused);
         }
+        /** Takes over once a second finger lands; the list sees the touch end there. */
+        android.view.ScaleGestureDetector pinch;
+        private boolean pinching;
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
+            if (pinch != null) {
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) pinching = false;
+                pinch.onTouchEvent(e);
+                if (action == MotionEvent.ACTION_POINTER_DOWN && !pinching) {
+                    pinching = true;
+                    MotionEvent stop = MotionEvent.obtain(e);
+                    stop.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(stop);
+                    stop.recycle();
+                }
+                if (pinching) return true;
+            }
             return edge.handle(e, super::dispatchTouchEvent) || super.dispatchTouchEvent(e);
         }
         @Override protected void onDetachedFromWindow() { edge.clear(); super.onDetachedFromWindow(); }

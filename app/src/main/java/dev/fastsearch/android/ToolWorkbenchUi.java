@@ -114,7 +114,7 @@ final class ToolWorkbenchUi {
     LinearLayout section(LinearLayout parent) {
         LinearLayout section = column();
         section.setPaddingRelative(dp(12), dp(10), dp(12), dp(10));
-        section.setBackground(outline(theme.chrome, theme.line, 16));
+        section.setBackground(outline(theme.card, theme.line, 16));
         add(parent, section, 0, 10);
         return section;
     }
@@ -186,7 +186,7 @@ final class ToolWorkbenchUi {
     }
 
     void styleTranscript(ScrollView container) {
-        container.setBackground(outline(theme.chrome, theme.line, 16));
+        container.setBackground(outline(theme.card, theme.line, 16));
     }
 
     void reveal(View target) {

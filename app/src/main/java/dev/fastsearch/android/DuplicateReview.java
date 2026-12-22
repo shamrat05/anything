@@ -26,6 +26,7 @@ final class DuplicateReview {
         private final Set<DuplicateFinder.Member> visibleSet;
         private final int independentUnprotected;
         private final LinkedHashSet<DuplicateFinder.Member> selected=new LinkedHashSet<>();
+        private final Set<DuplicateFinder.Member> gone=new HashSet<>();
         private DuplicateFinder.Member keeper;
 
         Group(String label,DuplicateFinder.Group proof,int limit){
@@ -43,12 +44,12 @@ final class DuplicateReview {
         DuplicateFinder.Member keeper(){return keeper;}
         boolean includes(DuplicateFinder.Member member){return visibleSet.contains(member);}
         boolean eligible(DuplicateFinder.Member member){
-            return complete&&member!=null&&includes(member)&&member!=keeper
+            return complete&&member!=null&&includes(member)&&member!=keeper&&!gone.contains(member)&&!gone.contains(keeper)
                     &&removableCopy(member)&&!member.evidence.objectKey.equals(keeper.evidence.objectKey);
         }
 
         boolean chooseKeep(DuplicateFinder.Member member){
-            if(!complete||member==keeper||!includes(member))return false;
+            if(!complete||member==keeper||!includes(member)||gone.contains(member))return false;
             keeper=member;
             selected.remove(member);
             selected.removeIf(other->!eligible(other));
@@ -65,7 +66,32 @@ final class DuplicateReview {
         long selectedBytes(){return multiply(proof.sizePerFile,selected.size());}
         void clear(){selected.clear();}
 
-        int eligibleCount(){return complete?independentUnprotected-(removableCopy(keeper)?1:0):0;}
+        /** Copies still on storage. A removed copy leaves the group without another content scan. */
+        int liveCount(){return proof.members.size()-gone.size();}
+        private void removed(Set<String> paths){
+            for(DuplicateFinder.Member member:visible)if(paths.contains(member.entry.path())){gone.add(member);selected.remove(member);}
+            if(gone.contains(keeper))for(DuplicateFinder.Member member:visible)if(!gone.contains(member)){keeper=member;selected.remove(member);break;}
+        }
+
+        /** Keeps the copy that sorts first and selects the other removable ones that pass the filter. */
+        private int keepFirst(java.util.Comparator<DuplicateFinder.Member> order,java.util.function.Predicate<DuplicateFinder.Member> wanted){
+            if(!complete)return 0;
+            DuplicateFinder.Member best=null;
+            for(DuplicateFinder.Member member:visible)
+                if(!gone.contains(member)&&(best==null||order.compare(member,best)<0))best=member;
+            if(best==null)return 0;
+            if(best!=keeper)chooseKeep(best);
+            int count=0;
+            for(DuplicateFinder.Member member:visible)if(wanted.test(member)&&eligible(member)&&selected.add(member))count++;
+            return count;
+        }
+
+        int eligibleCount(){
+            if(!complete||liveCount()<2)return 0;
+            if(gone.isEmpty())return independentUnprotected-(removableCopy(keeper)?1:0);
+            int count=0;for(DuplicateFinder.Member member:visible)if(eligible(member))count++;
+            return count;
+        }
         private static boolean removableCopy(DuplicateFinder.Member copy){
             return !copy.protectedCopy&&copy.evidence.linkCount==1;
         }
@@ -84,6 +110,50 @@ final class DuplicateReview {
             if(visible.test(member)&&group.eligible(member)&&!group.isSelected(member))group.toggle(member);
     }
     void clear(){for(Group group:groups)group.clear();}
+    int keepFirst(java.util.Comparator<DuplicateFinder.Member> order,java.util.function.Predicate<DuplicateFinder.Member> wanted){
+        clear();int count=0;for(Group group:groups)count+=group.keepFirst(order,wanted);return count;
+    }
+    /** Every removable copy beside the one that this order keeps. Changes nothing. */
+    void extras(java.util.Comparator<DuplicateFinder.Member> order,java.util.function.BiConsumer<DuplicateFinder.Member,DuplicateFinder.Member> found){
+        for(Group group:groups){
+            if(!group.complete)continue;
+            DuplicateFinder.Member best=null;
+            for(DuplicateFinder.Member member:group.visible)
+                if(!group.gone.contains(member)&&(best==null||order.compare(member,best)<0))best=member;
+            if(best!=null)for(DuplicateFinder.Member member:group.visible)
+                if(member!=best&&!group.gone.contains(member)&&Group.removableCopy(member)
+                        &&!member.evidence.objectKey.equals(best.evidence.objectKey))found.accept(best,member);
+        }
+    }
+    /** Clears one folder only where the same content also exists outside it. */
+    int clearFolder(String folder,java.util.function.Predicate<DuplicateFinder.Member> wanted){
+        clear();int count=0;String inside=folder+"/";
+        for(Group group:groups){
+            boolean elsewhere=false;
+            for(DuplicateFinder.Member member:group.visible)
+                elsewhere|=!group.gone.contains(member)&&!member.entry.path().startsWith(inside);
+            if(elsewhere)count+=group.keepFirst(java.util.Comparator.comparing(member->member.entry.path().startsWith(inside)),
+                    member->member.entry.path().startsWith(inside)&&wanted.test(member));
+        }
+        return count;
+    }
+    /** Copies per folder that also exist somewhere else, for offering folder choices. */
+    java.util.Map<String,Integer> folders(){
+        java.util.Map<String,Integer> counts=new java.util.HashMap<>();
+        for(Group group:groups){
+            if(!group.complete)continue;
+            Set<String> parents=new HashSet<>();
+            for(DuplicateFinder.Member member:group.visible)if(!group.gone.contains(member))parents.add(member.entry.parent);
+            if(parents.size()>1)for(DuplicateFinder.Member member:group.visible)
+                if(!group.gone.contains(member)&&Group.removableCopy(member))counts.merge(member.entry.parent,1,Integer::sum);
+        }
+        return counts;
+    }
+    void removed(Set<String> paths){
+        List<Group> left=new ArrayList<>();
+        for(Group group:groups){group.removed(paths);if(group.liveCount()>1)left.add(group);}
+        groups=Collections.unmodifiableList(left);
+    }
     int selectedCount(){
         int count=0;for(Group group:groups)count+=group.selectedCount();return count;
     }

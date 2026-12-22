@@ -9,10 +9,6 @@ final class DrawerSwipe {
         return 1f-clamp(closeDistance/Math.max(1f,width));
     }
 
-    static float homeOffsetX(float open,boolean rtl){return rtl?-open:open;}
-
-    static float homeScale(float open){return 1f-.015f*open;}
-
     // Let the footer settle sharp into place, rather than ghosting across Home.
     static float footerOpacity(float open){return clamp((open-.34f)/.66f);}
 

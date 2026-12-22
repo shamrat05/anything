@@ -473,7 +473,7 @@ final class ImageEditorSheet {
         button.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
                 new int[]{sheet.theme.muted,selected?sheet.theme.primaryInk():sheet.theme.ink}));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(sheet.theme.line),
-                selected?sheet.theme.primaryAction(sheet.dp(12)):AppSheet.shape(sheet.theme.chrome,sheet.dp(12)),
+                selected?sheet.theme.primaryAction(sheet.dp(12)):AppSheet.shape(sheet.theme.card,sheet.dp(12)),
                 AppSheet.shape(Color.WHITE,sheet.dp(12))));
     }
 }

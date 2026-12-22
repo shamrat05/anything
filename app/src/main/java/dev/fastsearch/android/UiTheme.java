@@ -19,15 +19,27 @@ final class UiTheme {
     static final int AMOLED_BLACK=0xFF000000;
     // Default controls use graphite neutrals; imported themes keep their validated accents.
     static final int LIGHT_SURFACE=0xFFFAFAFA, LIGHT_CHROME=0xFFEDEDED;
-    private UiTheme(boolean dark,boolean ambient,int tone,AppThemePackage imported,int actionColor){this.actionColor=actionColor(actionColor);this.dark=dark;ink=dark?0xFFF1F1F1:0xFF181818;muted=dark?0xFFB6B6B6:0xFF515151;
+    private final ExpressivePalette style;
+    private final boolean styleAccent;
+    /** Raised surfaces. They equal the chrome and neutral fills in the classic style. */
+    final int sheet, card, container;
+    final boolean expressive;
+    private UiTheme(boolean dark,boolean ambient,int tone,AppThemePackage imported,int actionColor,ExpressivePalette style){
+        this.style=style;expressive=style!=null;
+        this.actionColor=actionColor(actionColor);this.dark=dark;
+        styleAccent=expressive&&this.actionColor==0&&imported==null;
+        ink=expressive?style.ink:dark?0xFFF1F1F1:0xFF181818;muted=expressive?style.muted:dark?0xFFB6B6B6:0xFF515151;
         // Dark canvas and chrome are OLED-off black; wallpaper tint remains a Light-theme option.
-        surface=dark?AMOLED_BLACK:ambient?AmbientPalette.surface(false,tone):LIGHT_SURFACE;
-        chrome=dark?AMOLED_BLACK:ambient?AmbientPalette.chrome(false,tone):LIGHT_CHROME;line=dark?0xFF383838:0xFFB4B4B4;
-        accent=this.actionColor!=0?iconAccent(this.actionColor,dark):imported==null?(dark?0xFFE5E5E5:0xFF343434):(dark?imported.darkAccent:imported.lightAccent);
-        selected=this.actionColor==0&&imported==null?(dark?0xFF232323:0xFFE5E5E5):androidx.core.graphics.ColorUtils.blendARGB(surface,accent,0.16f);
+        surface=expressive?style.surface:dark?AMOLED_BLACK:ambient?AmbientPalette.surface(false,tone):LIGHT_SURFACE;
+        chrome=expressive?style.surface:dark?AMOLED_BLACK:ambient?AmbientPalette.chrome(false,tone):LIGHT_CHROME;
+        line=expressive?style.line:dark?0xFF383838:0xFFB4B4B4;
+        sheet=expressive?style.sheet:chrome;card=expressive?style.card:chrome;
+        container=expressive?style.container:dark?0xFF232323:0xFFF2F2F2;
+        accent=this.actionColor!=0?iconAccent(this.actionColor,dark):styleAccent?style.accent:imported==null?(dark?0xFFE5E5E5:0xFF343434):(dark?imported.darkAccent:imported.lightAccent);
+        selected=expressive?androidx.core.graphics.ColorUtils.blendARGB(style.container,accent,dark?.10f:.12f):this.actionColor==0&&imported==null?(dark?0xFF232323:0xFFE5E5E5):androidx.core.graphics.ColorUtils.blendARGB(surface,accent,0.16f);
         warning=dark?0xFF302820:0xFFF1EEEA;
-        skeleton=dark?0xFF272727:0xFFE5E5E5;highlight=dark?0xFF363636:0xFFE9E9E9;
-        if(this.actionColor==0||this.actionColor==4){decorativeA=0;decorativeB=0;}
+        skeleton=expressive?style.card:dark?0xFF272727:0xFFE5E5E5;highlight=expressive?style.container:dark?0xFF363636:0xFFE9E9E9;
+        if(!styleAccent&&this.actionColor==0||this.actionColor==4){decorativeA=0;decorativeB=0;}
         else{
             double[] lab=new double[3];
             androidx.core.graphics.ColorUtils.colorToLAB(keyActionFill(),lab);
@@ -38,11 +50,13 @@ final class UiTheme {
 
     /** Recolors authored appearance gradients, never the colors sampled from actual content. */
     int[] decorativeGradient(int... stops){
-        if(actionColor==0)return stops;
+        if(keepsAuthoredTones())return stops;
         int[] themed=stops.clone();
         for(int i=0;i<themed.length;i++)themed[i]=decorativeColor(themed[i]);
         return themed;
     }
+
+    private boolean keepsAuthoredTones(){return actionColor==0&&!styleAccent;}
 
     int decorativeColor(int stop){return decorativeColor(stop,0);}
 
@@ -50,7 +64,7 @@ final class UiTheme {
     int decorativeHighlight(int stop){return decorativeColor(stop,14);}
 
     private int decorativeColor(int stop,double minimumChroma){
-        if(actionColor==0)return stop;
+        if(keepsAuthoredTones())return stop;
         double[] lab=new double[3];
         androidx.core.graphics.ColorUtils.colorToLAB(stop,lab);
         double lightness=lab[0],chroma=Math.hypot(lab[1],lab[2]);
@@ -87,6 +101,14 @@ final class UiTheme {
     // Search needs a distinct boundary against OLED black without brightening the rest of the chrome.
     int searchOutline(){return dark?0xFF666666:0xFF818181;}
     android.graphics.drawable.GradientDrawable searchFieldBackground(float radius,int strokeWidth){
+        if(expressive){
+            // A filled pill carries the boundary; only keyboard focus needs an outline.
+            android.graphics.drawable.GradientDrawable field=AppSheet.shape(card,Math.max(radius,strokeWidth*24f));
+            field.setStroke(strokeWidth,new ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_enabled,android.R.attr.state_focused},new int[0]},
+                    new int[]{accent,android.graphics.Color.TRANSPARENT}));
+            return field;
+        }
         android.graphics.drawable.GradientDrawable drawable=AppSheet.shape(dark?surface:android.graphics.Color.WHITE,radius);
         if(dark){
             // A single stateful stroke keeps all sides one color. Never tint the black fill.
@@ -105,7 +127,7 @@ final class UiTheme {
             case 3:return dark?0xFF9FD4AE:0xFF2C6B47;
             case 4:return dark?0xFFE5E5E5:0xFF343434;
             default:
-                if(accent!=(dark?0xFFE5E5E5:0xFF343434))return accent;
+                if(expressive||accent!=(dark?0xFFE5E5E5:0xFF343434))return accent;
                 return featured?0xFFF5C400:accent;
         }
     }
@@ -114,15 +136,15 @@ final class UiTheme {
                 ?android.graphics.Color.BLACK:android.graphics.Color.WHITE;
     }
     int featuredActionFill(){return actionFill(true);}
-    int featuredActionInk(){return contrastingInk(featuredActionFill());}
+    int featuredActionInk(){return styleAccent?style.onAccent:contrastingInk(featuredActionFill());}
     int keyActionFill(){return actionFill(false);}
     boolean sameActionPalette(UiTheme other){
-        return other!=null&&dark==other.dark&&glyphInk()==other.glyphInk()
+        return other!=null&&dark==other.dark&&expressive==other.expressive&&surface==other.surface&&glyphInk()==other.glyphInk()
                 &&keyActionFill()==other.keyActionFill()&&accent==other.accent;
     }
-    int keyActionInk(){return contrastingInk(keyActionFill());}
-    int primaryFill(){return actionColor!=0?keyActionFill():dark?accent:ink;}
-    int primaryInk(){return actionColor!=0?keyActionInk():dark?surface:android.graphics.Color.WHITE;}
+    int keyActionInk(){return styleAccent?style.onAccent:contrastingInk(keyActionFill());}
+    int primaryFill(){return actionColor!=0||expressive?keyActionFill():dark?accent:ink;}
+    int primaryInk(){return actionColor!=0||expressive?keyActionInk():dark?surface:android.graphics.Color.WHITE;}
     android.graphics.drawable.GradientDrawable primaryAction(float radius) {
         return AppSheet.shape(primaryFill(),radius);
     }
@@ -135,9 +157,11 @@ final class UiTheme {
     static UiTheme resolve(Context context){
         android.content.SharedPreferences prefs=context.getSharedPreferences("ui",0);
         boolean ambient=prefs.getBoolean(AmbientPalette.PREFERENCE,true);
-        return new UiTheme(dark(context,prefs.getInt("theme",DEFAULT_MODE)),ambient,
+        boolean night=dark(context,prefs.getInt("theme",DEFAULT_MODE));
+        return new UiTheme(night,ambient,
                 ambient?AmbientPalette.systemTone(context):AmbientPalette.COOL_BLUE,AppThemePackage.selected(prefs),
-                prefs.getInt(ACTION_COLOR_PREFERENCE,0));
+                prefs.getInt(ACTION_COLOR_PREFERENCE,0),
+                ExpressivePalette.resolve(context,ExpressivePalette.style(prefs),night));
     }
     void applyAccent(Context context){
         int overlay;
@@ -149,6 +173,12 @@ final class UiTheme {
             default:overlay=dark?R.style.AccentGraphiteDark:R.style.AccentGraphiteLight;break;
         }
         context.getTheme().applyStyle(overlay,true);
+        if(!expressive)return;
+        boolean wallpaper=ExpressivePalette.style(context.getSharedPreferences("ui",0))==ExpressivePalette.WALLPAPER;
+        // Platform dialogs and fields take their colors from XML, so they need the matching overlay.
+        context.getTheme().applyStyle(wallpaper?(dark?R.style.ExpressiveWallpaperDark:R.style.ExpressiveWallpaperLight)
+                :dark?R.style.ExpressiveDark:R.style.ExpressiveLight,true);
+        if(!styleAccent)context.getTheme().applyStyle(overlay,true);
     }
     static UiTheme apply(Activity activity){
         UiTheme theme=resolve(activity);
@@ -163,7 +193,7 @@ final class UiTheme {
         if(Build.VERSION.SDK_INT>=27)flags=dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         activity.getWindow().getDecorView().setSystemUiVisibility(flags);}
     static int fileIcon(Context context,int type){return fileIcon(context,type,"");}
-    int glyphInk(){return actionColor==0?ink:iconAccent(actionColor,dark);}
+    int glyphInk(){return actionColor!=0?iconAccent(actionColor,dark):expressive?style.glyph:ink;}
     static int iconAccent(int color,boolean dark){
         switch(actionColor(color)){
             case 1:return dark?0xFFE8B840:0xFF805500;
@@ -192,14 +222,20 @@ final class UiTheme {
         return artwork;
     }
     static int fileIcon(Context context,int type,String extension){
-        return type!=2?FileTypes.icon(type,extension):dark(context)?R.drawable.ic_folder_brand_dark:R.drawable.ic_folder_brand;
+        return type!=2?FileTypes.icon(type,extension)
+                :ExpressivePalette.style(context.getSharedPreferences("ui",0))!=ExpressivePalette.CLASSIC?R.drawable.ic_folder:dark(context)?R.drawable.ic_folder_brand_dark:R.drawable.ic_folder_brand;
     }
     static int fileIcon(Context context,dev.fastsearch.core.FileEntry entry){
         int type=FileTypes.category(entry);
         return fileIcon(context,type,(type==1||type==4||type==5)?FileSubtypes.extension(entry):"");
     }
     static ColorStateList displayGlyphTint(Context context,int type){
-        int color=actionColor(context.getSharedPreferences("ui",0).getInt(ACTION_COLOR_PREFERENCE,0));
+        android.content.SharedPreferences prefs=context.getSharedPreferences("ui",0);
+        int color=actionColor(prefs.getInt(ACTION_COLOR_PREFERENCE,0));
+        int style=ExpressivePalette.style(prefs);
+        if(color==0&&style!=ExpressivePalette.CLASSIC)
+            // Folders carry the accent. Files keep their own colors, which is how a long list is scanned.
+            return type==2?ColorStateList.valueOf(ExpressivePalette.resolve(context,style,dark(context)).accent):fileTint(context,type);
         return color==0?fileTint(context,type):ColorStateList.valueOf(iconAccent(color,dark(context)));
     }
     static android.content.res.ColorStateList fileTint(Context context,int type){

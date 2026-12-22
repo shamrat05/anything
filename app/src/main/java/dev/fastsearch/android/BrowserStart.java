@@ -1,0 +1,164 @@
+package dev.fastsearch.android;
+
+import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.net.URI;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/** What an empty tab shows: somewhere to type, the page left open last time, and saved or recent sites. */
+final class BrowserStart extends ScrollView {
+    static final int GOOGLE = 0, START = 1;
+    static final URI HOME = URI.create("https://www.google.com/");
+    private static final int MAX_SITES = 12, COLUMNS = 4;
+
+    private final Activity activity;
+    private final UiTheme theme;
+    private final LinearLayout page;
+    private final Consumer<URI> open;
+    private final Runnable type;
+
+    BrowserStart(Activity activity, UiTheme theme, Consumer<URI> open, Runnable type) {
+        super(activity);
+        this.activity = activity;
+        this.theme = theme;
+        this.open = open;
+        this.type = type;
+        setFillViewport(true);
+        setBackgroundColor(theme.chrome);
+        page = new LinearLayout(activity);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(36), dp(18), dp(24));
+        addView(page, new LayoutParams(-1, -2));
+    }
+
+    /** Google adds its own query to its home address, so only the host and path count. */
+    static boolean home(String address) {
+        try {
+            URI page = address == null ? null : URI.create(address);
+            return page != null && page.getHost() != null && page.getHost().matches("(www\\.)?google\\.[a-z.]{2,6}")
+                    && (page.getPath() == null || page.getPath().isEmpty() || page.getPath().equals("/"));
+        } catch (IllegalArgumentException unusual) { return false; }
+    }
+
+    void show(boolean privateWindow, URI pending, List<URI> bookmarks, List<URI> visited) {
+        page.removeAllViews();
+        TextView title = text(activity.getString(privateWindow ? R.string.browser_private_title : R.string.browser_start_title), 26, theme.ink);
+        title.setTypeface(activity.getResources().getFont(R.font.inter_medium));
+        page.addView(title);
+        if (privateWindow) {
+            TextView note = text(activity.getString(R.string.browser_start_private), 14, theme.muted);
+            note.setPadding(0, dp(8), 0, 0);
+            page.addView(note);
+        }
+        page.addView(card(R.drawable.ic_web_search, activity.getString(R.string.browser_start_search), null, type), space(18));
+        if (pending != null) page.addView(card(R.drawable.ic_refresh, activity.getString(R.string.browser_start_continue),
+                label(pending), () -> open.accept(pending)), space(8));
+        if (privateWindow) return;
+        sites(R.string.browser_interface_bookmarks, bookmarks);
+        sites(R.string.browser_start_recent, visited);
+    }
+
+    private void sites(int heading, List<URI> pages) {
+        Set<String> hosts = new LinkedHashSet<>();
+        LinearLayout row = null;
+        for (URI site : pages) {
+            if (site.getHost() == null || home(site.toString()) || hosts.size() >= MAX_SITES || !hosts.add(site.getHost())) continue;
+            if (hosts.size() == 1) {
+                TextView label = text(activity.getString(heading), 13, theme.muted);
+                label.setPadding(dp(4), dp(26), 0, dp(10));
+                if (android.os.Build.VERSION.SDK_INT >= 28) label.setAccessibilityHeading(true);
+                page.addView(label);
+            }
+            if ((hosts.size() - 1) % COLUMNS == 0) page.addView(row = new LinearLayout(activity), space(row == null ? 0 : 6));
+            row.addView(site(site), new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        for (int i = hosts.size(); row != null && i % COLUMNS != 0; i++) row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1));
+    }
+
+    /** A letter tile: site icons would mean contacting every saved site just to draw this page. */
+    private View site(URI site) {
+        String host = label(site);
+        LinearLayout tile = new LinearLayout(activity);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        tile.setPadding(dp(4), dp(8), dp(4), dp(8));
+        tile.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line), null, AppSheet.shape(-1, dp(18))));
+        TextView letter = text(host.substring(0, 1).toUpperCase(java.util.Locale.ROOT), 20, theme.accent);
+        letter.setGravity(Gravity.CENTER);
+        letter.setBackground(AppSheet.shape(theme.selected, dp(18)));
+        letter.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tile.addView(letter, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        TextView name = text(host, 12, theme.ink);
+        name.setSingleLine();
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.CENTER);
+        name.setPadding(0, dp(6), 0, 0);
+        tile.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        tile.setContentDescription(host);
+        tile.setFocusable(true);
+        tile.setOnClickListener(view -> { TouchFeedback.play(view, TouchFeedback.Cue.OPEN); open.accept(site); });
+        return tile;
+    }
+
+    private View card(int icon, String title, String detail, Runnable action) {
+        LinearLayout card = new LinearLayout(activity);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setMinimumHeight(dp(56));
+        card.setPadding(dp(18), dp(10), dp(18), dp(10));
+        card.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line), AppSheet.shape(theme.card, dp(28)), null));
+        ImageView mark = new ImageView(activity);
+        mark.setImageResource(icon);
+        mark.setImageTintList(ColorStateList.valueOf(theme.accent));
+        mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        card.addView(mark, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        LinearLayout words = new LinearLayout(activity);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPaddingRelative(dp(14), 0, 0, 0);
+        words.addView(text(title, 15, detail == null ? theme.muted : theme.ink));
+        if (detail != null) {
+            TextView small = text(detail, 12, theme.muted);
+            small.setSingleLine();
+            small.setEllipsize(TextUtils.TruncateAt.END);
+            words.addView(small);
+        }
+        card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        card.setFocusable(true);
+        card.setContentDescription(detail == null ? title : title + ", " + detail);
+        card.setOnClickListener(view -> { TouchFeedback.play(view, TouchFeedback.Cue.TAP); action.run(); });
+        return card;
+    }
+
+    private static String label(URI site) {
+        String host = site.getHost() == null ? site.toString() : site.getHost();
+        return host.startsWith("www.") && host.length() > 4 ? host.substring(4) : host;
+    }
+
+    private LinearLayout.LayoutParams space(int top) {
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+        place.topMargin = dp(top);
+        return place;
+    }
+
+    private TextView text(String value, int size, int color) {
+        TextView view = new TextView(activity);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setTypeface(activity.getResources().getFont(R.font.inter));
+        return view;
+    }
+
+    private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+}

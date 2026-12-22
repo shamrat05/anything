@@ -20,11 +20,11 @@ final class GroupedSurface {
         return (index<columns?START:0)|(index>=count-columns?END:0);
     }
     static int fill(UiTheme theme,boolean selected){
-        return selected?theme.selected:(theme.dark?0xFF171717:0xFFF0F0F0);
+        return selected?theme.selected:theme.expressive?theme.card:(theme.dark?0xFF171717:0xFFF0F0F0);
     }
     static void list(ListView list,UiTheme theme){
-        list.setDivider(new ColorDrawable(theme.surface));
-        list.setDividerHeight(dp(list,1));
+        list.setDivider(new ColorDrawable(theme.expressive?0:theme.surface));
+        list.setDividerHeight(dp(list,theme.expressive?0:1));
     }
     static void actionCell(View cell,UiTheme theme,int index,int count,boolean rtl){
         bind(cell,theme,position(index,count)|HORIZONTAL|(rtl?RTL:0),false);
@@ -48,9 +48,10 @@ final class GroupedSurface {
         }
         if(state.edges!=edges){
             state.edges=edges;
-            float radius=dp(row,GROUP_EDGE_RADIUS_DP);
-            state.fill.setCornerRadii((edges&HORIZONTAL)!=0?horizontalRadii(radius,edges,(edges&RTL)!=0)
-                    :radii(radius,0,edges));
+            float radius=dp(row,theme.expressive?22:GROUP_EDGE_RADIUS_DP),inner=theme.expressive?dp(row,5):0;
+            float[] corners=theme.expressive&&(edges&FILE_ROW)!=0?radii(dp(row,14),0,SINGLE):(edges&HORIZONTAL)!=0?horizontalRadii(radius,edges,(edges&RTL)!=0)
+                    :radii(radius,inner,edges);
+            state.fill.setCornerRadii(corners);state.mask.setCornerRadii(corners);
         }
         boolean file=(edges&FILE_ROW)!=0;
         boolean outlined=file&&selected;
@@ -58,7 +59,8 @@ final class GroupedSurface {
             state.outlined=outlined;
             state.fill.setStroke(outlined?dp(row,1):0,theme.selectionLine());
         }
-        int color=file&&!selected
+        // File lists are flat on the page in the studio look; only a chosen row gets a surface.
+        int color=file&&!selected&&theme.expressive?0:file&&!selected
                 ?androidx.core.graphics.ColorUtils.blendARGB(theme.surface,theme.ink,theme.dark?.078f:.045f)
                 :fill(theme,selected);
         if(state.color!=color){state.color=color;state.fill.setColor(color);}
@@ -72,13 +74,15 @@ final class GroupedSurface {
     }
     private static final class State{
         final UiTheme theme;
-        final GradientDrawable fill=new GradientDrawable();
+        final GradientDrawable fill=new GradientDrawable(),mask=new GradientDrawable();
         final RippleDrawable background;
         int edges=-1,color;
         boolean outlined;
         State(UiTheme theme){
             this.theme=theme;
-            background=new RippleDrawable(ColorStateList.valueOf(theme.dark?0x26FFFFFF:0x20000000),fill,null);
+            background=new RippleDrawable(ColorStateList.valueOf(theme.dark?0x26FFFFFF:0x20000000),fill,mask);
+            // A clear fill cannot bound the ripple by itself.
+            mask.setColor(0xFFFFFFFF);
         }
     }
     private GroupedSurface(){}

@@ -168,7 +168,7 @@ final class FolderPathDialog {
         content.setPadding(dp(compact ? 16 : 14), compact ? dp(4) : 0,
                 dp(compact ? 16 : 14), compact ? dp(12) : 0);
         if (compact) {
-            content.setBackground(AppSheet.shape(theme.chrome, dp(22)));
+            content.setBackground(AppSheet.shape(theme.card, dp(22)));
             LinearLayout heading = new LinearLayout(context);
             heading.setGravity(Gravity.CENTER_VERTICAL);
             TextView name = text(title, 18);
@@ -912,10 +912,10 @@ final class FolderPathDialog {
         void show(long value,StorageMapData.Scale range){bytes=value;scale=range;invalidate();}
         @Override protected void onDraw(Canvas canvas){
             float radius=getHeight()/2f;
-            fill.setColor(StorageMapView.fillColor(theme.dark,StorageMapData.UNKNOWN));
+            fill.setColor(StorageMapView.fillColor(theme,StorageMapData.UNKNOWN));
             canvas.drawRoundRect(0,0,getWidth(),getHeight(),radius,radius,fill);
             if(scale==null||bytes<=0)return;
-            fill.setColor(StorageMapView.fillColor(theme.dark,scale.band(bytes)));
+            fill.setColor(StorageMapView.fillColor(theme,scale.band(bytes)));
             float width=getWidth()*FolderScopeSizes.barFraction(bytes,scale.max);
             float left=getLayoutDirection()==LAYOUT_DIRECTION_RTL?getWidth()-width:0;
             canvas.drawRoundRect(left,0,left+width,getHeight(),radius,radius,fill);

@@ -86,7 +86,7 @@ final class ToolSurface {
     }
 
     GradientDrawable panel(){
-        GradientDrawable panel=AppSheet.shape(theme.chrome,dp(18));panel.setStroke(dp(1),theme.line);return panel;
+        GradientDrawable panel=AppSheet.shape(theme.card,dp(18));panel.setStroke(dp(1),theme.line);return panel;
     }
 
     private RippleDrawable buttonBackground(boolean primary){

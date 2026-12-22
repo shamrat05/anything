@@ -23,12 +23,27 @@ final class AudioTrackCard extends FrameLayout implements AutoCloseable {
         setWillNotDraw(false);
         Filename title=new Filename(context,theme);
         title.setText(filename);
-        title.setTextColor(theme.dark?0xffeafbff:0xff23477c);title.setTextSize(17);
+        title.setTextColor(theme.ink);title.setTextSize(23);
         title.setTypeface(getResources().getFont(R.font.inter_semibold));
         FrameLayout.LayoutParams placement=new FrameLayout.LayoutParams(-1,dp(44),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         placement.leftMargin=placement.rightMargin=dp(24);
         addView(title,placement);
+        artist=new TextView(context);artist.setTextSize(14);artist.setTextColor(theme.muted);
+        artist.setTypeface(getResources().getFont(R.font.inter));artist.setGravity(Gravity.CENTER);
+        artist.setSingleLine(true);artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        FrameLayout.LayoutParams below=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
+        below.leftMargin=below.rightMargin=dp(32);addView(artist,below);
+        int tone=theme.keyActionFill();
+        coverPlate=new CookieShape(androidx.core.graphics.ColorUtils.blendARGB(theme.expressive?theme.container:theme.dark?0xFF1D1D20:0xFFE6E6EA,tone,.14f),8);
+        note=context.getDrawable(R.drawable.ic_audio).mutate();note.setTint(theme.glyphInk());
     }
+    private final TextView artist;
+    private final CookieShape coverPlate;
+    private final android.graphics.drawable.Drawable note;
+    private final android.graphics.Rect cover=new android.graphics.Rect();
+    private final android.graphics.Paint coverPaint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
+    private android.graphics.Bitmap artwork;
+    private float bandsTop,bandsHeight;
     private final UiTheme theme;
     private android.graphics.Paint glow;
     private android.graphics.Shader bars;
@@ -37,18 +52,68 @@ final class AudioTrackCard extends FrameLayout implements AutoCloseable {
     private final float[] bandLevels=new float[TrackSpectrum.BANDS];
     private final java.util.function.LongSupplier clock;
     private boolean closed;
-    void start(java.io.FileDescriptor descriptor){spectrum.start(descriptor);invalidate();}
+    void start(java.io.FileDescriptor descriptor){loadTags(descriptor);spectrum.start(descriptor);invalidate();}
     @Override public void close(){closed=true;spectrum.close();}
+    /** Embedded cover and artist, read through a separate file handle so playback never seeks with it. */
+    private void loadTags(java.io.FileDescriptor descriptor){
+        final int number;
+        final android.os.ParcelFileDescriptor held;
+        try{held=android.os.ParcelFileDescriptor.dup(descriptor);number=held.getFd();}catch(java.io.IOException unavailable){return;}
+        Thread reader=new Thread(()->{
+            android.media.MediaMetadataRetriever tags=new android.media.MediaMetadataRetriever();
+            try(android.os.ParcelFileDescriptor source=held;
+                java.io.FileInputStream own=new java.io.FileInputStream("/proc/self/fd/"+number)){
+                tags.setDataSource(own.getFD());
+                String title=tags.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE);
+                String by=tags.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST);
+                byte[] picture=tags.getEmbeddedPicture();
+                android.graphics.Bitmap image=null;
+                if(picture!=null){
+                    android.graphics.BitmapFactory.Options size=new android.graphics.BitmapFactory.Options();
+                    size.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeByteArray(picture,0,picture.length,size);
+                    size.inSampleSize=1;while(Math.min(size.outWidth,size.outHeight)/(size.inSampleSize*2)>=720)size.inSampleSize*=2;
+                    size.inJustDecodeBounds=false;image=android.graphics.BitmapFactory.decodeByteArray(picture,0,picture.length,size);
+                }
+                android.graphics.Bitmap found=image;
+                post(()->{
+                    if(closed)return;
+                    if(by!=null&&!by.trim().isEmpty())artist.setText(title==null||title.trim().isEmpty()?by.trim():title.trim()+"  \u00b7  "+by.trim());
+                    if(found!=null){artwork=found;fitArtwork();}
+                    invalidate();
+                });
+            }catch(java.io.IOException|RuntimeException|OutOfMemoryError noTags){/* The plain card is complete without tags. */}
+            finally{try{tags.release();}catch(java.io.IOException|RuntimeException ignored){}}
+        },"track-tags");
+        reader.setPriority(Thread.MIN_PRIORITY);reader.start();
+    }
+    private void fitArtwork(){
+        if(artwork==null||cover.isEmpty())return;
+        android.graphics.BitmapShader image=new android.graphics.BitmapShader(artwork,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
+        float scale=Math.max(cover.width()/(float)artwork.getWidth(),cover.height()/(float)artwork.getHeight());
+        android.graphics.Matrix fit=new android.graphics.Matrix();fit.setScale(scale,scale);
+        fit.postTranslate(cover.exactCenterX()-artwork.getWidth()*scale/2,cover.exactCenterY()-artwork.getHeight()*scale/2);
+        image.setLocalMatrix(fit);coverPaint.setShader(image);
+    }
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
         super.onSizeChanged(w,h,oldW,oldH);
         if(w<1||h<1)return;
+        // The player panel covers the lower part; keep the cover, words and spectrum above it.
+        int free=Math.max(dp(160),h-dp(168)),words=dp(76),bands=Math.min(dp(84),Math.round(free*.18f));
+        int edge=Math.max(dp(64),Math.min(Math.round(w*.74f),free-words-bands-dp(48)));
+        int top=Math.max(dp(10),(free-edge-words-bands-dp(28))/2);
+        cover.set((w-edge)/2,top,(w+edge)/2,top+edge);
+        coverPlate.setBounds(cover);
+        int inset=Math.round(edge*.33f);note.setBounds(cover.left+inset,cover.top+inset,cover.right-inset,cover.bottom-inset);
+        getChildAt(0).setTranslationY(cover.bottom+dp(18));
+        artist.setTranslationY(cover.bottom+dp(60));
+        bandsTop=cover.bottom+dp(18)+words;bandsHeight=bands;
+        int tone=theme.keyActionFill();
         glow=new android.graphics.Paint();
-        glow.setShader(new android.graphics.RadialGradient(w*.49f,h*.39f,Math.max(w,h)*.48f,
-                theme.decorativeGradient(theme.dark?new int[]{0x80275298,0x382D286A,0x002D286A}:new int[]{0x6992C4FA,0x358E9BEE,0x008E9BEE}),
-                new float[]{0,.54f,1},android.graphics.Shader.TileMode.CLAMP));
-        bars=new android.graphics.LinearGradient(w*.14f,0,w*.86f,0,
-                theme.decorativeGradient(0xff55dfe4,0xff788cf9,0xffba71ef,0xffff9eac),null,android.graphics.Shader.TileMode.CLAMP);
-        getChildAt(0).setTranslationY(Math.max(dp(12),h*.22f-dp(22)));
+        glow.setShader(new android.graphics.RadialGradient(w*.5f,cover.exactCenterY(),Math.max(w,h)*.6f,
+                (tone&0x00ffffff)|(theme.dark?0x2B000000:0x24000000),tone&0x00ffffff,Shader.TileMode.CLAMP));
+        bars=new android.graphics.LinearGradient(0,bandsTop,0,bandsTop+bandsHeight,tone,
+                androidx.core.graphics.ColorUtils.blendARGB(tone,theme.surface,.45f),Shader.TileMode.CLAMP);
+        fitArtwork();
     }
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
@@ -64,17 +129,17 @@ final class AudioTrackCard extends FrameLayout implements AutoCloseable {
         long position=clock.getAsLong();
         if(position>=0)spectrum.playhead=position;
         TrackSpectrum.Sample actual=spectrum.near(Math.max(0,position));
-        float w=getWidth(),h=getHeight(),center=h*.39f,step=w*.76f/bandLevels.length;
-        float width=Math.max(2,step*.53f);
+        if(artwork!=null&&coverPaint.getShader()!=null)
+            canvas.drawRoundRect(cover.left,cover.top,cover.right,cover.bottom,dp(36),dp(36),coverPaint);
+        else{coverPlate.draw(canvas);note.draw(canvas);}
+        float w=getWidth(),center=bandsTop+bandsHeight/2,step=w*.76f/bandLevels.length;
+        float width=Math.max(2,step*.46f);
         bandPaint.setShader(bars);
         for(int i=0;i<bandLevels.length;i++){
             float value=actual==null?0:actual.bands[i];
             bandLevels[i]+=(value-bandLevels[i])*(value>bandLevels[i]?.76f:.33f);
-            float high=Math.max(2,h*.14f*bandLevels[i]),x=w*.12f+step*(i+.5f),reflection=center+h*.15f;
-            bandPaint.setAlpha(230);
+            float high=Math.max(width/2,bandsHeight/2*bandLevels[i]),x=w*.12f+step*(i+.5f);
             canvas.drawRoundRect(x-width/2,center-high,x+width/2,center+high,width/2,width/2,bandPaint);
-            bandPaint.setAlpha(42);
-            canvas.drawRoundRect(x-width/2,reflection,x+width/2,reflection+high*.42f,width/2,width/2,bandPaint);
         }
         if(!closed&&isShown()&&hasWindowFocus())postInvalidateDelayed(54);
     }
@@ -83,10 +148,8 @@ final class AudioTrackCard extends FrameLayout implements AutoCloseable {
 
     private static final class Filename extends TextView{
         private static final float[] PEARL_STOPS={0f,.16f,.34f,.49f,.63f,.81f,1f};
-        private static final int[] DARK_PEARL={
-                0xffb0c4e8,0xffe5f7ff,0xfffbfdff,0xffc9e8f9,0xffe6edff,0xffc4b2ef,0xffb5c0e5};
-        private static final int[] LIGHT_PEARL={
-                0xff25346d,0xff2b5782,0xff253854,0xff175d71,0xff314774,0xff523a7f,0xff393a74};
+        private static final int[] DARK_PEARL={0xffd9d9de,0xffffffff,0xffffffff,0xfff3f3f6,0xffffffff,0xfff3f3f6,0xffd9d9de};
+        private static final int[] LIGHT_PEARL={0xff2b2b2f,0xff151517,0xff151517,0xff1f1f23,0xff151517,0xff1f1f23,0xff2b2b2f};
         private static final long HOLD_MS=1350;
         private StaticLayout line,still;
         private LinearGradient gradient;
@@ -112,7 +175,7 @@ final class AudioTrackCard extends FrameLayout implements AutoCloseable {
             if(width<1||height<1)return;
             TextPaint lettering=new TextPaint(getPaint());
             float density=getResources().getDisplayMetrics().density;
-            if(dark)lettering.setShadowLayer(1.4f*density,0,.85f*density,0xc1091432);
+            // Contrast comes from the solid lettering, not a drop shadow.
             int words=Math.max(1,(int)Math.ceil(Layout.getDesiredWidth(getText(),lettering))+2);
             // Normalize both axes before applying the viewport matrix. The pearl highlight
             // stays diagonal through each glyph rather than becoming a flat horizontal rainbow.

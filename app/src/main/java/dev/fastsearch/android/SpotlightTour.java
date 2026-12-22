@@ -187,7 +187,7 @@ final class SpotlightTour {
         }
         private LinearLayout wrapper(){
             LinearLayout wrapper=new LinearLayout(activity);wrapper.setOrientation(LinearLayout.VERTICAL);
-            wrapper.setPadding(dp(13),dp(10),dp(13),dp(8));wrapper.setBackground(AppSheet.shape(theme.chrome,dp(15)));
+            wrapper.setPadding(dp(13),dp(10),dp(13),dp(8));wrapper.setBackground(AppSheet.shape(theme.card,dp(15)));
             return wrapper;
         }
         void makeTopics(){
@@ -219,7 +219,7 @@ final class SpotlightTour {
                 if(MeasureSpec.getMode(height)!=MeasureSpec.UNSPECIFIED)max=Math.min(max,MeasureSpec.getSize(height));
                 super.onMeasure(width,MeasureSpec.makeMeasureSpec(max,MeasureSpec.AT_MOST));}};
             scroll.setVerticalScrollBarEnabled(false);
-            scroll.setFillViewport(false);scroll.setClipToOutline(true);scroll.setBackground(AppSheet.shape(theme.chrome,dp(15)));
+            scroll.setFillViewport(false);scroll.setClipToOutline(true);scroll.setBackground(AppSheet.shape(theme.card,dp(15)));
             scroll.addView(wrapper,new ScrollView.LayoutParams(-1,-2));card=scroll;
             int initial=Math.max(dp(160),Math.min(dp(310),activity.getResources().getDisplayMetrics().widthPixels-dp(28)));
             LayoutParams box=new LayoutParams(initial,-2);box.topMargin=dp(24);box.leftMargin=dp(14);

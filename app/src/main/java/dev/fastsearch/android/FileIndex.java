@@ -212,7 +212,6 @@ public final class FileIndex {
     private int rootAccessErrors;
     private int rootExcludedPaths;
     private long lastScanMillis;
-    private long lastVerifiedSharedElapsed;
     private long discoverySequence;
     private long scanDurationMillis;
     private long lastProgress;
@@ -243,95 +242,23 @@ public final class FileIndex {
 
     public State getState() { return state; }
 
-    static final class CleanerSnapshot {
-        final List<FileEntry> entries;
-        final int version;
-        final List<String> warmDirectories;
-        final long[] warmStamps;
-        private CleanerSnapshot(List<FileEntry> entries,int version,List<String> warmDirectories,long[] warmStamps){
-            this.entries=entries;this.version=version;this.warmDirectories=warmDirectories;this.warmStamps=warmStamps;
+    /**
+     * Every shared file in the committed index, for a review to list without walking storage.
+     * Works with root indexing on or off, and while a refresh runs. Null when there is no index yet.
+     */
+    List<FileEntry> reviewFiles(java.util.function.BooleanSupplier cancelled)throws IOException{
+        // Opening straight into a review can be a moment ahead of the saved index.
+        if(!state.loaded)load();
+        long until=SystemClock.elapsedRealtime()+10_000;
+        while(!closed&&!state.loaded&&SystemClock.elapsedRealtime()<until){
+            CleanerScopedWalk.checkpoint(cancelled);SystemClock.sleep(10);
         }
+        State current=state;
+        if(closed||!current.loaded||current.entries.isEmpty()||!sharedAccess())return null;
+        return IndexedFiles.from(current.entries,sharedAlias(),backingPrefix());
     }
-
-    /** A metadata lease only, acquired by Cleaner's background worker; do not start or wait on a scan. */
-    CleanerSnapshot cleanerSnapshot(List<String> scopes,java.util.function.Predicate<String> allowed,
-                                    java.util.function.BooleanSupplier cancelled)throws IOException {
-        int version=scopeVersion.get();
-        if(!cleanerScopeCurrent(version)||hasPendingWork())return null;
-        CompletableFuture<CleanerSnapshot> captured=new CompletableFuture<>();
-        try { worker.execute(()->{
-            if(captured.isDone())return;
-            synchronized(eventsLock){
-                if(eventGap||eventTaskQueued||!pendingEvents.isEmpty()){captured.complete(null);return;}
-            }
-            synchronized(catchUpLock){
-                if(pendingPathUpdates>0){captured.complete(null);return;}
-            }
-            State current=state;
-            boolean ready=cleanerScopeCurrent(version)&&!hasPendingWork()&&loaded&&!cacheLoadFailed
-                    &&!reconcileNeeded&&scannedThisProcess&&!initialObserversPending&&!current.scanning
-                    &&current.error.isEmpty()&&Boolean.FALSE.equals(activeRootMode)
-                    &&!uncertainDiscoveryScopes.contains(Boolean.FALSE)
-                    &&CleanerIndexedCandidates.covers(scopes,rootPaths,readableDirectories,deniedDirectories,allowed);
-            if(!ready){captured.complete(null);return;}
-            long now=SystemClock.elapsedRealtime();
-            if(CleanerIndexedCandidates.fresh(lastVerifiedSharedElapsed,now)){
-                captured.complete(new CleanerSnapshot(current.entries,version,Collections.emptyList(),new long[0]));return;
-            }
-            // A restart/automatic directory-only catch-up cannot establish file metadata
-            // freshness. Within this process, a short warm lease still requires every
-            // requested folder watched, and the Cleaner worker checks its real stamp.
-            if(!CleanerIndexedCandidates.warm(lastVerifiedSharedElapsed,now)){
-                captured.complete(null);return;
-            }
-            List<String> directories=new ArrayList<>();
-            long[] stamps=new long[CleanerIndexedCandidates.MAX_WARM_DIRECTORIES];
-            int inspected=0;
-            for(String folder:readableDirectories){
-                if((inspected++&255)==0&&captured.isDone())return;
-                if(!allowed.test(folder))continue;
-                boolean inScope=false;
-                for(String scope:scopes)if(CleanerIndexedCandidates.inside(folder,scope)){inScope=true;break;}
-                if(!inScope)continue;
-                FileEntry folderRow=entries.get(folder);
-                if(!observers.containsKey(folder)||folderRow==null||!folderRow.directory
-                        ||folderRow.modified<0||directories.size()>=stamps.length){
-                    captured.complete(null);return;
-                }
-                stamps[directories.size()]=folderRow.modified;
-                directories.add(folder);
-            }
-            captured.complete(directories.isEmpty()?null:new CleanerSnapshot(current.entries,version,
-                    directories,Arrays.copyOf(stamps,directories.size())));
-        }); }catch(RejectedExecutionException stopped){return null;}
-        try{
-            CleanerSnapshot ready=captured.get(100,TimeUnit.MILLISECONDS);
-            CleanerScopedWalk.checkpoint(cancelled);
-            return ready;
-        }catch(InterruptedException interrupted){
-            Thread.currentThread().interrupt();
-            throw new java.io.InterruptedIOException("Cleaner canceled.");
-        }catch(java.util.concurrent.TimeoutException|java.util.concurrent.ExecutionException unavailable){return null;}
-        finally{captured.cancel(false);}
-    }
-
-    /** Cleaner worker verifies the bounded warm lease without issuing a privileged read. */
-    boolean checkCleanerSnapshot(CleanerSnapshot captured){
-        if(!cleanerScopeCurrent(captured.version)||hasPendingWork()||state.entries!=captured.entries)return false;
-        if(!captured.warmDirectories.isEmpty()){
-            long[] actual=NativeDiscovery.modified(captured.warmDirectories);
-            if(!CleanerIndexedCandidates.sameWarmStamps(captured.warmStamps,actual))return false;
-        }
-        synchronized(eventsLock){if(eventGap||eventTaskQueued||!pendingEvents.isEmpty())return false;}
-        synchronized(catchUpLock){
-            return pendingPathUpdates==0&&cleanerScopeCurrent(captured.version)&&!hasPendingWork()
-                    &&state.entries==captured.entries;
-        }
-    }
-
-    boolean cleanerScopeCurrent(int expectedVersion){
-        return !closed&&!rootEnabled&&scopeVersion.get()==expectedVersion&&sharedAccess();
-    }
+    /** Remembers which file contents were compared, so the same copies are not read again. */
+    java.io.File comparedCopies(){return new java.io.File(context.getCacheDir(),"compared-copies");}
     private final FolderSizes folderSizes=new FolderSizes(this);
     FolderSizes folderSizes(){return folderSizes;}
     int folderSizeGeneration(){return scopeVersion.get();}
@@ -1158,7 +1085,6 @@ public final class FileIndex {
                 // Only explicit full verification (or a completed rebuild) re-enables dating.
                 if(force&&result.optInt("accessErrors")==0) {
                     uncertainDiscoveryScopes.remove(activeRootMode);
-                    if(!rootEnabled)lastVerifiedSharedElapsed=SystemClock.elapsedRealtime();
                 }
             }
             if(watchChanges)syncObservers();
@@ -1214,7 +1140,6 @@ public final class FileIndex {
         deniedDirectories = new HashSet<>();
         snapshot = Collections.emptyList();
         lastScanMillis = 0;
-        lastVerifiedSharedElapsed = 0;
         discoverySequence = 0;
         scanDurationMillis = 0;
         rootAccessErrors = 0;
@@ -1412,7 +1337,6 @@ public final class FileIndex {
             deniedDirectories = found.denied;
             snapshot = completed;
             lastScanMillis = completedAt;
-            if(!root)lastVerifiedSharedElapsed=SystemClock.elapsedRealtime();
             scanDurationMillis = duration;
             rootAccessErrors = found.rootAccessErrors;
             rootExcludedPaths = found.rootExcluded;

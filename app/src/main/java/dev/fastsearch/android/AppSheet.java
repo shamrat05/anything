@@ -44,8 +44,8 @@ final class AppSheet extends Dialog {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         theme=UiTheme.resolve(activity);theme.applyAccent(getContext());
         panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(6),dp(16),dp(12));
-        GradientDrawable frame=shape(theme.chrome,dp(24));
-        frame.setStroke(dp(1),theme.line);
+        GradientDrawable frame=shape(theme.sheet,dp(theme.expressive?30:24));
+        if(!theme.expressive)frame.setStroke(dp(1),theme.line);
         Window window=getWindow();
         floatingFrame=compactChrome&&window!=null?frame:null;
         if(floatingFrame==null)panel.setBackground(frame);
@@ -94,7 +94,9 @@ final class AppSheet extends Dialog {
         Window window=getWindow();
         if(floatingFrame==null||window==null||Build.VERSION.SDK_INT<Build.VERSION_CODES.S)return;
         // Foreground and outline stay opaque. Use the system's bounded, rounded background blur.
-        int fill=enabled?(theme.chrome&0x00FFFFFF)|(DesignSystem.COMPACT_GLASS_OPACITY<<24):theme.chrome;
+        // The studio look is solid: text showing through a sheet only makes both harder to read.
+        enabled&=!theme.expressive;
+        int fill=enabled?(theme.sheet&0x00FFFFFF)|(DesignSystem.COMPACT_GLASS_OPACITY<<24):theme.sheet;
         floatingFrame.setColor(fill);
         window.setBackgroundBlurRadius(enabled?Math.min(dp(14),56):0);
     }
@@ -159,7 +161,7 @@ final class AppSheet extends Dialog {
         button.setMinHeight(dp(DesignSystem.TOUCH_MIN_DP));button.setMinimumHeight(dp(DesignSystem.TOUCH_MIN_DP));
         button.setPaddingRelative(dp(10),dp(7),dp(10),dp(7));button.setGravity(Gravity.CENTER);
         button.setStateListAnimator(null);
-        int fill=primary?(destructive?0xFFBD3046:theme.keyActionFill()):Color.TRANSPARENT;
+        int fill=primary?(destructive?0xFFBD3046:theme.keyActionFill()):theme.expressive?theme.container:Color.TRANSPARENT;
         int ink=primary?(destructive?Color.WHITE:theme.keyActionInk()):theme.ink;
         int[] disabled={-android.R.attr.state_enabled};
         int radius=dp(DesignSystem.ACTION_RADIUS_DP);
@@ -182,5 +184,5 @@ final class AppSheet extends Dialog {
         if(reader){window.setLayout(-1,-1);return;}
         int width=Math.min(getContext().getResources().getDisplayMetrics().widthPixels-dp(24),dp(560));window.setLayout(width,-2);WindowManager.LayoutParams layout=window.getAttributes();layout.y=dp(12);window.setAttributes(layout);}}
     int dp(float value){return Math.round(value*getContext().getResources().getDisplayMetrics().density);}
-    static GradientDrawable shape(int color,float radius){GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(radius);return shape;}
+    static GradientDrawable shape(int color,float radius){GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(ExpressivePalette.corner(radius));return shape;}
 }

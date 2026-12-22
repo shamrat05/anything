@@ -51,23 +51,23 @@ import java.util.function.Consumer;
 /** Read-only shared scan, with a separate confirmed action for generated thumbnails. */
 final class CleanerSheet {
     enum Mode {
-        DUPLICATES(R.string.cleaner_mode_duplicates,R.drawable.ic_copy,
+        DUPLICATES(R.string.cleaner_mode_duplicates,R.drawable.ic_duplicate_finder,
                 R.string.cleaner_mode_duplicates_hint),
-        THUMBNAILS(R.string.cleaner_mode_thumbnails,R.drawable.ic_photo,
+        THUMBNAILS(R.string.cleaner_mode_thumbnails,R.drawable.ic_storage_drawer_grid,
                 R.string.cleaner_mode_thumbnails_hint),
         TEMP_CACHE(R.string.cleaner_mode_temp_cache,R.drawable.ic_cleaner,
                 R.string.cleaner_mode_temp_cache_hint),
-        DOWNLOADS(R.string.cleaner_mode_downloads,R.drawable.ic_folder,
+        DOWNLOADS(R.string.cleaner_mode_downloads,R.drawable.ic_download,
                 R.string.cleaner_mode_downloads_hint),
-        LARGE(R.string.cleaner_mode_large,R.drawable.ic_folder,
+        LARGE(R.string.cleaner_mode_large,R.drawable.ic_widget_storage,
                 R.string.cleaner_mode_large_hint),
         SCREENSHOTS(R.string.cleaner_mode_screenshots,R.drawable.ic_photo,
                 R.string.cleaner_mode_screenshots_hint),
-        BACKUPS(R.string.cleaner_mode_backups,R.drawable.ic_document,
+        BACKUPS(R.string.cleaner_mode_backups,R.drawable.ic_history,
                 R.string.cleaner_mode_backups_hint),
         ARCHIVES(R.string.cleaner_mode_archives,R.drawable.ic_archive,
                 R.string.cleaner_mode_archives_hint),
-        SOCIAL(R.string.cleaner_mode_social,R.drawable.ic_photo,
+        SOCIAL(R.string.cleaner_mode_social,R.drawable.ic_message,
                 R.string.cleaner_mode_social_hint),
         CUSTOM(R.string.cleaner_mode_custom,R.drawable.ic_subtype,
                 R.string.cleaner_mode_custom_hint);
@@ -167,9 +167,125 @@ final class CleanerSheet {
                            PreviewLaunch preview) {
         CleanerSheet panel=new CleanerSheet(activity,index,sharedVolumes,scanner,dismissed,reveal,
                 firstMode==Mode.DUPLICATES);
-        panel.preview=preview;panel.select(firstMode);
+        panel.preview=preview;panel.begin(firstMode);
         return panel.sheet;
     }
+
+    private void begin(Mode first){
+        if(scanner==null||roots.isEmpty()){select(first);return;}
+        if(!duplicateEntryPoint&&first==Mode.TEMP_CACHE){mode=first;showOverview();return;}
+        select(first);
+        if(!hasSavedReview&&first!=Mode.CUSTOM)sheet.content.post(()->{if(!closed&&!scanning&&!hasResults)startScan();});
+    }
+
+    private CleanerOverview overview;
+    private boolean overviewing;
+    private volatile int overviewRun;
+    private Future<?> overviewTask;
+    /** Unfiltered lists from the overview, so opening a category shows them at once. */
+    private final Map<Mode,Result> ready=new java.util.EnumMap<>(Mode.class);
+
+    private void showOverview(){
+        if(overview==null){
+            overview=new CleanerOverview(activity,sheet,this::openMode,this::refreshAll,this::openStorageSettings);
+            sheet.content.addView(overview,sheet.content.indexOfChild(files),new LinearLayout.LayoutParams(-1,0,1));
+        }
+        revision++;scanning=false;
+        if(task!=null){task.cancel(true);task=null;}
+        live.hide();
+        scope=null;excluded=Collections.emptyList();extensions="";age=0;size=0;
+        invalidate("");
+        overviewing=true;
+        overview.setVisibility(View.VISIBLE);files.setVisibility(View.GONE);controls.setVisibility(View.GONE);
+        overview.showSpace();
+        for(Map.Entry<Mode,Result> item:ready.entrySet())present(item.getKey(),item.getValue());
+        updateChoices();
+        sheet.actions.setVisibility(View.GONE);
+        checkAll();
+    }
+
+    private void leaveOverview(){
+        if(!overviewing)return;
+        overviewing=false;
+        overview.setVisibility(View.GONE);files.setVisibility(View.VISIBLE);controls.setVisibility(View.VISIBLE);
+    }
+
+    private void openMode(Mode next){
+        if(closed||deleting)return;
+        // A list being prepared by the overview is superseded by the one that was asked for.
+        overviewRun++;if(overviewTask!=null)overviewTask.cancel(true);overview.busy(false);
+        leaveOverview();
+        mode=next;resultSort=next==Mode.LARGE?SORT_LARGEST:SORT_SCAN_ORDER;
+        invalidate("");updateChoices();
+        Result known=ready.get(next);
+        if(known!=null){scanning=true;finish(++revision,known,null,Collections.emptyMap());}
+        else startScan();
+        files.setAlpha(0);files.setTranslationY(dp(18));
+        files.animate().alpha(1).translationY(0).setDuration(180).start();
+    }
+
+    private void present(Mode which,Result result){
+        int count=0;long bytes=0;
+        for(Row row:result.rows)if(which==Mode.DUPLICATES?!row.suggestedKeep&&row.member!=null&&!row.member.protectedCopy
+                &&row.member.evidence.linkCount==1:which!=Mode.TEMP_CACHE||row.suggestedReview){count++;bytes=DuplicateReview.add(bytes,row.entry.size);}
+        overview.found(which,count,bytes,result.limited);
+    }
+
+    /** Brings the index up to date with the storage first. The sizes on screen stay until the new ones are in. */
+    private void refreshAll(){
+        if(closed||index==null)return;
+        if(FileIndex.hasAccess(activity))index.refresh();
+        overview.busy(true);
+        listAgainWhenIndexSettles(()->true);
+    }
+
+    private void listAgainWhenIndexSettles(BooleanSupplier needed){
+        final int run=++overviewRun;
+        overviewTask=worker.submit(()->{
+            long limit=android.os.SystemClock.elapsedRealtime()+60_000;
+            while(!closed&&overviewRun==run&&(index.hasPendingWork()||index.getState().scanning)
+                    &&android.os.SystemClock.elapsedRealtime()<limit)
+                android.os.SystemClock.sleep(40);
+            ui.post(()->{
+                if(closed||overviewRun!=run)return;
+                if(needed.getAsBoolean())ready.clear();
+                checkAll();
+            });
+        });
+    }
+
+    /** Fills in every category that is not listed yet, straight from the index. */
+    private void checkAll(){
+        if(closed||scanner==null||roots.isEmpty())return;
+        final int run=++overviewRun;
+        java.util.Set<Mode> known=java.util.EnumSet.noneOf(Mode.class);known.addAll(ready.keySet());
+        if(known.size()==CleanerOverview.ORDER.length){overview.busy(false);return;}
+        overview.busy(true);
+        overviewTask=worker.submit(()->{
+            BooleanSupplier cancelled=()->closed||overviewRun!=run||Thread.currentThread().isInterrupted();
+            for(Mode next:CleanerOverview.ORDER){
+                if(known.contains(next))continue;
+                if(cancelled.getAsBoolean())return;
+                ui.post(()->{if(!closed&&overviewRun==run)overview.checking(next);});
+                Result result;
+                try{result=scanner.scan(new Request(null,next,0,0,"",Collections.emptyList(),roots.keySet()),cancelled,(phase,count)->{});}
+                catch(Exception|OutOfMemoryError unavailable){break;}
+                ui.post(()->{if(closed||overviewRun!=run)return;ready.put(next,result);present(next,result);});
+            }
+            ui.post(()->{
+                if(closed||overviewRun!=run)return;
+                overview.busy(false);
+                // Opened while the index was still catching up: list once more, only if that changed anything.
+                if(caughtUp||index==null)return;
+                caughtUp=true;
+                if(index.hasPendingWork()||index.getState().scanning){
+                    final List<FileEntry> before=index.getState().entries;
+                    listAgainWhenIndexSettles(()->index.getState().entries!=before);
+                }
+            });
+        });
+    }
+    private boolean caughtUp;
 
     private static final long DAY=24L*60*60*1000;
     private static final long MIB=1024L*1024;
@@ -187,7 +303,8 @@ final class CleanerSheet {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ScheduledThreadPoolExecutor worker=new ScheduledThreadPoolExecutor(1,r->new Thread(r,"cleaner-review"));
     private final TextView scopeLabel, status;
-    private final Button scanType, run, selectExtras, clearExtras;
+    private final Button scanType, run, selectExtras, removeSelected;
+    private final ImageButton clearExtras;
     private final ImageButton pick, configure, reviewOptions, resultSearchToggle;
     private final boolean duplicateEntryPoint;
     private final java.util.LinkedHashSet<String> selectedFiles=new java.util.LinkedHashSet<>();
@@ -198,18 +315,22 @@ final class CleanerSheet {
     private int resultView,resultSort;
     private boolean hasResults,hasIndexedResults,hasSavedReview,savedBusy,deleting;
     private FileOperationService.Listener deletionListener;
-    private final LinearLayout resultControls;
+    private final LinearLayout resultControls,controls;
+    private final LivePreview live;
+    private final java.util.concurrent.ExecutorService previews=java.util.concurrent.Executors.newSingleThreadExecutor(r->new Thread(r,"cleaner-preview"));
     private EditText resultSearch;
     private boolean resultSearchExpanded;
-    private final Button shownSelection;
+    private final ImageButton shownSelection;
     private boolean onlySelected;
     private String resultQuery="";
     private final Runnable resultFilter=()->{
         if(!this.closed&&resultSearch!=null)applyResultFilter();
     };
     private final TextView selectionStatus;
-    private final DesignSystem.ActionFooter duplicateFooter;
-    private final LinearLayout duplicateActions;
+    private final LinearLayout foot;
+    private final ImageButton viewToggle;
+    private final FileTypeTabs types;
+    private int typeFilter=FileTypeTabs.ALL,columns=3;
     final DuplicateReview duplicateReview=new DuplicateReview();
     private final ProgressBar spinner;
     private final EdgeFastScroll.List files;
@@ -252,9 +373,10 @@ final class CleanerSheet {
         reviewOptions=toolIcon(R.drawable.ic_options,activity.getString(R.string.cleaner_review_options),this::chooseReviewOptions);
         sheet.headerAction(reviewOptions);
         sheet.setBackNavigation(()->{
-            if(!resultSearchExpanded)return false;
-            closeResultSearch();
-            return true;
+            if(resultSearchExpanded){closeResultSearch();return true;}
+            if(closeLive())return true;
+            if(overview!=null&&!overviewing&&!deleting){showOverview();return true;}
+            return false;
         });
         worker.setRemoveOnCancelPolicy(true);
         worker.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
@@ -263,20 +385,20 @@ final class CleanerSheet {
             if(dismissed!=null)dismissed.accept(sheet);
         });
 
-        LinearLayout controls=new LinearLayout(activity);
+        controls=new LinearLayout(activity);
         controls.setGravity(Gravity.CENTER_VERTICAL);
-        controls.setPadding(dp(4),0,dp(4),0);
-        controls.setBackground(AppSheet.shape(sheet.theme.chrome,dp(13)));
         scanType=button(activity.getString(mode.label),mode.icon,this::chooseScanType);
-        scanType.setSingleLine();scanType.setEllipsize(TextUtils.TruncateAt.END);
+        scanType.setMaxLines(2);scanType.setEllipsize(TextUtils.TruncateAt.END);
         scanType.setContentDescription(activity.getString(R.string.cleaner_sheet_scan_type, activity.getString(mode.label)));
-        controls.addView(scanType,new LinearLayout.LayoutParams(0,dp(48),1));
+        controls.addView(scanType,new LinearLayout.LayoutParams(0,dp(54),1));
         pick=toolIcon(R.drawable.ic_folder,activity.getString(R.string.cleaner_choose_storage_or_folder),this::chooseScope);
         controls.addView(pick);
-        configure=toolIcon(R.drawable.ic_sort,activity.getString(R.string.cleaner_filter_options),this::chooseFilters);
+        configure=toolIcon(R.drawable.ic_subtype,activity.getString(R.string.cleaner_filter_options),this::chooseFilters);
         controls.addView(configure);
-        if(!duplicateFinder)
-            controls.addView(toolIcon(R.drawable.ic_cleaner,activity.getString(R.string.cleaner_anything_s_thumbnail_cache),this::reviewCache));
+        controls.addView(toolIcon(R.drawable.ic_sort,activity.getString(R.string.cleaner_sheet_sort_results),()->chooseResultOrder(false)));
+        viewToggle=toolIcon(R.drawable.ic_storage_drawer_grid,activity.getString(R.string.cleaner_view_grid),
+                ()->zoomTo(resultView==2?1:2+4-columns,null));
+        controls.addView(viewToggle);
         sheet.content.addView(controls,new LinearLayout.LayoutParams(-1,-2));
 
         scopeLabel=sheet.text("",12,sheet.theme.muted);
@@ -321,43 +443,74 @@ final class CleanerSheet {
             public void afterTextChanged(android.text.Editable editable){}
         });
         resultControls.addView(resultSearch,new LinearLayout.LayoutParams(-1,dp(48)));
-        shownSelection=button(activity.getString(R.string.cleaner_sheet_show_selected),R.drawable.ic_select,this::toggleSelectedOnly);
-        shownSelection.setVisibility(View.GONE);
         sheet.content.addView(resultControls,new LinearLayout.LayoutParams(-1,-2));
-        duplicateActions=new LinearLayout(activity);duplicateActions.setOrientation(LinearLayout.VERTICAL);
-        duplicateActions.setPadding(dp(4),0,dp(4),dp(3));
-        duplicateFooter=new DesignSystem.ActionFooter(activity,sheet.theme);
-        selectionStatus=duplicateFooter.summary;
-        duplicateFooter.primary.setText(R.string.cleaner_review_cleanup);
-        duplicateFooter.primary.setOnClickListener(v->{
+        types=new FileTypeTabs(activity,sheet.theme,type->{
+            typeFilter=type;types().show(type);rebuildDisplay();updateDuplicateChoices();files().setSelection(0);
+        });
+        sheet.content.addView(types,new LinearLayout.LayoutParams(-1,-2));
+        // Everything that acts on a selection sits together at the bottom, under the thumb.
+        foot=new LinearLayout(activity);foot.setOrientation(LinearLayout.VERTICAL);
+        foot.setPadding(dp(4),dp(4),dp(4),dp(6));
+        selectionStatus=sheet.text("",13,sheet.theme.muted);
+        selectionStatus.setPaddingRelative(dp(8),dp(2),dp(8),dp(6));
+        selectionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        foot.addView(selectionStatus,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout buttons=new LinearLayout(activity);buttons.setGravity(Gravity.CENTER_VERTICAL);
+        clearExtras=toolIcon(R.drawable.ic_close,activity.getString(R.string.cleaner_sheet_clear_selection),()->{
+            duplicateReview.clear();selectedFiles.clear();duplicateChoicesChanged();
+        });
+        buttons.addView(clearExtras);
+        shownSelection=toolIcon(R.drawable.ic_select,activity.getString(R.string.cleaner_sheet_show_selected),this::toggleSelectedOnly);
+        buttons.addView(shownSelection);
+        selectExtras=DesignSystem.action(activity,sheet.theme,false);
+        selectExtras.setText(R.string.cleaner_smart_select);selectExtras.setSingleLine();
+        selectExtras.setOnClickListener(v->showSmartSelect());
+        buttons.addView(selectExtras,new LinearLayout.LayoutParams(0,dp(50),1));
+        removeSelected=DesignSystem.action(activity,sheet.theme,true);
+        removeSelected.setSingleLine();
+        removeSelected.setOnClickListener(v->{
             if(mode==Mode.DUPLICATES)reviewDuplicateSelection();
             else reviewOrdinarySelection(selectedOrdinary());
         });
-        duplicateFooter.setVisibility(View.GONE);
-        sheet.fixedFooter(duplicateFooter);
-        LinearLayout buttons=new LinearLayout(activity);
-        selectExtras=button(activity.getString(R.string.cleaner_sheet_select_extras),R.drawable.ic_select,()->{
-            if(resultQuery.isEmpty())duplicateReview.selectExtras();
-            else duplicateReview.selectExtras(member->matchesResult(member.entry));
-            duplicateChoicesChanged();
-        });
-        clearExtras=button(activity.getString(R.string.cleaner_sheet_clear_selection),R.drawable.ic_close,()->{
-            duplicateReview.clear();selectedFiles.clear();duplicateChoicesChanged();
-        });
-        for(Button compact:new Button[]{selectExtras,shownSelection,clearExtras}){
-            compact.setGravity(Gravity.CENTER);
-            compact.setCompoundDrawablesRelative(null,null,null,null);
-            compact.setMaxLines(2);
-            compact.setPaddingRelative(dp(3),0,dp(3),0);
-            buttons.addView(compact,new LinearLayout.LayoutParams(0,-2,1));
-        }
-        duplicateActions.addView(buttons,new LinearLayout.LayoutParams(-1,-2));
-        duplicateActions.setVisibility(View.GONE);
-        sheet.content.addView(duplicateActions,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams removing=new LinearLayout.LayoutParams(0,dp(50),1);removing.setMarginStart(dp(8));
+        buttons.addView(removeSelected,removing);
+        foot.addView(buttons,new LinearLayout.LayoutParams(-1,-2));
+        foot.setVisibility(View.GONE);
+        sheet.fixedFooter(foot);
 
         spinner=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);
         spinner.setIndeterminate(true);spinner.setVisibility(View.GONE);
         sheet.content.addView(spinner,new LinearLayout.LayoutParams(-1,dp(3)));
+
+        live=new LivePreview(activity,sheet.theme,previews,thumbnails,new LivePreview.Host(){
+            @Override public FileEntry beside(FileEntry entry,int direction){
+                List<Row> order=shownRows();
+                for(int i=0;i<order.size();i++)if(order.get(i).entry==entry){
+                    int next=i+direction;return next<0||next>=order.size()?null:order.get(next).entry;
+                }
+                return null;
+            }
+            @Override public boolean selectable(FileEntry entry){
+                Row row=rowOf(entry);
+                return !deleting&&row!=null&&(row.review!=null?row.review.eligible(row.member):canRemove(row));
+            }
+            @Override public boolean selected(FileEntry entry){Row row=rowOf(entry);return row!=null&&isMarked(row);}
+            @Override public void select(FileEntry entry){Row row=rowOf(entry);if(row!=null)toggleReviewSelection(row);}
+            @Override public void shown(FileEntry entry){
+                for(int i=0;i<display.size();i++){
+                    Object item=display.get(i);
+                    if(holds(item,entry)){
+                        if(i<=files.getFirstVisiblePosition()||i>=files.getLastVisiblePosition())files.setSelectionFromTop(i,dp(40));
+                        break;
+                    }
+                }
+                adapter.notifyDataSetChanged();
+            }
+            @Override public void open(FileEntry entry){Row row=rowOf(entry);if(row!=null)openPreview(row,null);}
+            @Override public boolean root(){return false;}
+        });
+        LinearLayout.LayoutParams dock=new LinearLayout.LayoutParams(-1,-2);dock.bottomMargin=dp(6);
+        sheet.content.addView(live,dock);
 
         files=new EdgeFastScroll.List(activity);
         GroupedSurface.list(files,sheet.theme);files.setAdapter(adapter);
@@ -372,12 +525,22 @@ final class CleanerSheet {
         files.labels=position->{
             if(position<0||position>=display.size())return "";
             Object item=display.get(position);
-            return item instanceof Row?((Row)item).entry.name:item instanceof GridRow?((GridRow)item).first.entry.name
+            return item instanceof Row?((Row)item).entry.name:item instanceof GridRow?((GridRow)item).rows.get(0).entry.name
                     :scanText(((DuplicateReview.Group)item).label);
         };
         files.setOnItemClickListener((parent,view,position,rowId)->{
             Object item=display.get(position);
-            if(item instanceof Row)review((Row)item);else if(item instanceof DuplicateReview.Group)reviewGroup((DuplicateReview.Group)item);
+            if(item instanceof Row)look((Row)item);else if(item instanceof DuplicateReview.Group)toggleExtras((DuplicateReview.Group)item);
+        });
+        enablePinch();
+        int step=Math.max(0,Math.min(4,activity.getSharedPreferences("ui",0).getInt(VIEW_PREFERENCE,1)));
+        resultView=step==0?1:step==1?0:2;if(step>1)columns=6-step;
+        updateViewToggle();
+        files.setOnItemLongClickListener((parent,view,position,rowId)->{
+            Object item=display.get(position);
+            if(item instanceof DuplicateReview.Group){reviewGroup((DuplicateReview.Group)item);return true;}
+            if(!(item instanceof Row))return false;
+            review((Row)item);return true;
         });
         sheet.content.addView(files,new LinearLayout.LayoutParams(-1,0,1));
 
@@ -387,7 +550,7 @@ final class CleanerSheet {
         run.setPaddingRelative(dp(16),dp(4),dp(16),dp(4));
         run.setOnClickListener(v->{
             if(scanning)cancelScan(activity.getString(R.string.cleaner_scan_canceled_no_files_changed));
-            else startScan();
+            else startScan(null,hasIndexedResults);
         });
         updateChoices();
         setStatus(readyMessage());
@@ -399,13 +562,12 @@ final class CleanerSheet {
         secondary=options;
         options.setOnDismissListener(ignored->{if(secondary==options)secondary=null;});
         if(hasResults){
-            menuOption(options,CleanerSheet.this.activity.getString(R.string.cleaner_sheet_view, RESULT_VIEWS[resultView]),()->chooseResultOrder(true));
-            menuOption(options,CleanerSheet.this.activity.getString(R.string.cleaner_sheet_sort, RESULT_SORTS[selectedResultSort()]),()->chooseResultOrder(false));
             if(hasIndexedResults)menuOption(options,activity.getString(R.string.cleaner_rescan_storage),
                     ()->startScan(null,true));
             menuOption(options,CleanerSheet.this.activity.getString(R.string.cleaner_sheet_save_review),this::saveReview);
         }
         if(hasSavedReview)menuOption(options,CleanerSheet.this.activity.getString(R.string.cleaner_sheet_resume_saved_review),this::resumeReview);
+        if(!duplicateEntryPoint)menuOption(options,activity.getString(R.string.cleaner_anything_s_thumbnail_cache),this::reviewCache);
         options.action(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_done),false,false,null);
         options.show();
     }
@@ -425,13 +587,16 @@ final class CleanerSheet {
         String[] labels=layout?RESULT_VIEWS:RESULT_SORTS;
         for(int i=!layout&&mode==Mode.LARGE?1:0;i<labels.length;i++){
             int next=i;
-            Button option=button(labels[i],R.drawable.ic_options,()->{
+            boolean current=i==(layout?resultView:selectedResultSort());
+            Button option=button(labels[i],R.drawable.ic_check,()->{
                 if(layout)resultView=next;
                 else resultSort=next;
                 rebuildDisplay();files.setSelection(0);options.dismiss();if(secondary==options)secondary=null;
             });
-            option.setSelected(i==(layout?resultView:selectedResultSort()));
-            option.setContentDescription(labels[i]+(option.isSelected()?", current":""));
+            option.setSelected(current);
+            // Only the order in use carries the tick; the others keep its space so the names line up.
+            for(android.graphics.drawable.Drawable icon:option.getCompoundDrawablesRelative())if(icon!=null)icon.mutate().setAlpha(current?255:0);
+            option.setContentDescription(labels[i]+(current?", current":""));
             options.content.addView(option,new LinearLayout.LayoutParams(-1,-2));
         }
         options.action(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_done),false,false,null);
@@ -585,7 +750,7 @@ final class CleanerSheet {
         }else{
             String path=row.entry.path();
             if(!selectedFiles.remove(path)){
-                if(selectedFiles.size()==CleanerReviewState.MAX_MARKS){setStatus(CleanerSheet.this.activity.getResources().getQuantityString(R.plurals.cleaner_sheet_select_up_to_files_at_a_time, CleanerReviewState.MAX_MARKS, CleanerReviewState.MAX_MARKS));return;}
+                if(selectedFiles.size()==FileClipboard.MAX_ITEMS){setStatus(CleanerSheet.this.activity.getResources().getQuantityString(R.plurals.cleaner_sheet_select_up_to_files_at_a_time, FileClipboard.MAX_ITEMS, FileClipboard.MAX_ITEMS));return;}
                 selectedFiles.add(path);
             }
             duplicateChoicesChanged();
@@ -594,53 +759,94 @@ final class CleanerSheet {
 
     private String deletionReceipt="";
     private void reviewOrdinarySelection(List<Row> selection){
-        if(closed||scanning||deleting||secondary!=null||selection.isEmpty()
-                ||selection.size()>CleanerReviewState.MAX_MARKS||FileOperationService.getState().running)return;
+        if(closed||scanning||deleting||selection.isEmpty()||selection.size()>FileClipboard.MAX_ITEMS)return;
+        java.util.Set<Row> current=new java.util.HashSet<>(rows);
+        List<FileEntry> entries=new ArrayList<>(selection.size());
+        for(Row row:selection){if(!current.contains(row)||!canRemove(row))return;entries.add(row.entry);}
+        confirmDeletion(entries,null);
+    }
+
+    /** With keepers given, a copy is only removed while the copy it is matched with is still unchanged. */
+    private void confirmDeletion(List<FileEntry> entries,List<DuplicateFinder.Member> keepers){
+        if(closed||scanning||deleting||secondary!=null||entries.isEmpty()||FileOperationService.getState().running)return;
         if(android.os.Build.VERSION.SDK_INT<=29&&activity.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 !=android.content.pm.PackageManager.PERMISSION_GRANTED){
-            setStatus(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_allow_storage_changes_then_review_deletion_again));
+            setStatus(activity.getString(R.string.cleaner_sheet_allow_storage_changes_then_review_deletion_again));
             activity.requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},33);return;
         }
-        List<FileEntry> entries=new ArrayList<>(selection.size());
-        for(Row row:selection){if(!rows.contains(row)||!canRemove(row))return;entries.add(row.entry);}
-        AppSheet confirm=new AppSheet(activity,CleanerSheet.this.activity.getString(R.string.cleaner_sheet_delete, fileCount(entries.size())));
+        AppSheet confirm=new AppSheet(activity,activity.getString(R.string.cleaner_sheet_delete, fileCount(entries.size())));
         secondary=confirm;
         java.util.concurrent.atomic.AtomicReference<Future<?>> pending=new java.util.concurrent.atomic.AtomicReference<>();
         confirm.setOnDismissListener(ignored->{
             if(secondary==confirm)secondary=null;
             Future<?> check=pending.getAndSet(null);if(check!=null)check.cancel(true);
         });
+        long bytes=0;boolean sensitive=false;
+        for(FileEntry entry:entries){bytes=DuplicateReview.add(bytes,entry.size);sensitive|=CleanerRemoval.sensitive(mode,entry);}
+        confirm.content.addView(confirm.text(estimate(bytes),22,confirm.theme.ink));
         for(int i=0;i<Math.min(entries.size(),5);i++){
-            TextView path=confirm.text(ZipDirectory.safeLabel(entries.get(i).path()),13,confirm.theme.ink);
-            path.setTextIsSelectable(true);confirm.content.addView(path);
+            TextView name=confirm.text(ZipDirectory.safeLabel(entries.get(i).name),15,confirm.theme.ink);
+            name.setPadding(0,dp(8),0,0);name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            confirm.content.addView(name);
+            confirm.content.addView(confirm.text(ZipDirectory.safeLabel(placeOf(entries.get(i).parent)),13,confirm.theme.muted));
         }
-        if(entries.size()>5)confirm.content.addView(confirm.text(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_more, number(entries.size()-5)),13,confirm.theme.muted));
-        TextView notice=confirm.text(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_checking_files),13,confirm.theme.muted);
+        if(entries.size()>5)confirm.content.addView(confirm.text(activity.getString(R.string.cleaner_sheet_more, number(entries.size()-5)),13,confirm.theme.muted));
+        if(sensitive)confirm.content.addView(confirm.text(activity.getString(R.string.cleaner_sensitive_note),14,confirm.theme.ink));
+        TextView notice=confirm.text(activity.getString(R.string.cleaner_sheet_checking_files),13,confirm.theme.muted);
+        notice.setPadding(0,dp(12),0,dp(4));
         notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        if(keepers!=null)confirm.content.addView(confirm.text(activity.getString(R.string.cleaner_copy_originals),13,confirm.theme.muted));
         confirm.content.addView(notice);
-        confirm.action(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_cancel),false,false,null);
-        Button remove=confirm.action(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_delete_permanently),true,true,null);
+        confirm.action(activity.getString(R.string.cleaner_sheet_cancel),false,false,null);
+        Button remove=confirm.action(activity.getString(R.string.cleaner_sheet_delete_permanently),true,true,null);
         remove.setEnabled(false);
         int generation=revision;String folder=scope;List<String> exclusions=excluded;
         confirm.show();
         pending.set(worker.submit(()->{
-            FileClipboard.Snapshot prepared=null;
-            try{prepared=CleanerRemoval.prepare(activity,entries,roots.keySet(),folder,exclusions);}catch(Exception stale){}
-            FileClipboard.Snapshot verified=prepared;
+            CleanerRemoval.Prepared prepared=null;
+            try{
+                List<FileEntry> wanted=entries;
+                if(keepers!=null){
+                    wanted=new ArrayList<>();Map<DuplicateFinder.Member,Boolean> kept=new java.util.HashMap<>();
+                    for(int i=0;i<entries.size();i++){
+                        DuplicateFinder.Member keeper=keepers.get(i);Boolean safe=kept.get(keeper);
+                        if(safe==null){
+                            try{CleanerPreviewAccess.check(keeper.entry,keeper,roots.keySet(),null,Collections.emptyList());safe=true;}
+                            catch(Exception changed){safe=false;}
+                            kept.put(keeper,safe);
+                        }
+                        if(safe)wanted.add(entries.get(i));
+                    }
+                }
+                CleanerRemoval.Prepared checked=CleanerRemoval.prepare(activity,wanted,roots.keySet(),folder,exclusions);
+                prepared=new CleanerRemoval.Prepared(checked.snapshot,checked.skipped+entries.size()-wanted.size());
+            }catch(Exception stale){/* Shown below. */}
+            CleanerRemoval.Prepared verified=prepared;
             ui.post(()->{
                 if(closed||revision!=generation||secondary!=confirm)return;
-                notice.setText(verified==null?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_a_file_changed_or_is_unavailable_scan_again)
-                        :CleanerSheet.this.activity.getString(R.string.cleaner_sheet_these_files_will_be_permanently_deleted_not_moved));
-                if(verified==null)return;
+                if(verified==null||verified.snapshot==null){
+                    notice.setText(R.string.cleaner_sheet_a_file_changed_or_is_unavailable_scan_again);return;
+                }
+                String warning=activity.getString(R.string.cleaner_sheet_these_files_will_be_permanently_deleted_not_moved);
+                notice.setText(verified.skipped==0?warning
+                        :activity.getString(R.string.cleaner_skipped_changed,fileCount(verified.skipped))+" "+warning);
                 remove.setEnabled(true);
                 remove.setOnClickListener(view->{
                     if(closed||revision!=generation||secondary!=confirm||deleting)return;
                     try{
-                        FileOperationService.delete(activity,verified);
+                        java.util.Set<String> going=new java.util.HashSet<>();
+                        for(int i=0;i<verified.snapshot.entries.length();i++)
+                            going.add(verified.snapshot.entries.optJSONObject(i).optString("path"));
+                        List<Row> before=rows;
+                        FileOperationService.delete(activity,verified.snapshot,(removed,state)->{
+                            if(!closed&&revision==generation)restoreKept(before,going,removed);
+                        });
                         deleting=true;
                         trackDelete();
-                        confirm.dismiss();setStatus(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_deleting_files));updateChoices();
-                    }catch(IOException unavailable){notice.setText(FailureText.display(CleanerSheet.this.activity, unavailable.getMessage()));}
+                        // The list answers at once. Anything Android refuses to delete comes back below.
+                        removeRows(going);
+                        confirm.dismiss();setStatus(activity.getString(R.string.cleaner_sheet_deleting_files));updateChoices();
+                    }catch(IOException unavailable){notice.setText(FailureText.display(activity, unavailable.getMessage()));}
                 });
             });
         }));
@@ -648,15 +854,123 @@ final class CleanerSheet {
 
     private void trackDelete(){
         deletionListener=state->{
-            if(!deleting||state.running)return;
+            if(!deleting)return;
+            if(state.running){setStatus(state.status);return;}
             if(deletionListener!=null){FileOperationService.removeListener(deletionListener);deletionListener=null;}
             deleting=false;
-            deletionReceipt=state.error==null||state.error.isEmpty()
-                    ?activity.getResources().getQuantityString(R.plurals.cleaner_deleted_count,state.completed,number(state.completed)):state.error;
-            startScan();
-            if(!scanning){setStatus(withDeletionReceipt(""));updateChoices();}
+            boolean clean=state.error==null||state.error.isEmpty();
+            setStatus(clean?activity.getResources().getQuantityString(R.plurals.cleaner_deleted_count,state.completed,number(state.completed)):state.error);
+            TouchFeedback.play(files,clean?TouchFeedback.Cue.DONE:TouchFeedback.Cue.ERROR);
+            updateChoices();
         };
         FileOperationService.addListener(deletionListener);
+    }
+
+    /** Takes removed files out of every list in memory. Nothing is scanned or compared again. */
+    private void removeRows(java.util.Set<String> removed){
+        if(removed.isEmpty())return;
+        FileEntry shown=live.current(),next=null;
+        if(shown!=null&&removed.contains(shown.path())){
+            boolean after=false;
+            for(Row row:shownRows()){
+                if(row.entry==shown)after=true;
+                else if(!removed.contains(row.entry.path())){next=row.entry;if(after)break;}
+            }
+        }
+        duplicateReview.removed(removed);
+        List<Row> left=new ArrayList<>(rows.size());
+        for(Row row:rows)if(!removed.contains(row.entry.path())&&(row.review==null||duplicateReview.matches(row.review)))left.add(row);
+        rows=left;
+        int groups=duplicateReview.groupCount();
+        caption=rows.isEmpty()?"":mode==Mode.DUPLICATES&&groups>0?activity.getResources().getQuantityString(
+                R.plurals.cleaner_group_count,groups,number(groups),fileCount(rows.size())):fileCount(rows.size());
+        selectedFiles.removeAll(removed);
+        // Its groups name the removed copies. The rest is remembered, so listing it again is quick.
+        ready.remove(Mode.DUPLICATES);
+        for(Map.Entry<Mode,Result> item:ready.entrySet()){
+            Result old=item.getValue();List<Row> kept=new ArrayList<>(old.rows.size());
+            for(Row row:old.rows)if(!removed.contains(row.entry.path()))kept.add(row);
+            if(kept.size()!=old.rows.size())item.setValue(new Result(kept,old.duplicateGroups,old.visited,old.skipped,old.limited,old.indexed));
+        }
+        if(selectedFiles.isEmpty()&&duplicateReview.selectedCount()==0)onlySelected=false;
+        countTypes();rebuildDisplay();
+        live.removed(removed,next);
+    }
+
+    private boolean closeLive(){if(!live.isOpen())return false;live.hide();return true;}
+    private void restoreKept(List<Row> before,java.util.Set<String> requested,java.util.Set<String> removed){
+        if(removed.containsAll(requested))return;
+        if(mode==Mode.DUPLICATES){startScan();return;}
+        ready.clear();
+        List<Row> left=new ArrayList<>(before.size());
+        for(Row row:before)if(!removed.contains(row.entry.path()))left.add(row);
+        rows=left;countTypes();rebuildDisplay();updateChoices();
+    }
+
+    private List<Row> shownRows(){
+        List<Row> order=new ArrayList<>(display.size());
+        for(Object item:display){
+            if(item instanceof Row)order.add((Row)item);
+            else if(item instanceof GridRow)order.addAll(((GridRow)item).rows);
+        }
+        return order;
+    }
+    private Row rowOf(FileEntry entry){for(Row row:rows)if(row.entry==entry)return row;return null;}
+
+    /** Shows a file in place; anything that cannot be read here opens its details instead. */
+    private void look(Row row){
+        if(closed||scanning)return;
+        if(canPreview(row)){
+            hideResultKeyboard();live.show(row.entry);adapter.notifyDataSetChanged();
+            // The preview takes room from the list; the file it shows stays in sight below it.
+            files.post(()->{
+                if(closed||live.current()!=row.entry)return;
+                for(int i=0;i<display.size();i++)if(holds(display.get(i),row.entry)){
+                    if(i<=files.getFirstVisiblePosition()||i>=files.getLastVisiblePosition())files.setSelectionFromTop(i,dp(48));
+                    break;
+                }
+            });
+        }
+        else review(row);
+    }
+
+    private void showSmartSelect(){
+        if(closed||scanning||deleting||secondary!=null||rows.isEmpty())return;
+        if(duplicateReview.active()){
+            java.util.Set<String> shown=new java.util.HashSet<>();
+            for(Row row:rows)if(matchesResult(row.entry))shown.add(row.entry.path());
+            SmartSelect.Copies plan=keep->SmartSelect.copies(duplicateReview,keep,shown);
+            offer(plan.plan(SmartSelect.BEST),plan,0);
+            return;
+        }
+        List<Row> safe=new ArrayList<>();int left=0;
+        for(Row row:rows)if(row.review==null&&matchesResult(row.entry)&&canRemove(row)){
+            if(CleanerRemoval.sensitive(mode,row.entry))left++;else safe.add(row);
+        }
+        int leftOut=left,ticket=revision;
+        selectExtras.setEnabled(false);
+        worker.execute(()->{
+            List<SmartSelect.Reason> found=SmartSelect.files(activity,mode,safe);
+            ui.post(()->{
+                if(closed)return;
+                selectExtras.setEnabled(!deleting);
+                if(revision==ticket&&secondary==null)offer(found,null,leftOut);
+            });
+        });
+    }
+
+    private void offer(List<SmartSelect.Reason> found,SmartSelect.Copies copies,int leftOut){
+        if(found.isEmpty()){setStatus(activity.getString(R.string.cleaner_smart_none));TouchFeedback.play(files,TouchFeedback.Cue.CANCEL);return;}
+        AppSheet choices=SmartSelect.show(activity,found,copies,leftOut,
+                copies==null?FileClipboard.MAX_ITEMS:DuplicateCleanupPreflight.MAX_PAIRS,(paths,keep)->{
+            secondary=null;
+            if(copies==null){selectedFiles.clear();selectedFiles.addAll(paths);}
+            else duplicateReview.keepFirst(keep,member->paths.contains(member.entry.path()));
+            duplicateChoicesChanged();setStatus("");
+            TouchFeedback.play(files,TouchFeedback.Cue.READY);
+        });
+        secondary=choices;choices.setOnDismissListener(ignored->{if(secondary==choices)secondary=null;});
+        choices.show();
     }
 
     private void chooseScanType(){
@@ -857,6 +1171,7 @@ final class CleanerSheet {
     private void startScan(CleanerReviewState saved,boolean forceDirect) {
         if(scanning||deleting||closed||scanner==null||roots.isEmpty()||scope!=null&&!allowedScope(roots.keySet(),scope))return;
         if(mode==Mode.CUSTOM&&extensions.isEmpty()){setStatus(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_add_file_extensions_in_filters));chooseFilters();return;}
+        leaveOverview();
         final int ticket=++revision;
         final Request request=new Request(scope,mode,AGES[age],SIZES[size],extensions,excluded,roots.keySet(),forceDirect);
         scanning=true;
@@ -887,6 +1202,30 @@ final class CleanerSheet {
         });
     }
 
+    /** The folder as people know it, without the path of the storage it is on. */
+    private String placeOf(String folder){
+        for(Map.Entry<String,String> root:roots.entrySet()){
+            if(!isInside(folder,root.getKey()))continue;
+            String inside=folder.substring(root.getKey().length());
+            while(inside.startsWith("/"))inside=inside.substring(1);
+            inside=inside.replace("/"," / ");
+            if(inside.isEmpty())return root.getValue();
+            return roots.size()>1?root.getValue()+" / "+inside:inside;
+        }
+        return folder;
+    }
+
+    /** What the current list holds, shown under its name. */
+    private String caption="";
+    private CharSequence listTitle(){
+        String name=activity.getString(mode.label);
+        if(!hasResults||scanning||caption.isEmpty())return name;
+        android.text.SpannableString both=new android.text.SpannableString(name+"\n"+caption);
+        both.setSpan(new android.text.style.RelativeSizeSpan(.86f),name.length()+1,both.length(),0);
+        both.setSpan(new android.text.style.ForegroundColorSpan(sheet.theme.muted),name.length()+1,both.length(),0);
+        return both;
+    }
+
     private void finish(int ticket,Result result,CleanerReviewState saved,Map<String,CleanerReviewState.Mark> marks) {
         if(closed||!scanning||revision!=ticket)return;
         scanning=false;task=null;hasResults=true;hasIndexedResults=result.indexed;
@@ -894,7 +1233,7 @@ final class CleanerSheet {
         duplicateReview.replace(result.duplicateGroups);
         if(saved!=null)applySavedReview(saved,marks);
         updateResultSearch();
-        rebuildDisplay();
+        countTypes();rebuildDisplay();
         if(!rows.isEmpty())files.setSelection(0);
         String summary;
         boolean partial=result.skipped>0||result.limited;
@@ -903,8 +1242,7 @@ final class CleanerSheet {
             for(Row row:rows)if(row.suggestedReview){bytes=DuplicateReview.add(bytes,row.entry.size);count++;}
             summary=count==0?activity.getString(result.visited==0?R.string.cleaner_no_readable_items
                     :partial?R.string.cleaner_partial_no_likely_junk:R.string.cleaner_no_likely_junk)
-                    :number(count)+(count==1?" file":" files")
-                    +" · "+estimate(bytes);
+                    :fileCount(count)+" · "+estimate(bytes);
         }else if(mode==Mode.DUPLICATES){
             final int groups=duplicateReview.groupCount();
             summary=rows.isEmpty()?activity.getString(partial?R.string.cleaner_partial_no_duplicates
@@ -917,14 +1255,14 @@ final class CleanerSheet {
         if(mode==Mode.TEMP_CACHE&&rows.isEmpty())showReviewAlternatives(result);
         if(result.skipped>0)summary=activity.getResources().getQuantityString(R.plurals.cleaner_skipped,(int)Math.min(Integer.MAX_VALUE,result.skipped),summary,number(result.skipped));
         if(result.limited)summary=activity.getString(R.string.cleaner_early_stop,summary);
-        if(result.indexed)summary+=" · "+activity.getString(R.string.cleaner_indexed_results);
         int wanted=0;
         if(saved!=null){
             for(CleanerReviewState.Mark mark:saved.marks)if(mark.selected)wanted++;
             int restored=mode==Mode.DUPLICATES?duplicateReview.selectedCount():selectedFiles.size();
             if(wanted!=restored)summary=activity.getResources().getQuantityString(R.plurals.cleaner_changed_choice,wanted-restored,summary,number(wanted-restored));
         }
-        setStatus(withDeletionReceipt(summary));
+        caption=summary;
+        setStatus(withDeletionReceipt(""));
         updateChoices();
     }
 
@@ -980,8 +1318,8 @@ final class CleanerSheet {
     }
 
     private static final class GridRow {
-        final Row first,second;
-        GridRow(Row first,Row second){this.first=first;this.second=second;}
+        final List<Row> rows;
+        GridRow(List<Row> rows){this.rows=rows;}
     }
 
     static boolean stackLargeResultCaption(int widthDp,float fontScale){
@@ -1004,6 +1342,14 @@ final class CleanerSheet {
             default:return null;
         }
         return order.thenComparing((a,b)->a.entry.comparePath(b.entry));
+    }
+
+    /** Space per kind of file. For copies only what could go counts, not the one that stays. */
+    private void countTypes(){
+        types.clear();
+        for(Row row:rows)if((mode!=Mode.TEMP_CACHE||row.suggestedReview)&&(row.review==null||row.review.keeper()!=row.member))types.add(row.entry);
+        if(!types.has(typeFilter))typeFilter=FileTypeTabs.ALL;
+        types.show(typeFilter);
     }
 
     private void rebuildDisplay(){
@@ -1034,10 +1380,76 @@ final class CleanerSheet {
 
     private void appendRows(List<Object> target,List<Row> items){
         if(resultView!=2){target.addAll(items);return;}
-        for(int i=0;i<items.size();i+=2)target.add(new GridRow(items.get(i),i+1<items.size()?items.get(i+1):null));
+        for(int i=0;i<items.size();i+=columns)target.add(new GridRow(items.subList(i,Math.min(items.size(),i+columns))));
+    }
+    private static boolean holds(Object item,FileEntry entry){
+        if(item instanceof Row)return ((Row)item).entry==entry;
+        if(item instanceof GridRow)for(Row row:((GridRow)item).rows)if(row.entry==entry)return true;
+        return false;
+    }
+    private FileTypeTabs types(){return types;}
+    private EdgeFastScroll.List files(){return files;}
+
+    /** Steps from small to large: compact list, list, then four, three and two pictures across. */
+    private int zoom(){return resultView==1?0:resultView==0?1:6-columns;}
+    private void zoomTo(int step,FileEntry anchor){
+        if(step<0||step>4||step==zoom()||display.isEmpty())return;
+        int top=0;
+        if(anchor==null)for(int i=files.getFirstVisiblePosition();i<display.size()&&anchor==null;i++){
+            Object item=display.get(i);
+            anchor=item instanceof Row?((Row)item).entry:item instanceof GridRow?((GridRow)item).rows.get(0).entry:null;
+        }
+        for(int i=0;i<files.getChildCount();i++){
+            int position=files.getFirstVisiblePosition()+i;
+            if(anchor!=null&&position<display.size()&&holds(display.get(position),anchor))top=files.getChildAt(i).getTop();
+        }
+        boolean larger=step>zoom();
+        resultView=step==0?1:step==1?0:2;
+        if(step>1)columns=6-step;
+        activity.getSharedPreferences("ui",0).edit().putInt(VIEW_PREFERENCE,step).apply();
+        rebuildDisplay();
+        for(int i=0;i<display.size();i++)if(anchor!=null&&holds(display.get(i),anchor)){files.setSelectionFromTop(i,Math.max(0,top));break;}
+        updateViewToggle();
+        TouchFeedback.play(files,TouchFeedback.Cue.TAP);
+        files.animate().cancel();
+        files.setScaleX(larger?.94f:1.05f);files.setScaleY(larger?.94f:1.05f);files.setAlpha(.5f);
+        files.animate().scaleX(1).scaleY(1).alpha(1).setDuration(160).start();
+    }
+    private void updateViewToggle(){
+        boolean grid=resultView==2;
+        viewToggle.setImageResource(grid?R.drawable.ic_list:R.drawable.ic_storage_drawer_grid);
+        String label=activity.getString(grid?R.string.cleaner_view_list:R.string.cleaner_view_grid);
+        viewToggle.setContentDescription(label);viewToggle.setTooltipText(label);
+    }
+    private static final String VIEW_PREFERENCE="cleanerView";
+
+    private android.view.ScaleGestureDetector pinch;
+    private float pinched=1;
+    private FileEntry pinchedOn;
+    /** Two fingers belong to the zoom from the moment the second one lands. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private void enablePinch(){
+        pinch=new android.view.ScaleGestureDetector(activity,new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener(){
+            @Override public boolean onScaleBegin(android.view.ScaleGestureDetector detector){
+                pinched=1;
+                int position=files.pointToPosition((int)detector.getFocusX(),(int)detector.getFocusY());
+                Object item=position<0||position>=display.size()?null:display.get(position);
+                pinchedOn=item instanceof Row?((Row)item).entry:item instanceof GridRow?((GridRow)item).rows.get(0).entry:null;
+                return true;
+            }
+            @Override public boolean onScale(android.view.ScaleGestureDetector detector){
+                pinched*=detector.getScaleFactor();
+                if(pinched>1.25f){pinched=1;zoomTo(zoom()+1,pinchedOn);}
+                else if(pinched<.8f){pinched=1;zoomTo(zoom()-1,pinchedOn);}
+                return true;
+            }
+        });
+        pinch.setQuickScaleEnabled(false);
+        files.pinch=pinch;
     }
 
     private boolean matchesResult(FileEntry entry){
+        if(typeFilter!=FileTypeTabs.ALL&&FileTypes.category(entry)!=typeFilter)return false;
         if(resultQuery.isEmpty())return true;
         return entry.name.toLowerCase(java.util.Locale.ROOT).contains(resultQuery)
                 ||entry.parent.toLowerCase(java.util.Locale.ROOT).contains(resultQuery);
@@ -1118,12 +1530,13 @@ final class CleanerSheet {
             ui.removeCallbacks(resultFilter);
             updateResultSearch();
         }
+        typeFilter=FileTypeTabs.ALL;types.clear();types.show(typeFilter);
         duplicateReview.replace(Collections.emptyList());adapter.notifyDataSetChanged();setStatus(message);
     }
 
     private void updateChoices() {
         pick.setEnabled(!scanning&&!deleting&&!savedBusy&&!roots.isEmpty());
-        scanType.setText(activity.getString(mode.label));scanType.setSelected(true);
+        scanType.setText(listTitle());scanType.setSelected(true);
         android.graphics.drawable.Drawable glyph=activity.getDrawable(mode.icon);
         if(glyph!=null){glyph=glyph.mutate();glyph.setTint(sheet.theme.accent);glyph.setBounds(0,0,dp(17),dp(17));
             scanType.setCompoundDrawablesRelative(glyph,null,null,null);}
@@ -1143,20 +1556,26 @@ final class CleanerSheet {
         configure.setContentDescription(filterLabel);configure.setTooltipText(filterLabel);
         configure.setActivated(count>0);
         spinner.setVisibility(scanning?View.VISIBLE:View.GONE);
-        if(!scanning&&!deleting&&!hasResults&&mode==Mode.TEMP_CACHE)showReviewAlternatives(null);
+        if(overviewing)sheet.actions.setVisibility(View.GONE);
     }
 
     private void updatePrimaryAction(int selected){
-        boolean hasSelection=selected>0;
-        run.setText(scanning?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_cancel_scan):scope==null?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_scan_storage):CleanerSheet.this.activity.getString(R.string.cleaner_sheet_scan_folder));
-        run.setTooltipText(scanning?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_stop_scanning):CleanerSheet.this.activity.getString(R.string.cleaner_sheet_find_files_without_changing_them));
-        sheet.actions.setVisibility(hasSelection?View.GONE:View.VISIBLE);
+        boolean hasSelection=selected>0,listed=hasResults&&!scanning&&!rows.isEmpty();
+        run.setText(scanning?activity.getString(R.string.cleaner_sheet_cancel_scan):hasIndexedResults?activity.getString(R.string.cleaner_refresh)
+                :activity.getString(scope==null?R.string.cleaner_sheet_scan_storage:R.string.cleaner_sheet_scan_folder));
+        run.setTooltipText(activity.getString(scanning?R.string.cleaner_sheet_stop_scanning:R.string.cleaner_sheet_find_files_without_changing_them));
+        sheet.actions.setVisibility(listed?View.GONE:View.VISIBLE);
         run.setEnabled(!deleting&&!savedBusy&&(scanning||!roots.isEmpty()&&scanner!=null));
-        duplicateFooter.setVisibility(hasSelection?View.VISIBLE:View.GONE);
-        duplicateFooter.primary.setText(mode==Mode.DUPLICATES
-                ?activity.getString(R.string.cleaner_review_cleanup):CleanerSheet.this.activity.getString(R.string.cleaner_sheet_review_deletion));
-        duplicateFooter.primary.setEnabled(!deleting&&hasSelection
-                &&selected<=(mode==Mode.DUPLICATES?DuplicateCleanupPreflight.MAX_PAIRS:CleanerReviewState.MAX_MARKS));
+        foot.setVisibility(listed&&!overviewing?View.VISIBLE:View.GONE);
+        for(View view:new View[]{clearExtras,shownSelection,removeSelected,selectionStatus})view.setVisibility(hasSelection?View.VISIBLE:View.GONE);
+        clearExtras.setEnabled(!deleting);selectExtras.setEnabled(!deleting);
+        shownSelection.setActivated(onlySelected);
+        shownSelection.setImageTintList(ColorStateList.valueOf(onlySelected?sheet.theme.accent:sheet.theme.glyphInk()));
+        String shown=activity.getString(onlySelected?R.string.cleaner_sheet_show_all_matches:R.string.cleaner_sheet_show_selected);
+        shownSelection.setContentDescription(shown);shownSelection.setTooltipText(shown);
+        removeSelected.setText(activity.getString(R.string.cleaner_delete_selected,number(selected)));
+        removeSelected.setEnabled(!deleting&&hasSelection
+                &&selected<=(mode==Mode.DUPLICATES?DuplicateCleanupPreflight.MAX_PAIRS:FileClipboard.MAX_ITEMS));
     }
 
     private String readyMessage(){
@@ -1221,14 +1640,10 @@ final class CleanerSheet {
     private void updateDuplicateChoices(){
         boolean visible=mode==Mode.DUPLICATES&&!scanning&&duplicateReview.active();
         int selected=visible?duplicateReview.selectedCount():selectedFiles.size();
-        duplicateActions.setVisibility(visible||selected>0?View.VISIBLE:View.GONE);
-        selectExtras.setVisibility(visible?View.VISIBLE:View.GONE);
-        clearExtras.setEnabled(selected>0&&!deleting);
+        live.refresh();
         updatePrimaryAction(selected);
-        shownSelection.setVisibility(selected>0?View.VISIBLE:View.GONE);
         updateResultSearch();
         if(!visible){
-            shownSelection.setText(onlySelected?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_show_all_matches):CleanerSheet.this.activity.getString(R.string.cleaner_sheet_show_selected));
             long bytes=0;int hidden=0;
             for(Row row:rows)if(isMarked(row)){
                 bytes=DuplicateReview.add(bytes,row.entry.size);
@@ -1237,22 +1652,16 @@ final class CleanerSheet {
             selectionStatus.setText(selected==0?"":CleanerSheet.this.activity.getString(R.string.cleaner_sheet_selected, number(selected), estimate(bytes), (hidden==0?"":activity.getResources().getQuantityString(R.plurals.cleaner_hidden_choice,hidden,number(hidden)))));
             return;
         }
-        int extras=0,hidden=0;
+        int hidden=0;
         for(Row row:rows)if(row.review!=null){
             boolean matches=matchesResult(row.entry);
             if(row.review.isSelected(row.member)&&!matches)hidden++;
-            if(!onlySelected&&matches&&row.review.eligible(row.member)&&!row.review.isSelected(row.member))extras++;
         }
-        selectExtras.setText(resultQuery.isEmpty()?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_select_extras):CleanerSheet.this.activity.getString(R.string.cleaner_sheet_select_matching_extras));
-        selectExtras.setEnabled(extras>0);
-        clearExtras.setEnabled(selected>0);
-        shownSelection.setText(onlySelected?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_show_all_matches):CleanerSheet.this.activity.getString(R.string.cleaner_sheet_show_selected));
         if(selected==0){
             selectionStatus.setText("");
             return;
         }
-        String summary=activity.getResources().getQuantityString(R.plurals.cleaner_review_selected,
-                selected,number(selected),estimate(duplicateReview.selectedBytes()));
+        String summary=activity.getString(R.string.cleaner_sheet_selected,number(selected),estimate(duplicateReview.selectedBytes()),"");
         if(hidden>0)summary+=" "+activity.getString(R.string.cleaner_review_hidden,number(hidden));
         if(selected>DuplicateCleanupPreflight.MAX_PAIRS)
             summary+=" "+activity.getString(R.string.cleaner_review_limit,number(DuplicateCleanupPreflight.MAX_PAIRS));
@@ -1286,45 +1695,57 @@ final class CleanerSheet {
                 CleanerMediaTrash.Plan trash=CleanerMediaTrash.inspect(activity.getApplicationContext(),report,cancel);
                 ui.post(()->{
                     if(closed||secondary!=review)return;
-                    int matched=0,skipped=0;
+                    int skipped=0,listed=0;long bytes=0;
+                    List<DuplicateReview.Choice> permanent=new ArrayList<>(),matched=new ArrayList<>();
                     for(DuplicateCleanupPreflight.Check check:report.checks){
-                        if(check.status==DuplicateCleanupPreflight.Status.MATCHED_AT_CHECK)matched++;
-                        else skipped++;
-                        int summary=check.status==DuplicateCleanupPreflight.Status.MATCHED_AT_CHECK?R.string.cleaner_review_match
-                                :check.status==DuplicateCleanupPreflight.Status.STALE_OR_UNAVAILABLE?R.string.cleaner_review_changed
-                                :check.status==DuplicateCleanupPreflight.Status.CONFLICTING_SELECTION?R.string.cleaner_review_conflict:R.string.cleaner_review_read_skip;
-                        String eligiblePath=trash.eligiblePath(check.choice);
-                        TextView name=cleanerReviewText(review,ZipDirectory.safeLabel(check.choice.target.entry.name),false);
-                        name.setPadding(0,dp(DesignSystem.SPACE_LARGE_DP),0,0);
-                        if(android.os.Build.VERSION.SDK_INT>=28)name.setAccessibilityHeading(true);
-                        cleanerReviewText(review,activity.getString(summary),true);
-                        cleanerReviewText(review,activity.getString(eligiblePath==null?R.string.cleaner_review_ineligible
-                                :R.string.cleaner_review_eligible),true);
-                        cleanerReviewText(review,activity.getString(R.string.cleaner_review_selected_path,ZipDirectory.safeLabel(
-                                eligiblePath==null?check.choice.target.entry.path():eligiblePath)),true);
-                        cleanerReviewText(review,activity.getString(R.string.cleaner_review_keeper_path,ZipDirectory.safeLabel(
-                                check.choice.keeper.entry.path())),true);
+                        if(check.status!=DuplicateCleanupPreflight.Status.MATCHED_AT_CHECK){skipped++;continue;}
+                        matched.add(check.choice);
+                        bytes=DuplicateReview.add(bytes,check.choice.target.entry.size);
+                        if(!CleanerMediaTrash.available()||trash.eligiblePath(check.choice)==null)permanent.add(check.choice);
                     }
-                    String summary=activity.getString(R.string.cleaner_review_summary,number(matched),number(skipped));
-                    message.setText(report.limitReached?activity.getString(R.string.ui_pair_lines,summary,
-                            activity.getString(R.string.cleaner_review_read_limit)):summary);
-                    if(!CleanerMediaTrash.available()){
-                        cleanerReviewText(review,activity.getString(R.string.cleaner_review_old_android),true);
-                    }else if(trash.supported==0){
-                        cleanerReviewText(review,activity.getString(R.string.cleaner_review_no_eligible),true);
-                    }else{
-                        String notice=activity.getResources().getQuantityString(R.plurals.cleaner_review_trash_authorization,
-                                trash.supported,number(trash.supported),number(trash.unavailable+skipped));
-                        DesignSystem.ActionFooter footer=new DesignSystem.ActionFooter(activity,review.theme);
-                        footer.summary.setText(notice);
-                        if(activity instanceof MainActivity){
-                            footer.primary.setText(R.string.cleaner_review_move);
-                            footer.primary.setOnClickListener(view->beginDuplicateTrash(review,footer.summary,footer.primary,close,trash,canceled,verifying));
-                        }else{
-                            footer.primary.setVisibility(View.GONE);
-                        }
-                        review.fixedFooter(footer);
+                    Runnable delete=()->{
+                        review.dismiss();if(secondary==review)secondary=null;
+                        List<FileEntry> targets=new ArrayList<>();List<DuplicateFinder.Member> keepers=new ArrayList<>();
+                        for(DuplicateReview.Choice choice:permanent){targets.add(choice.target.entry);keepers.add(choice.keeper);}
+                        confirmDeletion(targets,keepers);
+                    };
+                    // With nothing for Trash and nothing to report, one confirmation is enough.
+                    if(trash.supported==0&&skipped==0&&!permanent.isEmpty()){delete.run();return;}
+                    message.setText(estimate(bytes));message.setTextSize(22);
+                    for(DuplicateReview.Choice choice:matched){
+                        if(++listed>5)break;
+                        TextView name=cleanerReviewText(review,ZipDirectory.safeLabel(choice.target.entry.name),false);
+                        name.setPadding(0,dp(10),0,0);name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                        cleanerReviewText(review,activity.getString(R.string.cleaner_copy_keeps,
+                                ZipDirectory.safeLabel(choice.keeper.entry.name),ZipDirectory.safeLabel(placeOf(choice.keeper.entry.parent))),true);
                     }
+                    if(matched.size()>5)cleanerReviewText(review,activity.getString(R.string.cleaner_review_and_more,number(matched.size()-5)),true)
+                            .setPadding(0,dp(10),0,0);
+                    if(skipped>0)cleanerReviewText(review,activity.getString(R.string.cleaner_copy_left_out,fileCount(skipped)),false)
+                            .setPadding(0,dp(12),0,0);
+                    if(report.limitReached)cleanerReviewText(review,activity.getString(R.string.cleaner_review_read_limit),true);
+                    if(matched.isEmpty()){close.setText(R.string.cleaner_review_close);return;}
+                    boolean move=trash.supported>0&&activity instanceof MainActivity;
+                    TextView note=cleanerReviewText(review,activity.getString(R.string.cleaner_copy_originals)
+                            +(move?" "+activity.getString(R.string.cleaner_copy_trash_note):""),true);
+                    note.setPadding(0,dp(12),0,dp(8));
+                    note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+                    LinearLayout choices=new LinearLayout(activity);choices.setOrientation(LinearLayout.VERTICAL);
+                    if(move){
+                        Button trashAction=DesignSystem.action(activity,review.theme,true);
+                        trashAction.setText(activity.getString(R.string.cleaner_copy_trash,fileCount(trash.supported)));
+                        trashAction.setOnClickListener(view->beginDuplicateTrash(review,note,trashAction,close,trash,canceled,verifying));
+                        choices.addView(trashAction,new LinearLayout.LayoutParams(-1,-2));
+                    }
+                    if(!permanent.isEmpty()){
+                        Button remove=DesignSystem.action(activity,review.theme,!move);
+                        remove.setText(activity.getString(R.string.cleaner_copy_delete,fileCount(permanent.size())));
+                        remove.setOnClickListener(view->delete.run());
+                        LinearLayout.LayoutParams below=new LinearLayout.LayoutParams(-1,-2);below.topMargin=move?dp(8):0;
+                        choices.addView(remove,below);
+                    }
+                    choices.setPadding(0,0,0,dp(8));
+                    review.fixedFooter(choices);
                 });
             }catch(Exception|OutOfMemoryError unavailable){ui.post(()->{
                 if(!closed&&secondary==review)message.setText(R.string.cleaner_review_failed);
@@ -1355,7 +1776,7 @@ final class CleanerSheet {
                         if(closed||secondary!=review||canceled.get())return;
                         try{
                             ((MainActivity)activity).launchCleanerTrash(request,
-                                    receipt->finishDuplicateTrash(review,message,action,close,receipt));
+                                    receipt->finishDuplicateTrash(review,message,action,close,plan.paths(),receipt));
                             close.setText(R.string.cleaner_review_close);
                             message.setText(R.string.cleaner_review_trash_requested);
                         }catch(Exception unavailable){
@@ -1391,7 +1812,7 @@ final class CleanerSheet {
     }
 
     private void finishDuplicateTrash(AppSheet review,TextView message,Button action,Button close,
-                                      CleanerMediaTrash.Receipt receipt){
+                                      java.util.Set<String> trashed,CleanerMediaTrash.Receipt receipt){
         if(closed)return;
         boolean reviewVisible=secondary==review;
         if(receipt.canceled){
@@ -1416,13 +1837,16 @@ final class CleanerSheet {
         }
         // Android owns the dispatched request. Closing our review cannot cancel it or discard its receipt.
         // Replace an in-flight pre-receipt scan rather than rendering stale selections.
+        if(!scanning&&unknown==0&&receipt.keeperChanged==0&&receipt.verified>0){
+            removeRows(trashed);setStatus(result);updateChoices();return;
+        }
         if(scanning)cancelScan(result);
         deletionReceipt=result;
         startScan();
         if(!scanning)setStatus(withDeletionReceipt(""));
     }
 
-    private String estimate(long bytes){return Formatter.formatShortFileSize(activity,bytes);}
+    private String estimate(long bytes){return MainActivity.size(bytes);}
 
     private String groupEstimate(DuplicateReview.Group group){
         if(!group.complete)return number(group.visible.size())+" of "+number(group.proof.members.size())
@@ -1431,6 +1855,17 @@ final class CleanerSheet {
         return count==0?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_no_eligible_extras_keep_at_least_one)
                 :estimate(group.possibleBytes())+" possible · keep one"
                 +(selected==0?"":" · "+number(selected)+" selected");
+    }
+
+    /** A tap on the heading picks every extra copy in the set, or lets them go again. */
+    private void toggleExtras(DuplicateReview.Group group){
+        if(closed||deleting||scanning||!duplicateReview.matches(group))return;
+        if(group.eligibleCount()==0){reviewGroup(group);return;}
+        if(group.selectedCount()>0)group.clear();
+        else for(DuplicateFinder.Member member:group.visible)
+            if(matchesResult(member.entry)&&group.eligible(member)&&!group.isSelected(member))group.toggle(member);
+        TouchFeedback.play(files,TouchFeedback.Cue.TAP);
+        duplicateChoicesChanged();
     }
 
     private void reviewGroup(DuplicateReview.Group group){
@@ -1652,6 +2087,8 @@ final class CleanerSheet {
     private void close() {
         if(closed)return;
         closed=true;revision++;
+        live.hide();previews.shutdownNow();overviewRun++;
+        if(overviewTask!=null)overviewTask.cancel(true);
         thumbnails.close();
         if(task!=null){task.cancel(true);task=null;}
         if(previewTask!=null){previewTask.cancel(true);previewTask=null;}
@@ -1665,7 +2102,7 @@ final class CleanerSheet {
     private final class Rows extends BaseAdapter {
         private void bindThumbnail(ImageView image,Row item,int edge){
             boolean previewable=item!=null&&canPreview(item);
-            image.setOnClickListener(previewable?v->openPreview(item,null):null);
+            image.setOnClickListener(previewable?v->look(item):null);
             image.setClickable(previewable);
             image.setFocusable(false);
             if(previewable){
@@ -1693,91 +2130,67 @@ final class CleanerSheet {
             if(recycled instanceof LinearLayout)row=(LinearLayout)recycled;
             else {
                 row=new LinearLayout(activity);row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(dp(60));row.setPadding(dp(6),dp(5),dp(6),dp(5));
                 ImageView icon=new ImageView(activity);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                icon.setPadding(dp(4),dp(4),dp(4),dp(4));
-                icon.setBackground(AppSheet.shape(sheet.theme.selected,dp(12)));
+                icon.setBackground(AppSheet.shape(sheet.theme.card,dp(8)));
                 icon.setClipToOutline(true);
-                row.addView(icon,new LinearLayout.LayoutParams(dp(48),dp(48)));
+                row.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));
                 LinearLayout labels=new LinearLayout(activity);labels.setOrientation(LinearLayout.VERTICAL);
-                labels.setPaddingRelative(dp(8),0,0,0);
-                LinearLayout heading=new LinearLayout(activity);
-                heading.setGravity(Gravity.CENTER_VERTICAL);
-                heading.setBaselineAligned(false);
-                TextView size=sheet.text("",13,sheet.theme.glyphInk());
-                size.setTag("cleanerFileSize");
-                size.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
-                heading.addView(size,new LinearLayout.LayoutParams(-2,-2));
-                TextView name=sheet.text("",14,sheet.theme.ink);
+                labels.setPaddingRelative(dp(12),0,dp(8),0);
+                TextView name=sheet.text("",15,sheet.theme.ink);
                 name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-                heading.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-                labels.addView(heading,new LinearLayout.LayoutParams(-1,-2));
-                for(int i=0;i<2;i++){
-                    TextView label=sheet.text("",12,sheet.theme.muted);
-                    label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.START);
-                    if(i==1)label.setTag("cleanerFilePath");
-                    labels.addView(label,new LinearLayout.LayoutParams(-1,-2));
-                }
+                labels.addView(name,new LinearLayout.LayoutParams(-1,-2));
+                TextView place=sheet.text("",12,sheet.theme.muted);
+                place.setSingleLine(true);place.setEllipsize(TextUtils.TruncateAt.START);place.setTag("cleanerFilePath");
+                place.setPadding(0,dp(2),0,0);
+                labels.addView(place,new LinearLayout.LayoutParams(-1,-2));
                 row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+                TextView size=sheet.text("",14,sheet.theme.ink);
+                size.setTag("cleanerFileSize");size.setSingleLine();
+                size.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
+                row.addView(size,new LinearLayout.LayoutParams(-2,-2));
                 CheckBox check=new CheckBox(activity);check.setFocusable(false);check.setFocusableInTouchMode(false);
                 check.setButtonTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
                         new int[]{sheet.theme.accent,sheet.theme.muted}));
                 row.addView(check,new LinearLayout.LayoutParams(dp(48),dp(48)));
-                ImageButton preview=new ImageButton(activity);
-                preview.setImageResource(R.drawable.ic_preview_focus);
-                preview.setFocusable(false);preview.setFocusableInTouchMode(false);
-                preview.setImageTintList(ColorStateList.valueOf(sheet.theme.accent));
-                preview.setPadding(dp(13),dp(13),dp(13),dp(13));
-                preview.setBackground(background(Color.TRANSPARENT));
-                row.addView(preview,new LinearLayout.LayoutParams(dp(48),dp(48)));
             }
             Row entry=(Row)item;
-            row.setMinimumHeight(dp(resultView==1?48:60));
-            row.setPadding(dp(6),dp(resultView==1?2:5),dp(6),dp(resultView==1?2:5));
+            boolean compact=resultView==1;
+            row.setMinimumHeight(dp(compact?48:62));
+            row.setPaddingRelative(dp(8),dp(compact?1:5),0,dp(compact?1:5));
             ImageView glyph=(ImageView)row.getChildAt(0);
-            bindThumbnail(glyph,entry,dp(40));
+            int edge=dp(compact?34:46);
+            if(glyph.getLayoutParams().width!=edge){glyph.getLayoutParams().width=glyph.getLayoutParams().height=edge;glyph.requestLayout();}
+            int kind=FileTypes.category(entry.entry),inset=kind==6||kind==7?0:dp(compact?7:11);
+            glyph.setPadding(inset,inset,inset,inset);
+            bindThumbnail(glyph,entry,dp(46));
             LinearLayout labels=(LinearLayout)row.getChildAt(1);
-            LinearLayout heading=(LinearLayout)labels.getChildAt(0);
-            TextView size=(TextView)heading.getChildAt(0);
-            TextView name=(TextView)heading.getChildAt(1);
-            android.content.res.Configuration config=activity.getResources().getConfiguration();
-            boolean stack=stackLargeResultCaption(config.screenWidthDp,config.fontScale);
-            heading.setOrientation(stack?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
-            heading.setGravity(stack?Gravity.START:Gravity.CENTER_VERTICAL);
-            size.setText(fileSize(entry.entry));
-            LinearLayout.LayoutParams nameLayout=new LinearLayout.LayoutParams(stack?-1:0,-2,stack?0:1);
-            nameLayout.setMarginStart(stack?0:dp(8));
-            name.setLayoutParams(nameLayout);
-            name.setText(entry.entry.name);
+            TextView name=(TextView)labels.getChildAt(0),place=(TextView)labels.getChildAt(1);
             DuplicateReview.Group group=entry.review;
             boolean eligible=group!=null?group.eligible(entry.member):canRemove(entry);
             boolean selected=eligible&&isMarked(entry);
-            String detail=entry.group==null?activity.getString(entry.suggestedReview?R.string.cleaner_junk:R.string.cleaner_review,scanText(entry.reason))
-                    :scanText(entry.group)+"  ·  "+(entry.suggestedKeep?activity.getString(R.string.cleaner_suggested_keep):activity.getString(R.string.cleaner_other_exact_copy));
-            if(group!=null)detail=duplicateCaption(entry,selected);
-            TextView purpose=(TextView)labels.getChildAt(1);
-            // The selected scan type already identifies ordinary rows. Keep the safety roles
-            // on exact-copy rows, but do not repeat generic "Review only" on every file.
-            boolean showPurpose=entry.group!=null;
-            purpose.setText(showPurpose?detail:"");
-            purpose.setVisibility(showPurpose?View.VISIBLE:View.GONE);
-            TextView location=(TextView)labels.getChildAt(2);
-            location.setText(entry.entry.parent);
-            CheckBox check=(CheckBox)row.getChildAt(2);
-            check.setChecked(selected);check.setVisibility(eligible?View.VISIBLE:View.GONE);
+            name.setText(entry.entry.name);
+            boolean kept=group!=null&&group.keeper()==entry.member;
+            // A copy that cannot be picked says why. The others only need their folder.
+            place.setText(group!=null&&!kept&&!eligible?duplicateCaption(entry,false):folderOf(entry));
+            TextView size=(TextView)row.getChildAt(2);
+            // Every copy in a set has the size its heading already gives.
+            size.setVisibility(group==null||kept?View.VISIBLE:View.GONE);
+            size.setText(kept?activity.getString(R.string.cleaner_keep_badge):group==null?fileSize(entry.entry):"");
+            size.setTextColor(kept?sheet.theme.accent:sheet.theme.ink);
+            row.setContentDescription(group==null?null:entry.entry.name+", "+duplicateCaption(entry,selected)+", "+entry.entry.parent);
+            CheckBox check=(CheckBox)row.getChildAt(3);
+            check.setChecked(selected);check.setVisibility(eligible?View.VISIBLE:kept?View.GONE:View.INVISIBLE);
+            size.setPaddingRelative(0,0,kept?dp(14):0,0);
             check.setContentDescription(activity.getString(selected?R.string.cleaner_review_deselect_item:R.string.cleaner_review_select_item,entry.entry.name));
             check.setEnabled(!deleting);
             check.setOnClickListener(v->toggleReviewSelection(entry));
-            ImageButton show=(ImageButton)row.getChildAt(3);
-            show.setVisibility(canPreview(entry)?View.VISIBLE:View.GONE);
-            show.setContentDescription(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_preview, entry.entry.name));
-            show.setTooltipText(CleanerSheet.this.activity.getString(R.string.cleaner_sheet_preview_file));
-            show.setOnClickListener(v->openPreview(entry,null));
             boolean first=position==0||!(display.get(position-1) instanceof Row);
             boolean last=position==display.size()-1||!(display.get(position+1) instanceof Row);
-            GroupedSurface.bind(row,sheet.theme,(first?GroupedSurface.START:0)|(last?GroupedSurface.END:0),selected);
+            GroupedSurface.fileRow(row,sheet.theme,(first?GroupedSurface.START:0)|(last?GroupedSurface.END:0),selected);
             return row;
         }
+
+        private String folderOf(Row row){return placeOf(row.entry.parent);}
 
         private String duplicateCaption(Row row,boolean selected){
             DuplicateReview.Group group=row.review;
@@ -1789,102 +2202,103 @@ final class CleanerSheet {
             return selected?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_selected_for_review):CleanerSheet.this.activity.getString(R.string.cleaner_sheet_other_exact_copy);
         }
 
-        private View gridRow(GridRow pair,View recycled){
+        private View gridRow(GridRow line,View recycled){
             LinearLayout band=(LinearLayout)recycled;
-            if(band==null){
-                band=new LinearLayout(activity);
-                band.setPadding(dp(3),dp(2),dp(3),dp(2));band.setMinimumHeight(dp(128));
-                for(int i=0;i<2;i++){
-                    LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-1,1);
-                    if(i>0)cell.setMarginStart(dp(5));
-                    band.addView(new GridCard(),cell);
-                }
+            if(band==null){band=new LinearLayout(activity);band.setPadding(0,dp(1),0,dp(1));}
+            while(band.getChildCount()>columns)band.removeViewAt(band.getChildCount()-1);
+            while(band.getChildCount()<columns){
+                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);
+                cell.setMargins(dp(1),0,dp(1),0);
+                band.addView(new GridTile(),cell);
             }
-            ((GridCard)band.getChildAt(0)).bind(pair.first);
-            ((GridCard)band.getChildAt(1)).bind(pair.second);
+            for(int i=0;i<columns;i++)((GridTile)band.getChildAt(i)).bind(i<line.rows.size()?line.rows.get(i):null);
             return band;
         }
 
-        private final class GridCard extends LinearLayout {
-            private final ImageView icon;
-            private final TextView name,details,size,role;
+        /** A square picture with its size and tick on top. Files without a picture show their name. */
+        private final class GridTile extends FrameLayout {
+            private final ImageView picture;
+            private final TextView name,size,keep;
             private final CheckBox select;
-            private final ImageButton show;
-            GridCard(){
+            private final View chosen;
+            private final LinearLayout base;
+            private final android.graphics.drawable.Drawable fade;
+            GridTile(){
                 super(activity);
-                setOrientation(VERTICAL);setPadding(dp(6),dp(4),dp(6),0);
-                setGravity(Gravity.CENTER_HORIZONTAL);
-                icon=new ImageView(activity);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                icon.setBackground(AppSheet.shape(sheet.theme.selected,dp(12)));
-                icon.setClipToOutline(true);
-                addView(icon,new LinearLayout.LayoutParams(-1,dp(112)));
-                size=sheet.text("",13,sheet.theme.glyphInk());
-                size.setTag("cleanerFileSize");size.setGravity(Gravity.CENTER);
+                setBackground(AppSheet.shape(sheet.theme.expressive?sheet.theme.card:sheet.theme.skeleton,dp(6)));setClipToOutline(true);
+                picture=new ImageView(activity);picture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                addView(picture,new FrameLayout.LayoutParams(-1,-1));
+                chosen=new View(activity);
+                android.graphics.drawable.GradientDrawable ring=AppSheet.shape(sheet.theme.accent&0x00FFFFFF|0x40000000,dp(6));
+                ring.setStroke(dp(3),sheet.theme.accent);chosen.setBackground(ring);
+                addView(chosen,new FrameLayout.LayoutParams(-1,-1));
+                base=new LinearLayout(activity);base.setOrientation(LinearLayout.VERTICAL);
+                base.setPadding(dp(7),dp(14),dp(7),dp(5));
+                fade=new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xB3000000,0});
+                name=sheet.text("",11,Color.WHITE);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                base.addView(name,new LinearLayout.LayoutParams(-1,-2));
+                size=sheet.text("",12,Color.WHITE);size.setSingleLine();
                 size.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
-                addView(size,new LinearLayout.LayoutParams(-1,-2));
-                name=sheet.text("",14,sheet.theme.ink);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
-                name.setGravity(Gravity.CENTER);
-                addView(name,new LinearLayout.LayoutParams(-1,-2));
-                details=sheet.text("",12,sheet.theme.muted);details.setSingleLine(true);
-                details.setTag("cleanerFilePath");
-                details.setEllipsize(TextUtils.TruncateAt.START);
-                details.setGravity(Gravity.CENTER);
-                addView(details,new LinearLayout.LayoutParams(-1,-2));
-                role=sheet.text("",12,sheet.theme.muted);role.setMaxLines(2);role.setGravity(Gravity.CENTER);
-                addView(role,new LinearLayout.LayoutParams(-1,-2));
-                LinearLayout actions=new LinearLayout(activity);actions.setGravity(Gravity.CENTER);
+                base.addView(size,new LinearLayout.LayoutParams(-1,-2));
+                addView(base,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+                keep=sheet.text(activity.getString(R.string.cleaner_keep_badge),11,sheet.theme.keyActionInk());
+                keep.setPadding(dp(6),dp(2),dp(6),dp(2));keep.setBackground(AppSheet.shape(sheet.theme.keyActionFill(),dp(6)));
+                FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);
+                badge.setMargins(dp(6),dp(6),dp(6),0);addView(keep,badge);
                 select=new CheckBox(activity);
-                select.setButtonTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
-                        new int[]{sheet.theme.accent,sheet.theme.muted}));
-                actions.addView(select,new LinearLayout.LayoutParams(dp(48),dp(48)));
-                show=new ImageButton(activity);show.setImageResource(R.drawable.ic_preview_focus);
-                show.setImageTintList(ColorStateList.valueOf(sheet.theme.accent));
-                show.setPadding(dp(13),dp(13),dp(13),dp(13));show.setBackground(background(Color.TRANSPARENT));
-                actions.addView(show,new LinearLayout.LayoutParams(dp(48),dp(48)));
-                addView(actions,new LinearLayout.LayoutParams(-1,-2));
+                select.setShadowLayer(0,0,0,0);
+                addView(select,new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.END));
+                setFocusable(true);
+            }
+            @Override protected void onMeasure(int width,int height){
+                super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(View.MeasureSpec.getSize(width),View.MeasureSpec.EXACTLY));
             }
             void bind(Row row){
                 setVisibility(row==null?View.INVISIBLE:View.VISIBLE);
-                bindThumbnail(icon,row,dp(112));
-                if(row==null){setOnClickListener(null);setContentDescription(null);return;}
-                name.setText(row.entry.name);
+                if(row==null){bindThumbnail(picture,null,dp(90));setOnClickListener(null);setOnLongClickListener(null);setContentDescription(null);return;}
+                int kind=FileTypes.category(row.entry);
+                boolean pictured=kind==6||kind==7;
+                // White on a fade reads over any photo. A plain tile uses the colours of the page.
+                base.setBackground(pictured?fade:null);
+                name.setTextColor(pictured?Color.WHITE:sheet.theme.ink);size.setTextColor(pictured?Color.WHITE:sheet.theme.muted);
+                select.setButtonTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
+                        new int[]{sheet.theme.accent,pictured?Color.WHITE:sheet.theme.muted}));
+                picture.setPadding(pictured?0:dp(24),pictured?0:dp(18),pictured?0:dp(24),pictured?0:dp(36));
+                bindThumbnail(picture,row,dp(columns==2?180:columns==3?120:90));
+                name.setText(row.entry.name);name.setVisibility(pictured&&columns>2?View.GONE:View.VISIBLE);
                 size.setText(fileSize(row.entry));
                 DuplicateReview.Group group=row.review;
                 boolean eligible=group!=null?group.eligible(row.member):canRemove(row);
-                boolean selected=eligible&&isMarked(row);
-                details.setText(row.entry.parent);
-                role.setText(group==null?"":duplicateCaption(row,selected));
-                role.setVisibility(group==null?View.GONE:View.VISIBLE);
-                select.setChecked(selected);select.setVisibility(eligible?View.VISIBLE:View.GONE);
-                select.setEnabled(!deleting);
-                select.setContentDescription(activity.getString(selected?R.string.cleaner_review_deselect_item:R.string.cleaner_review_select_item,row.entry.name));
+                boolean marked=eligible&&isMarked(row);
+                chosen.setVisibility(marked?View.VISIBLE:View.GONE);
+                keep.setVisibility(group!=null&&group.keeper()==row.member?View.VISIBLE:View.GONE);
+                select.setChecked(marked);select.setVisibility(eligible?View.VISIBLE:View.GONE);select.setEnabled(!deleting);
+                select.setContentDescription(activity.getString(marked?R.string.cleaner_review_deselect_item:R.string.cleaner_review_select_item,row.entry.name));
                 select.setOnClickListener(v->toggleReviewSelection(row));
-                show.setVisibility(canPreview(row)?View.VISIBLE:View.GONE);
-                show.setTooltipText(GridCard.this.getContext().getString(R.string.cleaner_sheet_preview_file));
-                show.setContentDescription(GridCard.this.getContext().getString(R.string.cleaner_sheet_preview, row.entry.name));
-                show.setOnClickListener(v->openPreview(row,null));
-                setFocusable(true);setOnClickListener(v->review(row));
-                GroupedSurface.bind(this,sheet.theme,GroupedSurface.START|GroupedSurface.END,selected);
+                setContentDescription(row.entry.name+", "+fileSize(row.entry)+(group==null?"":", "+duplicateCaption(row,marked)));
+                setOnClickListener(v->look(row));
+                setOnLongClickListener(v->{review(row);return true;});
+                picture.setClickable(false);
             }
         }
 
+        /** One line per set of copies: how many, how big, and what clearing the extras gives back. */
         private View groupHeader(DuplicateReview.Group group,View recycled){
             LinearLayout header=(LinearLayout)recycled;
             if(header==null){
-                header=new LinearLayout(activity);header.setOrientation(LinearLayout.VERTICAL);
-                header.setPadding(dp(9),dp(9),dp(9),dp(8));
-                header.setBackground(AppSheet.shape(sheet.theme.chrome,dp(10)));
+                header=new LinearLayout(activity);header.setGravity(Gravity.CENTER_VERTICAL);
+                header.setPaddingRelative(dp(6),dp(14),dp(8),dp(6));
                 TextView title=sheet.text("",14,sheet.theme.ink);
                 title.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
                 if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
-                header.addView(title,new LinearLayout.LayoutParams(-1,-2));
-                TextView bytes=sheet.text("",12,sheet.theme.muted);
-                bytes.setPadding(0,dp(3),0,0);header.addView(bytes,new LinearLayout.LayoutParams(-1,-2));
+                header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+                header.addView(sheet.text("",13,sheet.theme.muted),new LinearLayout.LayoutParams(-2,-2));
             }
-            int copies=group.proof.members.size();
-            ((TextView)header.getChildAt(0)).setText(activity.getResources().getQuantityString(
-                    R.plurals.cleaner_result_group_copies,copies,scanText(group.label),number(copies)));
-            ((TextView)header.getChildAt(1)).setText(groupEstimate(group));
+            ((TextView)header.getChildAt(0)).setText(activity.getString(R.string.cleaner_group_line,
+                    fileCount(group.liveCount()),estimate(group.proof.sizePerFile)));
+            ((TextView)header.getChildAt(1)).setText(group.eligibleCount()==0?""
+                    :activity.getString(R.string.cleaner_group_save,estimate(group.possibleBytes())));
             return header;
         }
     }
@@ -1936,7 +2350,7 @@ final class CleanerSheet {
         return new RippleDrawable(ColorStateList.valueOf(sheet.theme.line),AppSheet.shape(fill,dp(10)),null);
     }
     private int dp(int value){return sheet.dp(value);}
-    private String fileSize(FileEntry entry){return entry.size<0?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_size_unknown):Formatter.formatShortFileSize(activity,entry.size);}
+    private String fileSize(FileEntry entry){return entry.size<0?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_size_unknown):MainActivity.size(entry.size);}
     private static String number(long value){return NumberFormat.getIntegerInstance().format(value);}
 
     static Map<String,String> validatedVolumes(Map<String,String> proposed) {

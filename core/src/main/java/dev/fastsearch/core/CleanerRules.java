@@ -60,6 +60,17 @@ public final class CleanerRules {
         private final String[] roots, extensions, excluded;
         private final String folder;
         private final long minimumAgeMillis, minimumBytes;
+        /** Files share folders, so each folder is judged once: its relative start, or -1. */
+        private final java.util.concurrent.ConcurrentHashMap<String,Integer> folders=new java.util.concurrent.ConcurrentHashMap<>();
+        private int start(String parent){
+            Integer known=folders.get(parent);
+            if(known!=null)return known;
+            int start=relativeToRoot(parent,roots);
+            if(start>=0&&(!safeRelativePath(parent,start)||folder!=null&&!inside(parent,folder)))start=-1;
+            if(start>=0)for(String path:excluded)if(inside(parent,path)){start=-1;break;}
+            folders.put(parent,start);
+            return start;
+        }
 
         public Filter(Collection<String> sharedRoots,long minimumAgeMillis,long minimumBytes,
                       String folder,String extensions){
@@ -131,7 +142,11 @@ public final class CleanerRules {
      */
     public static Match classify(FileEntry entry,long nowMillis,Filter filter){
         int start=acceptedStart(entry,nowMillis,filter);
-        if(start<0)return null;
+        return start<0?null:classify(entry,start,filter);
+    }
+    /** For a caller that has already had this entry accepted by the same filter. */
+    static Match classifyAccepted(FileEntry entry,Filter filter){return classify(entry,filter.start(entry.parent),filter);}
+    private static Match classify(FileEntry entry,int start,Filter filter){
         String parent=entry.parent, folded=entry.foldedName;
 
         boolean archive=suffix(folded,ARCHIVES);
@@ -167,12 +182,9 @@ public final class CleanerRules {
             return -1;
         if(filter.minimumAgeMillis>0&&(entry.modified<0||entry.modified>nowMillis
                 ||nowMillis-entry.modified<filter.minimumAgeMillis))return -1;
-        String parent=entry.parent, name=entry.name, folded=entry.foldedName;
-        int start=relativeToRoot(parent,filter.roots);
-        if(start<0||!safeRelativePath(parent,start)||!validSegment(name,0,name.length())
-                ||protectedSegment(name,0,name.length()))return -1;
-        if(filter.folder!=null&&!inside(parent,filter.folder))return -1;
-        for(String excluded:filter.excluded)if(inside(parent,excluded))return -1;
+        String name=entry.name, folded=entry.foldedName;
+        int start=filter.start(entry.parent);
+        if(start<0||!validSegment(name,0,name.length())||protectedSegment(name,0,name.length()))return -1;
         if(filter.extensions.length!=0&&!suffix(folded,filter.extensions))return -1;
         if(folded.equals(".nomedia")||folded.startsWith(".pending-")||folded.startsWith(".trashed-"))
             return -1;
@@ -272,6 +284,7 @@ public final class CleanerRules {
         if(length==0||length>255||dot(path,start,length))return false;
         for(int i=start;i<end;i++){
             char c=path.charAt(i);
+            if(c>=' '&&c<127&&c!='/'&&c!='\\')continue;
             if(c=='/'||c=='\\'||Character.isISOControl(c)||Character.getType(c)==Character.FORMAT)return false;
         }
         return true;
@@ -281,6 +294,8 @@ public final class CleanerRules {
     }
     private static boolean protectedSegment(String path,int start,int end){
         int n=end-start;
+        // Every protected name starts with one of these.
+        if("$.lrstLRST".indexOf(path.charAt(start))<0)return false;
         return equals(path,start,n,".android_secure")||equals(path,start,n,".android-secure")
                 ||equals(path,start,n,".trash")||equals(path,start,n,".trashes")
                 ||equals(path,start,n,".recycle")||equals(path,start,n,".recyclebin")

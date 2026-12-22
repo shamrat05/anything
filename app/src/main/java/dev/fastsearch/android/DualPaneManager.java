@@ -132,7 +132,7 @@ final class DualPaneManager {
         LinearLayout toolbar = new LinearLayout(activity);
         toolbar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setBackground(AppSheet.shape(theme.chrome, dp(12)));
+        toolbar.setBackground(AppSheet.shape(theme.card, dp(12)));
         back = icon(R.drawable.ic_back, activity.getString(R.string.dual_pane_manager_previous_folder), () -> active.back());
         forward = icon(R.drawable.ic_back, activity.getString(R.string.dual_pane_manager_next_folder), () -> active.forward());
         forward.setRotation(180f);
@@ -251,7 +251,7 @@ final class DualPaneManager {
         button.setText(name); button.setAllCaps(false); button.setTextColor(theme.ink);
         button.setMinimumWidth(0); button.setMinWidth(0);
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
-                AppSheet.shape(theme.chrome, dp(12)), AppSheet.shape(Color.WHITE, dp(12))));
+                AppSheet.shape(theme.card, dp(12)), AppSheet.shape(Color.WHITE, dp(12))));
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, dp(48), 1);
         layout.setMargins(dp(3), 0, dp(3), 0);
         transferActions.addView(button, layout);

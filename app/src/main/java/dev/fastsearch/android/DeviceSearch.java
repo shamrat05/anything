@@ -47,10 +47,18 @@ public final class DeviceSearch {
         public final int domain;
         public final String id, title, subtitle, detail, packageName;
         public final Uri uri;
+        /** Message time; zero for everything that is not a message. */
+        public final long date;
 
         private Result(int domain, String id, String title, String subtitle,
                 String detail, String packageName, Uri uri) {
+            this(domain, id, title, subtitle, detail, packageName, uri, 0);
+        }
+
+        private Result(int domain, String id, String title, String subtitle,
+                String detail, String packageName, Uri uri, long date) {
             this.domain = domain;
+            this.date = date;
             this.id = id;
             this.title = title;
             this.subtitle = subtitle;
@@ -152,7 +160,7 @@ public final class DeviceSearch {
                 if (body.length() > MAX_DETAIL_CHARS) detail += DeviceSearch.this.app.getString(R.string.device_search_detail_n_n_message_truncated_at_8192_characters);
                 if (lastDate > 0) detail = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(lastDate)) + "\n\n" + detail;
                 found.add(new Result(SMS, Long.toString(lastId), address.isEmpty() ? "SMS message" : address,
-                        bounded(body, 180).replace('\n', ' ').replace('\r', ' '), detail, "", ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, lastId)));
+                        bounded(body, 180).replace('\n', ' ').replace('\r', ' '), detail, "", ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, lastId), lastDate));
             }
         }
         return new Page(found, found.size() == MAX_RESULTS_PER_DOMAIN ? lastDate + ":" + lastId : null);
@@ -305,7 +313,7 @@ public final class DeviceSearch {
                         .format(new Date(date)) + "\n\n" + detail;
                 results.add(new Result(SMS, Long.toString(id), address.isEmpty() ? "SMS message" : address,
                         bounded(body, 180).replace('\n', ' ').replace('\r', ' '), detail, "",
-                        ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id)));
+                        ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id), date));
                 if (++count == MAX_RESULTS_PER_DOMAIN) break;
             }
         }

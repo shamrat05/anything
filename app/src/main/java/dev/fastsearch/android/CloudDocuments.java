@@ -237,7 +237,7 @@ final class CloudDocuments {
         }
         showStatus(CloudDocuments.this.activity.getString(R.string.cloud_documents_ui_saved_locations),prefix+(grants.isEmpty()?activity.getString(R.string.cloud_read_only_by_default)
                 :activity.getResources().getQuantityString(R.plurals.cloud_saved_folders,grants.size(),grants.size())));
-        showEmpty(CloudDocuments.this.activity.getString(R.string.cloud_documents_no_connected_folders_yet),CloudDocuments.this.activity.getString(R.string.cloud_documents_add_a_folder_in_android_s_picker_if));
+        showEmpty(activity.getString(R.string.connected_empty_title),activity.getString(R.string.connected_empty_detail));
         showRows(savedRows(names),position->enter(Uri.parse(grants.get(position)),false));
         if(grants.isEmpty())return;
         run(signal->{

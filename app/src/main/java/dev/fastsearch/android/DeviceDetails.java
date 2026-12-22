@@ -20,7 +20,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -58,6 +57,7 @@ final class DeviceDetails {
     private final CancellationSignal cancel = new CancellationSignal();
     private SmsPage page;
     private boolean busy, closed;
+    private final ConversationViews views;
 
     private DeviceDetails(Activity activity, DeviceSearch.Result result, Consumer<AppSheet> onClose) {
         this.activity = activity;
@@ -66,13 +66,10 @@ final class DeviceDetails {
         sheet = new AppSheet(activity, sms ? activity.getString(R.string.device_details_sms_conversation) : activity.getString(R.string.device_details_contact_details), true);
         if (sheet.getWindow() != null) sheet.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
-        TextView name = sheet.text(result.title, 22, sheet.theme.ink);
-        name.setPadding(sheet.dp(12), sheet.dp(8), sheet.dp(12), sheet.dp(6));
-        name.setMaxLines(3);
-        sheet.content.addView(name, new LinearLayout.LayoutParams(-1, -2));
-        TextView notice = sheet.text(sms ? activity.getString(R.string.device_details_on_device_read_only_sms_text) : activity.getString(R.string.device_details_from_your_device_contacts), 13, sheet.theme.muted);
-        notice.setPadding(sheet.dp(12), 0, sheet.dp(12), sheet.dp(8));
-        sheet.content.addView(notice, new LinearLayout.LayoutParams(-1, -2));
+        views = new ConversationViews(activity, sheet.theme);
+        sheet.content.addView(views.header(result.title, activity.getString(sms
+                ? R.string.device_details_on_device_read_only_sms_text : R.string.device_details_from_your_device_contacts), !sms),
+                new LinearLayout.LayoutParams(-1, -2));
 
         scroll = new ScrollView(activity);
         content = new LinearLayout(activity);
@@ -106,13 +103,13 @@ final class DeviceDetails {
     }
 
     private Button navigation(String title, int direction) {
-        Button button = new Button(activity);
-        button.setAllCaps(false);
+        Button button = DesignSystem.action(activity, sheet.theme, false);
         button.setText(title);
-        button.setTextColor(sheet.theme.ink);
         button.setContentDescription(DeviceDetails.this.activity.getString(R.string.device_details_messages, title));
         button.setOnClickListener(v -> loadThread(direction));
-        sheet.actions.addView(button, new LinearLayout.LayoutParams(0, sheet.dp(48), 1));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(0, sheet.dp(48), 1);
+        if (sheet.actions.getChildCount() > 0) place.setMarginStart(sheet.dp(8));
+        sheet.actions.addView(button, place);
         button.setEnabled(false);
         return button;
     }
@@ -156,11 +153,63 @@ final class DeviceDetails {
                     if (!DeviceSearch.hasContacts(activity)) { sheet.dismiss(); return; }
                     content.removeAllViews();
                     if (fields.isEmpty()) { append(activity.getString(R.string.device_details_no_phone_email_organization_or_address_on_this_contact), null, false); return; }
-                    for (Map.Entry<String, String> field : fields.entrySet())
-                        append(field.getKey().substring(field.getValue().length() + 1), field.getValue(), false);
+                    showContact(fields);
                 });
             });
         } catch (RejectedExecutionException ignored) { /* Already dismissed. */ }
+    }
+
+    private void showContact(Map<String, String> fields) {
+        String phoneLabel = activity.getString(R.string.device_details_phone), emailLabel = activity.getString(R.string.device_details_email);
+        String phone = null, email = null;
+        for (Map.Entry<String, String> field : fields.entrySet()) {
+            String value = field.getKey().substring(field.getValue().length() + 1);
+            if (phone == null && phoneLabel.equals(field.getValue())) phone = value;
+            if (email == null && emailLabel.equals(field.getValue())) email = value;
+        }
+        LinearLayout quick = new LinearLayout(activity);
+        String number = phone, address = email;
+        if (number != null) {
+            addQuick(quick, views.quickAction(R.drawable.ic_call, activity.getString(R.string.device_details_call), true,
+                    () -> launch(Intent.ACTION_DIAL, "tel", number)));
+            addQuick(quick, views.quickAction(R.drawable.ic_message, activity.getString(R.string.device_details_message), false,
+                    () -> launch(Intent.ACTION_SENDTO, "smsto", number)));
+        }
+        if (address != null) addQuick(quick, views.quickAction(R.drawable.ic_mail, activity.getString(R.string.device_details_send_email), false,
+                () -> launch(Intent.ACTION_SENDTO, "mailto", address)));
+        if (quick.getChildCount() > 0) {
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+            place.bottomMargin = sheet.dp(14);
+            content.addView(quick, place);
+        }
+        int index = 0;
+        for (Map.Entry<String, String> field : fields.entrySet()) {
+            String label = field.getValue(), value = field.getKey().substring(label.length() + 1);
+            boolean isPhone = phoneLabel.equals(label), isEmail = emailLabel.equals(label);
+            content.addView(views.detail(value, label, isPhone ? R.drawable.ic_call : isEmail ? R.drawable.ic_mail
+                            : R.drawable.ic_locations, index++, fields.size(),
+                    isPhone ? () -> launch(Intent.ACTION_DIAL, "tel", value) : isEmail ? () -> launch(Intent.ACTION_SENDTO, "mailto", value) : null,
+                    () -> copy(value)));
+        }
+    }
+
+    private void addQuick(LinearLayout row, View action) {
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(0, -2, 1);
+        if (row.getChildCount() > 0) place.setMarginStart(sheet.dp(8));
+        row.addView(action, place);
+    }
+
+    /** Opens the dialer or a composer with the value filled in. Nothing is called or sent from here. */
+    private void launch(String action, String scheme, String value) {
+        try { activity.startActivity(new Intent(action, Uri.fromParts(scheme, value, null))); }
+        catch (RuntimeException unavailable) { copy(value); }
+    }
+
+    private void copy(String value) {
+        android.content.ClipboardManager clipboard = activity.getSystemService(android.content.ClipboardManager.class);
+        if (clipboard == null) return;
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(null, value));
+        Toast.makeText(activity, activity.getString(R.string.device_details_copied), Toast.LENGTH_SHORT).show();
     }
 
     private void openContacts() {
@@ -278,20 +327,17 @@ final class DeviceDetails {
         if (!BuildConfig.SMS_ENABLED || !DeviceSearch.hasSms(activity)) { sheet.dismiss(); return; }
         page = loaded;
         content.removeAllViews();
-        TextView anchor = null;
-        DateFormat dates = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
+        List<ConversationViews.Message> messages = new ArrayList<>(page.rows.size());
         for (SmsRow row : page.rows) {
-            String meta = direction(row.type);
-            if (row.date > 0) meta += " · " + dates.format(new java.util.Date(row.date));
-            boolean selected = Long.toString(row.id).equals(result.id);
-            if (selected) meta = activity.getString(R.string.device_message_opened,meta);
-            TextView box = append(row.body.isEmpty() ? activity.getString(R.string.device_details_no_text) : row.body, meta, selected);
-            if (selected) anchor = box;
+            boolean inbox = row.type == Sms.MESSAGE_TYPE_INBOX, sent = row.type == Sms.MESSAGE_TYPE_SENT;
+            messages.add(new ConversationViews.Message(row.body.isEmpty() ? activity.getString(R.string.device_details_no_text) : row.body,
+                    inbox || sent ? null : direction(row.type), row.date, !inbox,
+                    row.type == Sms.MESSAGE_TYPE_FAILED, Long.toString(row.id).equals(result.id)));
         }
-        TextView position = anchor;
+        View position = views.messages(content, messages);
         scroll.post(() -> {
             if (!isOpen()) return;
-            scroll.scrollTo(0, position != null && position.getParent() == content ? position.getTop() : 0);
+            scroll.scrollTo(0, position != null && position.getParent() == content ? Math.max(0, position.getTop() - sheet.dp(48)) : 0);
         });
         setBusy(false);
     }
@@ -313,7 +359,7 @@ final class DeviceDetails {
         int space = sheet.dp(12);
         text.setPadding(space, space, space, space);
         text.setGravity(Gravity.START | Gravity.TOP);
-        text.setBackground(AppSheet.shape(highlighted ? sheet.theme.selected : sheet.theme.chrome, sheet.dp(12)));
+        text.setBackground(AppSheet.shape(highlighted ? sheet.theme.selected : sheet.theme.card, sheet.dp(12)));
         LinearLayout.LayoutParams margins = new LinearLayout.LayoutParams(-1, -2);
         margins.bottomMargin = sheet.dp(8);
         content.addView(text, margins);

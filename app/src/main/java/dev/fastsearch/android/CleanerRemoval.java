@@ -4,11 +4,11 @@ import android.content.Context;
 import android.os.ParcelFileDescriptor;
 import android.system.Os;
 import android.system.StructStat;
-import dev.fastsearch.core.CleanerRules;
 import dev.fastsearch.core.FileEntry;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -17,24 +17,25 @@ import java.util.Map;
 
 /** Explicit, non-root removal of ordinary review hits, separate from exact duplicate Trash. */
 final class CleanerRemoval {
+    /** Any listed file can be removed once the user picks it and confirms. Exact copies use their own review. */
     static boolean eligible(CleanerSheet.Mode mode,CleanerSheet.Row row,Collection<String> roots,String scope,
                             Collection<String> excluded){
-        if(row.group!=null||row.member!=null||mode==CleanerSheet.Mode.DUPLICATES||mode==CleanerSheet.Mode.BACKUPS
-                ||mode==CleanerSheet.Mode.ARCHIVES||mode==CleanerSheet.Mode.SOCIAL
+        if(row.group!=null||row.member!=null||mode==CleanerSheet.Mode.DUPLICATES
                 ||!CleanerPreviewAccess.eligible(row.entry,roots,scope,excluded))return false;
-        if(mode==CleanerSheet.Mode.TEMP_CACHE&&!row.suggestedReview)return false;
-        FileEntry file=row.entry;
+        return mode!=CleanerSheet.Mode.TEMP_CACHE||row.suggestedReview;
+    }
+
+    /** Files that may be the only copy of something. Smart select leaves these for the user to pick by hand. */
+    static boolean sensitive(CleanerSheet.Mode mode,FileEntry file){
+        if(mode==CleanerSheet.Mode.BACKUPS)return true;
         for(String parent:file.parent.toLowerCase(Locale.ROOT).split("/")){
             switch(parent){
                 case "original":case "originals":case "archive":case "archives":case "vault":
                 case "keep":case "important":case "backup":case "backups":case "restore":
-                case "android":case "whatsapp":case "whatsapp business":case "telegram":case "signal":
-                    return false;
+                    return true;
             }
         }
-        CleanerRules.Match clue=CleanerRules.classify(file,System.currentTimeMillis(),new CleanerRules.Filter(roots,0,0,scope,"",excluded));
-        return clue==null||clue.category!=CleanerRules.Category.BACKUP&&clue.category!=CleanerRules.Category.ARCHIVE
-                &&clue.category!=CleanerRules.Category.SOCIAL_MEDIA;
+        return false;
     }
 
     private static final class Evidence {
@@ -57,14 +58,27 @@ final class CleanerRemoval {
         return evidence(file,roots,scope,excluded).revision;
     }
 
-    static FileClipboard.Snapshot prepare(Context context,List<FileEntry> files,Collection<String> roots,String scope,
-                                          Collection<String> excluded)throws Exception{
+    static final class Prepared {
+        /** Null when nothing in the selection is still the file that was scanned. */
+        final FileClipboard.Snapshot snapshot;
+        final int skipped;
+        Prepared(FileClipboard.Snapshot snapshot,int skipped){this.snapshot=snapshot;this.skipped=skipped;}
+    }
+
+    /** Changed or missing files are left out and counted; they never block the rest of the selection. */
+    static Prepared prepare(Context context,List<FileEntry> files,Collection<String> roots,String scope,
+                            Collection<String> excluded)throws Exception{
         Map<String,Evidence> checked=new HashMap<>();
+        List<FileEntry> ready=new ArrayList<>(files.size());
         for(FileEntry file:files){
             if(Thread.currentThread().isInterrupted())throw new IOException("Check canceled.");
-            checked.put(file.path(),evidence(file,roots,scope,excluded));
+            try{
+                checked.put(file.path(),evidence(file,roots,scope,excluded));
+                ready.add(file);
+            }catch(Exception stale){/* Counted below. */}
         }
-        FileClipboard.Snapshot captured=FileClipboard.capture(context,files,true,false);
+        if(ready.isEmpty())return new Prepared(null,files.size());
+        FileClipboard.Snapshot captured=FileClipboard.capture(context,ready,true,false);
         if(captured.entries.length()!=checked.size())throw new IOException("The selection changed. Scan again.");
         for(int i=0;i<captured.entries.length();i++){
             JSONObject record=captured.entries.getJSONObject(i);
@@ -73,7 +87,7 @@ final class CleanerRemoval {
                     ||record.getLong("inode")!=verified.inode)throw new IOException("A file changed. Scan again.");
             record.put("cleanerRevision",verified.revision);
         }
-        return captured;
+        return new Prepared(captured,files.size()-ready.size());
     }
 
     private CleanerRemoval(){}

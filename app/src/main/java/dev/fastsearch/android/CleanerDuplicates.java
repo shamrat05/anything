@@ -29,9 +29,6 @@ final class CleanerDuplicates {
         final String primary=Environment.getExternalStorageDirectory().getAbsolutePath();
         final String backing=primary.startsWith("/storage/emulated/")
                 ? "/data/media/"+new File(primary).getName() : null;
-        final boolean confirmIndexedTime;
-        LocalAccess(){this(false);}
-        LocalAccess(boolean confirmIndexedTime){this.confirmIndexedTime=confirmIndexedTime;}
         private boolean within(String path,String root){return path.equals(root)||path.startsWith(root+"/");}
         @Override public boolean eligible(FileEntry entry){
             String path=entry.parent;
@@ -73,6 +70,13 @@ final class CleanerDuplicates {
             // Never reopen a denied file via its backing path or via a root helper.
             return backing!=null&&within(indexed,backing)?primary+indexed.substring(backing.length()):indexed;
         }
+        @Override public DuplicateFinder.Stamp peek(FileEntry entry)throws IOException{
+            if(android.os.Build.VERSION.SDK_INT<27)return null;
+            try{
+                StructStat stat=Os.lstat(path(entry));
+                return stat.st_ctim.tv_nsec==0?null:of(stat);
+            }catch(ErrnoException gone){throw new IOException(gone);}
+        }
         @Override public DuplicateFinder.ReadFile open(FileEntry entry)throws IOException{
             String path=path(entry);
             try{
@@ -80,7 +84,7 @@ final class CleanerDuplicates {
                 if(!path.equals(new File(path).getCanonicalPath())||!OsConstants.S_ISREG(Os.lstat(path).st_mode))
                     throw new IOException("Not a regular direct path.");
                 // openLocal adds NOFOLLOW, NONBLOCK and checks the descriptor's direct pathname.
-                return new DirectFile(path,SafeFileAccess.openLocal(path),confirmIndexedTime?entry.modified:-1);
+                return new DirectFile(path,SafeFileAccess.openLocal(path));
             }catch(IOException unavailable){throw unavailable;}
             catch(Exception unavailable){throw new IOException("File is not readable as a regular shared-storage file.",unavailable);}
         }
@@ -94,8 +98,24 @@ final class CleanerDuplicates {
         return DuplicateFinder.scan(entries,new LocalAccess(),limits,cancel);
     }
 
-    static DuplicateFinder.Result scanIndexed(Iterable<FileEntry> entries,BooleanSupplier cancel)throws IOException{
-        return DuplicateFinder.scan(entries,new LocalAccess(true),DuplicateFinder.Limits.DEFAULT,cancel);
+    /** Contents compared in an earlier session count while a file keeps its identity and change time. */
+    static DuplicateFinder.Result scan(Iterable<FileEntry> entries,BooleanSupplier cancel,File memory)throws IOException{
+        if(memory!=null&&!remembered){
+            remembered=true;
+            try(java.io.DataInputStream saved=new java.io.DataInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(memory)))){
+                HASHES.load(saved);
+            }catch(IOException|RuntimeException none){/* Compared again below. */}
+        }
+        try{return scan(entries,DuplicateFinder.Limits.DEFAULT,cancel);}
+        finally{if(memory!=null)remember(memory);}
+    }
+    private static volatile boolean remembered;
+    private static synchronized void remember(File memory){
+        File next=new File(memory.getPath()+".new");
+        try(java.io.DataOutputStream out=new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(next)))){
+            HASHES.save(out);
+        }catch(IOException full){next.delete();return;}
+        if(!next.renameTo(memory))next.delete();
     }
 
     static boolean revalidate(DuplicateFinder.Group group,DuplicateFinder.Member target,
@@ -206,12 +226,10 @@ final class CleanerDuplicates {
         final String path;
         final ParcelFileDescriptor descriptor;
         final ParcelFileDescriptor.AutoCloseInputStream input;
-        final long indexedTime;
         private boolean precise;
         @Override public boolean cacheableRevision(){return precise;}
-        DirectFile(String path,ParcelFileDescriptor descriptor){this(path,descriptor,-1);}
-        DirectFile(String path,ParcelFileDescriptor descriptor,long indexedTime){
-            this.path=path;this.descriptor=descriptor;this.indexedTime=indexedTime;
+        DirectFile(String path,ParcelFileDescriptor descriptor){
+            this.path=path;this.descriptor=descriptor;
             input=new ParcelFileDescriptor.AutoCloseInputStream(descriptor);
         }
         @Override public DuplicateFinder.Stamp stamp()throws IOException{
@@ -219,8 +237,6 @@ final class CleanerDuplicates {
                 StructStat stat=Os.fstat(descriptor.getFileDescriptor());
                 // Some shared volumes expose only whole seconds, even on modern Android.
                 precise=android.os.Build.VERSION.SDK_INT>=27&&stat.st_ctim.tv_nsec!=0;
-                if(indexedTime>=0&&NativeDiscovery.modified(stat)!=indexedTime)
-                    throw new IOException("Indexed metadata changed. Rescan before reviewing this copy.");
                 return of(stat);
             }
             catch(ErrnoException unavailable){throw new IOException("File descriptor metadata is unavailable.",unavailable);}

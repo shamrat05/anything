@@ -64,7 +64,8 @@ final class DesignSystem {
     }
 
     private static int iconChrome(Context context, UiTheme theme) {
-        return chromeTint(context, theme.dark ? 0xFF232323 : 0xFFF2F2F2, COMPACT_GLASS_OPACITY);
+        // Bare glyphs on the page; a capsule behind every icon made each toolbar look like a row of buttons.
+        return theme.expressive ? Color.TRANSPARENT : chromeTint(context, theme.container, COMPACT_GLASS_OPACITY);
     }
 
     static android.graphics.drawable.Drawable iconSurface(Context context, UiTheme theme, boolean primary) {
@@ -72,7 +73,7 @@ final class DesignSystem {
         int ink=primary?theme.keyActionInk():theme.glyphInk();
         int fill=primary?theme.keyActionFill():iconChrome(context,theme);
         GradientDrawable shape=AppSheet.shape(fill,radius);
-        if(!primary)shape.setStroke(dp(context,1),theme.line);
+        if(!primary&&!theme.expressive)shape.setStroke(dp(context,1),theme.line);
         RippleDrawable ripple=new RippleDrawable(ColorStateList.valueOf((ink&0x00FFFFFF)|0x2B000000),
                 shape,AppSheet.shape(Color.WHITE,radius));
         // The visible capsule is smaller than its 48dp hit target.
@@ -82,7 +83,7 @@ final class DesignSystem {
 
     static android.graphics.drawable.Drawable iconGroupSurface(Context context,UiTheme theme){
         GradientDrawable shell=AppSheet.shape(iconChrome(context,theme),dp(context,24));
-        shell.setStroke(dp(context,1),theme.line);
+        if(!theme.expressive)shell.setStroke(dp(context,1),theme.line);
         return new android.graphics.drawable.InsetDrawable(shell,dp(context,2),dp(context,4),
                 dp(context,2),dp(context,4));
     }
@@ -113,7 +114,7 @@ final class DesignSystem {
                 new int[][] {new int[] {-android.R.attr.state_enabled}, new int[0]},
                 new int[] {theme.muted, primary ? theme.keyActionInk() : theme.ink}));
         GradientDrawable fill = primary ? AppSheet.shape(theme.keyActionFill(),dp(context, ACTION_RADIUS_DP))
-                : AppSheet.shape(Color.TRANSPARENT, dp(context, ACTION_RADIUS_DP));
+                : AppSheet.shape(theme.expressive ? theme.container : Color.TRANSPARENT, dp(context, ACTION_RADIUS_DP));
         GradientDrawable inactive = AppSheet.shape(theme.skeleton, dp(context, ACTION_RADIUS_DP));
         android.graphics.drawable.StateListDrawable state = new android.graphics.drawable.StateListDrawable();
         state.addState(new int[] {-android.R.attr.state_enabled}, inactive);

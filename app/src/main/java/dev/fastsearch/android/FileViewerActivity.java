@@ -1605,7 +1605,7 @@ public final class FileViewerActivity extends Activity {
     private void showDocument(PreviewResult preview) {
         formatGuideTarget=null;
         PreviewText.Result result=preview.text;LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout tools=row();tools.setBackground(panel(CHROME,16));tools.setPadding(dp(12),0,dp(4),0);
+        LinearLayout tools=row();tools.setBackground(panel(theme.card,16));tools.setPadding(dp(12),0,dp(4),0);
         TextView content=text("",readerSize,INK);content.setGravity(Gravity.TOP);content.setPadding(dp(14),dp(14),dp(16),dp(24));
         content.setTextIsSelectable(true);content.setLinkTextColor(ACCENT);simpleTextLayout(content);
         Button syntax=button("");syntax.setId(R.id.preview_syntax);syntax.setSingleLine(true);syntax.setEllipsize(TextUtils.TruncateAt.END);
@@ -2952,7 +2952,7 @@ public final class FileViewerActivity extends Activity {
         body.setClipToPadding(false);
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setGravity(Gravity.START);
         content.setPadding(dp(18),dp(18),dp(18),dp(16));
-        content.setBackground(panel(theme.chrome,24));
+        content.setBackground(panel(theme.card,24));
         ImageView file=new ImageView(this);
         int fileGlyph=kind==Kind.IMAGE?R.drawable.ic_type_photo:kind==Kind.AUDIO?R.drawable.ic_type_audio:kind==Kind.VIDEO?R.drawable.ic_type_video:R.drawable.ic_file;
         file.setImageResource(fileGlyph);file.setImageTintList(ColorStateList.valueOf(theme.keyActionInk()));
@@ -3844,7 +3844,7 @@ public final class FileViewerActivity extends Activity {
         TextView level=text("",14,INK);videoLevel=level;
         level.setId(R.id.video_level_indicator);
         level.setPadding(dp(14),dp(8),dp(14),dp(8));level.setGravity(Gravity.CENTER);
-        level.setBackground(panel(CHROME,16));level.setVisibility(View.GONE);
+        level.setBackground(panel(theme.card,16));level.setVisibility(View.GONE);
         level.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         mediaAnchor.addView(level,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         TextView pulse=text("",15,Color.WHITE);mediaSeekPulse=pulse;

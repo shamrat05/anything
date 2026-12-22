@@ -13,8 +13,8 @@ import java.util.function.BooleanSupplier;
 
 /** A fresh read-only review, not permission or assurance that a later write would be safe. */
 final class DuplicateCleanupPreflight {
-    static final int MAX_PAIRS=32;
-    static final long MAX_REVIEW_BYTES=128L*1024*1024;
+    static final int MAX_PAIRS=500;
+    static final long MAX_REVIEW_BYTES=8L*1024*1024*1024;
 
     @FunctionalInterface
     interface VerifyPair {

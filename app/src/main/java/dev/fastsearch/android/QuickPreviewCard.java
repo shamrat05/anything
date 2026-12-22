@@ -66,24 +66,38 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     private AudioFocusRequest focus;
     private int focusEpoch,mediaAttempt;
     private ImageButton play;
+    private android.widget.ImageView poster;
     private boolean ready, started, preparing;
     private volatile boolean closed;
     private Consumer<ClipData> probeClipboard;
+    /** Set when the card is only a preview area inside another view, with no title or commands. */
+    private final boolean docked;
+    private ThumbnailLoader thumbnails;
+
+    static QuickPreviewCard docked(Context context,UiTheme theme,FileEntry entry,boolean root,ExecutorService worker,
+                                   ThumbnailLoader thumbnails,int width,int height,Runnable previous,Runnable next){
+        QuickPreviewCard card=new QuickPreviewCard(context,theme,entry,root,worker,null,null,null,null,null,
+                width,height,null,previous,next);
+        card.thumbnails=thumbnails;
+        return card;
+    }
 
     QuickPreviewCard(Context context,UiTheme theme,FileEntry entry,boolean root,ExecutorService worker,
                      Menu model,Consumer<String> action,FileActionCard standard,String pasteDestination,
                      Runnable confirmPaste,int width,int height,Runnable close,Runnable previous,Runnable next) {
         super(context);
         this.theme=theme;this.entry=entry;this.root=root;this.worker=worker;
+        docked=standard==null;
         app=context.getApplicationContext();
         format=FileViewerActivity.quickKind(entry.name);
         setOrientation(VERTICAL);
-        android.graphics.drawable.GradientDrawable frame=AppSheet.shape(theme.chrome,dp(24));
+        android.graphics.drawable.GradientDrawable frame=AppSheet.shape(theme.card,dp(24));
         frame.setStroke(dp(1),theme.line);
         setBackground(frame);
         setClipToOutline(true);
         setPaddingRelative(dp(12),dp(4),dp(12),dp(4));
-        previewHeight=Math.max(dp(76),Math.min(dp(format==FileViewerActivity.QuickKind.AUDIO?120:422),height-dp(174)));
+        if(docked){setBackground(null);setPadding(0,0,0,0);}
+        previewHeight=docked?height:Math.max(dp(76),Math.min(dp(format==FileViewerActivity.QuickKind.AUDIO?120:422),height-dp(174)));
 
         LinearLayout heading=row();
         back=icon(R.drawable.ic_back,context.getString(R.string.quick_preview_card_back_to_quick_preview),this::returnToPreview);
@@ -95,16 +109,17 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
         heading.addView(title,new LayoutParams(0,-2,1));
         heading.addView(icon(R.drawable.ic_close,context.getString(R.string.quick_preview_card_close_quick_preview),close));
-        addView(heading,new LayoutParams(-1,dp(48)));
+        if(!docked)addView(heading,new LayoutParams(-1,dp(48)));
 
         FrameLayout pages=new FrameLayout(context);
         LinearLayout document=new LinearLayout(context);
         document.setOrientation(VERTICAL);
-        document.setGravity(Gravity.BOTTOM);
+        document.setGravity(docked?Gravity.TOP:Gravity.BOTTOM);
 
         area=new FrameLayout(context);
         area.setBackground(AppSheet.shape(theme.surface,dp(12)));
         area.setClipToOutline(true);
+        if(docked)area.setMinimumHeight(previewHeight);
         boolean text=format==FileViewerActivity.QuickKind.TEXT||format==FileViewerActivity.QuickKind.TABLE
                 ||format==FileViewerActivity.QuickKind.WORKSHEET;
         document.addView(area,new LayoutParams(-1,text||format==FileViewerActivity.QuickKind.UNSUPPORTED?-2:previewHeight));
@@ -138,8 +153,8 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         TextView meta=label(StorageMapView.typeLabel(context,entry)+"  ·  "+(entry.size<0?context.getString(R.string.quick_unavailable)
                 :android.text.format.Formatter.formatShortFileSize(context,entry.size)),12,theme.muted);
         meta.setPaddingRelative(dp(6),dp(12),dp(6),dp(2));
-        document.addView(meta,new LayoutParams(-1,-2));
-        if(!entry.parent.isEmpty()){
+        if(!docked)document.addView(meta,new LayoutParams(-1,-2));
+        if(!docked&&!entry.parent.isEmpty()){
             TextView location=label(entry.path(),12,theme.muted);
             location.setPaddingRelative(dp(6),dp(1),dp(6),dp(8));
             location.setTextIsSelectable(true);FileViewerActivity.simpleTextLayout(location);
@@ -153,14 +168,15 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         swipe.addView(previewScroll,new FrameLayout.LayoutParams(-1,-1));
         pages.addView(swipe,new FrameLayout.LayoutParams(-1,-1));
 
-        overflowScroll=new MenuDragScroll(context,standard::actionAt);
+        overflowScroll=docked?new ScrollView(context):new MenuDragScroll(context,standard::actionAt);
         overflowScroll.setBackgroundColor(theme.chrome);
         overflowScroll.setClickable(true); // Absorb empty-area taps rather than selecting the hidden preview.
-        overflowScroll.addView(standard,new ScrollView.LayoutParams(-1,-2));
+        if(!docked)overflowScroll.addView(standard,new ScrollView.LayoutParams(-1,-2));
         overflowScroll.setVisibility(GONE);
         pages.addView(overflowScroll,new FrameLayout.LayoutParams(-1,-1));
         addView(pages,new LayoutParams(-1,0,1));
 
+        if(docked){more=back;return;}
         LinearLayout commands=row();
         commands.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
         int reserved = 1 + (confirmPaste!=null ? 1 : 0) + (hasAction(model,"Delete") ? 1 : 0);
@@ -223,9 +239,11 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         started=true;
         switch(format) {
             case UNSUPPORTED:
+                if(docked){showPoster();readOther();return;}
                 fallback(QuickPreviewCard.this.getContext().getString(R.string.quick_preview_card_ui_preview_unavailable));
                 return;
             case AUDIO: case VIDEO:
+                if(docked&&format==FileViewerActivity.QuickKind.VIDEO)showPoster();
                 showPlay();
                 return;
             default:
@@ -234,7 +252,8 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         try {
             task=worker.submit(()->{
                 Object value=null;
-                try { value=FileViewerActivity.readInline(app,entry,root,format); }
+                try { value=docked&&format==FileViewerActivity.QuickKind.IMAGE?InlineFileFacts.moving(app,entry,root):null;
+                    if(value==null)value=FileViewerActivity.readInline(app,entry,root,format); }
                 catch(Exception|OutOfMemoryError|StackOverflowError unavailable) { /* Show a clean fallback. */ }
                 Object result=value;
                 if(closed||Thread.currentThread().isInterrupted()||!main.post(()->showResult(result)))discard(result);
@@ -246,6 +265,15 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
 
     private void showResult(Object result) {
         if(closed){discard(result);return;}
+        if(result instanceof android.graphics.drawable.Drawable){
+            area.removeView(status);
+            android.widget.ImageView moving=new android.widget.ImageView(getContext());
+            moving.setImageDrawable((android.graphics.drawable.Drawable)result);
+            moving.setContentDescription(entry.name);
+            area.addView(moving,new FrameLayout.LayoutParams(-1,-1));
+            if(result instanceof android.graphics.drawable.Animatable)((android.graphics.drawable.Animatable)result).start();
+            return;
+        }
         if(result instanceof FileViewerActivity.InlineImage) {
             pixels=(FileViewerActivity.InlineImage)result;
             area.removeView(status);
@@ -285,6 +313,37 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
             status.setText(text.isEmpty()?QuickPreviewCard.this.getContext().getString(R.string.quick_preview_card_this_file_is_empty):text);
         } else {
             fallback(QuickPreviewCard.this.getContext().getString(R.string.quick_preview_card_ui_couldn_t_read_this_file));
+        }
+    }
+
+    /** The list thumbnail stands in for the first frame, cover or app icon until the file itself is ready. */
+    private void showPoster(){
+        if(thumbnails==null)return;
+        poster=new android.widget.ImageView(getContext());
+        poster.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        poster.setPadding(dp(8),dp(8),dp(8),dp(8));
+        area.addView(poster,0,new FrameLayout.LayoutParams(-1,format==FileViewerActivity.QuickKind.UNSUPPORTED
+                ?dp(96):-1,Gravity.TOP));
+        thumbnails.bindPreview(poster,entry,previewHeight,root);
+    }
+
+    /** Formats without a viewer still say what is inside: archive contents, plain text or the file signature. */
+    private void readOther(){
+        status.setText(R.string.ui_opening_quick_preview);
+        ((FrameLayout.LayoutParams)status.getLayoutParams()).topMargin=dp(100);
+        try{
+            task=worker.submit(()->{
+                String text=null;
+                try{text=InlineFileFacts.describe(app,entry,root);}
+                catch(Exception|OutOfMemoryError unavailable){/* Message below. */}
+                String shown=text;
+                main.post(()->{
+                    if(closed)return;
+                    status.setText(shown==null?getContext().getString(R.string.quick_preview_card_ui_couldn_t_read_this_file):shown);
+                });
+            });
+        }catch(RejectedExecutionException busy){
+            fallback(getContext().getString(R.string.quick_preview_card_ui_preview_busy_try_again));
         }
     }
 
@@ -359,6 +418,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
                     ready=true;preparing=false;main.removeCallbacks(prepareTimeout);
                     status.setVisibility(GONE);
                     if(texture!=null)fitVideo(texture.getWidth(),texture.getHeight());
+                    if(poster!=null&&texture!=null)poster.setVisibility(GONE);
                     beginPlayback();
                 }
                 public void sizeChanged(FilePreviewPlayer owner,int width,int height){
@@ -460,6 +520,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     @Override public void close() {
         if(closed)return;
         closed=true;
+        if(poster!=null&&thumbnails!=null)thumbnails.clearBinding(poster);
         if(task!=null){task.cancel(true);task=null;}
         releaseMedia();
         // A detached draw may still use these pixels. Drop the references rather
@@ -485,6 +546,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     }
 
     private void addTextAction(LinearLayout row,Menu menu,String label,Consumer<String> run) {
+        if(menu==null)return;
         for(int i=0;i<menu.size();i++){
             MenuItem item=menu.getItem(i);
             if(label.contentEquals(item.getTitle())&&item.isVisible()&&item.isEnabled())

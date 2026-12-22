@@ -37,7 +37,7 @@ final class FileCompareSheet {
         header.setOrientation(LinearLayout.VERTICAL);
         LinearLayout files=new LinearLayout(activity);
         files.setOrientation(LinearLayout.VERTICAL);
-        files.setBackground(AppSheet.shape(sheet.theme.chrome,sheet.dp(16)));
+        files.setBackground(AppSheet.shape(sheet.theme.card,sheet.dp(16)));
         files.setPadding(sheet.dp(12),sheet.dp(8),sheet.dp(12),sheet.dp(8));
         header.addView(files,new LinearLayout.LayoutParams(-1,-2));
 

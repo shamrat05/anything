@@ -10,10 +10,15 @@ public final class ProtectedMutationPaths {
             "/data/user", "/data/user_de", "/data/system", "/data/system_ce", "/data/system_de",
             "/data/misc", "/data/misc_ce", "/data/misc_de", "/data/vendor", "/data/adb"
     };
+    /**
+     * The shared app-storage roots and each app's own top folder stay protected. What an app keeps
+     * inside its folder (stickers, GIFs, downloads, caches) is ordinary user storage: a root user
+     * who selected those exact files must be able to remove them.
+     */
     private static final Pattern APP_STORAGE = Pattern.compile(
-            "^/(?:data/media/[0-9]+|storage/emulated/[0-9]+|storage/self/primary|sdcard"
+            "(?i)^/(?:data/media/[0-9]+|storage/emulated/[0-9]+|storage/self/primary|sdcard"
             + "|storage/[^/]+|mnt/media_rw/[^/]+|mnt/runtime/[^/]+/emulated/[0-9]+)"
-            + "/Android(?:/(?:data|obb)(?:/.*)?)?$");
+            + "/Android(?:/(?:data|obb)(?:/[^/]+)?)?/?$");
     private static final Pattern ADOPTED_PRIVATE = Pattern.compile(
             "^/mnt/expand/[^/]+(?:/(?:app|user|user_de|system|misc)(?:/.*)?)?$");
 

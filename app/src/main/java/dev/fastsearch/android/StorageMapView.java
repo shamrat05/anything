@@ -497,7 +497,20 @@ final class StorageMapView extends ListView {
         return extension.isEmpty() ? context.getString(R.string.home_file) : context.getString(R.string.storage_extension_file,extension.toUpperCase(Locale.ROOT));
     }
 
-    int fillColor(int sizeBand) { return fillColor(theme.dark,sizeBand); }
+    int fillColor(int sizeBand) { return fillColor(theme,sizeBand); }
+
+    /** The studio look goes from quiet to the accent colour as files get bigger. */
+    static int fillColor(UiTheme theme,int sizeBand) {
+        if (!theme.expressive) return fillColor(theme.dark,sizeBand);
+        if (sizeBand < 0) return theme.card;
+        float share = (theme.dark ? .10f : .08f) + sizeBand * (theme.dark ? .115f : .085f);
+        int mixed = 0xFF;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int low = theme.card >> shift & 0xFF, high = theme.accent >> shift & 0xFF;
+            mixed = mixed << 8 | Math.round(low + (high - low) * share);
+        }
+        return mixed;
+    }
 
     static int fillColor(boolean dark,int sizeBand) {
         return sizeBand < 0 ? (dark ? 0xFF323743 : 0xFFE2E6ED)

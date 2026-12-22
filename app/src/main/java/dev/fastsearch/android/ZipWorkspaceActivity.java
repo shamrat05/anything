@@ -56,9 +56,8 @@ public final class ZipWorkspaceActivity extends Activity {
         store = new ZipWorkspaceStore(getNoBackupFilesDir().toPath(), ZipWorkspaceActivity::syncDirectory);
         panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackgroundColor(theme.surface);
-        panel.setFitsSystemWindows(true);
         panel.setPadding(dp(18), dp(14), dp(18), dp(8));
-        TextView title = text(ZipWorkspaceActivity.this.getString(R.string.zip_workspace_zip_workspace), 24, theme.ink);
+        TextView title = text(getString(R.string.zip_tools_title), 24, theme.ink);
         title.setTypeface(getResources().getFont(R.font.inter_medium)); panel.addView(title);
         status = text("", 14, theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); panel.addView(status);
@@ -67,7 +66,12 @@ public final class ZipWorkspaceActivity extends Activity {
         body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(body);
         panel.addView(scroll, new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(panel);
+        // Fitting the system bars replaces a view's own padding, so a plain parent takes them.
+        android.widget.FrameLayout screen = new android.widget.FrameLayout(this);
+        screen.setBackgroundColor(theme.surface);
+        screen.setFitsSystemWindows(true);
+        screen.addView(panel, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(screen);
         if (Build.VERSION.SDK_INT >= 33) {
             back = navigate::run;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
@@ -95,12 +99,104 @@ public final class ZipWorkspaceActivity extends Activity {
 
     private void renderProjects() {
         body.removeAllViews();
-        body.addView(text(ZipWorkspaceActivity.this.getString(R.string.zip_workspace_import_a_separate_working_copy_the_original_stays), 15, theme.ink));
-        action(ZipWorkspaceActivity.this.getString(R.string.zip_workspace_import_zip_copy), true, this::chooseZip);
-        if (projects == null || projects.isEmpty()) body.addView(text(ZipWorkspaceActivity.this.getString(R.string.zip_workspace_no_working_copies_yet), 14, theme.muted));
-        else for (ZipWorkspaceStore.Project project : projects) action(project.label, false, () -> {
+        choice(R.drawable.ic_archive, R.string.zip_tools_make, R.string.zip_tools_make_detail, GroupedSurface.START, () -> pick(MAKE_ZIP));
+        choice(R.drawable.ic_folder, R.string.zip_tools_open, R.string.zip_tools_open_detail, GroupedSurface.SOFT, () -> pick(VIEW_ZIP));
+        choice(R.drawable.ic_rename, R.string.zip_tools_edit, R.string.zip_tools_edit_detail, GroupedSurface.END, this::chooseZip);
+        if (projects == null || projects.isEmpty()) return;
+        TextView saved = text(getString(R.string.zip_tools_copies), 13, theme.muted);
+        saved.setPadding(dp(4), dp(18), 0, dp(4));
+        body.addView(saved);
+        for (ZipWorkspaceStore.Project project : projects) action(project.label, false, () -> {
             page = 0; backups = false; open(project.id, "");
         });
+    }
+
+    private static final int MAKE_ZIP = 921, VIEW_ZIP = 922;
+
+    private void choice(int icon, int title, int detail, int edges, Runnable callback) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(68));
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        android.widget.ImageView mark = new android.widget.ImageView(this);
+        mark.setImageResource(icon);
+        mark.setImageTintList(android.content.res.ColorStateList.valueOf(theme.accent));
+        mark.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(mark, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPaddingRelative(dp(16), 0, 0, 0);
+        TextView name = text(getString(title), 16, theme.ink), about = text(getString(detail), 13, theme.muted);
+        name.setPadding(0, 0, 0, dp(2));
+        about.setPadding(0, 0, 0, 0);
+        words.addView(name);
+        words.addView(about);
+        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        row.setFocusable(true);
+        row.setOnClickListener(view -> { if (!busy) { TouchFeedback.play(view, TouchFeedback.Cue.TAP); callback.run(); } });
+        GroupedSurface.bind(row, theme, edges, false);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+        place.topMargin = dp(2);
+        body.addView(row, place);
+    }
+
+    private void pick(int request) {
+        if (busy || picker) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (request == MAKE_ZIP) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        else intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed",
+                "application/x-7z-compressed", "application/x-tar", "application/gzip", "application/octet-stream"});
+        try { picker = true; startActivityForResult(intent, request); }
+        catch (ActivityNotFoundException unavailable) { picker = false; status.setText(R.string.ui_android_files_is_unavailable); }
+    }
+
+    private String nameOf(Uri uri) {
+        try (Cursor row = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (row != null && row.moveToFirst() && row.getString(0) != null) return row.getString(0).replace('/', '_');
+        } catch (RuntimeException unavailable) { /* A plain name still works. */ }
+        return "file";
+    }
+
+    private void view(Uri uri) {
+        String name = nameOf(uri);
+        long size = -1;
+        try (Cursor row = getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+            if (row != null && row.moveToFirst() && !row.isNull(0)) size = row.getLong(0);
+        } catch (RuntimeException unavailable) { /* Unknown size. */ }
+        startActivity(FileViewerActivity.intent(this, uri, name, null, size).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+    }
+
+    private void make(java.util.List<Uri> files) {
+        execute(getString(R.string.zip_tools_making), () -> {
+            java.io.File folder = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+            String first = nameOf(files.get(0));
+            int dot = first.lastIndexOf('.');
+            String base = files.size() == 1 && dot > 0 ? first.substring(0, dot) : "Archive";
+            java.io.File target = new java.io.File(folder, base + ".zip");
+            for (int i = 2; target.exists(); i++) target = new java.io.File(folder, base + " (" + i + ").zip");
+            java.io.File partial = new java.io.File(folder, "." + target.getName() + ".part");
+            boolean done = false;
+            try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(
+                    new java.io.BufferedOutputStream(new java.io.FileOutputStream(partial), 1 << 18))) {
+                java.util.Set<String> used = new java.util.HashSet<>();
+                byte[] buffer = new byte[128 * 1024];
+                for (Uri file : files) {
+                    String name = nameOf(file), unique = name;
+                    for (int i = 2; !used.add(unique); i++) unique = i + " " + name;
+                    try (InputStream input = getContentResolver().openInputStream(file)) {
+                        if (input == null) throw new IOException("The selected file could not be read.");
+                        zip.putNextEntry(new java.util.zip.ZipEntry(unique));
+                        for (int count; (count = input.read(buffer)) > 0; ) zip.write(buffer, 0, count);
+                        zip.closeEntry();
+                    }
+                }
+                done = true;
+            } finally { if (!done) partial.delete(); }
+            if (!partial.renameTo(target)) { partial.delete(); throw new IOException("The ZIP could not be saved in Downloads."); }
+            android.media.MediaScannerConnection.scanFile(this, new String[]{target.getPath()}, null, null);
+            return target.getName();
+        }, name -> status.setText(getString(R.string.zip_tools_made, name)), "");
     }
 
     private void chooseZip() {
@@ -115,8 +211,17 @@ public final class ZipWorkspaceActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent returned) {
         super.onActivityResult(request,result,returned);
-        if (request != OPEN_ZIP) return;
+        if (request != OPEN_ZIP && request != MAKE_ZIP && request != VIEW_ZIP) return;
         picker = false;
+        if (request != OPEN_ZIP) {
+            if (result != RESULT_OK || returned == null) return;
+            java.util.List<Uri> files = new java.util.ArrayList<>();
+            if (returned.getClipData() != null) for (int i = 0; i < returned.getClipData().getItemCount(); i++) files.add(returned.getClipData().getItemAt(i).getUri());
+            else if (returned.getData() != null) files.add(returned.getData());
+            if (files.isEmpty()) return;
+            if (request == VIEW_ZIP) view(files.get(0)); else make(files);
+            return;
+        }
         Uri uri = returned == null ? null : returned.getData();
         if (result != RESULT_OK) { showProjects(ZipWorkspaceActivity.this.getString(R.string.zip_workspace_activity_detail_import_canceled)); return; }
         if (uri == null || !"content".equals(uri.getScheme())
@@ -272,7 +377,7 @@ public final class ZipWorkspaceActivity extends Activity {
     private void action(String name,boolean primary,Runnable callback) {
         Button b = new Button(this); b.setText(name); b.setAllCaps(false); b.setMinHeight(dp(48));
         b.setTextColor(primary ? theme.primaryInk() : theme.ink);
-        b.setBackground(primary ? theme.primaryAction(dp(12)) : AppSheet.shape(theme.chrome,dp(12)));
+        b.setBackground(primary ? theme.primaryAction(dp(12)) : AppSheet.shape(theme.card,dp(12)));
         b.setOnClickListener(v -> { if (!busy) callback.run(); });
         LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(-1,-2); row.topMargin=dp(5); body.addView(b,row);
     }

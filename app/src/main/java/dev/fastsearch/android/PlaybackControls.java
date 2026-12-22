@@ -29,7 +29,9 @@ final class PlaybackControls extends android.widget.MediaController {
     private final LinearLayout column,buttons;
     private final FrameLayout glass;
     private final ImageView backdrop;
-    private final boolean darkGlass;
+    private final MediaStyle style;
+    private final CookieShape playShape;
+    private Boolean shownPlaying;
     private final java.util.ArrayList<ImageButton> keys=new java.util.ArrayList<>();
     private static final int GLASS_BLUR_DP=44;
     private final SeekBar seek;
@@ -47,64 +49,59 @@ final class PlaybackControls extends android.widget.MediaController {
                      Runnable visibilityChanged){
         super(context);this.back=back;this.visibilityChanged=visibilityChanged;
         theme=UiTheme.resolve(context);removeAllViews();
-        darkGlass=video||theme.dark;
+        style=new MediaStyle(theme,video);
         glass=new FrameLayout(context);
-        glass.setBackground(AppSheet.shape(Color.TRANSPARENT,dp(20)));
+        glass.setBackground(MediaStyle.shape(Color.TRANSPARENT,dp(32)));
         glass.setClipToOutline(true);
         backdrop=new ImageView(context);
         backdrop.setScaleType(ImageView.ScaleType.FIT_XY);
         backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        // A seeded wash and a heavily softened frame both go through the same frosted layer.
-        // Before the first frame, and for audio, the wash keeps the panel from going flat.
-        backdrop.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,theme.decorativeGradient(darkGlass
-                ?new int[]{0xff245a6f,0xff45549f,0xff874476}
-                :new int[]{0xffa5dfe5,0xffacbafb,0xffedbadf})));
+        // Until a frame arrives, and for audio, one quiet tint of the accent keeps the glass alive.
+        int still=androidx.core.graphics.ColorUtils.blendARGB(style.dark?0xff1a1a1d:0xffececf0,style.accent,.16f);
+        backdrop.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{androidx.core.graphics.ColorUtils.blendARGB(still,style.accent,.22f),still}));
         if(Build.VERSION.SDK_INT>=31)backdrop.setRenderEffect(
                 RenderEffect.createBlurEffect(dp(GLASS_BLUR_DP),dp(GLASS_BLUR_DP),Shader.TileMode.CLAMP));
         glass.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-        column=new LinearLayout(context);column.setOrientation(LinearLayout.VERTICAL);column.setPadding(dp(6),0,dp(6),dp(3));
-        GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TL_BR,theme.decorativeGradient(darkGlass
-                ?new int[]{0xb8232e5a,0xa9171d38,0xb238234d}
-                :new int[]{0xbdf6fbff,0xb8dce7ff,0xc1ecdafb}));
-        panel.setCornerRadius(dp(20));panel.setStroke(dp(1),theme.decorativeColor(darkGlass?0x55c6d3ff:0x66959fca));
+        column=new LinearLayout(context);column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(dp(14),dp(10),dp(14),dp(12));
+        GradientDrawable panel=new GradientDrawable();panel.setColor(style.panel);
+        panel.setCornerRadius(dp(32));panel.setStroke(dp(1),style.edge);
         column.setBackground(panel);
-        LinearLayout timeline=new LinearLayout(context);timeline.setGravity(Gravity.CENTER_VERTICAL);
-        timeline.setPaddingRelative(dp(6),0,dp(6),0);
-        elapsed=label("0:00");total=label("0:00");
-        timeline.addView(elapsed,new LinearLayout.LayoutParams(-2,-1));
+
         seek=new SeekBar(context);seek.setId(R.id.media_seek);seek.setContentDescription(context.getString(R.string.playback_controls_seek_playback));
-        seek.setProgressTintList(ColorStateList.valueOf(darkGlass?theme.decorativeColor(0xffa6baff):theme.accent));
-        seek.setThumbTintList(ColorStateList.valueOf(darkGlass?theme.decorativeColor(0xffd2d9ff):theme.accent));
-        seek.setProgressBackgroundTintList(ColorStateList.valueOf(darkGlass?0x66e4e7ff:theme.line));seek.setSplitTrack(false);
-        timeline.addView(seek,new LinearLayout.LayoutParams(0,-1,1));
-        total.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-        timeline.addView(total,new LinearLayout.LayoutParams(-2,-1));
-        column.addView(timeline,new LinearLayout.LayoutParams(-1,dp(30)));
+        style.slider(seek,getResources().getDisplayMetrics().density);
+        column.addView(seek,new LinearLayout.LayoutParams(-1,dp(36)));
+        LinearLayout times=new LinearLayout(context);times.setPaddingRelative(dp(6),0,dp(6),dp(4));
+        elapsed=label("0:00");total=label("0:00");total.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        times.addView(elapsed,new LinearLayout.LayoutParams(0,-2,1));
+        times.addView(total,new LinearLayout.LayoutParams(0,-2,1));
+        column.addView(times,new LinearLayout.LayoutParams(-1,-2));
 
-        buttons=new LinearLayout(context);
-        buttons.setGravity(Gravity.CENTER_VERTICAL);
-        boolean narrow=context.getResources().getConfiguration().screenWidthDp<330;
-        LinearLayout transport=group(context);
-        if(!narrow)action(transport,R.drawable.ic_viewer_replay10,context.getString(R.string.playback_controls_back_10_seconds),View.NO_ID,()->skip(-10_000));
-        play=action(transport,R.drawable.ic_play,context.getString(R.string.playback_controls_play),R.id.media_play,this::toggle);
-        play.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
-            new android.graphics.drawable.InsetDrawable(AppSheet.shape(darkGlass?theme.decorativeColor(0x666d87ff):theme.selected,dp(13)),dp(4)),null));
-        if(!narrow)action(transport,R.drawable.ic_viewer_forward10,context.getString(R.string.playback_controls_forward_10_seconds),View.NO_ID,()->skip(10_000));
-        buttons.addView(transport,new LinearLayout.LayoutParams(-2,dp(48)));
-
-        buttons.addView(new View(context),new LinearLayout.LayoutParams(0,1,1));
-        LinearLayout end=group(context);
+        // Play stays in the exact middle; the side groups share the remaining width equally.
+        buttons=new LinearLayout(context);buttons.setGravity(Gravity.CENTER_VERTICAL);
+        boolean narrow=context.getResources().getConfiguration().screenWidthDp<350;
+        LinearLayout start=group(context,Gravity.START),middle=group(context,Gravity.CENTER),end=group(context,Gravity.END);
         if(video){
             speed=null;
-            aspect=action(end,R.drawable.ic_viewer_fit,context.getString(R.string.playback_controls_video_aspect_fit),R.id.video_aspect,aspectVideo);
-        }else{
-            speed=action(end,R.drawable.ic_media_speed,context.getString(R.string.playback_controls_playback_speed_1x),R.id.media_speed,changeSpeed);
-            action(end,R.drawable.ic_volume,context.getString(R.string.playback_controls_volume),R.id.media_volume,volume);
-        }
+            aspect=action(start,R.drawable.ic_viewer_fit,context.getString(R.string.playback_controls_video_aspect_fit),R.id.video_aspect,aspectVideo);
+        }else speed=action(start,R.drawable.ic_media_speed,context.getString(R.string.playback_controls_playback_speed_1x),R.id.media_speed,changeSpeed);
+        if(!narrow)tonal(action(middle,R.drawable.ic_viewer_replay10,context.getString(R.string.playback_controls_back_10_seconds),View.NO_ID,()->skip(-10_000)));
+        play=action(middle,R.drawable.ic_play,context.getString(R.string.playback_controls_play),R.id.media_play,this::toggle);
+        playShape=new CookieShape(style.accent,8);
+        play.setBackground(new RippleDrawable(ColorStateList.valueOf((style.onAccent&0x00ffffff)|0x33000000),playShape,null));
+        play.setImageTintList(ColorStateList.valueOf(style.onAccent));
+        play.setPadding(dp(22),dp(22),dp(22),dp(22));
+        LinearLayout.LayoutParams center=new LinearLayout.LayoutParams(dp(72),dp(72));
+        center.setMarginStart(dp(10));center.setMarginEnd(dp(10));play.setLayoutParams(center);
+        if(!narrow)tonal(action(middle,R.drawable.ic_viewer_forward10,context.getString(R.string.playback_controls_forward_10_seconds),View.NO_ID,()->skip(10_000)));
         action(end,R.drawable.ic_more_vertical,context.getString(R.string.playback_controls_more_playback_options),R.id.media_options,playbackOptions);
         if(video)full=action(end,R.drawable.ic_preview_focus,context.getString(R.string.playback_controls_enter_full_screen),R.id.video_fullscreen,fullscreen);
-        buttons.addView(end,new LinearLayout.LayoutParams(-2,dp(48)));
-        column.addView(buttons,new LinearLayout.LayoutParams(-1,dp(48)));
+        else action(start,R.drawable.ic_volume,context.getString(R.string.playback_controls_volume),R.id.media_volume,volume);
+        buttons.addView(start,new LinearLayout.LayoutParams(0,-2,1));
+        buttons.addView(middle,new LinearLayout.LayoutParams(-2,-2));
+        buttons.addView(end,new LinearLayout.LayoutParams(0,-2,1));
+        column.addView(buttons,new LinearLayout.LayoutParams(-1,-2));
         glass.addView(column,new FrameLayout.LayoutParams(-1,-2));
         addView(glass,new FrameLayout.LayoutParams(-1,-2));setVisibility(INVISIBLE);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -174,7 +171,7 @@ final class PlaybackControls extends android.widget.MediaController {
     }
     private void refresh(){removeCallbacks(tick);if(!isShowing()||media==null)return;
         if(!dragging){int duration=media.getDuration(),position=media.getCurrentPosition();seek.setMax(Math.max(1,duration));seek.setProgress(position);elapsed.setText(time(position));total.setText(time(duration));}
-        boolean playing=media.isPlaying();play.setImageResource(playing?R.drawable.ic_pause:R.drawable.ic_play);play.setContentDescription(playing?PlaybackControls.this.getContext().getString(R.string.playback_controls_pause):PlaybackControls.this.getContext().getString(R.string.playback_controls_play));play.setTooltipText(playing?PlaybackControls.this.getContext().getString(R.string.playback_controls_pause):PlaybackControls.this.getContext().getString(R.string.playback_controls_play));
+        boolean playing=media.isPlaying();if(shownPlaying==null||shownPlaying!=playing){playShape.morphTo(playing?1f:0f,shownPlaying!=null);shownPlaying=playing;}play.setImageResource(playing?R.drawable.ic_pause:R.drawable.ic_play);play.setContentDescription(playing?PlaybackControls.this.getContext().getString(R.string.playback_controls_pause):PlaybackControls.this.getContext().getString(R.string.playback_controls_play));play.setTooltipText(playing?PlaybackControls.this.getContext().getString(R.string.playback_controls_pause):PlaybackControls.this.getContext().getString(R.string.playback_controls_play));
         if(playing&&!dragging)postDelayed(tick,250);}
     void toggleFromGesture(){toggle();}
     private void toggle(){if(media==null||!isEnabled())return;if(media.isPlaying())media.pause();else media.start();show();}
@@ -187,29 +184,27 @@ final class PlaybackControls extends android.widget.MediaController {
         return super.dispatchKeyEvent(event);}
     @Override protected void onDetachedFromWindow(){hide();super.onDetachedFromWindow();}
     private TextView label(String value){
-        TextView label=new TextView(getContext());label.setText(value);label.setTextSize(11);
-        label.setTextColor(darkGlass?0xffdfe6ff:theme.muted);label.setGravity(Gravity.CENTER_VERTICAL);
-        label.setMinWidth(dp(36));label.setSingleLine(true);
-        label.setTypeface(getResources().getFont(R.font.inter));return label;
+        TextView label=new TextView(getContext());label.setText(value);label.setTextSize(12);
+        label.setTextColor(style.muted);label.setGravity(Gravity.CENTER_VERTICAL);
+        label.setFontFeatureSettings("tnum");label.setSingleLine(true);
+        label.setTypeface(getResources().getFont(R.font.inter_medium));return label;
     }
-    private LinearLayout group(Activity context){
+    private LinearLayout group(Activity context,int gravity){
         LinearLayout layout=new LinearLayout(context);
-        layout.setGravity(Gravity.CENTER_VERTICAL);
-        layout.setBackground(new android.graphics.drawable.InsetDrawable(
-                AppSheet.shape(theme.decorativeColor(darkGlass?0x1bd9e1ff:0x143d4d88),dp(14)),0,dp(3),0,dp(3)));
+        layout.setGravity(gravity|Gravity.CENTER_VERTICAL);
         return layout;
     }
+    private void tonal(ImageButton key){key.setBackground(style.key(style.tonal,dp(24)));}
     private ImageButton action(LinearLayout group,int resource,String description,int id,Runnable listener){
         ImageButton key=new ImageButton(getContext());key.setId(id);
-        key.setImageResource(resource);
-        key.setImageTintList(ColorStateList.valueOf(darkGlass?0xfff4f6ff:theme.glyphInk()));
+        key.setImageResource(resource);key.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        key.setImageTintList(ColorStateList.valueOf(style.ink));
         key.setContentDescription(description);key.setTooltipText(description);
-        key.setPadding(dp(14),dp(14),dp(14),dp(14));key.setBackground(ripple());
-        key.setOnClickListener(v->listener.run());keys.add(key);
+        key.setPadding(dp(12),dp(12),dp(12),dp(12));key.setBackground(style.key(Color.TRANSPARENT,dp(24)));
+        key.setOnClickListener(v->{TouchFeedback.play(v,TouchFeedback.Cue.TAP);listener.run();});keys.add(key);
         group.addView(key,new LinearLayout.LayoutParams(dp(48),dp(48)));
         return key;
     }
-    private RippleDrawable ripple(){return new RippleDrawable(ColorStateList.valueOf(theme.line),null,AppSheet.shape(Color.WHITE,dp(12)));}
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
     private static String time(int millis){int seconds=Math.max(0,millis/1000);return seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60):String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);}
 }

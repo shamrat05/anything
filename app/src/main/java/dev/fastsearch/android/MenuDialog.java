@@ -178,7 +178,7 @@ final class MenuDialog extends Dialog {
                 ColorStateList suppliedTint=item.getIconTintList();
                 if(suppliedTint!=null)icon.setTintList(suppliedTint);
                 else if(supplied.getColorFilter()!=null)icon.setColorFilter(supplied.getColorFilter());
-                else if(columns==1&&supplied instanceof android.graphics.drawable.VectorDrawable)icon.setTint(iconColor);
+                else if((columns==1||verticalColumnGroups)&&supplied instanceof android.graphics.drawable.VectorDrawable)icon.setTint(iconColor);
                 // The category grid supplies real file artwork. Keeping tint on the individual
                 // drawable (not on the recycled ImageView) also preserves authored folds and marks.
                 leading.setImageDrawable(icon);
@@ -232,7 +232,7 @@ final class MenuDialog extends Dialog {
         regular=getContext().getResources().getFont(R.font.inter);
         medium=getContext().getResources().getFont(R.font.inter_medium);
         rowHeight=Math.max(dp(48),(int)Math.ceil(2*label(14).getPaint().getFontSpacing())+dp(8));
-        GradientDrawable surface=rounded(theme.chrome,14);surface.setStroke(dp(1),theme.line);
+        GradientDrawable surface=rounded(theme.sheet,14);if(!theme.expressive)surface.setStroke(dp(1),theme.line);
         if(DesignSystem.allowsFloatingChrome(getContext())){
             glassFrame=surface;
             window.setBackgroundDrawable(surface);
@@ -308,7 +308,7 @@ final class MenuDialog extends Dialog {
         return Color.argb(alpha,Color.red(theme.accent),Color.green(theme.accent),Color.blue(theme.accent));
     }
     private GradientDrawable rounded(int color,int radius){
-        GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(dp(radius));return shape;
+        GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(ExpressivePalette.corner(dp(radius)));return shape;
     }
     private StateListDrawable rowFeedback(){
         StateListDrawable feedback=new StateListDrawable();

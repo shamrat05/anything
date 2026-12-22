@@ -75,6 +75,7 @@ final class CleanerMediaTrash {
             this.rows=Collections.unmodifiableList(new ArrayList<>(rows));
             supported=rows.size();this.unavailable=unavailable;
         }
+        Set<String> paths(){Set<String> paths=new HashSet<>();for(Bound item:rows)paths.add(item.choice.target.entry.path());return paths;}
         String eligiblePath(DuplicateReview.Choice choice){
             for(Bound item:rows)if(item.choice==choice)return item.row.path;
             return null;

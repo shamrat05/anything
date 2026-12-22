@@ -105,6 +105,16 @@ public final class FileOperationWorker {
             if("reconcile".equals(request.getString("mode"))){NativeDiscovery.load(request.optString("nativeDiscoveryLibrary",null));JSONObject update=IndexReconciler.run(request,()->control.check(false),this::emit);
                 java.util.Iterator<String> keys=update.keys();while(keys.hasNext()){String key=keys.next();result.put(key,update.get(key));}
                 result.put("ok",true);emit(result);return result;}
+            if("mkdir".equals(request.getString("mode"))){
+                String path=requirePath(request.getString("path")),name=basename(path);
+                dev.fastsearch.core.RenameRules.validate(name);
+                try(Pinned folder=Pinned.absolute(parent(path),true)){
+                    if(exists(folder.proc()+"/"+name))throw new IOException("An item with that name already exists. Nothing was replaced.");
+                    Os.mkdir(folder.proc()+"/"+name,folder.stat.st_mode&0777);changed=true;
+                    try(Pinned made=Pinned.raw(folder.proc()+"/"+name,true)){inheritOwner(made,folder);}
+                }
+                result.put("ok",true).put("changed",true);emit(result);return result;
+            }
             JSONArray entries = request.getJSONArray("entries");
             if (entries.length() == 0 || entries.length() > FileClipboard.MAX_ITEMS) throw new IOException("The clipboard is empty or invalid.");
             if ("capture".equals(request.getString("mode"))) {
@@ -165,24 +175,61 @@ public final class FileOperationWorker {
         }
     }
 
+    private static final long PROGRESS_MILLIS=100;
+
+    /**
+     * Items are independent: one that changed or vanished is kept or skipped without giving up on
+     * the rest. Neighbours share one pinned parent folder, so a large selection costs a few
+     * filesystem calls per file instead of resolving each full path several times.
+     */
     private void delete(JSONArray entries)throws Exception{
-        Set<String> identities=new HashSet<>();
-        // Validate all confirmed top-level identities before removing the first item.
-        for(int i=0;i<entries.length();i++){control.check(true);JSONObject item=entries.getJSONObject(i);String path=requirePath(item.getString("path"));
-            try(Pinned source=Pinned.absolute(path,item.getBoolean("directory"))){verify(item,source.stat);verifyCleanerRevision(source.stat,item.optString("cleanerRevision",null));protectSource(path,source.stat,true);
-                if(!identities.add(source.stat.st_dev+":"+source.stat.st_ino))throw new IOException("The selection contains duplicate filesystem items.");}}
-        for(int i=0;i<entries.length();i++){control.check(true);JSONObject item=entries.getJSONObject(i);String path=requirePath(item.getString("path"));
-            try (Pinned parent = Pinned.absolute(parent(path), true)) {
-                String name = basename(path);
-                try (Pinned source = Pinned.raw(parent.proc() + "/" + name, item.getBoolean("directory"))) {
-                    verify(item, source.stat);
-                    String cleanerRevision=item.optString("cleanerRevision",null);
-                    verifyCleanerRevision(source.stat,cleanerRevision);
-                    protectSource(path, source.stat, true);
-                    deleteNode(parent, name, source.stat, source.stat.st_dev, 0,cleanerRevision);
+        String[] paths=new String[entries.length()];
+        Set<String> seen=new HashSet<>();
+        // Refuse a protected or malformed selection as a whole, before anything is removed.
+        for(int i=0;i<paths.length;i++){
+            JSONObject item=entries.getJSONObject(i);paths[i]=requirePath(item.getString("path"));
+            if(!seen.add(paths[i]))throw new IOException("The selection contains duplicate filesystem items.");
+            StructStat stat;
+            try{stat=Os.lstat(paths[i]);}catch(ErrnoException unavailable){continue;}
+            protectSource(paths[i],stat,true);
+        }
+        int kept=0;String firstFailure=null;long reported=0;
+        Pinned folder=null;String folderPath=null;
+        try{
+            for(int i=0;i<paths.length;i++){
+                control.check(false);
+                JSONObject item=entries.getJSONObject(i);String parentPath=parent(paths[i]);
+                try{
+                    if(!parentPath.equals(folderPath)){
+                        if(folder!=null)folder.close();
+                        folder=null;folderPath=null;
+                        folder=Pinned.absolute(parentPath,true);folderPath=parentPath;
+                    }
+                    String name=basename(paths[i]);StructStat stat=Os.lstat(folder.proc()+"/"+name);
+                    verify(item,stat);
+                    String revision=item.optString("cleanerRevision",null);
+                    verifyCleanerRevision(stat,revision);
+                    protectSource(paths[i],stat,true);
+                    deleteNode(folder,name,stat,stat.st_dev,0,revision);
+                    completed.put(i);
+                }catch(Stopped stopped){throw stopped;
+                }catch(ErrnoException unavailable){
+                    // Another app already removed it, which is what was asked for.
+                    if(unavailable.errno==OsConstants.ENOENT&&!exists(paths[i])){completed.put(i);changed=true;}
+                    else{kept++;if(firstFailure==null)firstFailure="Android did not allow this item to be deleted.";}
+                }catch(IOException refused){
+                    kept++;if(firstFailure==null)firstFailure=refused.getMessage();
+                }
+                long now=SystemClock.elapsedRealtime();
+                if(now-reported>=PROGRESS_MILLIS||i==paths.length-1){
+                    reported=now;
+                    emit(new JSONObject().put("event","progress").put("completed",completed.length())
+                            .put("total",paths.length).put("completedIndices",completed));
                 }
             }
-            completed.put(i);emit(new JSONObject().put("event","progress").put("completed",completed.length()).put("total",entries.length()).put("completedIndices",completed));}
+        }finally{if(folder!=null)folder.close();}
+        if(kept>0)throw new IOException(kept==1&&firstFailure!=null?firstFailure
+                :"Some items changed or could not be removed, and were kept.");
     }
 
     private static void verifyCleanerRevision(StructStat stat,String expected)throws IOException{

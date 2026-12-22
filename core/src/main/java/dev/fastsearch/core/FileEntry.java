@@ -59,14 +59,8 @@ public final class FileEntry {
         String sharedParent = parents == null ? null : parents.putIfAbsent(parentPath, parentPath);
         parent = sharedParent == null ? parentPath : sharedParent;
         this.directory = directory;
-        boolean hiddenPath = false;
-        for (int i = 0; i < fullPath.length(); i++) {
-            if ((i == 0 || fullPath.charAt(i - 1) == '/') && fullPath.charAt(i) == '.') {
-                hiddenPath = true;
-                break;
-            }
-        }
-        hidden = hiddenPath;
+        // Built on every record at startup: the platform's own string scans are far quicker than a loop here.
+        hidden = fullPath.startsWith(".") || fullPath.contains("/.");
         this.size = size;
         this.modified = modified;
         discovery = null;
@@ -104,8 +98,7 @@ public final class FileEntry {
     String foldedPath() { return path().toLowerCase(Locale.ROOT); }
 
     static int hashPath(String path) {
-        int hash = 0x811c9dc5;
-        for (int i = 0; i < path.length(); i++) hash = (hash ^ path.charAt(i)) * 0x01000193;
+        int hash = path.hashCode();
         // Mix the high and low bits for power-of-two tables.
         hash = (hash ^ (hash >>> 16)) * 0x85ebca6b;
         hash = (hash ^ (hash >>> 13)) * 0xc2b2ae35;

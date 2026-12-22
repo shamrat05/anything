@@ -16,8 +16,10 @@ import org.json.JSONObject;
 
 /** Private, identity-bound clipboard. save() performs I/O and must run off the UI thread. */
 public final class FileClipboard {
-    static final int MAX_ITEMS = 512;
-    static final int MAX_BYTES = 1024 * 1024;
+    static final int MAX_ITEMS = 5000;
+    static final int MAX_BYTES = 4 * 1024 * 1024;
+    /** The copy/move clipboard is kept in preferences, so it stays small. */
+    private static final int MAX_STORED_BYTES = 1024 * 1024;
     private static final long LIFETIME = 24L * 60 * 60 * 1000;
     private static final String KEY = "selection";
 
@@ -31,7 +33,7 @@ public final class FileClipboard {
         JSONObject saved = new JSONObject().put("version", 1).put("id", snapshot.id)
                 .put("created", System.currentTimeMillis()).put("move", move).put("root", allowRoot).put("entries",snapshot.entries);
         String serialized=saved.toString();
-        if(serialized.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("The clipboard selection is too large.");
+        if(serialized.getBytes(StandardCharsets.UTF_8).length>MAX_STORED_BYTES)throw new IOException("The clipboard selection is too large.");
         synchronized(FileClipboard.class){if(!prefs(context).edit().putString(KEY,serialized).commit())throw new IOException("Could not save the file clipboard.");}
     }
 

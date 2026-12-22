@@ -102,7 +102,7 @@ public final class CleanerRecommendations {
     public static Item classify(FileEntry entry,long now,CleanerRules.Filter filter,boolean knownInUse){
         if(entry==null||filter==null||entry.directory||entry.size<=0||!filter.accepts(entry,now))return null;
         String name=entry.foldedName, relative=relativeParent(entry.parent);
-        CleanerRules.Match match=CleanerRules.classify(entry,now,filter);
+        CleanerRules.Match match=CleanerRules.classifyAccepted(entry,filter);
         String partial=suffix(name,PARTIAL);
         String original=partial==null?name:name.substring(0,name.length()-partial.length());
         boolean apk=name.endsWith(".apk")&&name.length()>4;

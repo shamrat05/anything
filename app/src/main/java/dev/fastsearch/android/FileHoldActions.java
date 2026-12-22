@@ -249,7 +249,7 @@ final class FileHoldActions {
         if(width<=0||maxHeight<=0){tracking=false;return;}
         card=new FileActionCard(anchor.getContext(),theme,this::activate,this::stop);
         frame=new MenuDragScroll(anchor.getContext(),(x,y)->quickCard==null&&card!=null?card.actionAt(x,y):null);
-        frame.setBackground(AppSheet.shape(theme.chrome,dp(anchor,20)));
+        frame.setBackground(AppSheet.shape(theme.card,dp(anchor,20)));
         frame.setClipToOutline(true);
         frame.setFillViewport(false);
         frame.addView(card,new ScrollView.LayoutParams(-1,-2));

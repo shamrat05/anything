@@ -38,6 +38,7 @@ final class MenuLabels {
             case "DEX": return context.getString(R.string.menu_dex);
             case "Delete": return context.getString(R.string.menu_delete);
             case "Delete file": return context.getString(R.string.menu_delete_file);
+            case "Compress to ZIP": return context.getString(R.string.zip_create_title);
             case "Delete selected": return context.getString(R.string.menu_delete_selected);
             case "Descending": return context.getString(R.string.menu_descending);
             case "Deselect this file": return context.getString(R.string.menu_deselect_this_file);

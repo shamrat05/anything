@@ -331,7 +331,7 @@ final class FileActionCard extends LinearLayout {
     private GradientDrawable rounded(int color, int radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
-        shape.setCornerRadius(dp(radius));
+        shape.setCornerRadius(ExpressivePalette.corner(dp(radius)));
         return shape;
     }
 

@@ -762,7 +762,7 @@ public final class ToolInputPicker extends Activity {
             icon.setImageDrawable(UiTheme.fileGlyph(ToolInputPicker.this,row.folder?2:photo?6:1));
             if(photo){
                 icon.setTag(row.path);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                icon.setBackground(AppSheet.shape(theme.chrome,dp(8)));icon.setClipToOutline(true);
+                icon.setBackground(AppSheet.shape(theme.card,dp(8)));icon.setClipToOutline(true);
                 // New photo formats get an icon here until their bounded, oriented scanner decode.
                 if(Profile.JPEG_PNG.matches(row.label))thumbnail(row,icon);
             }

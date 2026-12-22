@@ -28,7 +28,7 @@ final class ToolScreenStyle {
         if(stroke!=Color.TRANSPARENT)drawable.setStroke(dp(1),stroke);
         return drawable;
     }
-    GradientDrawable panel(){return shape(theme.chrome,theme.line,16);}
+    GradientDrawable panel(){return shape(theme.card,theme.line,16);}
     private RippleDrawable ripple(GradientDrawable background,int radius){
         return new RippleDrawable(ColorStateList.valueOf(theme.dark?0x33FFFFFF:0x22155CCE),
                 background,shape(Color.WHITE,Color.TRANSPARENT,radius));
@@ -56,7 +56,7 @@ final class ToolScreenStyle {
         button.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);button.setMinHeight(dp(48));button.setMinimumWidth(0);
         button.setTextColor(new ColorStateList(new int[][]{ {-android.R.attr.state_enabled},{} },
                 new int[]{theme.muted,primary?theme.primaryInk():theme.ink}));
-        button.setBackground(ripple(primary?theme.primaryAction(dp(14)):shape(theme.surface,theme.line,14),14));
+        button.setBackground(ripple(primary?theme.primaryAction(dp(14)):shape(theme.expressive?theme.container:theme.surface,theme.expressive?theme.container:theme.line,14),14));
         inset(button,10,8);button.setOnClickListener(v->action.run());return button;
     }
     void add(LinearLayout parent,View child,int gap){

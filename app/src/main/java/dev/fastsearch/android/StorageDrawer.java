@@ -9,14 +9,9 @@ import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.RenderEffect;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.view.Gravity;
@@ -27,18 +22,16 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.animation.PathInterpolator;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Start-edge destinations with a single optional pinned tools shortcut. */
+/** The navigation panel: free space first, then the three views, cleaning, and places to go. */
 final class StorageDrawer extends Dialog {
     private static final int TOUCH_DP=48, ICON_DP=21, ICON_GAP_DP=13, ROW_SIDE_DP=12;
-    private static final int CONTENT_MAX_DP=350, DISMISS_MIN_DP=64;
+    private static final int CONTENT_MAX_DP=336, DISMISS_MIN_DP=56;
     private final Activity owner;
     private final UiTheme theme;
     private final LinearLayout items,footer;
@@ -48,19 +41,15 @@ final class StorageDrawer extends Dialog {
     private final AccessibilityManager accessibility;
     private final int touchSlop;
     private final DrawerBackdrop backdrop;
-    private View blurredContent,homeLayer;
-    private float homeX,homeY,homeScaleX,homeScaleY;
-    private boolean entering,homeMoved;
+    private boolean entering;
     private ValueAnimator enterAnimator;
     private Runnable exitAction;
     private final Runnable enterAfterAttach=this::startEntrance;
-    private static final int BLUR_STEPS=5;
-    private boolean firstSection=true,primarySection;
+    private LinearLayout modes,tools;
     private float touchX,touchY,dragDistance,fade;
     private boolean possibleDrag,dragging,consumeDrag,settlingClose;
     private ValueAnimator settleAnimator;
     private android.window.OnBackInvokedCallback drawerBack;
-    private int lastBlur=-1,lastDim=-1;
     private int closePointer=-1;
     private final java.util.ArrayList<View> pickable=new java.util.ArrayList<>();
     private final int[] hitLocation=new int[2];
@@ -70,7 +59,7 @@ final class StorageDrawer extends Dialog {
     StorageDrawer(Activity activity){
         super(activity,R.style.StorageDrawerWindow);
         owner=activity;theme=UiTheme.resolve(activity);requestWindowFeature(Window.FEATURE_NO_TITLE);
-        backdrop=new DrawerBackdrop(theme,dp(28));
+        backdrop=new DrawerBackdrop(theme,activity.getResources().getDisplayMetrics().density);
         accessibility=activity.getSystemService(AccessibilityManager.class);
         ViewConfiguration gestureConfig=ViewConfiguration.get(activity);
         touchSlop=gestureConfig.getScaledTouchSlop();
@@ -87,6 +76,8 @@ final class StorageDrawer extends Dialog {
                 int usable=Math.max(0,View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
                 int desired=Math.min(dp(CONTENT_MAX_DP),Math.max(0,usable-dp(DISMISS_MIN_DP)));
                 panel.getLayoutParams().width=desired;
+                // Measured after this row, so the pinned controls stay inside the same slab.
+                motionFooter.getLayoutParams().width=desired;
                 super.onMeasure(widthSpec,heightSpec);
             }
         };
@@ -98,32 +89,26 @@ final class StorageDrawer extends Dialog {
                     |androidx.core.view.WindowInsetsCompat.Type.ime()
                     |androidx.core.view.WindowInsetsCompat.Type.mandatorySystemGestures());
             boolean mirrored=view.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
-            view.setPadding(safe.left+(mirrored?0:dp(14)),safe.top+dp(10),
-                    safe.right+(mirrored?dp(14):0),safe.bottom+dp(9));
+            view.setPadding(safe.left+(mirrored?0:dp(12)),safe.top+dp(12),
+                    safe.right+(mirrored?dp(12):0),safe.bottom+dp(8));
             return insets;
         });
         scene.addView(panel,new LinearLayout.LayoutParams(0,-1));
-        LinearLayout heading=new LinearLayout(activity);heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=label(activity.getString(R.string.app_name),19,theme.ink);
-        title.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
-        title.setPaddingRelative(dp(ROW_SIDE_DP),0,dp(8),0);title.setSingleLine(true);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
-        title.setMinHeight(dp(TOUCH_DP));
-        heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        panel.addView(heading,new LinearLayout.LayoutParams(-1,-2));
         surface.addOnLayoutChangeListener((view,l,t,r,b,oldL,oldT,oldR,oldB)->{
-            boolean mirrored=surface.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
-            int headingInset=mirrored?surface.getPaddingRight():surface.getPaddingLeft();
-            backdrop.setMenuGeometry(panel.getWidth()+headingInset,mirrored);
+            // Flush with the screen edge; only the two free corners are round.
+            int start=surface.getPaddingLeft()+panel.getLeft(),end=start+panel.getWidth()+dp(12),over=dp(32);
+            if(surface.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL)backdrop.setSlab(start-dp(12),0,surface.getWidth()+over,surface.getHeight());
+            else backdrop.setSlab(-over,0,end,surface.getHeight());
+            positionDrawer(dragDistance);
         });
 
         ScrollView scroll=new MenuDragScroll(activity,this::actionAt);scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalFadingEdgeEnabled(true);scroll.setFadingEdgeLength(dp(20));
         panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         items=new LinearLayout(activity);items.setOrientation(LinearLayout.VERTICAL);items.setPadding(0,0,0,dp(12));
         scroll.addView(items,new ScrollView.LayoutParams(-1,-2));
         // Reserve room for the pinned controls without shrinking the scrolling column sideways.
-        panel.addView(new android.widget.Space(activity),new LinearLayout.LayoutParams(-1,dp(60)));
+        panel.addView(new android.widget.Space(activity),new LinearLayout.LayoutParams(-1,dp(56)));
         FrameLayout endRegion=new FrameLayout(activity);
         scene.addView(endRegion,new LinearLayout.LayoutParams(0,-1,1));
         View dismissArea=new BlankDismissTarget(activity);
@@ -136,24 +121,15 @@ final class StorageDrawer extends Dialog {
         // Only its actual buttons consume touch. The empty trailing area underneath is still tappable.
         LinearLayout footerRow=new LinearLayout(activity);footerRow.setGravity(Gravity.CENTER_VERTICAL);motionFooter=footerRow;
         footerRow.setClipChildren(false);footerRow.setClipToPadding(false);
-        footerRow.setPaddingRelative(dp(2),0,dp(14),dp(5));
+        footerRow.setPaddingRelative(0,0,0,dp(2));
         footer=new LinearLayout(activity);footer.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         footer.setPaddingRelative(0,0,dp(10),0);
         footer.addView(new android.widget.Space(activity),new LinearLayout.LayoutParams(0,dp(TOUCH_DP)));
         footerRow.addView(footer,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout actions=new LinearLayout(activity);
-        actions.setId(R.id.storage_drawer_footer_actions);actions.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable pill=AppSheet.shape(theme.dark?0xE8303134:0xEDF0F1F2,dp(26));
-        pill.setStroke(dp(1),theme.dark?0xE34B4C50:0xE3D8D9DC);actions.setBackground(pill);
-        actions.setElevation(dp(5));
         settingsButton=footerAction(R.id.storage_drawer_settings_button,R.drawable.ic_drawer_settings,R.string.storage_drawer_settings);
         settingsButton.setVisibility(View.GONE);
-        actions.addView(settingsButton,new LinearLayout.LayoutParams(dp(TOUCH_DP),dp(TOUCH_DP)));
-        ImageButton close=footerAction(R.id.storage_drawer_close_button,R.drawable.ic_close,R.string.storage_drawer_close);
-        close.setOnClickListener(view->requestClose());
-        actions.addView(close,new LinearLayout.LayoutParams(dp(TOUCH_DP),dp(TOUCH_DP)));
-        footerRow.addView(actions,new LinearLayout.LayoutParams(-2,-2));
-        surface.addView(footerRow,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        footerRow.addView(settingsButton,new LinearLayout.LayoutParams(dp(TOUCH_DP),dp(TOUCH_DP)));
+        surface.addView(footerRow,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.START));
         setContentView(surface);setCanceledOnTouchOutside(false);
 
         Window window=getWindow();
@@ -164,9 +140,8 @@ final class StorageDrawer extends Dialog {
             if(Build.VERSION.SDK_INT>=28)window.setNavigationBarDividerColor(Color.TRANSPARENT);
             androidx.core.view.WindowCompat.getInsetsController(window,surface).setAppearanceLightNavigationBars(!theme.dark);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            window.setBackgroundDrawable(backdrop);window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            window.setDimAmount(.44f);window.setGravity(Gravity.FILL);window.setElevation(0f);
-            // The controls and the underlying Home move separately over a stationary frost.
+            window.setBackgroundDrawable(backdrop);window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setGravity(Gravity.FILL);window.setElevation(0f);
             window.setWindowAnimations(0);
         }
     }
@@ -184,106 +159,50 @@ final class StorageDrawer extends Dialog {
         settingsButton.setVisibility(action==null?View.GONE:View.VISIBLE);
         settingsButton.setOnClickListener(action==null?null:view->closeThen(action));
     }
-    /**
-     * Two inexpensive shaders grade the translucent surface over the live owner layer.
-     * The local text scrim recedes into the open rail rather than ending in a visible seam.
-     */
+    /** A plain panel over a dimmed screen, drawn once as the window background. */
     private static final class DrawerBackdrop extends Drawable {
-        private static final float[] STOPS={0f,.62f,.86f,.95f,1f};
-        private final Paint wash=new Paint(),textScrim=new Paint();
-        private final UiTheme theme;
-        private final boolean dark;
-        private final int feather;
-        private boolean live,rtl;
-        private int menuWidth,alpha=255;
-        DrawerBackdrop(UiTheme theme,int feather){this.theme=theme;this.dark=theme.dark;this.feather=feather;}
-
-        void setLive(boolean value){
-            if(live==value)return;
-            live=value;
-            rebuild();
+        private final Rect slab=new Rect();
+        private final float corner;
+        private final android.graphics.Paint fill=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int shade;
+        private float travel;
+        private int alpha=255;
+        DrawerBackdrop(UiTheme theme,float density){
+            corner=28*density;
+            fill.setColor(theme.expressive?theme.sheet:theme.dark?0xFF121212:0xFFFFFFFF);
+            shade=theme.dark?0x99:0x66;
         }
 
-        void setMenuGeometry(int width,boolean mirrored){
-            if(width==menuWidth&&rtl==mirrored)return;
-            menuWidth=width;rtl=mirrored;
-            rebuild();
+        void setSlab(int left,int top,int right,int bottom){
+            if(slab.left==left&&slab.top==top&&slab.right==right&&slab.bottom==bottom)return;
+            slab.set(left,top,right,bottom);
+            invalidateSelf();
         }
 
-        @Override protected void onBoundsChange(Rect bounds){rebuild();}
-
-        private void rebuild(){
-            Rect area=getBounds();
-            if(area.isEmpty())return;
-            if(live){
-                int[] colors=dark
-                        ?new int[]{0xA3222326,0x85202223,0x56222427,0x24222427,0x3C222427}
-                        :new int[]{0xBCFBFBFC,0xA0F9F9FA,0x71F4F5F6,0x40F4F5F6,0x58F4F5F6};
-                wash.setShader(new LinearGradient(area.left,area.top,area.left,area.bottom,
-                        theme.decorativeGradient(colors),STOPS,Shader.TileMode.CLAMP));
-                // Full scrim through the label area, then fade into the dismiss rail.
-                float start=rtl?area.right:area.left;
-                float direction=rtl?-1f:1f;
-                int tint=dark?0xAD1C1D20:0xBEF9F9FA;
-                float inner=start+direction*Math.max(0,Math.min(menuWidth,area.width()));
-                float outer=inner+direction*feather;
-                textScrim.setShader(new LinearGradient(inner,area.top,outer,area.top,
-                        tint,tint&0x00FFFFFF,Shader.TileMode.CLAMP));
-            }else{
-                wash.setShader(new LinearGradient(area.left,area.top,area.left,area.bottom,
-                        theme.decorativeGradient(dark?0xFF232426:Color.WHITE,dark?0xFF1D1E20:0xFFF5F5F5),
-                        null,Shader.TileMode.CLAMP));
-            }
+        void setTravel(float value){
+            if(travel==value)return;
+            travel=value;
             invalidateSelf();
         }
 
         @Override public void draw(Canvas canvas){
-            Rect area=getBounds();
-            if(area.isEmpty()||alpha==0)return;
-            canvas.drawRect(area,wash);
-            if(live&&menuWidth>0)canvas.drawRect(area,textScrim);
+            canvas.drawColor(Color.argb(shade*alpha/255,0,0,0));
+            if(!slab.isEmpty())canvas.drawRoundRect(slab.left+travel,slab.top,slab.right+travel,slab.bottom,corner,corner,fill);
         }
+        /** Fades the shade only. The panel itself slides away instead of dissolving. */
         @Override public void setAlpha(int value){
             if(alpha==value)return;
             alpha=value;
-            wash.setAlpha(value);textScrim.setAlpha(value);
             invalidateSelf();
         }
         @Override public int getAlpha(){return alpha;}
-        @Override public void setColorFilter(ColorFilter filter){
-            wash.setColorFilter(filter);textScrim.setColorFilter(filter);
-            invalidateSelf();
-        }
+        @Override public void setColorFilter(ColorFilter filter){}
         @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
     }
 
     private void applyBackdropFade(float value){
         fade=Math.max(0f,Math.min(1f,value));
-        int alpha=Math.round(255f*(1f-fade));
-        if(backdrop.getAlpha()!=alpha)backdrop.setAlpha(alpha);
-        if(Build.VERSION.SDK_INT>=31&&blurredContent!=null){
-            // The owner is drawn normally into Android's hardware render layer; the sidebar
-            // stays crisp and above it. No captures or CPU bitmap work, and no second window blur.
-            int step=Math.round(BLUR_STEPS*(1f-fade));
-            if(step!=lastBlur){
-                lastBlur=step;
-                // A smaller blur keeps the nearby text and glyph luminance visible as soft glow.
-                ContentFrost.set(blurredContent,dp(3f*step));
-            }
-        }
-        Window window=getWindow();
-        int dim=Math.round((blurredContent!=null?8f:44f)*(1f-fade)/4f)*4;
-        if(window!=null&&dim!=lastDim){
-            lastDim=dim;
-            window.setDimAmount(dim/100f);
-        }
-    }
-
-    @androidx.annotation.RequiresApi(31)
-    private static final class ContentFrost {
-        static void set(View content,int radius){
-            content.setRenderEffect(radius>0?RenderEffect.createBlurEffect(radius,radius,Shader.TileMode.CLAMP):null);
-        }
+        backdrop.setAlpha(Math.round(255f*(1f-fade)));
     }
 
     @Override protected void onStart(){
@@ -293,14 +212,7 @@ final class StorageDrawer extends Dialog {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,drawerBack);
         }
-        View content=owner.findViewById(android.R.id.content);
-        homeLayer=content;
-        if(content!=null){
-            homeX=content.getTranslationX();homeY=content.getTranslationY();
-            homeScaleX=content.getScaleX();homeScaleY=content.getScaleY();
-            if(Build.VERSION.SDK_INT>=31&&content.isHardwareAccelerated())blurredContent=content;
-        }
-        backdrop.setLive(blurredContent!=null);
+        TouchFeedback.play(surface,TouchFeedback.Cue.OPEN);
         entering=ValueAnimator.areAnimatorsEnabled();
         positionDrawer(entering?dragWidth():0f);
         applyBackdropFade(entering?1f:0f);
@@ -314,7 +226,7 @@ final class StorageDrawer extends Dialog {
         }
         ValueAnimator animation=ValueAnimator.ofFloat(1f,0f);
         enterAnimator=animation;
-        animation.setDuration(270L);
+        animation.setDuration(230L);
         animation.setInterpolator(new PathInterpolator(.22f,.72f,.25f,1f));
         animation.addUpdateListener(frame->{
             float hidden=(float)frame.getAnimatedValue();
@@ -338,25 +250,11 @@ final class StorageDrawer extends Dialog {
         if(current!=null)current.cancel();
     }
 
-    private void restoreHome(){
-        if(!homeMoved||homeLayer==null)return;
-        homeLayer.setTranslationX(homeX);homeLayer.setTranslationY(homeY);
-        homeLayer.setScaleX(homeScaleX);homeLayer.setScaleY(homeScaleY);
-        homeMoved=false;
-    }
-
     private void resetScene(){
         cancelEntrance();cancelSettle();
         exitAction=null;
         clearDragCandidate();
         dragging=consumeDrag=false;
-        restoreHome();homeLayer=null;
-        if(Build.VERSION.SDK_INT>=31&&blurredContent!=null){
-            if(lastBlur>0)ContentFrost.set(blurredContent,0);
-            blurredContent=null;
-        }
-        lastBlur=-1;
-        backdrop.setLive(false);
         // The dialog may already be detached; do not update its window attributes here.
         fade=0f;backdrop.setAlpha(255);
         positionDrawer(0f);
@@ -404,19 +302,12 @@ final class StorageDrawer extends Dialog {
         boolean animate=ValueAnimator.areAnimatorsEnabled();
         int sign=outwardSign();
         float translation=animate?sign*dragDistance:0f;
+        backdrop.setTravel(translation);
         motionPanel.setTranslationX(translation);
         motionFooter.setTranslationX(translation);
         float open=DrawerSwipe.openProgress(dragDistance,width);
         motionFooter.setTranslationY(animate?dp(6)*(1f-open):0f);
         motionFooter.setAlpha(animate?DrawerSwipe.footerOpacity(open):1f);
-        if(homeLayer!=null&&animate&&open>0f){
-            // Move the live owner view, not a capture; leave the original pivot unchanged.
-            float scale=DrawerSwipe.homeScale(open);
-            homeLayer.setTranslationX(homeX+dp(14)*DrawerSwipe.homeOffsetX(open,sign>0));
-            homeLayer.setTranslationY(homeY+dp(16)*open);
-            homeLayer.setScaleX(homeScaleX*scale);homeLayer.setScaleY(homeScaleY*scale);
-            homeMoved=true;
-        }else restoreHome();
     }
 
     private void clearDragCandidate(){
@@ -441,6 +332,7 @@ final class StorageDrawer extends Dialog {
     private void closeThen(Runnable action){
         if(settlingClose)return;
         exitAction=action;
+        TouchFeedback.play(surface,TouchFeedback.Cue.CLOSE);
         settleDrag(true);
     }
 
@@ -541,6 +433,7 @@ final class StorageDrawer extends Dialog {
             boolean dismiss=DrawerSwipe.shouldCommitClose(dragDistance/density,dragWidth()/density);
             dragging=false;
             clearDragCandidate();
+            if(dismiss)TouchFeedback.play(surface,TouchFeedback.Cue.CLOSE);
             settleDrag(dismiss);
             return true;
         }
@@ -558,35 +451,77 @@ final class StorageDrawer extends Dialog {
                 AppSheet.shape(fill,dp(radius)),AppSheet.shape(Color.WHITE,dp(radius)));
     }
     private void withIcon(TextView view,int icon,int ink){
-        int drawable=icon==R.drawable.ic_folder?R.drawable.ic_storage_drawer_folder
-                :icon==R.drawable.ic_grid?R.drawable.ic_storage_drawer_grid
-                :icon==R.drawable.ic_options?R.drawable.ic_storage_drawer_tools:icon;
-        Drawable mark=owner.getDrawable(drawable).mutate();
+        Drawable mark=owner.getDrawable(icon).mutate();
         mark.setTint(ink);
         mark.setBounds(0,0,dp(ICON_DP),dp(ICON_DP));
         view.setCompoundDrawablesRelative(mark,null,null,null);
         view.setCompoundDrawablePadding(dp(ICON_GAP_DP));
     }
+    private int raised(){return theme.expressive?theme.card:theme.dark?0xFF1E1E1E:0xFFF1F1F1;}
     void section(String text){
-        primarySection=firstSection;firstSection=false;
         TextView header=label(text,13,theme.muted);
         header.setTypeface(owner.getResources().getFont(R.font.inter_medium));
-        header.setPaddingRelative(dp(ROW_SIDE_DP),dp(primarySection?5:15),dp(8),dp(4));
+        header.setPaddingRelative(dp(ROW_SIDE_DP),dp(20),dp(8),dp(6));
         if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);
         items.addView(header,new LinearLayout.LayoutParams(-1,-2));
     }
     private TextView row(String text,int icon,boolean selected,Runnable action){
-        TextView row=label(text,16,theme.ink);
+        TextView row=label(text,15,selected?theme.accent:theme.ink);
+        row.setTypeface(owner.getResources().getFont(R.font.inter_medium));
         row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        row.setPaddingRelative(dp(ROW_SIDE_DP),dp(5),dp(8),dp(5));
-        row.setSelected(selected);row.setMinHeight(dp(52));row.setMinWidth(dp(TOUCH_DP));
+        row.setPaddingRelative(dp(ROW_SIDE_DP),dp(4),dp(8),dp(4));
+        row.setSelected(selected);row.setMinHeight(dp(TOUCH_DP));row.setMinWidth(dp(TOUCH_DP));
         row.setMaxLines(2);row.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        withIcon(row,icon,theme.glyphInk());
-        row.setBackground(ripple(selected?theme.selected:Color.TRANSPARENT,theme.ink,13));
+        withIcon(row,icon,selected?theme.accent:theme.muted);
+        row.setBackground(ripple(selected?raised():Color.TRANSPARENT,theme.ink,14));
         row.setFocusable(true);row.setOnClickListener(view->closeThen(action));pickable.add(row);
         return row;
     }
-    /** Full rail and inline whitespace share strict tap bounds; neither turns a drag into a click. */
+    /** The three ways to look at files, side by side: icon over name, the current one filled. */
+    void mode(String text,String key,int icon,boolean selected,Runnable callback){
+        if(modes==null){
+            modes=new LinearLayout(owner);
+            modes.setPadding(dp(4),dp(4),dp(4),dp(4));
+            modes.setBackground(AppSheet.shape(raised(),dp(20)));
+            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.topMargin=dp(18);
+            items.addView(modes,place);
+        }
+        int ink=selected?theme.keyActionInk():theme.ink;
+        modes.addView(tile(text,key,icon,selected?theme.keyActionFill():Color.TRANSPARENT,ink,ink,16,true,selected,callback),
+                new LinearLayout.LayoutParams(0,dp(68),1));
+    }
+    /** Cleaning tools share one row of two equal tiles. */
+    void tool(String text,int icon,Runnable callback){
+        if(tools==null){
+            tools=new LinearLayout(owner);
+            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.topMargin=dp(8);
+            items.addView(tools,place);
+        }
+        LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,dp(56),1);
+        if(tools.getChildCount()>0)size.setMarginStart(dp(8));
+        tools.addView(tile(text,text,icon,raised(),theme.ink,theme.accent,18,false,false,callback),size);
+    }
+    private View tile(String text,String key,int icon,int fill,int ink,int glyph,int radius,boolean stacked,boolean selected,Runnable callback){
+        LinearLayout tile=new LinearLayout(owner);
+        tile.setOrientation(stacked?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+        tile.setGravity(stacked?Gravity.CENTER:Gravity.CENTER_VERTICAL);
+        if(!stacked)tile.setPaddingRelative(dp(14),0,dp(8),0);
+        android.widget.ImageView mark=new android.widget.ImageView(owner);
+        mark.setImageResource(icon);mark.setImageTintList(ColorStateList.valueOf(glyph));
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tile.addView(mark,new LinearLayout.LayoutParams(dp(22),dp(22)));
+        TextView name=label(text,stacked?13:14,ink);
+        name.setTypeface(owner.getResources().getFont(R.font.inter_medium));
+        name.setMaxLines(stacked?1:2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if(stacked)name.setPadding(0,dp(6),0,0);else name.setPaddingRelative(dp(10),0,0,0);
+        tile.addView(name,new LinearLayout.LayoutParams(-2,-2));
+        tile.setBackground(ripple(fill,ink,radius));
+        tile.setSelected(selected);tile.setFocusable(true);tile.setContentDescription(key);
+        tile.setOnClickListener(view->closeThen(callback));
+        pickable.add(tile);actions.put(key,tile);
+        return tile;
+    }
+    /** The rail beside the menu closes it on a strict tap and never turns a drag into a click. */
     private final class BlankDismissTarget extends View {
         private float downX,downY;
         private boolean tap;
@@ -621,41 +556,17 @@ final class StorageDrawer extends Dialog {
         @Override public boolean performClick(){return super.performClick();}
     }
 
-    private View rowBand(View entry){
-        // The trailing sibling isn't part of the item or the drag-to-pick resolver.
-        View trailing=new BlankDismissTarget(owner);
-        trailing.setOnClickListener(view->requestClose());
-        trailing.setFocusable(false);
-        // Close already has a dedicated accessible target; don't add one redundant stop per row.
-        trailing.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        FrameLayout pair=new FrameLayout(owner){
-            @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
-                super.onLayout(changed,l,t,r,b);
-                boolean rtl=getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
-                int left=rtl?0:entry.getRight(),right=rtl?entry.getLeft():getWidth();
-                trailing.layout(left,0,Math.max(left,right),getHeight());
-            }
-        };
-        // A zero-size measured sibling cannot stretch the band's natural one- or two-line height.
-        pair.addView(trailing,new FrameLayout.LayoutParams(0,0));
-        pair.addView(entry,new FrameLayout.LayoutParams(-2,-2,Gravity.START|Gravity.TOP));
-        return pair;
-    }
     void action(String text,int icon,boolean selected,Runnable callback){
         View entry=row(text,icon,selected,callback);
-        actions.put(text,entry);items.addView(rowBand(entry),new LinearLayout.LayoutParams(-1,-2));
+        actions.put(text,entry);
+        items.addView(entry,new LinearLayout.LayoutParams(-1,-2));
     }
+    /** Pinned beside Settings, always within reach. */
     void primaryAction(String text,int icon,Runnable callback){
-        Button entry=new Button(owner);
-        entry.setText(text);entry.setAllCaps(false);entry.setTextSize(14);
-        entry.setSingleLine(true);entry.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        entry.setTypeface(owner.getResources().getFont(R.font.inter_medium));entry.setTextColor(theme.featuredActionInk());
-        entry.setStateListAnimator(null);entry.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        entry.setMinHeight(dp(TOUCH_DP));entry.setMinimumHeight(dp(TOUCH_DP));
-        entry.setPaddingRelative(dp(15),dp(7),dp(16),dp(7));withIcon(entry,icon,theme.featuredActionInk());
-        entry.setBackground(ripple(theme.featuredActionFill(),theme.featuredActionInk(),26));
-        entry.setOnClickListener(view->closeThen(callback));
-        actions.put(text,entry);footer.addView(entry,new LinearLayout.LayoutParams(-2,-2));
+        TextView entry=row(text,icon,false,callback);
+        pickable.remove(entry);
+        entry.setPaddingRelative(dp(ROW_SIDE_DP),dp(4),dp(16),dp(4));
+        actions.put(text,entry);footer.addView(entry,new LinearLayout.LayoutParams(-1,-2));
         footer.setVisibility(View.VISIBLE);
     }
     private View actionAt(float x,float y){
@@ -663,31 +574,75 @@ final class StorageDrawer extends Dialog {
         return null;
     }
     View findAction(String text){return actions.get(text);}
+    /** The first volume is the headline of the panel; a card or drive after it takes one compact row. */
     Volume volume(String text,boolean selected,Runnable callback){
+        boolean hero=heroPending;heroPending=false;
         LinearLayout volume=new LinearLayout(owner);volume.setOrientation(LinearLayout.VERTICAL);
-        volume.addView(rowBand(row(text,R.drawable.ic_locations,selected,callback)),new LinearLayout.LayoutParams(-1,-2));
-        TextView detail=label(owner.getString(R.string.storage_drawer_checking_space),12,theme.muted);
-        int indent=ROW_SIDE_DP+ICON_DP+ICON_GAP_DP;
-        detail.setPaddingRelative(dp(indent),0,dp(ROW_SIDE_DP),dp(3));
-        volume.addView(detail,new LinearLayout.LayoutParams(-1,-2));
-        ProgressBar bar=new ProgressBar(owner,null,android.R.attr.progressBarStyleHorizontal);
-        bar.setIndeterminate(false);bar.setMax(100);bar.setVisibility(View.INVISIBLE);
-        bar.setProgressTintList(ColorStateList.valueOf(theme.muted));bar.setProgressBackgroundTintList(ColorStateList.valueOf(theme.line));
-        bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams track=new LinearLayout.LayoutParams(-1,dp(3));
-        track.setMarginStart(dp(indent));track.setMarginEnd(dp(ROW_SIDE_DP));
-        track.topMargin=dp(2);track.bottomMargin=dp(9);
-        volume.addView(bar,track);LinearLayout.LayoutParams panel=new LinearLayout.LayoutParams(-1,-2);panel.bottomMargin=dp(5);
-        items.addView(volume,panel);return new Volume(detail,bar);
+        volume.setPaddingRelative(dp(ROW_SIDE_DP),dp(hero?10:12),dp(ROW_SIDE_DP),dp(12));
+        volume.setBackground(ripple(Color.TRANSPARENT,theme.ink,18));
+        volume.setSelected(selected);volume.setFocusable(true);
+        volume.setOnClickListener(view->closeThen(callback));pickable.add(volume);actions.put(text,volume);
+        TextView name=label(text,hero?14:15,hero?theme.muted:theme.ink);
+        name.setTypeface(owner.getResources().getFont(R.font.inter_medium));
+        volume.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        TextView free=label("",hero?46:13,hero?theme.ink:theme.muted);
+        free.setSingleLine();
+        if(hero){
+            free.setTypeface(owner.getResources().getFont(R.font.inter_semibold));
+            free.setLetterSpacing(-.035f);free.setPadding(0,dp(6),0,0);
+            // Holds its line from the first frame, so nothing below it jumps.
+            free.setMinHeight(dp(64));
+        }else free.setPadding(0,dp(4),0,0);
+        volume.addView(free,new LinearLayout.LayoutParams(-1,-2));
+        Gauge gauge=new Gauge(owner,theme);
+        LinearLayout.LayoutParams track=new LinearLayout.LayoutParams(-1,dp(hero?10:5));track.topMargin=dp(10);
+        volume.addView(gauge,track);
+        TextView detail=label(owner.getString(R.string.storage_drawer_checking_space),13,theme.muted);
+        detail.setPadding(0,dp(9),0,0);
+        if(hero)volume.addView(detail,new LinearLayout.LayoutParams(-1,-2));
+        items.addView(volume,new LinearLayout.LayoutParams(-1,-2));
+        return new Volume(free,hero?detail:null,gauge);
+    }
+    private boolean heroPending=true;
+
+    /** Used space as one solid bar that grows into place. */
+    private static final class Gauge extends View {
+        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int track,used;
+        private float shown;
+        Gauge(Activity activity,UiTheme theme){
+            super(activity);track=theme.expressive?theme.container:theme.line;used=theme.accent;
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        void set(float fraction){
+            if(!ValueAnimator.areAnimatorsEnabled()){shown=fraction;invalidate();return;}
+            ValueAnimator grow=ValueAnimator.ofFloat(0,fraction);
+            grow.setDuration(420);grow.setInterpolator(new PathInterpolator(.2f,.8f,.2f,1f));
+            grow.addUpdateListener(frame->{shown=(float)frame.getAnimatedValue();invalidate();});
+            grow.start();
+        }
+        @Override protected void onDraw(Canvas canvas){
+            float width=getWidth(),height=getHeight(),round=height/2,length=shown<=0?0:Math.max(height,width*shown);
+            paint.setColor(track);canvas.drawRoundRect(0,0,width,height,round,round,paint);
+            paint.setColor(used);
+            if(getLayoutDirection()==LAYOUT_DIRECTION_RTL)canvas.drawRoundRect(width-length,0,width,height,round,round,paint);
+            else canvas.drawRoundRect(0,0,length,height,round,round,paint);
+        }
     }
     static final class Volume{
-        private final TextView detail;
-        private final ProgressBar bar;
-        Volume(TextView detail,ProgressBar bar){this.detail=detail;this.bar=bar;}
-        void update(String text,int used){
-            detail.setText(text);
-            bar.setVisibility(used<0?View.INVISIBLE:View.VISIBLE);
-            if(used>=0)bar.setProgress(Math.max(0,Math.min(100,used)));
+        private final TextView free,detail;
+        private final Gauge gauge;
+        Volume(TextView free,TextView detail,Gauge gauge){this.free=free;this.detail=detail;this.gauge=gauge;}
+        void unavailable(String text){(detail==null?free:detail).setText(text);}
+        void update(String amount,String used,float fraction){
+            if(detail==null)free.setText(used);
+            else{
+                android.text.SpannableString line=new android.text.SpannableString(amount);
+                int unit=0;while(unit<amount.length()&&(Character.isDigit(amount.charAt(unit))||amount.charAt(unit)=='.'||amount.charAt(unit)==','))unit++;
+                line.setSpan(new android.text.style.RelativeSizeSpan(.46f),unit,amount.length(),0);
+                free.setText(line);detail.setText(used);
+            }
+            gauge.set(Math.max(0,Math.min(1,fraction)));
         }
     }
 }

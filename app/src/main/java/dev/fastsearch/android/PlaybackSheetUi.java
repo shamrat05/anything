@@ -8,7 +8,6 @@ import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -25,32 +24,30 @@ final class PlaybackSheetUi {
     private final LinearLayout body;
     private final int ink,muted,accent,outline;
     private final boolean dark;
+    private final MediaStyle style;
 
     PlaybackSheetUi(AppSheet sheet,boolean video,Bitmap frame){
         this.sheet=sheet;dark=video||sheet.theme.dark;
-        ink=dark?0xfff2f5ff:0xff182447;
-        muted=dark?0xffc6d0ec:0xff3a4d74;
-        accent=sheet.theme.decorativeColor(dark?0xffb9caff:0xff3450a4);
-        outline=sheet.theme.decorativeColor(dark?0x55c6d3ff:0x66959fca);
+        style=new MediaStyle(sheet.theme,video);ink=style.ink;
+        muted=style.muted;
+        accent=style.accent;
+        outline=style.edge;
         ImageView backdrop=new ImageView(sheet.getContext());
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         if(frame!=null&&!frame.isRecycled()){
             BitmapDrawable tint=new BitmapDrawable(sheet.getContext().getResources(),frame);
             tint.setFilterBitmap(true);backdrop.setImageDrawable(tint);
-        }else backdrop.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,sheet.theme.decorativeGradient(dark
-                ?new int[]{0xff245a6f,0xff45549f,0xff874476}
-                :new int[]{0xffa5dfe5,0xffacbafb,0xffedbadf})));
+        }else backdrop.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{
+                androidx.core.graphics.ColorUtils.blendARGB(dark?0xff1a1a1d:0xffececf0,accent,.3f),dark?0xff1a1a1d:0xffececf0}));
         if(Build.VERSION.SDK_INT>=31)backdrop.setRenderEffect(
                 RenderEffect.createBlurEffect(dp(44),dp(44),Shader.TileMode.CLAMP));
         FrameLayout glass=new FrameLayout(sheet.getContext());
-        glass.setBackground(AppSheet.shape(Color.TRANSPARENT,dp(18)));
+        glass.setBackground(MediaStyle.shape(Color.TRANSPARENT,dp(26)));
         glass.setClipToOutline(true);
         glass.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-        GradientDrawable glaze=new GradientDrawable(GradientDrawable.Orientation.TL_BR,sheet.theme.decorativeGradient(dark
-                ?new int[]{0xd1232e5a,0xca171d38,0xd138234d}
-                :new int[]{0xd8f6fbff,0xd3dce7ff,0xd8ecdafb}));
-        glaze.setCornerRadius(dp(18));glaze.setStroke(dp(1),outline);
+        GradientDrawable glaze=new GradientDrawable();glaze.setColor(style.panel);
+        glaze.setCornerRadius(dp(26));glaze.setStroke(dp(1),outline);
         body=new LinearLayout(sheet.getContext());body.setOrientation(LinearLayout.VERTICAL);
         body.setPaddingRelative(dp(7),dp(7),dp(7),dp(7));body.setBackground(glaze);
         glass.addView(body,new FrameLayout.LayoutParams(-1,-2));
@@ -64,7 +61,7 @@ final class PlaybackSheetUi {
         ImageView glyph=new ImageView(sheet.getContext());glyph.setImageDrawable(icon(icon,accent,19));
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         glyph.setPadding(dp(8),dp(8),dp(8),dp(8));
-        glyph.setBackground(AppSheet.shape(dark?0x279fbcff:0x266886dc,dp(11)));
+        glyph.setBackground(MediaStyle.shape(style.tonal,dp(18)));
         sample.addView(glyph,new LinearLayout.LayoutParams(dp(36),dp(36)));
         TextView label=sheet.text(caption,13,muted);
         LinearLayout.LayoutParams labelSize=new LinearLayout.LayoutParams(0,-2,1);
@@ -79,10 +76,7 @@ final class PlaybackSheetUi {
 
     void slider(SeekBar slider){
         slider.setMinimumHeight(dp(48));
-        slider.setProgressTintList(ColorStateList.valueOf(accent));
-        slider.setThumbTintList(ColorStateList.valueOf(dark?0xffd6e1ff:0xff3450a4));
-        slider.setProgressBackgroundTintList(ColorStateList.valueOf(dark?0x77b4c5ed:0x70617cae));
-        slider.setSplitTrack(false);
+        style.slider(slider,sheet.getContext().getResources().getDisplayMetrics().density);
         slider.setPaddingRelative(dp(13),0,dp(13),0);
         body.addView(slider,new LinearLayout.LayoutParams(-1,dp(48)));
     }
@@ -116,7 +110,7 @@ final class PlaybackSheetUi {
                 subpage?icon(R.drawable.ic_chevron_right,muted,16):selected?icon(R.drawable.ic_check,accent,16):null,null);
         option.setSelected(selected);
         option.setOnClickListener(view->action.run());
-        LinearLayout.LayoutParams row=new LinearLayout.LayoutParams(-1,-2);row.bottomMargin=dp(3);
+        LinearLayout.LayoutParams row=new LinearLayout.LayoutParams(-1,-2);row.bottomMargin=dp(4);
         body.addView(option,row);
     }
 
@@ -128,15 +122,12 @@ final class PlaybackSheetUi {
 
     private void format(Button button,boolean primary,boolean selected){
         button.setAllCaps(false);button.setTextSize(14);
-        button.setTextColor(primary?(dark?0xff101b3d:Color.WHITE):ink);
+        button.setTextColor(primary?style.onAccent:ink);
         button.setTypeface(sheet.getContext().getResources().getFont(R.font.inter_medium));
         button.setMinWidth(0);button.setMinimumWidth(0);button.setMinHeight(dp(48));
         button.setPaddingRelative(dp(11),dp(7),dp(11),dp(7));button.setStateListAnimator(null);
-        int fill=primary?(dark?0xffbecdff:0xff3854a5):
-                selected?(dark?0x536e89d3:0x535778d4):(dark?0x24dae4ff:0x2f5369ac);
-        GradientDrawable shape=AppSheet.shape(fill,dp(13));shape.setStroke(dp(1),outline);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(dark?0x46dadeff:0x47516ac2),
-                shape,AppSheet.shape(Color.WHITE,dp(13))));
+        int fill=primary?accent:selected?(accent&0x00FFFFFF)|0x3D000000:style.tonal;
+        button.setBackground(style.key(fill,dp(20)));
     }
 
     private Drawable icon(int id,int color,int size){
