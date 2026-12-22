@@ -61,6 +61,9 @@ public final class ToolInputPicker extends Activity {
     private static final String PROFILE="profile",LIMIT="limit",START="start",PATHS="paths",IDENTITIES="identities";
     enum Profile {
         JPEG_PNG(R.string.picker_profile_jpeg_png,"jpg jpeg png"), SCAN_IMAGES(R.string.picker_profile_scan_images,"jpg jpeg png webp heic heif"),
+        WAV(R.string.picker_profile_wav,"wav"),
+        PHOTOS(R.string.picker_profile_photos,"jpg jpeg png webp gif bmp heic heif avif"),TORRENT(R.string.picker_profile_torrent,"torrent"),
+        BACKUP(R.string.picker_profile_backup,"json txt"),PLAIN_TEXT(R.string.picker_profile_text,"txt"),
         AUDIO(R.string.picker_profile_audio,"aac m4a mp3 wav flac ogg opus amr aiff aif"),
         VIDEO(R.string.picker_profile_video,"mp4 m4v webm mkv mov avi 3gp"), PDF(R.string.picker_profile_pdf,"pdf"),
         ARCHIVE(R.string.picker_profile_archive,"zip jar cbz 7z rar tar gz bz2 xz"), TEXT(R.string.picker_profile_text,"txt md markdown json xml html css js ts java kt csv tsv"),
@@ -201,14 +204,13 @@ public final class ToolInputPicker extends Activity {
     }
     private String rowDetail(FileEntry entry,String place){
         if(entry.directory)return place;
-        String when=entry.modified<=0?"":android.text.format.DateUtils.getRelativeTimeSpanString(entry.modified,System.currentTimeMillis(),
-                android.text.format.DateUtils.MINUTE_IN_MILLIS,android.text.format.DateUtils.FORMAT_ABBREV_ALL).toString();
+        String when=entry.modified<=0?"":MainActivity.ago(this,entry.modified);
         StringBuilder text=new StringBuilder(MainActivity.size(Math.max(0,entry.size)));
         if(!when.isEmpty())text.append(" \u00b7 ").append(when);
         if(place!=null)text.append(" \u00b7 ").append(place.substring(place.lastIndexOf(" / ")<0?0:place.lastIndexOf(" / ")+3));
         return text.toString();
     }
-    private static String fileExtension(String name){
+    static String fileExtension(String name){
         int dot=name.lastIndexOf('.');
         return dot>0&&dot<name.length()-1?name.substring(dot+1).toLowerCase(Locale.ROOT):"";
     }
@@ -529,7 +531,7 @@ public final class ToolInputPicker extends Activity {
                 adapter.notifyDataSetChanged();
                 boolean hasFiles=false;
                 for(Row row:visible)if(!row.folder){hasFiles=true;break;}
-                String notice=limited?ToolInputPicker.this.getString(R.string.picker_limited_scan_of_readable_shared_folders_it_does_not)
+                String notice=limited&&!hasFiles?ToolInputPicker.this.getString(R.string.picker_limited_scan_of_readable_shared_folders_it_does_not)
                         :answer.partial&&!queryText.isEmpty()?(everywhere?ToolInputPicker.this.getString(R.string.picker_showing_some_shared_storage_matches_narrow_your_search):ToolInputPicker.this.getString(R.string.picker_showing_part_of_this_folder_narrow_your_search))
                         :"";
                 if(answer.typos)notice=appendHint(notice,ToolInputPicker.this.getString(R.string.picker_showing_similar_names));

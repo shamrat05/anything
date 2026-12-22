@@ -215,8 +215,6 @@ final class ZipWorkspaceStore {
 
     private interface Prepare { String write(FileChannel source, FileChannel backup, FileChannel stage) throws IOException; }
     private Save change(Path folder, String expected, Prepare prepare) throws IOException {
-        if (backups(folder).size() >= MAX_BACKUPS)
-            throw new IOException("This ZIP already has 20 backups. Export the current ZIP and import it as a new workspace copy.");
         barrier.sync(folder); // Refuse beforehand on a filesystem without directory sync.
         Path current = folder.resolve(ACTIVE), backupStage = folder.resolve(".backup-" + token());
         Path candidate = folder.resolve(".stage-" + token());
@@ -225,7 +223,7 @@ final class ZipWorkspaceStore {
             String next;
             try (FileChannel source = read(current)) {
                 equal(hash(source), expected);
-                if (Files.getFileStore(folder).getUsableSpace() < source.size() * 2 + 2 * 1024 * 1024)
+                if (folder.toFile().getUsableSpace() < source.size() * 2 + 2 * 1024 * 1024)
                     throw new IOException("There is not enough free space for a verified backup and the revised ZIP.");
                 try (FileChannel old = create(backupStage); FileChannel stage = create(candidate)) {
                     next = prepare.write(source, old, stage);
@@ -237,8 +235,9 @@ final class ZipWorkspaceStore {
             String leaf = "backup-" + Math.max(0L,System.currentTimeMillis()) + "-" + token() + "-" + expected + ".zip";
             Path finalBackup = folder.resolve(leaf);
             // Immutable sibling publication, no overwrite even if the unique name collides.
-            Files.createLink(finalBackup, backupStage);
-            Files.delete(backupStage);
+            // Android does not let apps make hard links, so the private file is renamed instead.
+            if (Files.exists(finalBackup, LinkOption.NOFOLLOW_LINKS)) throw unsafe();
+            Files.move(backupStage, finalBackup, StandardCopyOption.ATOMIC_MOVE);
             durable = backup(leaf);
             barrier.sync(folder);
             equal(digest(finalBackup), expected);
@@ -252,6 +251,9 @@ final class ZipWorkspaceStore {
                 equal(digest(current), next);
                 equal(digest(finalBackup), expected);
             } catch (IOException uncertain) { throw new CommitUncertain(durable, uncertain); }
+            // The oldest version makes room, so saving never stops at a limit.
+            List<Backup> kept = backups(folder);
+            for (int i = MAX_BACKUPS; i < kept.size(); i++) Files.deleteIfExists(folder.resolve(kept.get(i).name));
             return new Save(durable, next);
         } finally { clean(backupStage); clean(candidate); }
     }

@@ -18,6 +18,7 @@ final class DeviceSnapshot {
     int batteryStatus=BatteryManager.BATTERY_STATUS_UNKNOWN,plugSource=-1,health=BatteryManager.BATTERY_HEALTH_UNKNOWN;
     Integer level;
     Double current,average,volts,temp;
+    private boolean wholeUnits;
     Long eta;
     long totalRam=-1,availableRam=-1,totalStorage=-1,availableStorage=-1;
     boolean lowMemory;
@@ -43,7 +44,10 @@ final class DeviceSnapshot {
                     health=sticky.getIntExtra(BatteryManager.EXTRA_HEALTH,BatteryManager.BATTERY_HEALTH_UNKNOWN);
                     level=BatteryReadings.percent(sticky.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),
                             sticky.getIntExtra(BatteryManager.EXTRA_SCALE,-1));
-                    volts=BatteryReadings.volts(sticky.getIntExtra(BatteryManager.EXTRA_VOLTAGE,0));
+                    int voltage=sticky.getIntExtra(BatteryManager.EXTRA_VOLTAGE,0);
+                    // Some makers send whole volts here, and milliamps below, where Android asks for smaller units.
+                    wholeUnits=voltage>0&&voltage<30;
+                    volts=wholeUnits?Double.valueOf(voltage):BatteryReadings.volts(voltage);
                     temp=BatteryReadings.celsius(sticky.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,Integer.MIN_VALUE));
                 }
             }
@@ -54,6 +58,10 @@ final class DeviceSnapshot {
             if(manager==null)return;
             current=BatteryReadings.milliamps(property(manager,BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
             average=BatteryReadings.milliamps(property(manager,BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE));
+            if(wholeUnits){
+                if(current!=null)current*=1000;
+                if(average!=null)average*=1000;
+            }
             if(Build.VERSION.SDK_INT>=28&&batteryStatus==BatteryManager.BATTERY_STATUS_CHARGING)
                 eta=BatteryReadings.remainingMinutes(manager.computeChargeTimeRemaining(),true);
         }catch(RuntimeException unavailable){/* Never substitute adapter wattage or an inferred number. */}

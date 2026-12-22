@@ -79,8 +79,9 @@ final class CloudDocuments {
     private final AppSheet sheet;
     private final ToolSurface ui;
     private final TextView location, status, emptyTitle, emptyDetail;
-    private final LinearLayout editBar, navigation;
-    private final Button up, refresh, disconnect, edit, create, upload, cancelCopy, addFolder, pickFile, locations;
+    private final LinearLayout results;
+    private final ToolDock dock;
+    private boolean inFolder,mayDisconnect,mayRefresh,mayAllow,mayCreate,maySave;
     private final ListView list;
     private final FolderRows rows;
     private final List<Item> stack=new ArrayList<>();
@@ -89,43 +90,26 @@ final class CloudDocuments {
     private String uploadTarget;
     private Uri editTarget;
     private CancellationSignal pending, localCopySignal;
-    private byte[] localCopyBytes;
-    private Uri localCopySource;
-    private String localCopyPreviousStatus;
+        private String localCopyPreviousStatus;
     private int sequence;
 
     private CloudDocuments(Activity activity,ExecutorService worker,Consumer<AppSheet> dismissed){
         this.activity=activity;this.worker=worker;resolver=activity.getContentResolver();
         sheet=new AppSheet(activity,activity.getString(R.string.cloud_documents_connected_folders),true);
         ui=new ToolSurface(activity,sheet.theme);
-        navigation=new LinearLayout(activity);
-        up=ui.action(activity.getString(R.string.cloud_documents_up),false,this::back);
-        refresh=ui.action(activity.getString(R.string.cloud_documents_refresh),false,this::refresh);
-        disconnect=ui.action(activity.getString(R.string.cloud_documents_disconnect),false,this::confirmDisconnect);
-        SheetSpacing.below(navigation,ui.dp(8),sheet.content);
-        editBar=new LinearLayout(activity);
-        edit=ui.action(activity.getString(R.string.cloud_documents_allow_edits),false,this::enableEdits);
-        create=ui.action(activity.getString(R.string.cloud_documents_new_folder),false,this::newFolder);
-        upload=ui.action(activity.getString(R.string.cloud_documents_save_copy_here),false,this::pickUpload);
-        ui.addAction(editBar,edit);ui.addAction(editBar,create);ui.addAction(editBar,upload);
-
+        dock=new ToolDock(activity,sheet.theme);
+        results=ui.column();sheet.content.addView(results,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout summary=ui.column();
-        summary.setPaddingRelative(ui.dp(12),ui.dp(10),ui.dp(12),ui.dp(10));
-        summary.setBackground(ui.panel());
-        location=ui.text("",16,sheet.theme.ink,true);
-        location.setMaxLines(2);location.setEllipsize(TextUtils.TruncateAt.END);ui.heading(location);
+        summary.setPaddingRelative(ui.dp(6),0,ui.dp(6),ui.dp(10));
+        location=ui.text("",17,sheet.theme.ink,true);
+        location.setMaxLines(1);location.setEllipsize(TextUtils.TruncateAt.MIDDLE);ui.heading(location);
         summary.addView(location);
         status=ui.text("",13,sheet.theme.muted,false);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);summary.addView(status);
-        SheetSpacing.below(summary,ui.dp(8),sheet.content);
-        SheetSpacing.below(editBar,ui.dp(8),sheet.content);
-        cancelCopy=ui.action(activity.getString(R.string.cloud_documents_cancel_local_copy),false,this::cancelLocalCopy);
-        cancelCopy.setVisibility(View.GONE);
-        SheetSpacing.below(cancelCopy,ui.dp(8),sheet.content);
-
-        android.widget.FrameLayout results=new android.widget.FrameLayout(activity);
+        SheetSpacing.below(summary,0,sheet.content);
+        android.widget.FrameLayout area=new android.widget.FrameLayout(activity);
         list=new ListView(activity);
-        GroupedSurface.list(list,sheet.theme);
+        list.setDivider(null);list.setDividerHeight(ui.dp(6));
         android.graphics.drawable.GradientDrawable focusedRow=AppSheet.shape(Color.TRANSPARENT,ui.dp(14));
         focusedRow.setStroke(ui.dp(1),sheet.theme.selectionLine());
         android.graphics.drawable.StateListDrawable selector=new android.graphics.drawable.StateListDrawable();
@@ -135,30 +119,28 @@ final class CloudDocuments {
         list.setClipToPadding(false);list.setPadding(0,0,0,ui.dp(4));
         rows=new FolderRows();
         list.setAdapter(rows);
-        results.addView(list,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        area.addView(list,new android.widget.FrameLayout.LayoutParams(-1,-1));
         android.widget.ScrollView emptyScroll=new android.widget.ScrollView(activity);
         emptyScroll.setFillViewport(true);emptyScroll.setVisibility(View.GONE);
-        results.addView(emptyScroll,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        area.addView(emptyScroll,new android.widget.FrameLayout.LayoutParams(-1,-1));
         LinearLayout emptyState=ui.column();
         emptyState.setGravity(Gravity.CENTER);
         emptyState.setPaddingRelative(ui.dp(18),ui.dp(12),ui.dp(18),ui.dp(12));
         emptyScroll.addView(emptyState,new android.widget.ScrollView.LayoutParams(-1,-2));
         ImageView emptyIcon=ui.icon(0,Color.TRANSPARENT);
-        emptyIcon.setImageDrawable(UiTheme.fileGlyph(activity,2));
-        emptyState.addView(emptyIcon,new LinearLayout.LayoutParams(ui.dp(36),ui.dp(36)));
-        emptyTitle=ui.text("",16,sheet.theme.ink,true);emptyTitle.setGravity(Gravity.CENTER);
-        emptyTitle.setPadding(0,ui.dp(8),0,ui.dp(3));emptyState.addView(emptyTitle);
+        emptyIcon.setImageDrawable(IconShape.of(activity,sheet.theme,R.drawable.ic_connected_folder,88));
+        emptyState.addView(emptyIcon,new LinearLayout.LayoutParams(ui.dp(88),ui.dp(88)));
+        emptyTitle=ui.text("",18,sheet.theme.ink,true);emptyTitle.setGravity(Gravity.CENTER);
+        emptyTitle.setPadding(0,ui.dp(16),0,ui.dp(3));emptyState.addView(emptyTitle);
         emptyDetail=ui.text("",13,sheet.theme.muted,false);emptyDetail.setGravity(Gravity.CENTER);emptyState.addView(emptyDetail);
         list.setEmptyView(emptyScroll);
-        sheet.content.addView(results,new LinearLayout.LayoutParams(-1,0,1));
-        addFolder=ui.action(activity.getString(R.string.cloud_documents_add_folder),true,()->{sheet.dismiss();pick(activity,true);});
-        pickFile=ui.action(activity.getString(R.string.cloud_documents_pick_one_file),false,()->{sheet.dismiss();pick(activity,false);});
-        locations=ui.action(activity.getString(R.string.cloud_documents_back_to_saved_locations),true,()->{if(!mutating)showRoots("");});
+        sheet.content.addView(area,new LinearLayout.LayoutParams(-1,0,1));
+        sheet.content.addView(dock,new LinearLayout.LayoutParams(-1,-2));
         sheet.setBackNavigation(this::back);
         sheet.setOnDismissListener(dialog->{
             closed=true;uploadTarget=null;editTarget=null;cancel();
             if(localCopySignal!=null)localCopySignal.cancel();
-            localCopyBytes=null;localCopySource=null;dismissed.accept(sheet);
+            dismissed.accept(sheet);
         });
     }
 
@@ -176,7 +158,7 @@ final class CloudDocuments {
         return browser;
     }
     AppSheet dialog(){return sheet;}
-    boolean awaitingPicker(){return !closed&&(localCopyBytes!=null||editTarget!=null||uploadTarget!=null);}
+    boolean awaitingPicker(){return !closed&&(editTarget!=null||uploadTarget!=null);}
 
     static Intent picker(boolean folder){
         Intent intent=new Intent(folder?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
@@ -358,64 +340,53 @@ final class CloudDocuments {
 
     private void details(Item item,Uri uri,boolean allowRename,boolean allowEdit){
         String meta=item.virtual()?CloudDocuments.this.activity.getString(R.string.cloud_documents_provider_document_native_items_such_as_docs_and):item.mime;
-        if(item.size>=0)meta+="\n"+android.text.format.Formatter.formatFileSize(activity,item.size);
+        if(item.size>=0)meta+="\n"+MainActivity.size(item.size);
         if(item.modified>0)meta+="\nModified "+java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(item.modified));
         AppSheet dialog=prompt(item.label(activity),meta);
-        boolean localCopy=ConnectedLocalCopy.eligible(item);
-        if(!localCopy){
-            String reason=!ConnectedLocalCopy.supported()?activity.getString(R.string.cloud_copy_os_requirement)
-                    :item.virtual()?activity.getString(R.string.cloud_provider_native_documents_have_no_local_file_bytes_export)
-                    :(item.flags&Document.FLAG_PARTIAL)!=0?CloudDocuments.this.activity.getString(R.string.cloud_documents_this_provider_file_is_incomplete_refresh_or_open)
-                    :item.size<0?CloudDocuments.this.activity.getString(R.string.cloud_documents_this_provider_did_not_report_a_file_size)
-                    :CloudDocuments.this.activity.getString(R.string.cloud_documents_this_file_is_larger_than_the_8_mi);
-            SheetSpacing.below(ui.text(reason,13,sheet.theme.muted,false),ui.dp(8),dialog.content);
-        }
-        Runnable open=()->{dialog.dismiss();openExternal(item,uri);};
-        if(allowEdit)SheetSpacing.below(ui.action(CloudDocuments.this.activity.getString(R.string.cloud_documents_edit_as_copy),false,()->{dialog.dismiss();beginDraft(item);}),ui.dp(6),dialog.content);
-        if(allowRename&&CloudDocumentActions.renameable(item))
-            SheetSpacing.below(ui.action(CloudDocuments.this.activity.getString(R.string.cloud_documents_rename),false,()->{dialog.dismiss();renameItem(item);}),ui.dp(6),dialog.content);
-        if(localCopy){
-            addPromptAction(dialog,CloudDocuments.this.activity.getString(R.string.cloud_documents_open_with),false,open);
-            addPromptAction(dialog,CloudDocuments.this.activity.getString(R.string.cloud_documents_save_local_copy),true,()->{dialog.dismiss();confirmLocalCopy(item,uri);});
-        }else{
-            addPromptAction(dialog,CloudDocuments.this.activity.getString(R.string.cloud_documents_close),false,dialog::dismiss);
-            addPromptAction(dialog,CloudDocuments.this.activity.getString(R.string.cloud_documents_open_with),true,open);
-        }
+        boolean whole=!item.folder()&&!item.virtual()&&(item.flags&Document.FLAG_PARTIAL)==0;
+        if(!whole)SheetSpacing.below(ui.text(item.virtual()?activity.getString(R.string.cloud_provider_native_documents_have_no_local_file_bytes_export)
+                :activity.getString(R.string.cloud_documents_this_provider_file_is_incomplete_refresh_or_open),13,sheet.theme.muted,false),ui.dp(8),dialog.content);
+        option(dialog,R.drawable.ic_open_full,R.string.cloud_documents_open_with,()->openExternal(item,uri));
+        if(whole)option(dialog,R.drawable.ic_download,R.string.cloud_save_to_phone,()->saveLocalCopy(item,uri));
+        if(allowEdit)option(dialog,R.drawable.ic_edit_text,R.string.cloud_documents_edit_as_copy,()->beginDraft(item));
+        if(allowRename&&CloudDocumentActions.renameable(item))option(dialog,R.drawable.ic_rename,R.string.cloud_documents_rename,()->renameItem(item));
         dialog.show();
     }
 
-    private void confirmLocalCopy(Item file,Uri source){
-        if(closed||mutating||!ConnectedLocalCopy.eligible(file))return;
-        AppSheet confirmation=prompt(CloudDocuments.this.activity.getString(R.string.cloud_documents_save_a_local_copy),
-                CloudDocuments.this.activity.getString(R.string.cloud_documents_anything_reads_this_file_from_its_provider_and, file.label(activity), android.text.format.Formatter.formatFileSize(activity,file.size)));
-        addPromptAction(confirmation,CloudDocuments.this.activity.getString(R.string.cloud_documents_cancel),false,confirmation::dismiss);
-        addPromptAction(confirmation,CloudDocuments.this.activity.getString(R.string.cloud_documents_choose_local_location),true,()->{
-            confirmation.dismiss();prepareLocalCopy(file,source);
-        });
-        confirmation.show();
+    private void option(AppSheet dialog,int icon,int label,Runnable action){
+        ToolScreenStyle look=new ToolScreenStyle(activity,sheet.theme);
+        look.add(dialog.content,look.row(icon,activity.getString(label),null,()->{dialog.dismiss();action.run();}),6);
     }
-
-    private void prepareLocalCopy(Item file,Uri source){
+    /** Straight into Documents/Anything: no second app, no size limit. */
+    private void saveLocalCopy(Item file,Uri source){
         if(closed||mutating)return;
-        if(!ConnectedLocalCopy.supported()){toast(activity.getString(R.string.cloud_copy_os_requirement));return;}
-        Intent picker=ConnectedLocalCopy.picker(activity,file.name);
-        if(picker==null){toast(CloudDocuments.this.activity.getString(R.string.cloud_documents_trusted_android_files_is_unavailable_nothing_was_saved));return;}
-        cancel();mutating=true;setControlsEnabled(false);
+        if(!ToolOutput.available(activity)){status.setText(R.string.zip_need_access);return;}
+        cancel();mutating=true;results.removeAllViews();
         localCopyPreviousStatus=status.getText().toString();
-        status.setText(R.string.ui_reading_the_selected_provider_file);
-        cancelCopy.setVisibility(View.VISIBLE);
-        CancellationSignal ticket=new CancellationSignal();localCopySignal=ticket;
+        status.setText(activity.getString(R.string.cloud_saving,file.label(activity)));
+        CancellationSignal ticket=new CancellationSignal();localCopySignal=ticket;drawDock();
         Context app=activity.getApplicationContext();
+        String name=file.label(activity);int dot=name.lastIndexOf('.');
+        String extension=dot>0&&name.length()-dot<12?name.substring(dot):"";
         try{worker.execute(()->{
             try{
-                byte[] snapshot=ConnectedLocalCopy.snapshot(app,source,file,ticket);
-                activity.runOnUiThread(()->{
-                    if(!localCopyCurrent(ticket))return;
-                    cancelCopy.setVisibility(View.GONE);
-                    localCopyBytes=snapshot;localCopySource=source;status.setText(R.string.ui_choose_a_new_file_in_local_android_files);
-                    try{activity.startActivityForResult(picker,LOCAL_COPY_REQUEST);}
-                    catch(RuntimeException unavailable){finishLocalCopy(activity.getString(R.string.cloud_android_files_could_not_open_nothing_was_saved),null);}
+                java.io.File saved=ToolOutput.save(app,extension.isEmpty()?name:name.substring(0,dot),extension,output->{
+                    try(android.content.res.AssetFileDescriptor opened=resolver.openAssetFileDescriptor(source,"r",ticket)){
+                        if(opened==null)throw new IOException("The provider could not open this file.");
+                        try(java.io.InputStream input=opened.createInputStream()){
+                            byte[] part=new byte[65536];long total=0,shown=0;
+                            for(int count;(count=input.read(part))>=0;){
+                                ticket.throwIfCanceled();output.write(part,0,count);total+=count;
+                                if(file.size>0&&total-shown>=1<<20){
+                                    shown=total;int percent=(int)Math.min(100,total*100/file.size);
+                                    activity.runOnUiThread(()->{if(localCopyCurrent(ticket))status.setText(activity.getString(R.string.cloud_saving_part,percent));});
+                                }
+                            }
+                            if(file.size>=0&&total<file.size)throw new IOException("The provider stopped before the file was complete.");
+                        }
+                    }
                 });
+                activity.runOnUiThread(()->{if(localCopyCurrent(ticket))finishLocalCopy(null,saved);});
             }catch(Exception failed){
                 activity.runOnUiThread(()->{
                     if(localCopyCurrent(ticket))finishLocalCopy(localCopyError(failed,
@@ -423,30 +394,6 @@ final class CloudDocuments {
                 });
             }
         });}catch(RejectedExecutionException busy){finishLocalCopy(activity.getString(R.string.cloud_file_browser_is_busy_nothing_was_saved),null);}
-    }
-
-    void onLocalCopyResult(int result,Intent data){
-        CancellationSignal ticket=localCopySignal;
-        byte[] snapshot=localCopyBytes;localCopyBytes=null;
-        Uri source=localCopySource;localCopySource=null;
-        if(ticket==null||snapshot==null||source==null||!localCopyCurrent(ticket))return;
-        if(result!=Activity.RESULT_OK||data==null||data.getData()==null){
-            finishLocalCopy(activity.getString(R.string.cloud_local_copy_canceled_nothing_was_saved),null);return;
-        }
-        Uri local=data.getData();int flags=data.getFlags();
-        Context app=activity.getApplicationContext();
-        status.setText(R.string.ui_saving_and_verifying_the_new_local_copy);
-        try{worker.execute(()->{
-            try{
-                ConnectedLocalCopy.Receipt copy=ConnectedLocalCopy.save(app,source,local,flags,snapshot,ticket);
-                activity.runOnUiThread(()->{if(localCopyCurrent(ticket))finishLocalCopy(null,copy);});
-            }catch(Exception failed){
-                activity.runOnUiThread(()->{
-                    if(localCopyCurrent(ticket))finishLocalCopy(localCopyError(failed,
-                            activity.getString(R.string.cloud_could_not_verify_the_new_local_copy_check_android)),null);
-                });
-            }
-        });}catch(RejectedExecutionException busy){finishLocalCopy(activity.getString(R.string.cloud_nothing_was_written_check_the_folder_you_selected_in),null);}
     }
 
     private boolean localCopyCurrent(CancellationSignal ticket){
@@ -463,21 +410,14 @@ final class CloudDocuments {
         finishLocalCopy(activity.getString(R.string.cloud_local_copy_canceled_nothing_was_saved),null);
         ticket.cancel();
     }
-    private void finishLocalCopy(String error,ConnectedLocalCopy.Receipt receipt){
-        localCopySignal=null;localCopyBytes=null;localCopySource=null;cancelCopy.setVisibility(View.GONE);
-        mutating=false;setControlsEnabled(true);
+    private void finishLocalCopy(String error,java.io.File saved){
+        localCopySignal=null;mutating=false;drawDock();
         if(localCopyPreviousStatus!=null)status.setText(localCopyPreviousStatus);
         localCopyPreviousStatus=null;
         if(error!=null){status.setText(error);return;}
-        AppSheet saved=prompt(CloudDocuments.this.activity.getString(R.string.cloud_documents_local_copy_saved),CloudDocuments.this.activity.getString(R.string.cloud_documents_was_verified_in_android_files_the_original_is, receipt.name, (receipt.path==null?activity.getString(R.string.cloud_local_copy_location):"")));
-        addPromptAction(saved,CloudDocuments.this.activity.getString(R.string.cloud_documents_done),receipt.path==null,saved::dismiss);
-        if(receipt.path!=null)addPromptAction(saved,CloudDocuments.this.activity.getString(R.string.cloud_documents_show_in_anything_files),true,()->{
-            Intent reveal=receipt.reveal(activity);
-            if(reveal==null||closed)return;
-            try{activity.startActivity(reveal);saved.dismiss();sheet.dismiss();}
-            catch(RuntimeException unavailable){toast(CloudDocuments.this.activity.getString(R.string.cloud_documents_couldn_t_show_the_file_find_it_in));}
-        });
-        saved.show();
+        results.addView(ToolOutput.card(activity,sheet.theme,saved));
+        results.setPadding(0,0,0,ui.dp(8));
+        TouchFeedback.play(results,TouchFeedback.Cue.DONE);
     }
 
     private AppSheet prompt(String title,String message){
@@ -619,26 +559,27 @@ final class CloudDocuments {
     private void showStatus(String title,String text){location.setText(title);status.setText(text);}
     private void showEmpty(String title,String text){emptyTitle.setText(title);emptyDetail.setText(text);}
     private void setNavigation(boolean inFolder,boolean canDisconnect,boolean canRefresh){
-        navigation.removeAllViews();
-        if(inFolder)ui.addAction(navigation,up);
-        if(canRefresh)ui.addAction(navigation,refresh);
-        if(canDisconnect)ui.addAction(navigation,disconnect);
-        navigation.setVisibility(navigation.getChildCount()==0?View.GONE:View.VISIBLE);
-        sheet.actions.removeAllViews();
-        if(inFolder)ui.addAction(sheet.actions,locations);
-        else{ui.addAction(sheet.actions,addFolder);ui.addAction(sheet.actions,pickFile);}
+        this.inFolder=inFolder;mayDisconnect=canDisconnect;mayRefresh=canRefresh;results.removeAllViews();drawDock();
     }
-    private void setTools(boolean allow,boolean newFolder,boolean save){
-        edit.setVisibility(allow?View.VISIBLE:View.GONE);
-        create.setVisibility(newFolder?View.VISIBLE:View.GONE);
-        upload.setVisibility(save?View.VISIBLE:View.GONE);
-        // The first visible action should align with the other sections.
-        int shown=0;
-        for(Button button:new Button[]{edit,create,upload})if(button.getVisibility()==View.VISIBLE){
-            LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)button.getLayoutParams();
-            lp.setMarginStart(shown++==0?0:ui.dp(6));button.setLayoutParams(lp);
+    private void setTools(boolean allow,boolean newFolder,boolean save){mayAllow=allow;mayCreate=newFolder;maySave=save;drawDock();}
+    private ToolDock.Item step(int icon,int label,Runnable action){
+        return new ToolDock.Item(icon,activity.getString(label),()->{if(!mutating&&!closed)action.run();});
+    }
+    private void drawDock(){
+        List<ToolDock.Item> steps=new ArrayList<>();
+        if(localCopySignal!=null){dock.show(new ToolDock.Item(R.drawable.ic_stop,activity.getString(R.string.cloud_documents_cancel_local_copy),this::cancelLocalCopy),steps);return;}
+        if(!inFolder){
+            steps.add(step(R.drawable.ic_file,R.string.cloud_one_file,()->{sheet.dismiss();pick(activity,false);}));
+            if(mayRefresh)steps.add(step(R.drawable.ic_refresh,R.string.cloud_documents_refresh,this::refresh));
+            dock.show(step(R.drawable.ic_plus,R.string.cloud_documents_add_folder,()->{sheet.dismiss();pick(activity,true);}),steps);
+            return;
         }
-        editBar.setVisibility(shown==0?View.GONE:View.VISIBLE);
+        steps.add(step(R.drawable.ic_connected_folder,R.string.cloud_all_folders,()->showRoots("")));
+        if(mayRefresh)steps.add(step(R.drawable.ic_refresh,R.string.cloud_documents_refresh,this::refresh));
+        if(mayAllow)steps.add(step(R.drawable.ic_pencil,R.string.cloud_edit,this::enableEdits));
+        if(mayCreate)steps.add(step(R.drawable.ic_new_folder,R.string.cloud_documents_new_folder,this::newFolder));
+        if(mayDisconnect)steps.add(step(R.drawable.ic_close,R.string.cloud_documents_disconnect,this::confirmDisconnect));
+        dock.show(maySave?step(R.drawable.ic_plus,R.string.cloud_put_file,this::pickUpload):null,steps);
     }
     private List<FolderRow> savedRows(List<String> values){
         List<FolderRow> ready=new ArrayList<>(values.size());
@@ -659,7 +600,7 @@ final class CloudDocuments {
     private String rowDetail(Item item){
         if(item.folder())return CloudDocuments.this.activity.getString(R.string.cloud_documents_folder);
         if(item.virtual())return CloudDocuments.this.activity.getString(R.string.cloud_documents_provider_document);
-        return item.size<0?CloudDocuments.this.activity.getString(R.string.cloud_documents_file):android.text.format.Formatter.formatFileSize(activity,item.size);
+        return item.size<0?CloudDocuments.this.activity.getString(R.string.cloud_documents_file):MainActivity.size(item.size)+(item.modified>0?" \u00b7 "+MainActivity.ago(activity,item.modified):"");
     }
     private void showRows(List<FolderRow> values,Consumer<Integer> chosen){
         rows.values=values;rows.notifyDataSetChanged();
@@ -683,13 +624,13 @@ final class CloudDocuments {
             FolderRow model=getItem(position);
             RowView row=old instanceof RowView?(RowView)old:new RowView();
             row.icon.setImageTintList(null);
-            row.icon.setImageDrawable(UiTheme.styleFileGlyph(activity,activity.getDrawable(model.icon),model.folder?2:model.icon==R.drawable.ic_type_file?1:4));
+            row.icon.setImageDrawable(IconShape.of(activity,sheet.theme,model.folder?R.drawable.ic_folder:model.icon,44));
             row.title.setText(model.name);row.subtitle.setText(model.summary);
             row.chevron.setVisibility(model.folder?View.VISIBLE:View.INVISIBLE);
             // Keep the ListView responsible for selection and long-press; expose one complete label.
             row.setContentDescription(model.name);
             if(android.os.Build.VERSION.SDK_INT>=30)row.setStateDescription(model.summary);
-            GroupedSurface.bind(row,sheet.theme,GroupedSurface.position(position,getCount()),false);
+            row.setBackground(AppSheet.shape(sheet.theme.card,ui.dp(24)));
             return row;
         }
     }
@@ -697,10 +638,10 @@ final class CloudDocuments {
         final ImageView icon,chevron;
         final TextView title,subtitle;
         RowView(){
-            super(activity);setGravity(Gravity.CENTER_VERTICAL);setMinimumHeight(ui.dp(56));
+            super(activity);setGravity(Gravity.CENTER_VERTICAL);setMinimumHeight(ui.dp(64));
             setPaddingRelative(ui.dp(12),ui.dp(6),ui.dp(12),ui.dp(6));
             icon=ui.icon(R.drawable.ic_type_file,Color.TRANSPARENT);
-            addView(icon,new LinearLayout.LayoutParams(ui.dp(26),ui.dp(26)));
+            addView(icon,new LinearLayout.LayoutParams(ui.dp(44),ui.dp(44)));
             LinearLayout labels=ui.column();labels.setPaddingRelative(ui.dp(10),0,ui.dp(8),0);
             if(android.os.Build.VERSION.SDK_INT>=30)labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             title=ui.text("",15,sheet.theme.ink,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
@@ -779,8 +720,8 @@ final class CloudDocuments {
     private void pickUpload(){
         Item parent=currentFolder();
         if(parent==null||!sessionWrite||!CloudDocumentActions.creatable(parent)||closed||mutating||uploadTarget!=null)return;
-        Intent picker=StudyFiles.pick(activity,false);
-        if(picker==null){toast(CloudDocuments.this.activity.getString(R.string.cloud_documents_the_trusted_local_files_picker_is_unavailable));return;}
+        if(!ToolOutput.available(activity)){status.setText(R.string.zip_need_access);return;}
+        Intent picker=ToolInputPicker.pick(activity,ToolInputPicker.Profile.ANY_FILE,1,null);
         uploadTarget=parent.id;
         try{activity.startActivityForResult(picker,UPLOAD_REQUEST);}
         catch(ActivityNotFoundException unavailable){uploadTarget=null;toast(CloudDocuments.this.activity.getString(R.string.cloud_documents_android_s_file_picker_is_unavailable));}
@@ -789,14 +730,17 @@ final class CloudDocuments {
         String expected=uploadTarget;uploadTarget=null;
         Item parent=currentFolder();Uri root=tree;
         if(closed||mutating||!sessionWrite||expected==null||parent==null||!expected.equals(parent.id)
-                ||result!=Activity.RESULT_OK||data==null||!accepted(data.getData(),data.getFlags(),false))return;
-        Uri source=data.getData();
-        run(signal->{
-            CloudDocuments.Item item=CloudDocumentActions.source(activity.getApplicationContext(),source);
-            return ()->askName(CloudDocuments.this.activity.getString(R.string.cloud_documents_save_a_copy_here),CloudDocuments.this.activity.getString(R.string.cloud_documents_copy_to_the_provider_will_receive_a_copy, item.name, parent.label(activity)),item.name,
-                    CloudDocuments.this.activity.getString(R.string.cloud_documents_save_copy),name->change(root,parent,CloudDocuments.this.activity.getString(R.string.cloud_documents_saving_and_checking_a_new_copy),CloudDocuments.this.activity.getString(R.string.cloud_documents_copy_saved_and_read_back),()->
-                            CloudDocumentActions.saveCopy(activity.getApplicationContext(),root,parent.id,source,item,name)));
-        });
+                ||result!=Activity.RESULT_OK||data==null)return;
+        ToolInputPicker.Selection source;
+        try{
+            List<ToolInputPicker.Selection> files=ToolInputPicker.readResult(data,ToolInputPicker.Profile.ANY_FILE,1);
+            if(files.isEmpty())return;
+            source=files.get(0);
+        }catch(IOException changed){status.setText(FailureText.display(activity,changed.getMessage()));return;}
+        String mime=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ToolInputPicker.fileExtension(source.name));
+        askName(activity.getString(R.string.cloud_documents_save_a_copy_here),activity.getString(R.string.cloud_documents_copy_to_the_provider_will_receive_a_copy,source.name,parent.label(activity)),source.name,
+                activity.getString(R.string.cloud_documents_save_copy),name->change(root,parent,activity.getString(R.string.cloud_documents_saving_and_checking_a_new_copy),activity.getString(R.string.cloud_documents_copy_saved_and_read_back),()->
+                        CloudDocumentActions.savePicked(activity.getApplicationContext(),root,parent.id,source,mime==null?"application/octet-stream":mime,name)));
     }
     private interface Change { void commit()throws IOException; }
     private void change(Uri root,Item parent,String running,String success,Change action)throws IOException{
@@ -820,8 +764,7 @@ final class CloudDocuments {
         setControlsEnabled(true);
     }
     private void setControlsEnabled(boolean enabled){
-        for(Button button:new Button[]{up,refresh,disconnect,edit,create,upload})button.setEnabled(enabled);
-        for(int i=0;i<sheet.actions.getChildCount();i++)sheet.actions.getChildAt(i).setEnabled(enabled);
+        dock.setAlpha(enabled?1f:.5f);
     }
     private void toast(String text){Toast.makeText(activity,text,Toast.LENGTH_LONG).show();}
     private interface Query {Runnable read(CancellationSignal signal)throws IOException;}

@@ -1178,7 +1178,7 @@
     <string name="polish_soundtrack_review_copy">%1$s\nAudio: %2$s · %3$s\nVideo: %4$s\n\nAudio starts with the video. A shorter track leaves the rest silent. No re-encoding.</string>
     <string name="polish_soundtrack_saved_mix">Saved a new MP4 with mixed AAC audio. Original video was not re-encoded.\n%1$s</string>
     <string name="polish_soundtrack_saved_copy">Saved a new MP4 copy without re-encoding.\n%1$s</string>
-    <string name="polish_pcm_details">"%1$s s  •  %2$d Hz  •  %3$d-bit %4$s  •  PCM WAV"</string>
+    <string name="polish_pcm_details">"%1$s · %2$d Hz · %3$d-bit %4$s"</string>
     <string name="polish_pcm_mono">mono</string>
     <string name="polish_pcm_stereo">stereo</string>
     <string name="polish_pcm_saved">Saved and verified: %1$s</string>
@@ -5411,4 +5411,45 @@
     <string name="map_apps" tools:ignore="MissingTranslation">"Apps and system"</string>
     <string name="map_apps_hint" tools:ignore="MissingTranslation">"See your apps"</string>
     <string name="just_now" tools:ignore="MissingTranslation">"Just now"</string>
+    <string name="device_average" tools:ignore="MissingTranslation">"Average"</string>
+    <string name="device_condition" tools:ignore="MissingTranslation">"Condition"</string>
+    <string name="device_copied" tools:ignore="MissingTranslation">"Copied"</string>
+    <string name="device_copy" tools:ignore="MissingTranslation">"Copy all"</string>
+    <string name="device_current" tools:ignore="MissingTranslation">"Current"</string>
+    <string name="device_density" tools:ignore="MissingTranslation">"Density"</string>
+    <string name="device_free_of" tools:ignore="MissingTranslation">"%1$s free\nof %2$s"</string>
+    <string name="device_heat" tools:ignore="MissingTranslation">"Heat"</string>
+    <string name="device_memory" tools:ignore="MissingTranslation">"Memory"</string>
+    <string name="device_notes" tools:ignore="MissingTranslation">"About these numbers"</string>
+    <string name="device_phone" tools:ignore="MissingTranslation">"Phone"</string>
+    <string name="device_storage" tools:ignore="MissingTranslation">"Storage"</string>
+    <string name="device_temperature" tools:ignore="MissingTranslation">"Temperature"</string>
+    <string name="device_threads" tools:ignore="MissingTranslation">"CPU threads"</string>
+    <string name="device_usage" tools:ignore="MissingTranslation">"Usage"</string>
+    <string name="device_voltage" tools:ignore="MissingTranslation">"Voltage"</string>
+    <string name="picker_profile_wav" tools:ignore="MissingTranslation">"WAV"</string>
+    <string name="wav_balance" tools:ignore="MissingTranslation">"First %1$d%% · Second %2$d%%"</string>
+    <string name="wav_cannot_play" tools:ignore="MissingTranslation">"This recording could not be played."</string>
+    <string name="wav_cut_at" tools:ignore="MissingTranslation">"Cut at, seconds"</string>
+    <string name="wav_end" tools:ignore="MissingTranslation">"End, seconds"</string>
+    <string name="wav_join_detail" tools:ignore="MissingTranslation">"Plays after the first one"</string>
+    <string name="wav_m4a" tools:ignore="MissingTranslation">"Save as M4A"</string>
+    <string name="wav_m4a_detail" tools:ignore="MissingTranslation">"Smaller file, for sharing"</string>
+    <string name="wav_mix_detail" tools:ignore="MissingTranslation">"Both play at the same time"</string>
+    <string name="wav_pause" tools:ignore="MissingTranslation">"Pause"</string>
+    <string name="wav_play" tools:ignore="MissingTranslation">"Play"</string>
+    <string name="wav_save" tools:ignore="MissingTranslation">"Save"</string>
+    <string name="wav_start" tools:ignore="MissingTranslation">"Start, seconds"</string>
+    <string name="cloud_all_folders" tools:ignore="MissingTranslation">"All folders"</string>
+    <string name="cloud_edit" tools:ignore="MissingTranslation">"Allow edits"</string>
+    <string name="cloud_one_file" tools:ignore="MissingTranslation">"One file"</string>
+    <string name="cloud_put_file" tools:ignore="MissingTranslation">"Add a file here"</string>
+    <string name="cloud_save_to_phone" tools:ignore="MissingTranslation">"Save to this phone"</string>
+    <string name="cloud_saving" tools:ignore="MissingTranslation">"Saving %1$s"</string>
+    <string name="cloud_saving_part" tools:ignore="MissingTranslation">"Saving, %1$d%%"</string>
+    <string name="workbook_copy" tools:ignore="MissingTranslation">"Copy table"</string>
+    <string name="browser_backup_in_documents" tools:ignore="MissingTranslation">"Backup saved in Documents/Anything."</string>
+    <string name="picker_profile_backup" tools:ignore="MissingTranslation">"backup file"</string>
+    <string name="picker_profile_photos" tools:ignore="MissingTranslation">"photos"</string>
+    <string name="picker_profile_torrent" tools:ignore="MissingTranslation">"torrent file"</string>
 </resources>

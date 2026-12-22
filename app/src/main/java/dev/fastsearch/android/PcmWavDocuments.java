@@ -62,6 +62,10 @@ final class PcmWavDocuments {
         }
     }
 
+    /** A file from the in-app picker, read again and checked as it is copied. */
+    static Source picked(ToolInputPicker.Selection file,File workspace)throws Exception{
+        try(ParcelFileDescriptor fd=file.open()){return snapshot(fd,workspace,file.name,file.identity);}
+    }
     static Source added(Context context,Uri uri,File workspace,CancellationSignal cancellation)throws Exception{
         if(uri==null||!"content".equals(uri.getScheme())||uri.getQuery()!=null||uri.getFragment()!=null
                 ||!SmaliExportPlan.localAuthority(uri.getAuthority())||!DocumentsContract.isDocumentUri(context,uri))

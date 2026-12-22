@@ -4342,10 +4342,6 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             if(result==DeviceInfoActivity.SHOW_STORAGE&&!isFinishing()&&!isDestroyed())showStorageOverview(true);
             return;
         }
-        if(request==CloudDocuments.LOCAL_COPY_REQUEST){
-            if(connectedFolders!=null)connectedFolders.onLocalCopyResult(result,data);
-            return;
-        }
         if(request==CloudDocuments.UPLOAD_REQUEST){
             if(connectedFolders!=null)connectedFolders.onUploadResult(result,data);
             return;

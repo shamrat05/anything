@@ -387,7 +387,7 @@ public final class ZipWorkspaceActivity extends Activity {
         input.setBackground(AppSheet.shape(theme.card, ui.dp(24)));
         ui.inset(input, 16, 16);
         input.setContentDescription(getString(R.string.zip_workspace_workspace_zip_text));
-        input.setMinLines(12);
+        input.setMinHeight(Math.max(ui.dp(200), ui.dp(getResources().getConfiguration().screenHeightDp - 190)));
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ZipTextEditStage.MAX_TEXT_BYTES)});
         input.setText(recoverText == null ? shown.text : recoverText);
         ui.add(body, input, 0);
@@ -446,7 +446,7 @@ public final class ZipWorkspaceActivity extends Activity {
                     completed.accept(result);
                 });
             } catch (IOException | RuntimeException error) {
-                String explanation = error instanceof IOException && error.getMessage() != null
+                String explanation = error instanceof IOException && !(error instanceof java.nio.file.FileSystemException) && error.getMessage() != null
                         ? FailureText.display(this, error.getMessage()) : getString(R.string.zip_failed);
                 runOnUiThread(() -> {
                     if (isDestroyed()) return;

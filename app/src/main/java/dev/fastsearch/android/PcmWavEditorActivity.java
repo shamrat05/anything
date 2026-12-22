@@ -27,18 +27,23 @@ import java.util.concurrent.Future;
 
 /** Isolated WAV editing. No decoder, transcoder, or source writes. */
 public final class PcmWavEditorActivity extends Activity {
-    private static final int PICK_WAV=66, SAVE_WAV=67;
+    private static final int PICK_WAV=66;
     private static final int TRIM=0, SPLIT=1, MERGE=2, MIX=3;
     private static final String AUTHORITY=BuildConfig.APPLICATION_ID+".files";
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final CancellationSignal cancel=new CancellationSignal();
     private Future<?> active;
-    private File workspace,staged;
+    private File workspace;
     private PcmWavDocuments.Source first,second;
-    private Button[] tabs;
-    private Button primary,secondary,choose,convert;
-    private TextView status,description;
-    private LinearLayout options;
+    private ToolScreenStyle ui;
+    private ToolDock dock;
+    private WaveformView wave;
+    private TextView status,description,clock;
+    private LinearLayout options,results;
+    private android.widget.ImageButton play;
+    private android.media.MediaPlayer player;
+    private long stopAt;
+    private boolean filling;
     private EditText start,end;
     private android.widget.SeekBar balance;
     private android.widget.ProgressBar working;
@@ -70,7 +75,8 @@ public final class PcmWavEditorActivity extends Activity {
             PcmWavDocuments.Source loaded=PcmWavDocuments.primary(app,launch.getData(),
                     launch.getStringExtra("path"),launch.getBooleanExtra("root",false),
                     name,identity,workspace,cancel);
-            return ()->{first=loaded;render();status.setText(R.string.ui_ready_the_original_is_read_only);};
+            float[] bars=WaveformView.read(loaded.file,loaded.layout,140);
+            return ()->{first=loaded;wave.show(bars);render();status.setText("");};
         });
     }
 
@@ -83,64 +89,60 @@ public final class PcmWavEditorActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         setContentView(base);
-        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(theme.chrome);
-        Button back=button(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_back_to_preview),v->finish());
-        header.addView(back,new LinearLayout.LayoutParams(-2,dp(48)));
-        TextView title=text(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_wav_editor),18,theme.ink);
-        title.setGravity(Gravity.CENTER);
+        ui=new ToolScreenStyle(this,theme);
+        TextView title=ui.title(name,18);title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
-        header.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));base.addView(header);
+        ui.header(base,ui.back(this::finish),title).setBackground(null);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
-        LinearLayout body=column();body.setPadding(dp(18),dp(16),dp(18),dp(16));
-        TextView filename=text(name,17,theme.ink);
-        filename.setMaxLines(2);filename.setEllipsize(TextUtils.TruncateAt.MIDDLE);body.addView(filename);
-        description=text(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_reads_plain_pcm_wav_8_or_16_bit),13,theme.muted);
-        description.setPadding(0,dp(4),0,dp(10));body.addView(description);
-        TextView note=text(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_cuts_snap_to_the_nearest_sample_frame_trim),13,theme.muted);
-        note.setPadding(0,0,0,dp(14));body.addView(note);
-        tabs=new Button[4];
-        LinearLayout modes=new LinearLayout(this);
-        String[] names={PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_activity_detail_trim),PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_activity_detail_split),PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_activity_detail_merge),PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_activity_detail_mix)};
-        for(int i=0;i<tabs.length;i++){
-            final int choice=i;
-            tabs[i]=button(names[i],v->{mode=choice;render();});
-            modes.addView(tabs[i],new LinearLayout.LayoutParams(0,dp(48),1));
-        }
-        body.addView(modes);
-        convert=button(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_convert_to_aac_m4_a),v->confirmConversion());
-        body.addView(convert,new LinearLayout.LayoutParams(-1,dp(48)));
-        options=column();options.setPadding(0,dp(12),0,0);body.addView(options);
-        status=text("",13,theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        status.setPadding(dp(18),dp(8),dp(18),dp(8));status.setBackgroundColor(theme.chrome);
-        working=WaveBar.create(this);
-        working.setIndeterminate(true);working.setVisibility(View.GONE);
-        scroll.addView(body);base.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));base.addView(working);base.addView(status);
+        LinearLayout body=column();ui.inset(body,14,8);
+        results=column();body.addView(results);
+        wave=new WaveformView(this,theme,(from,to,done)->{
+            halt();filling=true;
+            if(start!=null)start.setText(seconds(from));
+            if(end!=null)end.setText(seconds(to));
+            filling=false;clock();
+        });
+        ui.add(body,wave,0);wave.getLayoutParams().height=dp(190);
+        LinearLayout line=ui.row();ui.inset(line,4,10);
+        play=ui.icon(R.drawable.ic_play,getString(R.string.wav_play),this::playPause);IconShape.tonal(play,theme,R.drawable.ic_play);
+        line.addView(play,new LinearLayout.LayoutParams(dp(52),dp(52)));
+        LinearLayout words=column();words.setPaddingRelative(dp(14),0,0,0);
+        clock=ui.text("",18,theme.ink);words.addView(clock);
+        description=ui.text("",13,theme.muted);words.addView(description);
+        line.addView(words,new LinearLayout.LayoutParams(0,-2,1));body.addView(line);
+        options=column();body.addView(options);
+        status=ui.text("",13,theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        ui.inset(status,20,4);
+        working=WaveBar.create(this);working.setIndeterminate(true);working.setVisibility(View.GONE);
+        scroll.addView(body);base.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout.LayoutParams busyLine=new LinearLayout.LayoutParams(-1,-2);busyLine.setMargins(dp(20),0,dp(20),0);base.addView(working,busyLine);
+        base.addView(status);
+        dock=new ToolDock(this,theme);base.addView(dock,new LinearLayout.LayoutParams(-1,-2));
         base.setFocusableInTouchMode(true);base.requestFocus();updateControls();
     }
 
     private void render(){
-        options.removeAllViews();primary=secondary=choose=null;start=end=null;balance=null;
+        halt();options.removeAllViews();start=end=null;balance=null;
         if(first==null){updateControls();return;}
-        description.setText(getString(R.string.polish_pcm_details,PcmWavEditorPlan.end(first.layout),
+        description.setText(getString(R.string.polish_pcm_details,clock(length()),
                 first.layout.rate,first.layout.bits,getString(first.layout.channels==1
                        ?R.string.polish_pcm_mono:R.string.polish_pcm_stereo)));
+        wave.mode(mode==TRIM?WaveformView.RANGE:mode==SPLIT?WaveformView.POINT:WaveformView.NONE);
         if(mode==TRIM){
-            start=timeInput("Start (seconds)","0");end=timeInput("End (seconds)",PcmWavEditorPlan.end(first.layout));
-            primary=option(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_save_trimmed_copy),v->prepare(0));
+            wave.select(0,1);
+            LinearLayout times=ui.row();
+            start=timeInput(times,getString(R.string.wav_start),"0");end=timeInput(times,getString(R.string.wav_end),PcmWavEditorPlan.end(first.layout));
+            ui.add(options,times,0);
         }else if(mode==SPLIT){
-            start=timeInput(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_activity_detail_split_at_seconds),PcmWavEditorPlan.midpoint(first.layout));
-            options.addView(text(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_save_each_part_separately_both_copies_use_the),13,theme.muted));
-            primary=option(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_save_first_part),v->prepare(0));secondary=option(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_save_second_part),v->prepare(1));
+            wave.select(.5f,1);
+            LinearLayout times=ui.row();start=timeInput(times,getString(R.string.wav_cut_at),PcmWavEditorPlan.midpoint(first.layout));ui.add(options,times,0);
         }else{
-            options.addView(text("1. "+first.name,15,theme.ink));
             boolean match=second!=null&&first.layout.compatible(second.layout);
-            options.addView(text(second==null?(mode==MIX?PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_2_choose_the_wav_to_layer):PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_2_choose_the_wav_to_append)):match?"2. "+second.name
-                    :PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_the_second_wav_must_match_the_first_file),14,theme.muted));
-            choose=option(second==null?PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_choose_second_wav):PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_change_second_wav),v->pickSecond());
+            ui.add(options,ui.row(R.drawable.ic_audio,second==null?getString(R.string.pcm_wav_editor_choose_second_wav):second.name,
+                    second!=null&&!match?getString(R.string.pcm_wav_editor_wav_settings_do_not_match_choose_a_different)
+                            :getString(mode==MIX?R.string.wav_mix_detail:R.string.wav_join_detail),this::pickSecond),0);
             if(mode==MIX){
-                options.addView(text(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_both_tracks_start_together_the_shorter_one_falls),13,theme.muted));
-                TextView weights=text(balanceLabel(),14,theme.ink);options.addView(weights);
+                TextView weights=ui.text(balanceLabel(),14,theme.ink);ui.inset(weights,8,0);ui.add(options,weights,14);
                 balance=new android.widget.SeekBar(this);balance.setMax(100);balance.setProgress(firstPercent);
                 balance.setContentDescription(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_first_wav_level_in_percent));
                 balance.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
@@ -151,147 +153,159 @@ public final class PcmWavEditorActivity extends Activity {
                     @Override public void onStopTrackingTouch(android.widget.SeekBar bar){}
                 });
                 options.addView(balance,new LinearLayout.LayoutParams(-1,dp(48)));
-                primary=option(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_save_mixed_copy),v->prepare(0));
-            }else primary=option(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_save_merged_copy),v->prepare(0));
+            }
         }
-        updateControls();
+        ui.add(options,ui.row(R.drawable.ic_type_audio,getString(R.string.wav_m4a),getString(R.string.wav_m4a_detail),this::convertToAac),12);
+        clock();updateControls();
     }
 
-    private String balanceLabel(){return "First "+firstPercent+"% · Second "+(100-firstPercent)+"%";}
+    // Listening
 
-    private EditText timeInput(String label,String value){
-        TextView heading=text(label,13,theme.ink);options.addView(heading);
-        EditText field=new EditText(this);field.setContentDescription(label);field.setTextColor(theme.ink);
+    private double length(){return first==null?0:first.layout.frames()/(double)first.layout.rate;}
+    private String seconds(float part){return String.format(java.util.Locale.US,"%.3f",Math.min(length(),part*length()));}
+    private static String clock(double seconds){
+        long whole=(long)seconds;return String.format(java.util.Locale.getDefault(),"%d:%02d.%01d",whole/60,whole%60,(long)(seconds*10)%10);
+    }
+    private double time(EditText field,double other){
+        try{return field==null?other:Math.max(0,Math.min(length(),Double.parseDouble(field.getText().toString())));}
+        catch(NumberFormatException unfinished){return other;}
+    }
+    private void clock(){
+        if(first==null)return;
+        double from=time(start,0),to=mode==TRIM?time(end,length()):length();
+        clock.setText(mode==TRIM?clock(Math.max(0,to-from)):mode==SPLIT?clock(from)+" + "+clock(length()-from):clock(length()));
+    }
+    private void typed(){
+        if(filling||first==null||length()<=0)return;
+        halt();wave.select((float)(time(start,0)/length()),mode==TRIM?(float)(time(end,length())/length()):1);clock();
+    }
+    private void playPause(){
+        if(first==null||busy)return;
+        if(player!=null){halt();return;}
+        try{
+            double from=mode==TRIM||mode==SPLIT?time(start,0):0,to=mode==TRIM?time(end,length()):length();
+            if(to<=from)return;
+            player=new android.media.MediaPlayer();
+            player.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).build());
+            player.setDataSource(first.file.getPath());player.prepare();
+            player.seekTo((int)(from*1000));stopAt=(long)(to*1000);
+            player.setOnCompletionListener(done->halt());player.start();
+            play.setImageDrawable(getDrawable(R.drawable.ic_pause));play.setContentDescription(getString(R.string.wav_pause));
+            wave.post(this::follow);
+        }catch(IOException|RuntimeException unavailable){halt();status.setText(R.string.wav_cannot_play);}
+    }
+    private void follow(){
+        if(player==null||closed)return;
+        int at=player.getCurrentPosition();
+        if(at>=stopAt){halt();return;}
+        wave.playing((float)(at/1000d/length()));wave.postDelayed(this::follow,33);
+    }
+    private void halt(){
+        android.media.MediaPlayer old=player;player=null;
+        if(old!=null)old.release();
+        if(wave!=null)wave.playing(-1);
+        if(play!=null){play.setImageDrawable(getDrawable(R.drawable.ic_play));play.setContentDescription(getString(R.string.wav_play));}
+    }
+    @Override protected void onPause(){halt();super.onPause();}
+
+    private String balanceLabel(){return getString(R.string.wav_balance,firstPercent,100-firstPercent);}
+
+    private EditText timeInput(LinearLayout line,String label,String value){
+        LinearLayout box=column();ui.inset(box,18,10);box.setBackground(AppSheet.shape(theme.card,dp(22)));
+        box.addView(ui.text(label,12,theme.muted));
+        EditText field=new EditText(this);field.setContentDescription(label);field.setTextColor(theme.ink);field.setTextSize(17);
+        field.setBackground(null);field.setPadding(0,dp(2),0,0);
         field.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         field.setKeyListener(android.text.method.DigitsKeyListener.getInstance(java.util.Locale.US,false,true));
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(14)});
         field.setSingleLine();field.setText(value);
-        options.addView(field,new LinearLayout.LayoutParams(-1,dp(48)));return field;
-    }
-    private Button option(String label,View.OnClickListener click){
-        Button view=button(label,click);options.addView(view,new LinearLayout.LayoutParams(-1,dp(48)));return view;
+        field.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence text,int from,int count,int after){}
+            public void onTextChanged(CharSequence text,int from,int before,int count){}
+            public void afterTextChanged(android.text.Editable text){typed();}
+        });
+        box.addView(field,new LinearLayout.LayoutParams(-1,-2));ui.weight(line,box);return field;
     }
     private void updateControls(){
-        if(tabs!=null)for(int i=0;i<tabs.length;i++){
-            tabs[i].setEnabled(first!=null&&!busy);
-            tabs[i].setSelected(mode==i);
-            tabs[i].setBackground(AppSheet.shape(mode==i?theme.selected:theme.surface,dp(12)));
-        }
+        boolean ready=first!=null&&!busy;
         if(start!=null)start.setEnabled(!busy);
         if(end!=null)end.setEnabled(!busy);
         if(balance!=null)balance.setEnabled(!busy);
-        if(convert!=null)convert.setEnabled(!busy&&first!=null);
+        if(wave!=null)wave.setEnabled(ready);
+        if(play!=null)play.setEnabled(ready);
         if(working!=null)working.setVisibility(busy?View.VISIBLE:View.GONE);
-        if(primary!=null)primary.setEnabled(!busy&&(mode!=MERGE&&mode!=MIX||second!=null&&first.layout.compatible(second.layout)));
-        if(secondary!=null)secondary.setEnabled(!busy);if(choose!=null)choose.setEnabled(!busy);
+        if(dock==null)return;
+        int[] icons={R.drawable.ic_cut,R.drawable.ic_panes_side,R.drawable.ic_plus,R.drawable.ic_audio};
+        int[] names={R.string.pcm_wav_editor_activity_detail_trim,R.string.pcm_wav_editor_activity_detail_split,R.string.pcm_wav_editor_activity_detail_merge,R.string.pcm_wav_editor_activity_detail_mix};
+        java.util.List<ToolDock.Item> steps=new java.util.ArrayList<>();
+        for(int i=0;i<icons.length;i++){int choice=i;steps.add(new ToolDock.Item(icons[i],getString(names[i]),mode==i,()->{if(!busy&&first!=null){mode=choice;status.setText("");render();}}));}
+        dock.show(first==null?null:new ToolDock.Item(R.drawable.ic_download,getString(R.string.wav_save),this::save),steps);
     }
 
-    private void confirmConversion(){
-        if(busy||first==null)return;
-        if(!PcmAacEncoder.supports(first.layout)){
-            status.setText(R.string.ui_aac_needs_44_1_or_48_khz_8_or_16);
-            return;
-        }
-        AppSheet disclosure=new AppSheet(this,PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_convert_to_aac_m4_a));
-        disclosure.content.addView(disclosure.text(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_aac_is_compressed_and_lossy_use_it_for),
-                14,disclosure.theme.ink));
-        disclosure.action(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_cancel),false,false,null);
-        disclosure.action(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_prepare_m4_a_copy),true,false,this::convertToAac);
-        disclosure.show();
-    }
     private void convertToAac(){
-        if(busy||first==null)return;
-        PcmWavDocuments.Source source=first;
-        Intent destination=SmaliDocumentExport.localPicker(this,name.substring(0,name.length()-4)+".m4a","audio/mp4");
-        if(destination==null){status.setText(R.string.ui_the_local_files_picker_is_not_available);return;}
-        runTask(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_converting_and_verifying_aac),()->{
-            staged=PcmAacEncoder.encode(source.file,workspace);
-            return ()->picker(destination,SAVE_WAV);
+        if(busy||first==null||!allowed())return;
+        if(!PcmAacEncoder.supports(first.layout)){status.setText(R.string.ui_aac_needs_44_1_or_48_khz_8_or_16);return;}
+        halt();PcmWavDocuments.Source source=first;
+        runTask(getString(R.string.pcm_wav_editor_converting_and_verifying_aac),()->{
+            File made=PcmAacEncoder.encode(source.file,workspace);
+            File saved=keep(made,"",".m4a");
+            return ()->saved(saved);
         });
     }
-
+    private boolean allowed(){
+        if(ToolOutput.available(this))return true;
+        status.setText(R.string.zip_need_access);return false;
+    }
     private void pickSecond(){
-        if(busy)return;
-        Intent picker=PcmWavDocuments.inputPicker(this);
-        if(picker==null){status.setText(R.string.ui_the_local_files_picker_is_not_available);return;}
-        picker(picker,PICK_WAV);
+        if(busy||!allowed())return;
+        halt();startActivityForResult(ToolInputPicker.pick(this,ToolInputPicker.Profile.WAV,1,null),PICK_WAV);
     }
 
-    private void prepare(int part){
-        if(busy||first==null)return;
+    /** Copies a finished file into Documents/Anything and removes the private one. */
+    private File keep(File made,String suffix,String extension)throws Exception{
+        try{return ToolOutput.save(this,ToolOutput.base(name)+suffix,extension,output->Files.copy(made.toPath(),output));}
+        finally{made.delete();}
+    }
+    private void saved(File...files){
+        results.removeAllViews();
+        for(File file:files)ui.add(results,ToolOutput.card(this,theme,file),6);
+        ui.inset(results,0,8);status.setText("");TouchFeedback.play(results,TouchFeedback.Cue.DONE);
+    }
+    private void save(){
+        if(busy||first==null||!allowed())return;
+        if((mode==MERGE||mode==MIX)&&(second==null||!first.layout.compatible(second.layout))){pickSecond();return;}
+        halt();
         String time=start==null?null:start.getText().toString(),until=end==null?null:end.getText().toString();
         int selectedMode=mode,gain=firstPercent;
         PcmWavDocuments.Source a=first,b=second;
-        String suffix=selectedMode==MIX?"mixed":selectedMode==MERGE?"merged":selectedMode==TRIM?"trimmed":"part "+(part+1);
-        Intent picker=SmaliDocumentExport.localPicker(this,name.substring(0,name.length()-4)+" - "+suffix+".wav");
-        if(picker==null){status.setText(R.string.ui_the_local_files_picker_is_not_available);return;}
-        runTask(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_preparing_and_checking_the_new_wav),()->{
-            if(selectedMode==MIX){
-                if(b==null||!a.layout.compatible(b.layout))throw new IOException("Choose a second WAV with the same audio settings.");
-                staged=PcmWavStage.mix(a.file,b.file,gain,workspace);
-            }else if(selectedMode==MERGE){
-                if(b==null||!a.layout.compatible(b.layout))throw new IOException("Choose a second WAV with the same audio settings.");
-                staged=PcmWavStage.stage(Arrays.asList(new PcmWavStage.Slice(a.file,0,a.layout.frames()),
-                        new PcmWavStage.Slice(b.file,0,b.layout.frames())),workspace);
-            }else{
-                long cut=PcmWavEditorPlan.frame(time,a.layout),from,to;
-                if(selectedMode==TRIM){from=cut;to=PcmWavEditorPlan.frame(until,a.layout);}
-                else{
-                    if(cut==0||cut==a.layout.frames())throw new IOException("Choose a split point with audio on both sides.");
-                    from=part==0?0:cut;to=part==0?cut:a.layout.frames();
-                }
-                staged=PcmWavStage.stage(Collections.singletonList(new PcmWavStage.Slice(a.file,from,to)),workspace);
+        runTask(getString(R.string.pcm_wav_editor_preparing_and_checking_the_new_wav),()->{
+            if(selectedMode==MIX){File file=keep(PcmWavStage.mix(a.file,b.file,gain,workspace)," mixed",".wav");return ()->saved(file);}
+            if(selectedMode==MERGE){
+                File file=keep(PcmWavStage.stage(Arrays.asList(new PcmWavStage.Slice(a.file,0,a.layout.frames()),
+                        new PcmWavStage.Slice(b.file,0,b.layout.frames())),workspace)," joined",".wav");
+                return ()->saved(file);
             }
-            return ()->picker(picker,SAVE_WAV);
+            long cut=PcmWavEditorPlan.frame(time,a.layout);
+            if(selectedMode==TRIM){File file=keep(slice(a,cut,PcmWavEditorPlan.frame(until,a.layout))," trimmed",".wav");return ()->saved(file);}
+            if(cut==0||cut==a.layout.frames())throw new IOException("Choose a split point with audio on both sides.");
+            File one=keep(slice(a,0,cut)," part 1",".wav"),two=keep(slice(a,cut,a.layout.frames())," part 2",".wav");
+            return ()->saved(one,two);
         });
     }
-
-    private void picker(Intent intent,int request){
-        busy=true;updateControls();status.setText(request==PICK_WAV?PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_choose_an_existing_local_wav):PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_choose_a_location_for_the_audio_copy));
-        try{startActivityForResult(intent,request);}
-        catch(RuntimeException unavailable){
-            if(request==SAVE_WAV)discardStage();
-            busy=false;updateControls();status.setText(R.string.ui_the_local_files_picker_could_not_open);
-        }
+    private File slice(PcmWavDocuments.Source source,long from,long to)throws Exception{
+        return PcmWavStage.stage(Collections.singletonList(new PcmWavStage.Slice(source.file,from,to)),workspace);
     }
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if((request!=PICK_WAV&&request!=SAVE_WAV)||!busy)return;
-        busy=false;updateControls();
-        Uri item=data==null?null:data.getData();
-        if(result!=RESULT_OK||item==null){
-            if(request==SAVE_WAV)discardStage();
-            status.setText(R.string.ui_canceled_originals_were_not_changed);return;
-        }
-        Context app=getApplicationContext();
-        if(request==PICK_WAV){
-            runTask(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_checking_the_second_wav),()->{
-                PcmWavDocuments.Source loaded=PcmWavDocuments.added(app,item,workspace,cancel);
-                if(second!=null)second.file.delete();
-                return ()->{second=loaded;render();status.setText(first.layout.compatible(second.layout)
-                        ?(mode==MIX?PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_matching_wavs_set_the_mix_balance):PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_matching_wavs_ready_to_merge)):PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_wav_settings_do_not_match_choose_a_different));};
-            });
-        }else{
-            File output=staged;
-            staged=null;
-            if(output==null){status.setText(R.string.ui_the_copy_expired_try_exporting_again);return;}
-            String other=second==null?null:second.name;
-            boolean aac=output.getName().endsWith(".m4a");
-            runTask(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_saving_and_verifying_the_audio_copy),()->{
-                try{
-                    String saved=PcmWavDocuments.publish(app,item,output,name,other,aac);
-                    return ()->status.setText(getString(R.string.polish_pcm_saved,saved));
-                }catch(Exception failure){
-                    throw new IOException(getString(R.string.audio_save_failure,message(failure,getString(R.string.pcm_wav_editor_ui_the_audio_copy_could_not_be_saved))),failure);
-                }finally{output.delete();}
-            });
-        }
-    }
-
-    private void discardStage(){
-        File old=staged;staged=null;
-        if(old!=null)worker.execute(old::delete);
+        if(request!=PICK_WAV||result!=RESULT_OK||busy)return;
+        runTask(getString(R.string.pcm_wav_editor_checking_the_second_wav),()->{
+            java.util.List<ToolInputPicker.Selection> files=ToolInputPicker.readResult(data,ToolInputPicker.Profile.WAV,1);
+            if(files.isEmpty())return ()->status.setText("");
+            PcmWavDocuments.Source loaded=PcmWavDocuments.picked(files.get(0),workspace);
+            if(second!=null)second.file.delete();
+            return ()->{second=loaded;render();status.setText("");};
+        });
     }
 
     private interface Work {Runnable run()throws Exception;}
@@ -307,7 +321,7 @@ public final class PcmWavEditorActivity extends Activity {
     }
 
     @Override protected void onDestroy(){
-        closed=true;cancel.cancel();
+        closed=true;halt();cancel.cancel();
         if(active!=null)active.cancel(true);
         worker.execute(()->{
             File[] files=workspace==null?null:workspace.listFiles();
@@ -320,12 +334,5 @@ public final class PcmWavEditorActivity extends Activity {
         return error instanceof IOException&&error.getMessage()!=null?FailureText.display(this, error.getMessage()):backup;
     }
     private LinearLayout column(){LinearLayout view=new LinearLayout(this);view.setOrientation(LinearLayout.VERTICAL);return view;}
-    private TextView text(String label,int sp,int color){
-        TextView value=new TextView(this);value.setText(label);value.setTextSize(sp);value.setTextColor(color);return value;
-    }
-    private Button button(String label,View.OnClickListener listener){
-        Button view=new Button(this);view.setText(label);view.setAllCaps(false);view.setTextColor(theme.accent);
-        view.setMinHeight(dp(48));view.setOnClickListener(listener);return view;
-    }
     private int dp(int dp){return Math.round(dp*getResources().getDisplayMetrics().density);}
 }

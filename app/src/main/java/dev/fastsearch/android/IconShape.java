@@ -95,6 +95,7 @@ final class IconShape extends Drawable {
             case "place": return GREEN;
             case "container": return VIOLET;
             case "plus": return BLUE;
+            case "battery": return GREEN;
             default: return SLATE;
         }
     }

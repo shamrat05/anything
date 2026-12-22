@@ -187,6 +187,11 @@ public class BrowserActivity extends Activity {
     private boolean javaScriptEnabled;
     private boolean reviewScriptedRedirects;
     private boolean blockAppLaunches;
+    private static final int PICK_UPLOAD=171, PICK_UPLOAD_OTHER=172;
+    private android.webkit.ValueCallback<Uri[]> uploadReply;
+    private Intent uploadOther,importOther;
+    private ToolInputPicker.Profile uploadProfile;
+    private boolean uploadMany;
     private static final int IMPORT_LINKS=72;
     private static final int IMPORT_AD_RULES=73;
     private static final int EXPORT_WORKSPACE=74, IMPORT_WORKSPACE=75;
@@ -690,7 +695,7 @@ public class BrowserActivity extends Activity {
                     callback.invoke(origin,false,false);
                 }
                 @Override public boolean onShowFileChooser(WebView view,android.webkit.ValueCallback<Uri[]> reply,FileChooserParams p){
-                    reply.onReceiveValue(null);return true;
+                    return chooseUpload(reply,p);
                 }
             });
             web.setOnLongClickListener(v->onPageLongPress(tab,browserView));
@@ -2459,12 +2464,8 @@ public class BrowserActivity extends Activity {
         sheetRow(sheet,getString(R.string.browser_theme_import),R.drawable.ic_document,
                 imported==null?GroupedSurface.SINGLE:GroupedSurface.END,false,()->{
             sheet.dismiss();
-            try{
-                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain"}),PICK_THEME_PACKAGE);
-            }catch(android.content.ActivityNotFoundException unavailable){
-                hlsNotice(getString(R.string.browser_interface_file_picker_unavailable));
-            }
+            pickImport(PICK_THEME_PACKAGE,new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain"}));
         });
         sheet.action(getString(R.string.browser_workspace_done),false,false,null);sheet.show();
     }
@@ -2583,6 +2584,8 @@ public class BrowserActivity extends Activity {
     }
 
     private void chooseWorkspaceBackup(boolean export){
+        if(export&&ToolOutput.available(this)){handleWorkspaceBackup(EXPORT_WORKSPACE,null);return;}
+        if(!export){pickImport(IMPORT_WORKSPACE,new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json"));return;}
         Intent intent=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json");
         if(export)intent.putExtra(Intent.EXTRA_TITLE,"anything-browser-backup.json");
@@ -2591,7 +2594,7 @@ public class BrowserActivity extends Activity {
     }
 
     private void handleWorkspaceBackup(int request,Uri uri){
-        if(!"content".equals(uri.getScheme()))return;
+        if(uri!=null&&!"content".equals(uri.getScheme()))return;
         if(request==EXPORT_WORKSPACE){
             List<URI> pages=bookmarks(),pins=browserPages(PINNED_PAGES);
             worker.execute(()->{
@@ -2600,13 +2603,14 @@ public class BrowserActivity extends Activity {
                     byte[] data=BrowserWorkspaceBackup.export(pages,pins,getSharedPreferences("browser-download-options",MODE_PRIVATE))
                             .getBytes(StandardCharsets.UTF_8);
                     if(data.length>BrowserWorkspaceBackup.MAX_BYTES)throw new IOException("Backup is too large.");
-                    try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    if(uri==null)ToolOutput.save(getApplicationContext(),"Browser backup",".json",output->output.write(data));
+                    else try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
                         if(out==null)throw new IOException("Backup location is unavailable.");
                         out.write(data);
                     }
                     saved=true;
-                }catch(IOException|org.json.JSONException|RuntimeException unavailable){/* Report the failed export. */}
-                int message=saved?R.string.browser_workspace_backup_saved:R.string.browser_workspace_backup_write_failed;
+                }catch(Exception unavailable){/* Report the failed export. */}
+                int message=saved?uri==null?R.string.browser_backup_in_documents:R.string.browser_workspace_backup_saved:R.string.browser_workspace_backup_write_failed;
                 main.post(()->{if(!isDestroyed())hlsNotice(getString(message));});
             });
             return;
@@ -4857,16 +4861,70 @@ public class BrowserActivity extends Activity {
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("*/*").putExtra(Intent.EXTRA_LOCAL_ONLY,true)
                 .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/x-bittorrent","application/x-torrent","application/octet-stream"});
-        try{startActivityForResult(intent,request);}
-        catch(android.content.ActivityNotFoundException|SecurityException unavailable){
-            hlsNotice(getString(R.string.browser_torrent_review_read_failed));
+        pickImport(request,intent);
+    }
+
+    /** A site asked for files. One chooser at a time; closing it answers the site with nothing. */
+    private boolean chooseUpload(android.webkit.ValueCallback<Uri[]> reply,android.webkit.WebChromeClient.FileChooserParams wanted){
+        answerUpload(null);
+        uploadReply=reply;uploadMany=wanted.getMode()==android.webkit.WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
+        uploadOther=wanted.createIntent();uploadProfile=uploadProfile(wanted.getAcceptTypes());
+        if(!FileIndex.hasAccess(this)){otherUpload();return true;}
+        startActivityForResult(ToolInputPicker.pick(this,uploadProfile,uploadMany?ToolInputPicker.MAX_SELECTION:1,null,true),PICK_UPLOAD);
+        return true;
+    }
+    private void otherUpload(){
+        try{startActivityForResult(uploadOther,PICK_UPLOAD_OTHER);}
+        catch(RuntimeException unavailable){answerUpload(null);hlsNotice(getString(R.string.browser_interface_file_picker_unavailable));}
+    }
+    private void answerUpload(Uri[] files){
+        android.webkit.ValueCallback<Uri[]> reply=uploadReply;uploadReply=null;uploadOther=null;
+        if(reply!=null)reply.onReceiveValue(files);
+    }
+    private static ToolInputPicker.Profile uploadProfile(String[] accepted){
+        ToolInputPicker.Profile found=null;
+        for(String list:accepted==null?new String[0]:accepted)for(String type:list.toLowerCase(Locale.ROOT).split(",")){
+            type=type.trim();if(type.isEmpty())continue;
+            ToolInputPicker.Profile next=type.startsWith("image/")||type.matches("\\.(jpe?g|png|webp|gif|heic)")?ToolInputPicker.Profile.PHOTOS
+                    :type.startsWith("video/")?ToolInputPicker.Profile.VIDEO:type.startsWith("audio/")?ToolInputPicker.Profile.AUDIO
+                    :type.equals("application/pdf")||type.equals(".pdf")?ToolInputPicker.Profile.PDF:ToolInputPicker.Profile.ANY_FILE;
+            if(found!=null&&found!=next)return ToolInputPicker.Profile.ANY_FILE;
+            found=next;
         }
+        return found==null?ToolInputPicker.Profile.ANY_FILE:found;
+    }
+    /** Files from the in-app picker, turned into the read-only addresses the rest of the browser expects. */
+    private Uri[] pickedFiles(Intent data,ToolInputPicker.Profile profile,int limit){
+        try{
+            List<ToolInputPicker.Selection> files=ToolInputPicker.readResult(data,profile,limit);
+            Uri[] result=new Uri[files.size()];
+            for(int i=0;i<result.length;i++){
+                File file=new File(files.get(i).path);
+                result[i]=RootFileProvider.issue(this,new dev.fastsearch.core.FileEntry(file.getPath(),false,file.length(),file.lastModified()),false,files.get(i).identity);
+            }
+            return result.length==0?null:result;
+        }catch(Exception changed){hlsNotice(getString(R.string.browser_interface_link_file_read_failed));return null;}
+    }
+    private static ToolInputPicker.Profile importProfile(int request){
+        switch(request){
+            case PICK_THEME_PACKAGE:case IMPORT_WORKSPACE:return ToolInputPicker.Profile.BACKUP;
+            case SCAN_QR_IMAGE:return ToolInputPicker.Profile.PHOTOS;
+            case IMPORT_LINKS:case IMPORT_AD_RULES:return ToolInputPicker.Profile.PLAIN_TEXT;
+            default:return ToolInputPicker.Profile.TORRENT;
+        }
+    }
+    private void pickImport(int request,Intent other){
+        if(!FileIndex.hasAccess(this)){
+            try{startActivityForResult(other,request);}
+            catch(RuntimeException unavailable){hlsNotice(getString(R.string.browser_interface_file_picker_unavailable));}
+            return;
+        }
+        importOther=other;
+        startActivityForResult(ToolInputPicker.pick(this,importProfile(request),1,null,true),request);
     }
 
     private void chooseTextFile(int request){
-        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"),request);}
-        catch(android.content.ActivityNotFoundException unavailable){hlsNotice(getString(R.string.browser_interface_file_picker_unavailable));}
+        pickImport(request,new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"));
     }
 
     private CharSequence readClipboard(){
@@ -4916,8 +4974,7 @@ public class BrowserActivity extends Activity {
         }).setEnabled(camera!=null);
         sheetRow(sheet,getString(R.string.browser_qr_image),R.drawable.ic_file,GroupedSurface.END,false,()->{
             sheet.dismiss();
-            openQrInput(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("image/*"),SCAN_QR_IMAGE);
+            pickImport(SCAN_QR_IMAGE,new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"));
         });
         sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);sheet.show();
     }
@@ -4961,6 +5018,25 @@ public class BrowserActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK_UPLOAD||request==PICK_UPLOAD_OTHER){
+            if(uploadReply==null)return;
+            if(request==PICK_UPLOAD&&ToolInputPicker.requestedAndroidFiles(result,data)){otherUpload();return;}
+            answerUpload(result!=RESULT_OK?null:request==PICK_UPLOAD?pickedFiles(data,uploadProfile,uploadMany?ToolInputPicker.MAX_SELECTION:1)
+                    :android.webkit.WebChromeClient.FileChooserParams.parseResult(result,data));
+            return;
+        }
+        if(importOther!=null&&request!=PICK_DOWNLOAD_FOLDER&&request!=SCAN_QR_CAMERA){
+            Intent other=importOther;importOther=null;
+            if(ToolInputPicker.requestedAndroidFiles(result,data)){
+                try{startActivityForResult(other,request);}
+                catch(RuntimeException unavailable){hlsNotice(getString(R.string.browser_interface_file_picker_unavailable));}
+                return;
+            }
+            if(result==RESULT_OK&&data!=null&&data.getData()==null){
+                Uri[] files=pickedFiles(data,importProfile(request),1);
+                data=files==null?null:new Intent().setData(files[0]);
+            }
+        }
         if(request==PICK_TORRENT_STANDARD_QA){
             if(result==RESULT_OK&&data!=null&&data.getData()!=null&&torrentStandardQaEnabled()
                     &&!showTorrentStandardQa(data.getData()))
@@ -6380,6 +6456,7 @@ public class BrowserActivity extends Activity {
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){PanelPlace.touched(event);return super.dispatchTouchEvent(event);}
     @Override protected void onDestroy(){
+        answerUpload(null);
         clearMediaSupport();
         leaveWebFullscreen(true,false);closeFind();
         if(accessibility!=null&&chromeAccessibility!=null)

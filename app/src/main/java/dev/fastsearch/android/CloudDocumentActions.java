@@ -170,6 +170,18 @@ final class CloudDocumentActions {
         if(!backend.permits(parent))throw new IOException("Android no longer grants permission to edit this folder.");
         return parent;
     }
+    static void savePicked(Context app,Uri tree,String parent,ToolInputPicker.Selection file,String mime,String requested)throws IOException{
+        byte[] bytes;
+        try(android.os.ParcelFileDescriptor opened=file.open();java.io.FileInputStream input=new java.io.FileInputStream(opened.getFileDescriptor())){
+            long size=input.getChannel().size();
+            if(size>CAP)throw new IOException("Choose a regular local file up to 8 MiB. Provider-native documents aren't copied.");
+            bytes=new byte[(int)size];
+            new java.io.DataInputStream(input).readFully(bytes);
+            file.verify(opened);
+        }catch(IOException known){throw known;}
+        catch(Exception unavailable){throw new IOException("The selected file could not be read.",unavailable);}
+        create(app,tree,parent,requested,mime,bytes);
+    }
     static void saveCopy(Context app,Uri tree,String parent,Uri from,CloudDocuments.Item selected,String requested)throws IOException{
         byte[] bytes=snapshot(app,from,selected);
         create(app,tree,parent,requested,selected.mime,bytes);
