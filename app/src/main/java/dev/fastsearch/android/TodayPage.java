@@ -408,7 +408,7 @@ final class TodayPage {
         cell(grid, ui.tile(R.drawable.ic_calculator, activity.getString(R.string.handy_calculator), () -> CalculatorSheet.show(activity)));
         cell(grid, ui.tile(R.drawable.ic_type_book, activity.getString(R.string.widget_tools_study_label), () -> activity.startActivity(new Intent(activity, StudyActivity.class))));
         cell(grid, ui.tile(R.drawable.ic_place, activity.getString(R.string.today_map), () -> open(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0")))));
-        cell(grid, ui.tile(R.drawable.ic_type_pdf, activity.getString(R.string.pdf_from_photos), () -> activity.startActivity(new Intent(activity, PdfToWordActivity.class))));
+        cell(grid, ui.tile(R.drawable.ic_type_pdf, activity.getString(R.string.pdf_from_photos), () -> activity.startActivity(PdfToWordActivity.fromPhotos(activity))));
         ui.add(card, grid, 6);
     }
     private void cell(GridLayout grid, View tile) {

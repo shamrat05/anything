@@ -815,7 +815,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         drawer.mode(files,files,R.drawable.ic_file_manager_outline,isFileManager()&&!storageMap,()->selectBrowseMode(1));
         drawer.mode(getString(R.string.home_map),map,R.drawable.ic_storage_map,storageMap&&!mapSearchResults,()->selectBrowseMode(2));
         drawer.tool(getString(R.string.home_cleaner),R.drawable.ic_cleaner,()->showCleaner(CleanerSheet.Mode.TEMP_CACHE));
-        drawer.tool(getString(R.string.home_duplicate_finder),R.drawable.ic_duplicate_finder,()->showCleaner(CleanerSheet.Mode.DUPLICATES));
+        drawer.tool(getString(R.string.tools_duplicates),R.drawable.ic_duplicate_finder,()->showCleaner(CleanerSheet.Mode.DUPLICATES));
         drawer.primaryAction(getString(R.string.home_anything_tools),R.drawable.ic_storage_drawer_tools,()->{
             showAnythingTools();
             if(toolsParent!=null)toolsParent.setParentOnBack(()->{activeSheet=null;showLocations(anchor);});
@@ -923,10 +923,12 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         toolGroup(tools,R.string.tools_documents);
         if(BuildConfig.DEBUG)toolRow(tools,MainActivity.this.getString(R.string.home_scan_documents),MainActivity.this.getString(R.string.home_capture_or_import_pages_and_save_a_pdf),R.drawable.ic_document,
                 GroupedSurface.START,()->startActivity(LocalScannerEntry.open(this,folderScope)));
-        toolRow(tools,MainActivity.this.getString(R.string.home_pdf_to_word),MainActivity.this.getString(R.string.home_turn_selectable_pdf_text_into_a_new_editable),R.drawable.ic_type_word,
+        toolRow(tools,getString(R.string.tools_pdf),MainActivity.this.getString(R.string.home_turn_selectable_pdf_text_into_a_new_editable),R.drawable.ic_type_word,
                 GroupedSurface.SOFT,()->startActivity(new Intent(this,PdfToWordActivity.class)));
         toolRow(tools,MainActivity.this.getString(R.string.home_study),MainActivity.this.getString(R.string.home_create_import_and_review_local_flashcards),R.drawable.ic_type_book,
-                GroupedSurface.END,()->startActivity(new Intent(this,StudyActivity.class)));
+                GroupedSurface.SOFT,()->startActivity(new Intent(this,StudyActivity.class)));
+        toolRow(tools,getString(R.string.notes_title),getString(R.string.tools_notes_detail),R.drawable.ic_note,
+                GroupedSurface.END,()->startActivity(NotesActivity.home(this)));
         boolean offlineText=OfflineOcr.unavailable()==null,wordExport=PdfToWordActivity.available();
         if(!offlineText||!wordExport){
             int status=!offlineText&&!wordExport?R.string.navigation_ocr_and_word_unavailable
@@ -936,15 +938,23 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             tools.content.addView(capability);
         }
         toolGroup(tools,R.string.tools_files);
-        toolRow(tools,MainActivity.this.getString(R.string.home_browser_and_downloads),MainActivity.this.getString(R.string.home_search_google_open_https_pages_and_manage_downloads),R.drawable.ic_navigation_globe,
+        toolRow(tools,getString(R.string.tools_browser),MainActivity.this.getString(R.string.home_search_google_open_https_pages_and_manage_downloads),R.drawable.ic_navigation_globe,
                 GroupedSurface.START,()->startActivity(BrowserActivity.openBrowser(this)));
         toolRow(tools,getString(R.string.connected_tools_title),getString(R.string.connected_tools_detail),R.drawable.ic_connected_folder,
                 GroupedSurface.SOFT,()->showConnectedFolders(null,false));
         toolRow(tools,getString(R.string.zip_tools_title),getString(R.string.zip_tools_detail),R.drawable.ic_archive,
                 GroupedSurface.END,()->startActivity(new Intent(this,ZipWorkspaceActivity.class)));
+        toolRow(tools,getString(R.string.tools_sound),getString(R.string.tools_sound_detail),R.drawable.ic_type_audio,
+                GroupedSurface.SOFT,()->startActivity(new Intent(this,PcmWavEditorActivity.class)));
+        toolRow(tools,getString(R.string.pdf_from_photos),getString(R.string.pdf_from_photos),R.drawable.ic_type_photo,
+                GroupedSurface.SOFT,()->startActivity(PdfToWordActivity.fromPhotos(this)));
+        toolRow(tools,getString(R.string.tools_duplicates),getString(R.string.tools_duplicates),R.drawable.ic_duplicate_finder,
+                GroupedSurface.SOFT,()->{showCleaner(CleanerSheet.Mode.DUPLICATES);});
         toolGroup(tools,R.string.tools_phone);
         toolRow(tools,MainActivity.this.getString(R.string.home_device_info),MainActivity.this.getString(R.string.home_check_charging_battery_readings_storage_and_hardware),R.drawable.ic_device_info,
                 GroupedSurface.START,this::openDeviceInfo);
+        toolRow(tools,getString(R.string.handy_calculator),getString(R.string.handy_calculator),R.drawable.ic_calculator,
+                GroupedSurface.SOFT,()->CalculatorSheet.show(this));
         if(LocalScriptEntry.AVAILABLE)toolRow(tools,LocalScriptEntry.LABEL,MainActivity.this.getString(R.string.home_review_and_run_supported_built_ins_no_shell),R.drawable.ic_scripts_run,
                 GroupedSurface.SOFT,R.string.navigation_scripts_scope,()->LocalScriptEntry.open(this));
         toolRow(tools,TerminalWorkbenchActivity.LABEL,MainActivity.this.getString(R.string.home_use_local_built_ins_or_open_termux_without),R.drawable.ic_terminal_prompt,

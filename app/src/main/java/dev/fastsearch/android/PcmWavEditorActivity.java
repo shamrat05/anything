@@ -27,7 +27,7 @@ import java.util.concurrent.Future;
 
 /** Isolated WAV editing. No decoder, transcoder, or source writes. */
 public final class PcmWavEditorActivity extends Activity {
-    private static final int PICK_WAV=66;
+    private static final int PICK_WAV=66, PICK_FIRST=68;
     private static final int TRIM=0, SPLIT=1, MERGE=2, MIX=3;
     private static final String AUTHORITY=BuildConfig.APPLICATION_ID+".files";
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -67,6 +67,11 @@ public final class PcmWavEditorActivity extends Activity {
         theme=UiTheme.apply(this);super.onCreate(state);
         Intent launch=getIntent();name=launch.getStringExtra("name");
         String identity=launch.getStringExtra("identity");
+        if(identity==null&&name==null){
+            // Opened from Tools, without a file: the recording comes first.
+            if(state==null)startActivityForResult(ToolInputPicker.pick(this,ToolInputPicker.Profile.WAV,1,null),PICK_FIRST);
+            return;
+        }
         if(identity==null||!supports(launch.getData(),name)){finish();return;}
         build();
         Context app=getApplicationContext();
@@ -298,6 +303,13 @@ public final class PcmWavEditorActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK_FIRST){
+            try{
+                java.util.List<ToolInputPicker.Selection> files=result==RESULT_OK?ToolInputPicker.readResult(data,ToolInputPicker.Profile.WAV,1):Collections.emptyList();
+                if(!files.isEmpty())startActivity(request(this,null,files.get(0).name,files.get(0).path,false,files.get(0).identity));
+            }catch(IOException changed){android.widget.Toast.makeText(this,R.string.wav_cannot_play,android.widget.Toast.LENGTH_SHORT).show();}
+            finish();return;
+        }
         if(request!=PICK_WAV||result!=RESULT_OK||busy)return;
         runTask(getString(R.string.pcm_wav_editor_checking_the_second_wav),()->{
             java.util.List<ToolInputPicker.Selection> files=ToolInputPicker.readResult(data,ToolInputPicker.Profile.WAV,1);

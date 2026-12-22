@@ -1289,7 +1289,7 @@
     <string name="help_surface_diagnostics">Optional diagnostics</string>
     <string name="help_surface_send">Choose how to share</string>
     <string name="help_surface_tab_help">Help</string>
-    <string name="help_surface_tab_dev">Development</string>
+    <string name="help_surface_tab_dev">"Support"</string>
     <string name="help_surface_tab_guides">Guides</string>
     <string name="help_surface_guides">TOOL GUIDES</string>
     <string name="help_surface_guides_title">Make the most of Anything</string>
@@ -4874,7 +4874,7 @@
     <string name="browser_start_recent" tools:ignore="MissingTranslation">"Recent sites"</string>
     <string name="browser_start_search" tools:ignore="MissingTranslation">"Search or type an address"</string>
     <string name="browser_start_title" tools:ignore="MissingTranslation">"Where to?"</string>
-    <string name="connected_empty_detail" tools:ignore="MissingTranslation">"Google Drive, OneDrive, Dropbox, USB drives and network apps can share a folder with Anything. Tap Add folder, open the menu in the Android picker, choose the app, then the folder. It is read-only until you allow edits. Some apps offer only single files; use Pick one file for those."</string>
+    <string name="connected_empty_detail" tools:ignore="MissingTranslation">"Google Drive, OneDrive, Dropbox, USB drives and network apps can share a folder here. Tap +, choose the app, then its folder."</string>
     <string name="connected_empty_title" tools:ignore="MissingTranslation">"Add a folder from another app"</string>
     <string name="connected_tools_detail" tools:ignore="MissingTranslation">"Browse Google Drive, OneDrive, a USB drive or another app’s folder here"</string>
     <string name="connected_tools_title" tools:ignore="MissingTranslation">"Cloud and app folders"</string>
@@ -5452,4 +5452,10 @@
     <string name="picker_profile_backup" tools:ignore="MissingTranslation">"backup file"</string>
     <string name="picker_profile_photos" tools:ignore="MissingTranslation">"photos"</string>
     <string name="picker_profile_torrent" tools:ignore="MissingTranslation">"torrent file"</string>
+    <string name="tools_duplicates" tools:ignore="MissingTranslation">"Duplicates"</string>
+    <string name="tools_notes_detail" tools:ignore="MissingTranslation">"Notes and checklists, saved as files"</string>
+    <string name="tools_pdf" tools:ignore="MissingTranslation">"PDF tools"</string>
+    <string name="tools_sound" tools:ignore="MissingTranslation">"Sound editor"</string>
+    <string name="tools_sound_detail" tools:ignore="MissingTranslation">"Trim, split, join and mix WAV recordings"</string>
+    <string name="tools_browser" tools:ignore="MissingTranslation">"Browser"</string>
 </resources>

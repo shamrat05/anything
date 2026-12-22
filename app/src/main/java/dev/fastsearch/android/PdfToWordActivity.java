@@ -126,7 +126,10 @@ public final class PdfToWordActivity extends Activity {
         showPage(true);
         ToolContextFile incoming=ToolContextFile.take(getIntent());
         if(incoming!=null&&available())offerIncoming(incoming);
-        else if(available())findRecent();
+        else if(available()){
+            findRecent();
+            if(state==null&&getIntent().getBooleanExtra("photos",false))pickPhotos();
+        }
     }
     private LinearLayout recent;
     /** The PDFs saved last are usually the ones to convert, so they are one tap away. */
@@ -508,6 +511,7 @@ public final class PdfToWordActivity extends Activity {
             }catch(IOException limit){input.setError(FailureText.display(PdfToWordActivity.this, limit.getMessage()));}
         });
     }
+    static Intent fromPhotos(android.content.Context context){return new Intent(context,PdfToWordActivity.class).putExtra("photos",true);}
     private ToolDock.Item step(int icon,int label,Runnable action){
         return new ToolDock.Item(icon,getString(label),()->{if(!busy)action.run();});
     }

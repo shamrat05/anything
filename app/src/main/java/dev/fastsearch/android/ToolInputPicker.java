@@ -532,7 +532,7 @@ public final class ToolInputPicker extends Activity {
                 boolean hasFiles=false;
                 for(Row row:visible)if(!row.folder){hasFiles=true;break;}
                 String notice=limited&&!hasFiles?ToolInputPicker.this.getString(R.string.picker_limited_scan_of_readable_shared_folders_it_does_not)
-                        :answer.partial&&!queryText.isEmpty()?(everywhere?ToolInputPicker.this.getString(R.string.picker_showing_some_shared_storage_matches_narrow_your_search):ToolInputPicker.this.getString(R.string.picker_showing_part_of_this_folder_narrow_your_search))
+                        :answer.partial&&!queryText.isEmpty()&&visible.size()>=100?(everywhere?ToolInputPicker.this.getString(R.string.picker_showing_some_shared_storage_matches_narrow_your_search):ToolInputPicker.this.getString(R.string.picker_showing_part_of_this_folder_narrow_your_search))
                         :"";
                 if(answer.typos)notice=appendHint(notice,ToolInputPicker.this.getString(R.string.picker_showing_similar_names));
                 if(!hasFiles){

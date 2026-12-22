@@ -135,6 +135,8 @@ final class RootPlaces {
                 if (!sheet.isShowing()) return;
                 found.removeAllViews();
                 if (lines == null) {
+                    // Without root only the terminal can do anything, so nothing else is offered.
+                    for (int i = work.getChildCount() - 1; i >= 0; i--) if (i != 1) work.removeViewAt(i);
                     style.add(found, style.button(activity.getString(R.string.root_try_again), true, () -> { sheet.dismiss(); again.run(); }), 14);
                     return;
                 }

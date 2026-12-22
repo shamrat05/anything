@@ -144,7 +144,10 @@ final class DualPaneManager {
         layout = icon(R.drawable.ic_panes_side, activity.getString(R.string.pane_side_by_side), this::switchLayout);
         ImageButton options = icon(R.drawable.ic_more, activity.getString(R.string.dual_pane_manager_active_pane_options), () -> { });
         options.setOnClickListener(view -> showPaneMenu(active, view));
-        for (ImageButton control : new ImageButton[]{back, forward, create, swap, layout, options})
+        int[] looks = {R.drawable.ic_back, R.drawable.ic_back, R.drawable.ic_new_folder, R.drawable.ic_swap, R.drawable.ic_panes_side, R.drawable.ic_more};
+        ImageButton[] bar = {back, forward, create, swap, layout, options};
+        for (int i = 0; i < bar.length; i++) IconShape.tonal(bar[i], theme, looks[i]);
+        for (ImageButton control : bar)
             toolbar.addView(control, new LinearLayout.LayoutParams(0, dp(48), 1));
         sheet.actions.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(48)));
 
@@ -1065,7 +1068,7 @@ final class DualPaneManager {
                 grip.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 String when = entry.modified > 0 ? android.text.format.DateUtils.formatDateTime(activity, entry.modified,
                         android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH) : "";
-                String facts = entry.directory ? when : android.text.format.Formatter.formatShortFileSize(activity, entry.size) + (when.isEmpty() || !split.stacked() ? "" : "  ·  " + when);
+                String facts = entry.directory ? when : MainActivity.size(entry.size) + (when.isEmpty() || !split.stacked() ? "" : "  ·  " + when);
                 detail.setText(facts); detail.setVisibility(facts.isEmpty() ? View.GONE : View.VISIBLE);
                 row.setForeground(null);
                 boolean choosing = !selected.isEmpty();

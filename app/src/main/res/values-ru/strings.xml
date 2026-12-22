@@ -1236,7 +1236,7 @@
     <string name="help_surface_diagnostics">"Диагностика (по желанию)"</string>
     <string name="help_surface_send">"Выберите способ отправки"</string>
     <string name="help_surface_tab_help">"Справка"</string>
-    <string name="help_surface_tab_dev">"Разработка"</string>
+    <string name="help_surface_tab_dev">"Поддержка"</string>
     <string name="help_surface_tab_guides">"Руководства"</string>
     <string name="help_surface_guides">"РУКОВОДСТВА"</string>
     <string name="help_surface_guides_title">"Возможности Anything"</string>
@@ -5175,4 +5175,10 @@
     <string name="picker_profile_torrent">"торрент-файл"</string>
     <string name="picker_profile_backup">"резервная копия"</string>
     <string name="browser_backup_in_documents">"Резервная копия сохранена в Documents/Anything."</string>
+    <string name="tools_pdf">"Инструменты PDF"</string>
+    <string name="tools_notes_detail">"Заметки и списки, хранятся в файлах"</string>
+    <string name="tools_sound">"Звуковой редактор"</string>
+    <string name="tools_sound_detail">"Обрезка, разделение, склейка и сведение WAV"</string>
+    <string name="tools_duplicates">"Дубликаты"</string>
+    <string name="tools_browser">"Браузер"</string>
 </resources>

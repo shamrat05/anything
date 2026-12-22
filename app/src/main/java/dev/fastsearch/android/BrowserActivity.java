@@ -291,6 +291,8 @@ public class BrowserActivity extends Activity {
         fullscreenGesture=new BrowserFullscreenGesture<>(dp(14));
         address=new EditText(this);
         address.setOnFocusChangeListener((v,focused)->{
+            if(focused&&active!=null&&active.draft==null){displayAddress(shownAddress);address.post(address::selectAll);}
+            else if(!focused&&active!=null&&active.draft==null)displayAddress(shownAddress);
             if(focused)showControls();
             updateAddressSuggestions();
         });
@@ -3946,9 +3948,11 @@ public class BrowserActivity extends Activity {
         if(!address.hasFocus()&&active.draft==null)displayAddress(BrowserStart.home(url)?"":url);
     }
 
+    private String shownAddress="";
+    /** At rest the field starts with the site name; the whole address is back as soon as it is tapped. */
     private void displayAddress(String text){
-        updatingAddress=true;
-        try{address.setText(text);}finally{updatingAddress=false;}
+        shownAddress=text;updatingAddress=true;
+        try{address.setText(!address.hasFocus()&&text.startsWith("https://")?text.substring(8):text);}finally{updatingAddress=false;}
     }
 
     private final class PageContext {

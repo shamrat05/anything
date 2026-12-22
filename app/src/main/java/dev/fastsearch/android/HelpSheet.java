@@ -81,11 +81,6 @@ final class HelpSheet {
             tab.setPadding(sheet.dp(4), sheet.dp(6), sheet.dp(4), sheet.dp(6));
             tab.setStateListAnimator(null);
             tab.setMinHeight(sheet.dp(48));
-            if (expanded) {
-                Drawable icon = compactIcon(icons[i]);
-                tab.setCompoundDrawablePadding(sheet.dp(5));
-                tab.setCompoundDrawablesRelative(icon, null, null, null);
-            }
             tab.setAccessibilityDelegate(new View.AccessibilityDelegate() {
                 @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
