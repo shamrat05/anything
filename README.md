@@ -31,7 +31,7 @@ New photos and files can appear sooner while Anything is open. The app groups ra
 
 Tap a file to open it. Hold its thumbnail or name, slide to another file, then lift for its menu. Tap the **checkmark** beside the layout icon to select multiple files in List, Compact list or Grid. Quick preview and the full viewer now share the same MP4 player.
 
-Smart Cleaner shows file thumbnails and names in list and grid views. Tap a thumbnail for the built-in preview. On reopening, Anything can show saved results while the index loads.
+Smart Cleaner shows file thumbnails and names in list and grid views. Tap a thumbnail for the built-in preview. Categories, sizes and duplicates come straight from the file index, so nothing is scanned when you open it. Tabs show how much each file type takes, pinching switches between list and grid, and Smart select explains why each file was picked. On reopening, Anything can show saved results while the index loads.
 
 <p align="center">
   <a href="https://github.com/shamrat05/anything/releases/download/v1.0.9-build.14/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.0.9 build 14"></a>
