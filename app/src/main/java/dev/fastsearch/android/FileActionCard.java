@@ -50,8 +50,15 @@ final class FileActionCard extends LinearLayout {
     private int visibleActionCount;
     private Consumer<ClipData> probeClipboard; // Instrumentation supplies a sink, leaving the user's system clipboard alone.
 
+    private final int columns;
+
     FileActionCard(Context context, UiTheme theme, Consumer<String> action,Runnable dismiss) {
+        this(context,theme,action,dismiss,true);
+    }
+    /** Tiles put an icon over a short name. A long menu of phrases reads better as two columns. */
+    FileActionCard(Context context, UiTheme theme, Consumer<String> action,Runnable dismiss,boolean tiles) {
         super(context);
+        columns = tiles ? 4 : 2;
         this.theme = theme;
         this.action = action;
         setOrientation(VERTICAL);
@@ -144,17 +151,17 @@ final class FileActionCard extends LinearLayout {
         for (int i = 0; model != null && i < model.size(); i++) {
             MenuItem item = model.getItem(i);
             if (!item.isVisible() || TextUtils.isEmpty(item.getTitle())) continue;
-            int rowIndex = count / 2;
+            int rowIndex = count / columns;
             Row row = rowIndex < rows.size() ? rows.get(rowIndex) : appendRow();
             row.view.setVisibility(VISIBLE);
-            row.slots[count % 2].bind(item);
+            row.slots[count % columns].bind(item);
             count++;
         }
-        if ((count & 1) != 0) rows.get(count / 2).slots[1].clear();
-        for (int i = (count + 1) / 2; i < rows.size(); i++) {
+        // Tiles keep their width in a short last row; two columns let the last action fill it.
+        for (int i = count % columns; i > 0 && i < columns; i++) rows.get(count / columns).slots[i].clear();
+        for (int i = (count + columns - 1) / columns; i < rows.size(); i++) {
             Row row = rows.get(i);
-            row.slots[0].clear();
-            row.slots[1].clear();
+            for (Slot slot : row.slots) slot.clear();
             row.view.setVisibility(GONE);
         }
         visibleActionCount = count;
@@ -167,6 +174,7 @@ final class FileActionCard extends LinearLayout {
     }
 
     private void restyleActions() {
+        if (columns > 2) return;
         for (int i = 0; i < (visibleActionCount + 1) / 2; i++) {
             Row row = rows.get(i);
             int count = Math.min(row.slots.length, visibleActionCount - i * row.slots.length);
@@ -175,6 +183,13 @@ final class FileActionCard extends LinearLayout {
                 GroupedSurface.bind(row.slots[j].button,theme,edges,false);
             }
         }
+    }
+
+    /** A control above the file's facts, such as how the list behind is laid out. */
+    void footer(View view){
+        LayoutParams place=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+        place.topMargin=dp(4);place.bottomMargin=dp(2);
+        addView(view,indexOfChild(metadata),place);
     }
 
     void hideStandaloneClose(){close.setVisibility(GONE);}
@@ -219,21 +234,21 @@ final class FileActionCard extends LinearLayout {
         Row row = new Row();
         rows.add(row);
         LayoutParams size = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        size.bottomMargin = dp(2);
+        size.bottomMargin = dp(columns > 2 ? 6 : 2);
         actions.addView(row.view, size);
         return row;
     }
 
     private final class Row {
         final LinearLayout view = new LinearLayout(getContext());
-        final Slot[] slots = new Slot[2];
+        final Slot[] slots = new Slot[columns];
         Row() {
             view.setOrientation(HORIZONTAL);
             view.setBaselineAligned(false);
             for (int i = 0; i < slots.length; i++) {
                 slots[i] = new Slot();
                 LayoutParams slotSize = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
-                if (i == 1) slotSize.setMarginStart(dp(2));
+                if (i > 0) slotSize.setMarginStart(dp(columns > 2 ? 6 : 2));
                 view.addView(slots[i].button, slotSize);
             }
         }
@@ -250,7 +265,7 @@ final class FileActionCard extends LinearLayout {
             button.setTextSize(13);
             button.setLetterSpacing(0);
             button.setTypeface(getResources().getFont(R.font.inter_medium));
-            button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            button.setGravity(columns > 2 ? Gravity.CENTER_HORIZONTAL | Gravity.TOP : Gravity.START | Gravity.CENTER_VERTICAL);
             button.setMinWidth(0);
             button.setMinimumWidth(0);
             button.setMinHeight(dp(48));
@@ -260,6 +275,15 @@ final class FileActionCard extends LinearLayout {
             button.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
             button.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
             button.setStateListAnimator(null);
+            if (columns > 2) {
+                button.setTextSize(11.5f);
+                button.setMaxLines(2);
+                button.setEllipsize(TextUtils.TruncateAt.END);
+                button.setMinHeight(dp(66));
+                button.setMinimumHeight(dp(66));
+                button.setPadding(dp(3), dp(10), dp(3), dp(7));
+                button.setCompoundDrawablePadding(dp(5));
+            }
             button.setOnClickListener(v -> {
                 if (!tracking && available && label != null && button.getVisibility() == VISIBLE) action.accept(label);
             });
@@ -278,13 +302,15 @@ final class FileActionCard extends LinearLayout {
                 danger = nextDanger;
                 int ink = danger ? (theme.dark ? 0xFFFFA5A5 : 0xFF9C2424) : theme.ink;
                 button.setTextColor(ink);
-                Drawable artwork = getContext().getDrawable(icon);
-                if (artwork != null) {
-                    artwork = artwork.mutate();
-                    artwork.setBounds(0, 0, dp(19), dp(19));
-                    artwork.setTint(danger ? ink : theme.glyphInk());
-                }
-                button.setCompoundDrawablesRelative(artwork, null, null, null);
+                Drawable artwork = IconShape.of(getContext(), theme, icon, 30);
+                artwork.setBounds(0, 0, dp(30), dp(30));
+                IconShape.springy(button);
+                if (columns > 2) {
+                    artwork.setBounds(0, 0, dp(38), dp(38));
+                    button.setCompoundDrawablesRelative(null, artwork, null, null);
+                    button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
+                            rounded(danger ? (ink & 0x00FFFFFF) | 0x1F000000 : GroupedSurface.fill(theme, false), 16), rounded(0xffffffff, 16)));
+                } else button.setCompoundDrawablesRelative(artwork, null, null, null);
             }
             available = item.isEnabled();
             button.setEnabled(available);
@@ -299,7 +325,7 @@ final class FileActionCard extends LinearLayout {
             available = false;
             button.setClickable(false);
             button.setFocusable(false);
-            button.setVisibility(GONE); // The sole action spans the full last row.
+            button.setVisibility(columns > 2 ? INVISIBLE : GONE); // In two columns the sole action spans the full last row.
         }
     }
 

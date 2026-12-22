@@ -478,9 +478,9 @@ final class CleanerSheet {
         foot.setVisibility(View.GONE);
         sheet.fixedFooter(foot);
 
-        spinner=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);
+        spinner=WaveBar.create(activity);
         spinner.setIndeterminate(true);spinner.setVisibility(View.GONE);
-        sheet.content.addView(spinner,new LinearLayout.LayoutParams(-1,dp(3)));
+        sheet.content.addView(spinner,new LinearLayout.LayoutParams(-1,dp(8)));
 
         live=new LivePreview(activity,sheet.theme,previews,thumbnails,new LivePreview.Host(){
             @Override public FileEntry beside(FileEntry entry,int direction){

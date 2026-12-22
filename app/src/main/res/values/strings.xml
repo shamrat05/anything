@@ -4966,4 +4966,449 @@
     <string name="cleaner_refreshing" tools:ignore="MissingTranslation">"Updating…"</string>
     <string name="smart_temp_recent" tools:ignore="MissingTranslation">"Recent temporary files"</string>
     <string name="smart_temp_recent_why" tools:ignore="MissingTranslation">"Changed in the last two weeks, so an app may still need them"</string>
+    <string name="explorer_build" tools:ignore="MissingTranslation">"Build index"</string>
+    <string name="explorer_choose_storage" tools:ignore="MissingTranslation">"Choose storage"</string>
+    <string name="explorer_clear_filter" tools:ignore="MissingTranslation">"Show all types"</string>
+    <string name="explorer_collapse" tools:ignore="MissingTranslation">"Hide what is inside %1$s"</string>
+    <string name="explorer_deselect" tools:ignore="MissingTranslation">"Deselect"</string>
+    <string name="explorer_empty" tools:ignore="MissingTranslation">"Nothing here"</string>
+    <string name="explorer_ending" tools:ignore="MissingTranslation">".%1$s files"</string>
+    <string name="explorer_endings" tools:ignore="MissingTranslation">"File types"</string>
+    <string name="explorer_expand" tools:ignore="MissingTranslation">"Show what is inside %1$s"</string>
+    <string name="explorer_folder_share" tools:ignore="MissingTranslation">"Folders cannot be shared. Select files only."</string>
+    <string name="explorer_free" tools:ignore="MissingTranslation">"%1$s free of %2$s"</string>
+    <string name="explorer_hide_map" tools:ignore="MissingTranslation">"Hide size map"</string>
+    <string name="explorer_largest" tools:ignore="MissingTranslation">"Largest files"</string>
+    <string name="explorer_map_label" tools:ignore="MissingTranslation">"Size map of %1$s, %2$s. The list below has the same folders and files."</string>
+    <string name="explorer_no_ending" tools:ignore="MissingTranslation">"No file ending"</string>
+    <string name="explorer_no_index" tools:ignore="MissingTranslation">"The file index is not ready yet. It is built once and then opens at once."</string>
+    <string name="explorer_only_ending" tools:ignore="MissingTranslation">"Only .%1$s"</string>
+    <string name="explorer_open_in_files" tools:ignore="MissingTranslation">"Show in Files"</string>
+    <string name="explorer_refresh" tools:ignore="MissingTranslation">"Update sizes"</string>
+    <string name="explorer_row" tools:ignore="MissingTranslation">"%1$s · %2$s"</string>
+    <string name="explorer_select" tools:ignore="MissingTranslation">"Select"</string>
+    <string name="explorer_selected" tools:ignore="MissingTranslation">"%1$s selected · %2$s"</string>
+    <string name="explorer_show_map" tools:ignore="MissingTranslation">"Show size map"</string>
+    <string name="explorer_sort" tools:ignore="MissingTranslation">"Sort"</string>
+    <string name="explorer_sort_count" tools:ignore="MissingTranslation">"Most files first"</string>
+    <string name="explorer_sort_name" tools:ignore="MissingTranslation">"Name"</string>
+    <string name="explorer_sort_new" tools:ignore="MissingTranslation">"Newest first"</string>
+    <string name="explorer_sort_old" tools:ignore="MissingTranslation">"Oldest first"</string>
+    <string name="explorer_sort_size" tools:ignore="MissingTranslation">"Largest first"</string>
+    <string name="explorer_title" tools:ignore="MissingTranslation">"Storage"</string>
+    <string name="explorer_total" tools:ignore="MissingTranslation">"%1$s in %2$s"</string>
+    <string name="explorer_tree" tools:ignore="MissingTranslation">"Folders"</string>
+    <string name="explorer_updating" tools:ignore="MissingTranslation">"Updating sizes…"</string>
+    <string name="live_preview_more" tools:ignore="MissingTranslation">"File actions"</string>
+    <string name="live_preview_place" tools:ignore="MissingTranslation">"%1$s of %2$s"</string>
+    <string name="viewer_dock_edit" tools:ignore="MissingTranslation">"Edit"</string>
+    <string name="viewer_dock_extract" tools:ignore="MissingTranslation">"Extract"</string>
+    <string name="viewer_dock_info" tools:ignore="MissingTranslation">"Info"</string>
+    <string name="viewer_dock_install" tools:ignore="MissingTranslation">"Install"</string>
+    <string name="viewer_dock_trim" tools:ignore="MissingTranslation">"Trim"</string>
+    <string name="rail_back_to" tools:ignore="MissingTranslation">"Back to %1$s"</string>
+    <string name="rail_panes" tools:ignore="MissingTranslation">"Two panes"</string>
+    <string name="rail_paste" tools:ignore="MissingTranslation">"Paste"</string>
+    <string name="rail_paste_here" tools:ignore="MissingTranslation">"Paste here"</string>
+    <string name="rail_recent" tools:ignore="MissingTranslation">"Recent"</string>
+    <string name="rail_setting" tools:ignore="MissingTranslation">"Curved tab bar"</string>
+    <string name="rail_suggested" tools:ignore="MissingTranslation">"%1$s, suggested"</string>
+    <string name="rail_tree" tools:ignore="MissingTranslation">"Tree"</string>
+    <string name="rail_web" tools:ignore="MissingTranslation">"Browser"</string>
+    <string name="viewer_as_any" tools:ignore="MissingTranslation">"Any type"</string>
+    <string name="viewer_as_app" tools:ignore="MissingTranslation">"Open in another app as"</string>
+    <string name="viewer_as_audio" tools:ignore="MissingTranslation">"Audio"</string>
+    <string name="viewer_as_here" tools:ignore="MissingTranslation">"View here as"</string>
+    <string name="viewer_as_image" tools:ignore="MissingTranslation">"Image"</string>
+    <string name="viewer_as_name" tools:ignore="MissingTranslation">"Use the file name"</string>
+    <string name="viewer_as_text" tools:ignore="MissingTranslation">"Text"</string>
+    <string name="viewer_as_video" tools:ignore="MissingTranslation">"Video"</string>
+    <string name="viewer_as_web" tools:ignore="MissingTranslation">"Web page"</string>
+    <string name="viewer_empty_file" tools:ignore="MissingTranslation">"This file is empty. There is nothing in it to show."</string>
+    <string name="viewer_view_as" tools:ignore="MissingTranslation">"View or open as"</string>
+    <string name="pane_bottom" tools:ignore="MissingTranslation">"Bottom"</string>
+    <string name="pane_drag_hint" tools:ignore="MissingTranslation">"Hold an icon and drag it to the other pane. Tap an icon to select."</string>
+    <string name="pane_open_other" tools:ignore="MissingTranslation">"Open this folder in the other pane"</string>
+    <string name="pane_resize" tools:ignore="MissingTranslation">"Resize panes"</string>
+    <string name="pane_side_by_side" tools:ignore="MissingTranslation">"Show side by side"</string>
+    <string name="pane_sort" tools:ignore="MissingTranslation">"Sorted by: %1$s"</string>
+    <string name="pane_stacked" tools:ignore="MissingTranslation">"Show one above the other"</string>
+    <string name="pane_swap" tools:ignore="MissingTranslation">"Swap panes"</string>
+    <string name="pane_top" tools:ignore="MissingTranslation">"Top"</string>
+    <string name="tools_documents" tools:ignore="MissingTranslation">"Documents"</string>
+    <string name="tools_files" tools:ignore="MissingTranslation">"Files and web"</string>
+    <string name="tools_phone" tools:ignore="MissingTranslation">"This phone"</string>
+    <string name="settings_about" tools:ignore="MissingTranslation">"About and reset"</string>
+    <string name="settings_access" tools:ignore="MissingTranslation">"Access"</string>
+    <string name="settings_back" tools:ignore="MissingTranslation">"Back to settings"</string>
+    <string name="settings_blocking" tools:ignore="MissingTranslation">"Blocking"</string>
+    <string name="settings_browser" tools:ignore="MissingTranslation">"Browser"</string>
+    <string name="settings_colors" tools:ignore="MissingTranslation">"Colors and icon"</string>
+    <string name="settings_feel" tools:ignore="MissingTranslation">"Touch and sound"</string>
+    <string name="settings_files" tools:ignore="MissingTranslation">"Files and folders"</string>
+    <string name="settings_forget" tools:ignore="MissingTranslation">"Forget tab suggestions"</string>
+    <string name="settings_forgotten" tools:ignore="MissingTranslation">"Suggestions cleared"</string>
+    <string name="settings_grid_size" tools:ignore="MissingTranslation">"Grid size"</string>
+    <string name="settings_grid_width" tools:ignore="MissingTranslation">"%1$d dp"</string>
+    <string name="settings_kept" tools:ignore="MissingTranslation">"Kept searches"</string>
+    <string name="settings_layout" tools:ignore="MissingTranslation">"Layout"</string>
+    <string name="settings_list" tools:ignore="MissingTranslation">"File list"</string>
+    <string name="settings_matching" tools:ignore="MissingTranslation">"Matching"</string>
+    <string name="settings_off" tools:ignore="MissingTranslation">"Off"</string>
+    <string name="settings_on" tools:ignore="MissingTranslation">"On"</string>
+    <string name="settings_pages" tools:ignore="MissingTranslation">"Pages"</string>
+    <string name="settings_previews" tools:ignore="MissingTranslation">"Previews"</string>
+    <string name="settings_reading_size" tools:ignore="MissingTranslation">"Reading text size"</string>
+    <string name="settings_reset" tools:ignore="MissingTranslation">"Reset all settings"</string>
+    <string name="settings_reset_detail" tools:ignore="MissingTranslation">"Returns every setting on this screen to its default. Files, bookmarks and saved searches are not touched."</string>
+    <string name="settings_reset_do" tools:ignore="MissingTranslation">"Reset"</string>
+    <string name="settings_reset_group" tools:ignore="MissingTranslation">"Start over"</string>
+    <string name="settings_section_app" tools:ignore="MissingTranslation">"Look and feel"</string>
+    <string name="settings_working" tools:ignore="MissingTranslation">"Working"</string>
+    <string name="pdf_recent" tools:ignore="MissingTranslation">"Recent PDFs"</string>
+    <string name="rail_apps" tools:ignore="MissingTranslation">"Apps"</string>
+    <string name="rail_photos" tools:ignore="MissingTranslation">"Photos"</string>
+    <string name="rail_tools" tools:ignore="MissingTranslation">"Tools"</string>
+    <string name="root_app_settings" tools:ignore="MissingTranslation">"App info"</string>
+    <string name="root_apps" tools:ignore="MissingTranslation">"App folders"</string>
+    <string name="root_apps_detail" tools:ignore="MissingTranslation">"Pick an app, see all its folders"</string>
+    <string name="root_data" tools:ignore="MissingTranslation">"App data"</string>
+    <string name="root_denied" tools:ignore="MissingTranslation">"Root was not granted. Allow Anything in your root manager."</string>
+    <string name="root_device_data" tools:ignore="MissingTranslation">"Before unlock"</string>
+    <string name="root_files" tools:ignore="MissingTranslation">"App files"</string>
+    <string name="root_find_app" tools:ignore="MissingTranslation">"Find an app"</string>
+    <string name="root_group_apps" tools:ignore="MissingTranslation">"Apps"</string>
+    <string name="root_group_containers" tools:ignore="MissingTranslation">"Containers"</string>
+    <string name="root_group_system" tools:ignore="MissingTranslation">"System"</string>
+    <string name="root_group_termux" tools:ignore="MissingTranslation">"Termux"</string>
+    <string name="root_home" tools:ignore="MissingTranslation">"Home"</string>
+    <string name="root_hosts" tools:ignore="MissingTranslation">"Hosts file"</string>
+    <string name="root_install" tools:ignore="MissingTranslation">"Installed app"</string>
+    <string name="root_installed" tools:ignore="MissingTranslation">"Installed"</string>
+    <string name="root_looking" tools:ignore="MissingTranslation">"Looking…"</string>
+    <string name="root_media" tools:ignore="MissingTranslation">"App media"</string>
+    <string name="root_modules" tools:ignore="MissingTranslation">"Modules"</string>
+    <string name="root_obb" tools:ignore="MissingTranslation">"Game data"</string>
+    <string name="root_packages" tools:ignore="MissingTranslation">"Packages"</string>
+    <string name="root_places" tools:ignore="MissingTranslation">"Root folders"</string>
+    <string name="root_profile" tools:ignore="MissingTranslation">"Profile %1$s"</string>
+    <string name="root_system" tools:ignore="MissingTranslation">"System"</string>
+    <string name="root_temp" tools:ignore="MissingTranslation">"Temporary"</string>
+    <string name="root_termux" tools:ignore="MissingTranslation">"Termux"</string>
+    <string name="root_vendor" tools:ignore="MissingTranslation">"Vendor"</string>
+    <string name="study_deck_due" tools:ignore="MissingTranslation">"%1$d due"</string>
+    <string name="study_deck_line" tools:ignore="MissingTranslation">"Cards: %1$d"</string>
+    <string name="term_clear" tools:ignore="MissingTranslation">"Clear"</string>
+    <string name="term_copy" tools:ignore="MissingTranslation">"Copy output"</string>
+    <string name="term_earlier" tools:ignore="MissingTranslation">"Earlier command"</string>
+    <string name="term_exit" tools:ignore="MissingTranslation">"%1$s · exit %2$d"</string>
+    <string name="term_files" tools:ignore="MissingTranslation">"Files"</string>
+    <string name="term_hint" tools:ignore="MissingTranslation">"Command"</string>
+    <string name="term_later" tools:ignore="MissingTranslation">"Later command"</string>
+    <string name="term_memory" tools:ignore="MissingTranslation">"Memory"</string>
+    <string name="term_more" tools:ignore="MissingTranslation">"Terminal options"</string>
+    <string name="term_network" tools:ignore="MissingTranslation">"Network"</string>
+    <string name="term_no_actions" tools:ignore="MissingTranslation">"Nothing to do yet"</string>
+    <string name="term_processes" tools:ignore="MissingTranslation">"Processes"</string>
+    <string name="term_quick" tools:ignore="MissingTranslation">"Start with"</string>
+    <string name="term_restarted" tools:ignore="MissingTranslation">"New session"</string>
+    <string name="term_root" tools:ignore="MissingTranslation">"Root shell"</string>
+    <string name="term_root_detail" tools:ignore="MissingTranslation">"Every command runs as root"</string>
+    <string name="term_root_leave" tools:ignore="MissingTranslation">"Leave root shell"</string>
+    <string name="term_root_refused" tools:ignore="MissingTranslation">"Root was not granted."</string>
+    <string name="term_run" tools:ignore="MissingTranslation">"Run"</string>
+    <string name="term_stop" tools:ignore="MissingTranslation">"Stop"</string>
+    <string name="term_stopped" tools:ignore="MissingTranslation">"Stopped"</string>
+    <string name="term_storage" tools:ignore="MissingTranslation">"Storage"</string>
+    <string name="term_system" tools:ignore="MissingTranslation">"System"</string>
+    <string name="term_termux_home" tools:ignore="MissingTranslation">"Termux home"</string>
+    <string name="term_termux_open" tools:ignore="MissingTranslation">"Open Termux"</string>
+    <string name="term_title" tools:ignore="MissingTranslation">"Terminal"</string>
+    <string name="term_unavailable" tools:ignore="MissingTranslation">"The shell could not start."</string>
+    <string name="today" tools:ignore="MissingTranslation">"Today"</string>
+    <string name="today_alarm" tools:ignore="MissingTranslation">"Next alarm"</string>
+    <string name="today_calendar" tools:ignore="MissingTranslation">"Calendar"</string>
+    <string name="today_calendar_ask" tools:ignore="MissingTranslation">"Show your next events"</string>
+    <string name="today_calendar_free" tools:ignore="MissingTranslation">"Free for two days"</string>
+    <string name="today_calendar_open" tools:ignore="MissingTranslation">"Open calendar"</string>
+    <string name="today_files" tools:ignore="MissingTranslation">"New files"</string>
+    <string name="today_map" tools:ignore="MissingTranslation">"Map"</string>
+    <string name="today_map_detail" tools:ignore="MissingTranslation">"Where you are"</string>
+    <string name="today_no_alarm" tools:ignore="MissingTranslation">"None set"</string>
+    <string name="today_no_app" tools:ignore="MissingTranslation">"No app can open this."</string>
+    <string name="today_note" tools:ignore="MissingTranslation">"Quick note"</string>
+    <string name="today_note_done" tools:ignore="MissingTranslation">"Done"</string>
+    <string name="today_note_empty" tools:ignore="MissingTranslation">"Write something down"</string>
+    <string name="today_note_failed" tools:ignore="MissingTranslation">"The note could not be saved."</string>
+    <string name="today_note_file" tools:ignore="MissingTranslation">"Save as file"</string>
+    <string name="today_note_filed" tools:ignore="MissingTranslation">"Saved in %1$s"</string>
+    <string name="give_copy" tools:ignore="MissingTranslation">"Copy address"</string>
+    <string name="give_free" tools:ignore="MissingTranslation">"Costs nothing"</string>
+    <string name="give_monthly" tools:ignore="MissingTranslation">"Every month"</string>
+    <string name="give_monthly_detail" tools:ignore="MissingTranslation">"Patreon"</string>
+    <string name="give_once" tools:ignore="MissingTranslation">"Just once"</string>
+    <string name="give_once_detail" tools:ignore="MissingTranslation">"USDT · Tron"</string>
+    <string name="give_page" tools:ignore="MissingTranslation">"Open support page"</string>
+    <string name="give_star" tools:ignore="MissingTranslation">"Star on GitHub"</string>
+    <string name="give_star_detail" tools:ignore="MissingTranslation">"Helps others find it"</string>
+    <string name="give_tell" tools:ignore="MissingTranslation">"Tell a friend"</string>
+    <string name="give_tell_detail" tools:ignore="MissingTranslation">"The best way to help"</string>
+    <string name="give_tell_text" tools:ignore="MissingTranslation">"I use Anything to find and manage the files on my phone: %1$s"</string>
+    <string name="give_title" tools:ignore="MissingTranslation">"Free. Made by one person."</string>
+    <string name="give_words" tools:ignore="MissingTranslation">"No ads. No account. If Anything saves you time, you can give a little back."</string>
+    <string name="root_not_now" tools:ignore="MissingTranslation">"Not now"</string>
+    <string name="root_turn_on" tools:ignore="MissingTranslation">"Turn on root access?"</string>
+    <string name="root_turn_on_detail" tools:ignore="MissingTranslation">"These folders are only open to root. Anything will also index the whole device. You can switch back in Settings."</string>
+    <string name="root_turn_on_do" tools:ignore="MissingTranslation">"Turn on"</string>
+    <string name="focus_minutes" tools:ignore="MissingTranslation">"%1$d min"</string>
+    <string name="pdf_browse" tools:ignore="MissingTranslation">"Browse"</string>
+    <string name="pdf_from_photos" tools:ignore="MissingTranslation">"Photos to PDF"</string>
+    <string name="pdf_needs_access" tools:ignore="MissingTranslation">"Allow file access in Anything first."</string>
+    <string name="pdf_other" tools:ignore="MissingTranslation">"Other"</string>
+    <string name="pdf_pages" tools:ignore="MissingTranslation">"Pages: %1$d"</string>
+    <string name="pdf_photos_name" tools:ignore="MissingTranslation">"Photos"</string>
+    <string name="pdf_save_failed" tools:ignore="MissingTranslation">"That could not be saved."</string>
+    <string name="pdf_saving" tools:ignore="MissingTranslation">"Saving…"</string>
+    <string name="pdf_start" tools:ignore="MissingTranslation">"What should this PDF become?"</string>
+    <string name="pdf_start_detail" tools:ignore="MissingTranslation">"Word, text or pictures"</string>
+    <string name="pdf_step_edit" tools:ignore="MissingTranslation">"Edit"</string>
+    <string name="pdf_step_heading" tools:ignore="MissingTranslation">"Heading"</string>
+    <string name="pdf_step_pages" tools:ignore="MissingTranslation">"Pages"</string>
+    <string name="pdf_step_pictures" tools:ignore="MissingTranslation">"Pictures"</string>
+    <string name="pdf_step_scan" tools:ignore="MissingTranslation">"Read scan"</string>
+    <string name="pdf_step_study" tools:ignore="MissingTranslation">"Study"</string>
+    <string name="pdf_step_text" tools:ignore="MissingTranslation">"Text"</string>
+    <string name="pdf_step_word" tools:ignore="MissingTranslation">"Save as Word"</string>
+    <string name="progress_cards" tools:ignore="MissingTranslation">"Cards"</string>
+    <string name="progress_due" tools:ignore="MissingTranslation">"Due now"</string>
+    <string name="progress_learned" tools:ignore="MissingTranslation">"Learned"</string>
+    <string name="progress_streak" tools:ignore="MissingTranslation">"Days in a row"</string>
+    <string name="progress_week" tools:ignore="MissingTranslation">"Last 7 days"</string>
+    <string name="quiz_again" tools:ignore="MissingTranslation">"Play again"</string>
+    <string name="quiz_all" tools:ignore="MissingTranslation">"All correct."</string>
+    <string name="quiz_good" tools:ignore="MissingTranslation">"Well done."</string>
+    <string name="quiz_more" tools:ignore="MissingTranslation">"Another round will help."</string>
+    <string name="study_added" tools:ignore="MissingTranslation">"Cards added: %1$d"</string>
+    <string name="study_dock_add" tools:ignore="MissingTranslation">"Add card"</string>
+    <string name="study_dock_decks" tools:ignore="MissingTranslation">"Decks"</string>
+    <string name="study_dock_files" tools:ignore="MissingTranslation">"Export"</string>
+    <string name="study_dock_find" tools:ignore="MissingTranslation">"Find"</string>
+    <string name="study_dock_focus" tools:ignore="MissingTranslation">"Focus"</string>
+    <string name="study_dock_import" tools:ignore="MissingTranslation">"Import"</string>
+    <string name="study_dock_new" tools:ignore="MissingTranslation">"New deck"</string>
+    <string name="study_dock_paste" tools:ignore="MissingTranslation">"Paste list"</string>
+    <string name="study_dock_progress" tools:ignore="MissingTranslation">"Progress"</string>
+    <string name="study_dock_quiz" tools:ignore="MissingTranslation">"Quiz"</string>
+    <string name="study_dock_read" tools:ignore="MissingTranslation">"Read aloud"</string>
+    <string name="study_dock_restore" tools:ignore="MissingTranslation">"Restore"</string>
+    <string name="study_dock_review" tools:ignore="MissingTranslation">"Review"</string>
+    <string name="study_dock_start" tools:ignore="MissingTranslation">"Start"</string>
+    <string name="study_dock_stop" tools:ignore="MissingTranslation">"Stop"</string>
+    <string name="study_dock_undo" tools:ignore="MissingTranslation">"Undo"</string>
+    <string name="study_due_total" tools:ignore="MissingTranslation">"To review: %1$d"</string>
+    <string name="study_first" tools:ignore="MissingTranslation">"Make your first deck"</string>
+    <string name="study_first_detail" tools:ignore="MissingTranslation">"Cards you learn by turning over"</string>
+    <string name="study_paste_do" tools:ignore="MissingTranslation">"Add cards"</string>
+    <string name="study_paste_hint" tools:ignore="MissingTranslation">"One card on each line:\nword - meaning"</string>
+    <string name="study_paste_none" tools:ignore="MissingTranslation">"No cards found in this text."</string>
+    <string name="study_quiz_few" tools:ignore="MissingTranslation">"A quiz needs at least four cards."</string>
+    <string name="tool_show_folder" tools:ignore="MissingTranslation">"Show in Files"</string>
+    <string name="root_after_restart" tools:ignore="MissingTranslation">"Saved. It works after a restart."</string>
+    <string name="root_app_actions" tools:ignore="MissingTranslation">"Actions"</string>
+    <string name="root_app_cache" tools:ignore="MissingTranslation">"Clear cache"</string>
+    <string name="root_app_cache_done" tools:ignore="MissingTranslation">"Cache cleared"</string>
+    <string name="root_app_freeze" tools:ignore="MissingTranslation">"Freeze"</string>
+    <string name="root_app_freeze_note" tools:ignore="MissingTranslation">"It disappears from the launcher and cannot run until you unfreeze it here. Its data stays."</string>
+    <string name="root_app_freeze_system" tools:ignore="MissingTranslation">"This app belongs to the system. Freezing the wrong one can stop the phone from starting."</string>
+    <string name="root_app_frozen" tools:ignore="MissingTranslation">"Frozen. Find it here to unfreeze it."</string>
+    <string name="root_app_save" tools:ignore="MissingTranslation">"Save APK"</string>
+    <string name="root_app_stop" tools:ignore="MissingTranslation">"Force stop"</string>
+    <string name="root_app_stopped" tools:ignore="MissingTranslation">"Stopped"</string>
+    <string name="root_app_thaw" tools:ignore="MissingTranslation">"Unfreeze"</string>
+    <string name="root_app_thawed" tools:ignore="MissingTranslation">"Ready to use again"</string>
+    <string name="root_failed" tools:ignore="MissingTranslation">"That did not work."</string>
+    <string name="root_group_work" tools:ignore="MissingTranslation">"Workspace"</string>
+    <string name="root_line_copied" tools:ignore="MissingTranslation">"Line copied"</string>
+    <string name="root_logs" tools:ignore="MissingTranslation">"System log"</string>
+    <string name="root_module_removed" tools:ignore="MissingTranslation">"Removed at the next restart"</string>
+    <string name="root_modules_note" tools:ignore="MissingTranslation">"Changes work after a restart."</string>
+    <string name="root_no_modules" tools:ignore="MissingTranslation">"No modules installed"</string>
+    <string name="root_nothing" tools:ignore="MissingTranslation">"Nothing here"</string>
+    <string name="root_off" tools:ignore="MissingTranslation">"No root"</string>
+    <string name="root_properties" tools:ignore="MissingTranslation">"Properties"</string>
+    <string name="root_reload" tools:ignore="MissingTranslation">"Refresh"</string>
+    <string name="root_restart" tools:ignore="MissingTranslation">"Restart"</string>
+    <string name="root_restart_bootloader" tools:ignore="MissingTranslation">"Bootloader"</string>
+    <string name="root_restart_phone" tools:ignore="MissingTranslation">"Restart phone"</string>
+    <string name="root_restart_recovery" tools:ignore="MissingTranslation">"Recovery"</string>
+    <string name="root_restart_sure" tools:ignore="MissingTranslation">"Anything not saved in open apps is lost."</string>
+    <string name="root_restart_ui" tools:ignore="MissingTranslation">"Restart Android only"</string>
+    <string name="root_save_lines" tools:ignore="MissingTranslation">"Save to a file"</string>
+    <string name="root_saved_as" tools:ignore="MissingTranslation">"Saved in Documents/Anything: %1$s"</string>
+    <string name="root_search_lines" tools:ignore="MissingTranslation">"Search"</string>
+    <string name="study_backup_saved" tools:ignore="MissingTranslation">"Saved: %1$s"</string>
+    <string name="study_delete_card" tools:ignore="MissingTranslation">"Delete card"</string>
+    <string name="study_delete_deck" tools:ignore="MissingTranslation">"Delete deck"</string>
+    <string name="study_delete_deck_note" tools:ignore="MissingTranslation">"All of its cards and their progress are deleted. This cannot be undone."</string>
+    <string name="study_dock_deck" tools:ignore="MissingTranslation">"Deck"</string>
+    <string name="study_rename_deck" tools:ignore="MissingTranslation">"Rename deck"</string>
+    <string name="handy_backspace" tools:ignore="MissingTranslation">"Backspace"</string>
+    <string name="handy_calculator" tools:ignore="MissingTranslation">"Calculator"</string>
+    <string name="handy_copy_result" tools:ignore="MissingTranslation">"Copy the result"</string>
+    <string name="handy_timer" tools:ignore="MissingTranslation">"Timer"</string>
+    <string name="handy_torch" tools:ignore="MissingTranslation">"Torch"</string>
+    <string name="handy_torch_busy" tools:ignore="MissingTranslation">"The camera is in use."</string>
+    <string name="news_business" tools:ignore="MissingTranslation">"Business"</string>
+    <string name="news_fun" tools:ignore="MissingTranslation">"Culture"</string>
+    <string name="news_health" tools:ignore="MissingTranslation">"Health"</string>
+    <string name="news_nation" tools:ignore="MissingTranslation">"Country"</string>
+    <string name="news_science" tools:ignore="MissingTranslation">"Science"</string>
+    <string name="news_sports" tools:ignore="MissingTranslation">"Sports"</string>
+    <string name="news_technology" tools:ignore="MissingTranslation">"Tech"</string>
+    <string name="news_top" tools:ignore="MissingTranslation">"Top"</string>
+    <string name="news_world" tools:ignore="MissingTranslation">"World"</string>
+    <string name="notes_all" tools:ignore="MissingTranslation">"All"</string>
+    <string name="notes_bold" tools:ignore="MissingTranslation">"Bold"</string>
+    <string name="notes_checklist" tools:ignore="MissingTranslation">"Checklist"</string>
+    <string name="notes_color" tools:ignore="MissingTranslation">"Color %1$d"</string>
+    <string name="notes_deleted" tools:ignore="MissingTranslation">"Deleted"</string>
+    <string name="notes_done" tools:ignore="MissingTranslation">"Done"</string>
+    <string name="notes_erase" tools:ignore="MissingTranslation">"Delete forever"</string>
+    <string name="notes_gone" tools:ignore="MissingTranslation">"This note cannot be opened."</string>
+    <string name="notes_italic" tools:ignore="MissingTranslation">"Italic"</string>
+    <string name="notes_list" tools:ignore="MissingTranslation">"List"</string>
+    <string name="notes_move" tools:ignore="MissingTranslation">"Move to"</string>
+    <string name="notes_name" tools:ignore="MissingTranslation">"Title"</string>
+    <string name="notes_new" tools:ignore="MissingTranslation">"New note"</string>
+    <string name="notes_none" tools:ignore="MissingTranslation">"No notes yet"</string>
+    <string name="notes_none_deleted" tools:ignore="MissingTranslation">"Nothing deleted"</string>
+    <string name="notes_none_found" tools:ignore="MissingTranslation">"Nothing found"</string>
+    <string name="notes_none_tasks" tools:ignore="MissingTranslation">"All done"</string>
+    <string name="notes_not_saved" tools:ignore="MissingTranslation">"Not saved. Check free space and file access."</string>
+    <string name="notes_note" tools:ignore="MissingTranslation">"Note"</string>
+    <string name="notes_notebook" tools:ignore="MissingTranslation">"Notebook"</string>
+    <string name="notes_notebook_failed" tools:ignore="MissingTranslation">"Choose another name."</string>
+    <string name="notes_notebook_name" tools:ignore="MissingTranslation">"Name"</string>
+    <string name="notes_numbers" tools:ignore="MissingTranslation">"Numbers"</string>
+    <string name="notes_pin" tools:ignore="MissingTranslation">"Pin"</string>
+    <string name="notes_place" tools:ignore="MissingTranslation">"Documents / %1$s"</string>
+    <string name="notes_quote" tools:ignore="MissingTranslation">"Quote"</string>
+    <string name="notes_redo" tools:ignore="MissingTranslation">"Redo"</string>
+    <string name="notes_remind" tools:ignore="MissingTranslation">"Remind"</string>
+    <string name="notes_restore" tools:ignore="MissingTranslation">"Restore"</string>
+    <string name="notes_search" tools:ignore="MissingTranslation">"Search notes"</string>
+    <string name="notes_share" tools:ignore="MissingTranslation">"Share"</string>
+    <string name="notes_strike" tools:ignore="MissingTranslation">"Strike"</string>
+    <string name="notes_tasks" tools:ignore="MissingTranslation">"To do"</string>
+    <string name="notes_title" tools:ignore="MissingTranslation">"Notes"</string>
+    <string name="notes_unpin" tools:ignore="MissingTranslation">"Unpin"</string>
+    <string name="notes_write" tools:ignore="MissingTranslation">"Write here"</string>
+    <string name="rail_today" tools:ignore="MissingTranslation">"Today"</string>
+    <string name="today_add" tools:ignore="MissingTranslation">"Add"</string>
+    <string name="today_bad_address" tools:ignore="MissingTranslation">"This is not a web address."</string>
+    <string name="today_edit" tools:ignore="MissingTranslation">"Edit cards"</string>
+    <string name="today_goal" tools:ignore="MissingTranslation">"Daily goal"</string>
+    <string name="today_handy" tools:ignore="MissingTranslation">"Handy"</string>
+    <string name="today_move_up" tools:ignore="MissingTranslation">"Move %1$s up"</string>
+    <string name="today_new_event" tools:ignore="MissingTranslation">"New event"</string>
+    <string name="today_news" tools:ignore="MissingTranslation">"News"</string>
+    <string name="today_news_auto" tools:ignore="MissingTranslation">"Refresh when I open Today"</string>
+    <string name="today_news_choose" tools:ignore="MissingTranslation">"Choose news"</string>
+    <string name="today_news_failed" tools:ignore="MissingTranslation">"No connection, or no feed at this address."</string>
+    <string name="today_news_loading" tools:ignore="MissingTranslation">"Loading…"</string>
+    <string name="today_news_more" tools:ignore="MissingTranslation">"More"</string>
+    <string name="today_news_off" tools:ignore="MissingTranslation">"Off. Nothing is loaded until you choose a source."</string>
+    <string name="today_news_old" tools:ignore="MissingTranslation">"Offline. These are the last ones."</string>
+    <string name="today_news_own" tools:ignore="MissingTranslation">"Another feed"</string>
+    <string name="today_news_own_hint" tools:ignore="MissingTranslation">"example.com/rss"</string>
+    <string name="today_news_stop" tools:ignore="MissingTranslation">"Turn off"</string>
+    <string name="today_news_topic" tools:ignore="MissingTranslation">"Follow a topic"</string>
+    <string name="today_news_topic_hint" tools:ignore="MissingTranslation">"cricket"</string>
+    <string name="today_news_updated" tools:ignore="MissingTranslation">"Updated %1$s"</string>
+    <string name="today_of_goal" tools:ignore="MissingTranslation">"of %1$s today"</string>
+    <string name="today_phone" tools:ignore="MissingTranslation">"Phone"</string>
+    <string name="today_pin_add" tools:ignore="MissingTranslation">"Pin a site"</string>
+    <string name="today_pin_hint" tools:ignore="MissingTranslation">"example.com"</string>
+    <string name="today_pin_remove" tools:ignore="MissingTranslation">"Remove"</string>
+    <string name="today_pins" tools:ignore="MissingTranslation">"Pinned sites"</string>
+    <string name="today_pins_none" tools:ignore="MissingTranslation">"Your sites, one tap away."</string>
+    <string name="today_start" tools:ignore="MissingTranslation">"Open Today at start"</string>
+    <string name="today_steps" tools:ignore="MissingTranslation">"Steps"</string>
+    <string name="today_steps_ask" tools:ignore="MissingTranslation">"Count my steps"</string>
+    <string name="today_task_add" tools:ignore="MissingTranslation">"Add a task"</string>
+    <string name="today_tasks" tools:ignore="MissingTranslation">"To do"</string>
+    <string name="root_try_again" tools:ignore="MissingTranslation">"Try again"</string>
+    <string name="browser_download_started" tools:ignore="MissingTranslation">"Downloading. Tap to see it."</string>
+    <string name="browser_media_missing" tools:ignore="MissingTranslation">"Video not listed?"</string>
+    <string name="browser_media_none" tools:ignore="MissingTranslation">"No video found yet"</string>
+    <string name="browser_media_none_detail" tools:ignore="MissingTranslation">"Start the video on the page, then open this again."</string>
+    <string name="browser_media_save_named" tools:ignore="MissingTranslation">"Download %1$s, %2$s"</string>
+    <string name="browser_menu_browser" tools:ignore="MissingTranslation">"Browser"</string>
+    <string name="browser_menu_copy" tools:ignore="MissingTranslation">"Copy link"</string>
+    <string name="browser_menu_desktop" tools:ignore="MissingTranslation">"Desktop site"</string>
+    <string name="browser_menu_files" tools:ignore="MissingTranslation">"Anything"</string>
+    <string name="browser_menu_find" tools:ignore="MissingTranslation">"Find"</string>
+    <string name="browser_menu_help" tools:ignore="MissingTranslation">"Help"</string>
+    <string name="browser_menu_mobile" tools:ignore="MissingTranslation">"Mobile site"</string>
+    <string name="browser_menu_more" tools:ignore="MissingTranslation">"More tools"</string>
+    <string name="browser_menu_offline" tools:ignore="MissingTranslation">"Save page"</string>
+    <string name="browser_menu_pin" tools:ignore="MissingTranslation">"Pin site"</string>
+    <string name="browser_menu_pins" tools:ignore="MissingTranslation">"Pinned"</string>
+    <string name="browser_menu_qr" tools:ignore="MissingTranslation">"Scan QR"</string>
+    <string name="browser_menu_reader" tools:ignore="MissingTranslation">"Reader"</string>
+    <string name="browser_menu_saved" tools:ignore="MissingTranslation">"Saved pages"</string>
+    <string name="browser_menu_settings" tools:ignore="MissingTranslation">"Settings"</string>
+    <string name="browser_menu_share" tools:ignore="MissingTranslation">"Share"</string>
+    <string name="browser_menu_tabs" tools:ignore="MissingTranslation">"Tabs, %1$d"</string>
+    <string name="browser_menu_translate" tools:ignore="MissingTranslation">"Translate"</string>
+    <string name="browser_menu_videos" tools:ignore="MissingTranslation">"Videos"</string>
+    <string name="zip_browse" tools:ignore="MissingTranslation">"Browse"</string>
+    <string name="zip_copies" tools:ignore="MissingTranslation">"Being edited"</string>
+    <string name="zip_delete" tools:ignore="MissingTranslation">"Delete copy"</string>
+    <string name="zip_delete_ask" tools:ignore="MissingTranslation">"This removes the copy you were editing and its earlier versions. The ZIP it was made from stays."</string>
+    <string name="zip_earlier" tools:ignore="MissingTranslation">"Version from %1$s"</string>
+    <string name="zip_edit_inside" tools:ignore="MissingTranslation">"Edit text"</string>
+    <string name="zip_edit_only" tools:ignore="MissingTranslation">"Text can be edited in ZIP files only."</string>
+    <string name="zip_empty" tools:ignore="MissingTranslation">"Pack files, open an archive, or edit a text file inside a ZIP."</string>
+    <string name="zip_empty_title" tools:ignore="MissingTranslation">"ZIP and archives"</string>
+    <string name="zip_export" tools:ignore="MissingTranslation">"Export"</string>
+    <string name="zip_extract" tools:ignore="MissingTranslation">"Extract"</string>
+    <string name="zip_extracting" tools:ignore="MissingTranslation">"Extracting %1$s"</string>
+    <string name="zip_failed" tools:ignore="MissingTranslation">"This could not be finished. Nothing was changed."</string>
+    <string name="zip_files" tools:ignore="MissingTranslation">"Files"</string>
+    <string name="zip_history" tools:ignore="MissingTranslation">"Versions"</string>
+    <string name="zip_make_count" tools:ignore="MissingTranslation">"%1$d files, %2$s"</string>
+    <string name="zip_name" tools:ignore="MissingTranslation">"Name"</string>
+    <string name="zip_need_access" tools:ignore="MissingTranslation">"Turn on file access to use this tool."</string>
+    <string name="zip_new" tools:ignore="MissingTranslation">"New ZIP"</string>
+    <string name="zip_no_versions" tools:ignore="MissingTranslation">"Each save keeps the version before it here."</string>
+    <string name="zip_open" tools:ignore="MissingTranslation">"Open"</string>
+    <string name="zip_recent" tools:ignore="MissingTranslation">"On this phone"</string>
+    <string name="zip_restore_ask" tools:ignore="MissingTranslation">"Go back to this version? The one you have now is kept."</string>
+    <string name="zip_save" tools:ignore="MissingTranslation">"Save"</string>
+    <string name="zip_share" tools:ignore="MissingTranslation">"Share"</string>
+    <string name="zip_test" tools:ignore="MissingTranslation">"Test"</string>
+    <string name="map_free" tools:ignore="MissingTranslation">"Free up"</string>
+    <string name="map_select_all" tools:ignore="MissingTranslation">"Select all"</string>
+    <string name="news_pictured" tools:ignore="MissingTranslation">"With pictures"</string>
+    <string name="news_plain" tools:ignore="MissingTranslation">"Google News, headlines only"</string>
+    <string name="steps_linked" tools:ignore="MissingTranslation">"Phone and Health Connect"</string>
+    <string name="steps_note" tools:ignore="MissingTranslation">"Anything reads your step count only to show it on the Today page. It is read on this phone, is not stored by us and is never sent anywhere. You can take the permission back in Health Connect at any time."</string>
+    <string name="steps_restart" tools:ignore="MissingTranslation">"%1$s since the phone restarted on %2$s"</string>
+    <string name="steps_watch" tools:ignore="MissingTranslation">"Add a watch or band"</string>
+    <string name="tip_archives" tools:ignore="MissingTranslation">"ZIP files and archives"</string>
+    <string name="tip_chats" tools:ignore="MissingTranslation">"WhatsApp and Telegram media"</string>
+    <string name="tip_cleaner_hint" tools:ignore="MissingTranslation">"Caches, thumbnails and empty folders"</string>
+    <string name="tip_downloads" tools:ignore="MissingTranslation">"Downloads older than a month"</string>
+    <string name="tip_duplicates_hint" tools:ignore="MissingTranslation">"Find the same file kept twice"</string>
+    <string name="tip_forgotten" tools:ignore="MissingTranslation">"Untouched for 6 months"</string>
+    <string name="tip_installers" tools:ignore="MissingTranslation">"App installers"</string>
+    <string name="tip_leftovers" tools:ignore="MissingTranslation">"Logs and temporary files"</string>
+    <string name="tip_screens" tools:ignore="MissingTranslation">"Screenshots and recordings"</string>
+    <string name="tip_videos" tools:ignore="MissingTranslation">"Videos over 100 MB"</string>
+    <string name="player_speed" tools:ignore="MissingTranslation">"Speed"</string>
+    <string name="map_reading" tools:ignore="MissingTranslation">"Reading your storage. This happens once."</string>
+    <string name="map_apps" tools:ignore="MissingTranslation">"Apps and system"</string>
+    <string name="map_apps_hint" tools:ignore="MissingTranslation">"See your apps"</string>
+    <string name="just_now" tools:ignore="MissingTranslation">"Just now"</string>
 </resources>

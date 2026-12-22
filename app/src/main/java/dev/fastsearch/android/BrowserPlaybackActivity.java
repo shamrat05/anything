@@ -115,8 +115,7 @@ public final class BrowserPlaybackActivity extends Activity {
         toolbar.setBackgroundColor(theme.chrome);
         ImageButton back = new ImageButton(this);
         back.setImageResource(R.drawable.ic_back);
-        back.setColorFilter(theme.ink);
-        back.setBackgroundColor(theme.chrome);
+        IconShape.tonal(back, theme, R.drawable.ic_back);
         back.setContentDescription(getText(R.string.browser_workspace_back_to_browser));
         back.setOnClickListener(view -> finish());
         toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -132,24 +131,21 @@ public final class BrowserPlaybackActivity extends Activity {
         toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         backgroundAudio = new ImageButton(this);
         backgroundAudio.setImageResource(R.drawable.ic_audio);
-        backgroundAudio.setColorFilter(theme.ink);
-        backgroundAudio.setBackgroundColor(theme.chrome);
+        IconShape.tonal(backgroundAudio, theme, R.drawable.ic_audio);
         backgroundAudio.setContentDescription(getText(R.string.browser_audio_listen_background));
         backgroundAudio.setVisibility(View.GONE);
         backgroundAudio.setOnClickListener(view -> continueAsBackgroundAudio());
         toolbar.addView(backgroundAudio, new LinearLayout.LayoutParams(dp(48), dp(48)));
         ImageButton controls=new ImageButton(this);
         controls.setImageResource(R.drawable.ic_options);
-        controls.setColorFilter(theme.ink);
-        controls.setBackgroundColor(theme.chrome);
+        IconShape.tonal(controls, theme, R.drawable.ic_options);
         controls.setContentDescription(getString(R.string.browser_player_controls));
         controls.setOnClickListener(view->showPlayerControls(theme));
         toolbar.addView(controls,new LinearLayout.LayoutParams(dp(48),dp(48)));
         if(getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)){
             pictureInPicture=new ImageButton(this);
             pictureInPicture.setImageResource(R.drawable.ic_pip);
-            pictureInPicture.setColorFilter(theme.ink);
-            pictureInPicture.setBackgroundColor(theme.chrome);
+            IconShape.tonal(pictureInPicture, theme, R.drawable.ic_pip);
             pictureInPicture.setContentDescription(getString(R.string.browser_interface_pip));
             pictureInPicture.setEnabled(false);
             pictureInPicture.setOnClickListener(view->enterVideoWindow());
@@ -176,34 +172,19 @@ public final class BrowserPlaybackActivity extends Activity {
     private void showPlayerControls(UiTheme theme){
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_player_controls));
         float activeSpeed=player==null?speed:player.getPlaybackParameters().speed;
-        int[] modes={AspectRatioFrameLayout.RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-                AspectRatioFrameLayout.RESIZE_MODE_FILL};
-        int[] labels={R.string.browser_player_fit,R.string.browser_player_crop,R.string.browser_player_stretch};
-        for(int i=0;i<modes.length;i++){
-            int mode=modes[i];
-            playerOption(sheet,theme,getString(labels[i]),mode==resizeMode,()->{
-                resizeMode=mode;
-                video.setResizeMode(mode);
-            });
-        }
-        for(float option:new float[]{0.5f,0.75f,1f,1.25f,1.5f,2f}){
-            String amount=java.text.NumberFormat.getNumberInstance().format(option);
-            playerOption(sheet,theme,getString(R.string.browser_player_speed,amount),option==activeSpeed,()->{
-                speed=option;
-                if(player!=null)player.setPlaybackSpeed(option);
-            });
-        }
+        ToolScreenStyle ui=new ToolScreenStyle(this,theme);
+        int[] modes={AspectRatioFrameLayout.RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_ZOOM,AspectRatioFrameLayout.RESIZE_MODE_FILL};
+        String[] shapes={getString(R.string.browser_player_fit),getString(R.string.browser_player_crop),getString(R.string.browser_player_stretch)};
+        int shape=0;for(int i=0;i<modes.length;i++)if(modes[i]==resizeMode)shape=i;
+        ui.add(sheet.content,new ChipGroup(this,theme,shapes,shape,at->{resizeMode=modes[at];video.setResizeMode(resizeMode);}),4);
+        float[] rates={0.5f,0.75f,1f,1.25f,1.5f,2f};
+        String[] amounts=new String[rates.length];
+        int rate=-1;
+        for(int i=0;i<rates.length;i++){amounts[i]=java.text.NumberFormat.getNumberInstance().format(rates[i])+"\u00d7";if(rates[i]==activeSpeed)rate=i;}
+        ui.add(sheet.content,ui.text(getString(R.string.player_speed),13,theme.muted),18);
+        ui.add(sheet.content,new ChipGroup(this,theme,amounts,rate,at->{speed=rates[at];if(player!=null)player.setPlaybackSpeed(speed);}),8);
         sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         sheet.show();
-    }
-
-    private void playerOption(AppSheet sheet,UiTheme theme,String title,boolean selected,Runnable apply){
-        TextView row=sheet.text(title,14,theme.ink);
-        row.setPaddingRelative(dp(16),0,dp(16),0);
-        row.setSelected(selected);
-        GroupedSurface.bind(row,theme,GroupedSurface.SINGLE,selected);
-        sheet.content.addView(row,new LinearLayout.LayoutParams(-1,dp(44)));
-        row.setOnClickListener(view->{apply.run();sheet.dismiss();});
     }
 
     @Override protected void onStart() {

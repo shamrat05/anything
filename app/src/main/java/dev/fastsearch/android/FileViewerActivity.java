@@ -329,6 +329,10 @@ public final class FileViewerActivity extends Activity {
         if(cleanerReview)playWhenReady=false;
         plainTextOverride=saved!=null&&saved.getBoolean("plainTextOverride")&&canReadAsText();
         if(plainTextOverride)kind=Kind.TEXT;
+        if(saved!=null&&saved.getString("formatOverride")!=null){
+            formatOverride=saved.getString("formatOverride");formatChosen=true;
+            mime=mimeFor(previewFormatName());kind=kindFor(previewFormatName(),mime);
+        }
         if(saved!=null&&uri==null&&session==null&&!path.isEmpty()){
             session=PreviewSession.create(java.util.Collections.singletonList(new FileEntry(path,false,size,-1)),path,saved.getBoolean("fileRoot",false));
             getIntent().putExtra(PreviewSession.EXTRA,session.id);
@@ -370,6 +374,7 @@ public final class FileViewerActivity extends Activity {
                 ||key==KeyEvent.KEYCODE_MEDIA_PLAY||key==KeyEvent.KEYCODE_MEDIA_STOP||key==KeyEvent.KEYCODE_MEDIA_PAUSE))return controller.dispatchKeyEvent(event);
         return super.dispatchKeyEvent(event);}
     @Override public boolean dispatchTouchEvent(MotionEvent event){
+        PanelPlace.touched(event);
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             touchInProgress=true;
@@ -472,7 +477,7 @@ public final class FileViewerActivity extends Activity {
         rememberView(); snapshotMedia();
         out.putString("fileName",name);out.putString("filePath",path);out.putLong("fileSize",size);
         out.putBoolean("focusMode",focusMode);
-        out.putBoolean("plainTextOverride",plainTextOverride);
+        out.putBoolean("plainTextOverride",plainTextOverride);out.putString("formatOverride",formatOverride);
         if(readerLanguage!=null)out.putString("readerLanguage",readerLanguage.name());
         out.putBoolean("fileRoot",session!=null&&session.root);
         if(session!=null)out.putInt("filePosition",session.position);
@@ -533,7 +538,9 @@ public final class FileViewerActivity extends Activity {
         title.setOnLongClickListener(view->{selectCurrent();return true;});
         identity.addView(title);
         details=text(metadata(),11,MUTED);details.setSingleLine(true);details.setEllipsize(TextUtils.TruncateAt.END);
-        identity.addView(details); bar.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
+        filePosition=text("",11,MUTED);filePosition.setSingleLine(true);filePosition.setPaddingRelative(0,0,dp(8),0);
+        LinearLayout facts=row();facts.addView(filePosition);facts.addView(details,new LinearLayout.LayoutParams(0,-2,1));
+        identity.addView(facts); bar.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
         location=actionIcon(R.drawable.ic_folder,FileViewerActivity.this.getString(R.string.viewer_show_full_path),R.id.preview_path);
         location.setTooltipText(FileViewerActivity.this.getString(R.string.viewer_file_location));location.setOnClickListener(view->showPath());
         bar.addView(location);
@@ -549,8 +556,8 @@ public final class FileViewerActivity extends Activity {
         FrameLayout viewport=new FrameLayout(this);
         stage = new PreviewStage();stage.setId(R.id.preview_stage);stage.setBackgroundColor(stageColor(kind));viewport.addView(stage,new FrameLayout.LayoutParams(-1,-1));
         root.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));
-        selectionProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);selectionProgress.setIndeterminate(true);selectionProgress.setVisibility(View.GONE);
-        root.addView(selectionProgress,new LinearLayout.LayoutParams(-1,dp(2)));
+        selectionProgress=WaveBar.create(this);selectionProgress.setIndeterminate(true);selectionProgress.setVisibility(View.GONE);
+        root.addView(selectionProgress,new LinearLayout.LayoutParams(-1,dp(6)));
         selectedScroll=new HorizontalScrollView(this);selectedScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->thumbnails.viewportChanged());selectedScroll.setHorizontalScrollBarEnabled(false);selectedScroll.setBackgroundColor(CHROME);
         selectedStrip=row();selectedStrip.setPadding(dp(6),0,dp(6),0);selectedScroll.addView(selectedStrip);
         selectedTray=row();selectedTray.setBackgroundColor(CHROME);
@@ -559,23 +566,114 @@ public final class FileViewerActivity extends Activity {
         deleteSelected.setOnClickListener(view->deleteSelectedFiles());
         selectedTray.addView(deleteSelected,new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(selectedTray,new LinearLayout.LayoutParams(-1,dp(48)));
-        LinearLayout navigation=row();navigation.setPadding(dp(4),0,dp(4),0);navigation.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
-        fileNavigation=row();navigation.addView(fileNavigation);
+        fileNavigation=row();fileNavigation.setGravity(Gravity.CENTER_VERTICAL);fileNavigation.setPadding(dp(4),dp(2),dp(4),dp(2));
         previousFile=actionIcon(R.drawable.ic_viewer_previous,FileViewerActivity.this.getString(R.string.viewer_previous_file),R.id.preview_previous);
         previousFile.setOnClickListener(view->navigate(-1));fileNavigation.addView(previousFile);
-        filePosition=text("",11,MUTED);filePosition.setGravity(Gravity.CENTER);filePosition.setSingleLine(true);filePosition.setEllipsize(TextUtils.TruncateAt.END);
-        fileNavigation.addView(filePosition,new LinearLayout.LayoutParams(-2,dp(48)));
+        neighborScroll=new HorizontalScrollView(this);neighborScroll.setHorizontalScrollBarEnabled(false);
+        neighborScroll.setHorizontalFadingEdgeEnabled(true);neighborScroll.setFadingEdgeLength(dp(16));
+        neighborScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->thumbnails.viewportChanged());
+        neighbors=row();neighbors.setGravity(Gravity.CENTER_VERTICAL);neighborScroll.addView(neighbors);
+        fileNavigation.addView(neighborScroll,new LinearLayout.LayoutParams(0,dp(56),1));
         nextFile=actionIcon(R.drawable.ic_viewer_next,FileViewerActivity.this.getString(R.string.viewer_next_file),R.id.preview_next);
         nextFile.setOnClickListener(view->navigate(1));fileNavigation.addView(nextFile);
-        navigation.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
-        selectFile=actionIcon(R.drawable.ic_select,FileViewerActivity.this.getString(R.string.viewer_select_file),R.id.preview_select);selectFile.setOnClickListener(view->toggleCurrent());navigation.addView(selectFile);
-        copyFile=actionIcon(R.drawable.ic_copy,FileViewerActivity.this.getString(R.string.viewer_copy_files),R.id.preview_copy);copyFile.setOnClickListener(view->prepareClipboard(false));navigation.addView(copyFile);
-        moveFile=actionIcon(R.drawable.ic_cut,FileViewerActivity.this.getString(R.string.viewer_move_files),R.id.preview_move);moveFile.setOnClickListener(view->prepareClipboard(true));navigation.addView(moveFile);
+        LinearLayout navigation=row();navigation.setPadding(dp(6),0,dp(6),dp(4));
+        ImageButton share=actionIcon(R.drawable.ic_share,getString(R.string.menu_share),View.NO_ID);share.setOnClickListener(view->sendCurrentFile(true));
+        dockItem(navigation,share,R.string.menu_share);
+        editFile=actionIcon(R.drawable.ic_edit_text,getString(R.string.viewer_dock_edit),View.NO_ID);
+        editSlot=dockItem(navigation,editFile,R.string.viewer_dock_edit);
+        selectFile=actionIcon(R.drawable.ic_select,FileViewerActivity.this.getString(R.string.viewer_select_file),R.id.preview_select);selectFile.setOnClickListener(view->toggleCurrent());
+        dockItem(navigation,selectFile,R.string.explorer_select);
+        ImageButton info=actionIcon(R.drawable.ic_document,getString(R.string.menu_properties),View.NO_ID);info.setOnClickListener(view->showProperties());
+        dockItem(navigation,info,R.string.viewer_dock_info);
+        deleteFile=actionIcon(R.drawable.ic_delete,getString(R.string.menu_delete),View.NO_ID);deleteFile.setOnClickListener(view->deleteCurrent());
+        deleteFile.setImageTintList(ColorStateList.valueOf(theme.dark?0xFFFFA5A5:0xFF9C2424));
+        dockItem(navigation,deleteFile,R.string.menu_delete);
+        copyFile=actionIcon(R.drawable.ic_copy,FileViewerActivity.this.getString(R.string.viewer_copy_files),R.id.preview_copy);copyFile.setOnClickListener(view->prepareClipboard(false));
+        moveFile=actionIcon(R.drawable.ic_cut,FileViewerActivity.this.getString(R.string.viewer_move_files),R.id.preview_move);moveFile.setOnClickListener(view->prepareClipboard(true));
+        selectedTray.addView(copyFile,1,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        selectedTray.addView(moveFile,2,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(LinearLayout.VERTICAL);navigationDock=bottom;ambientBottom=bottom;
         bottom.addView(viewerRule(),new LinearLayout.LayoutParams(-1,dp(1)));
-        HorizontalScrollView dock=new HorizontalScrollView(this);dock.setFillViewport(true);dock.setHorizontalScrollBarEnabled(false);
-        dock.addView(navigation,new FrameLayout.LayoutParams(-2,-2));bottom.addView(dock);root.addView(bottom);
+        bottom.addView(fileNavigation,new LinearLayout.LayoutParams(-1,-2));
+        bottom.addView(navigation,new LinearLayout.LayoutParams(-1,-2));root.addView(bottom);
         updateFileControls();setFocusMode(focusMode);
+    }
+
+    private LinearLayout neighbors,editSlot;
+    private HorizontalScrollView neighborScroll;
+    private ImageButton editFile,deleteFile;
+    private Runnable photoEditor;
+
+    /** An icon with its name below; the whole cell is the button. */
+    private LinearLayout dockItem(LinearLayout dock,ImageButton button,int label){
+        LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);cell.setGravity(Gravity.CENTER_HORIZONTAL);
+        button.setPadding(dp(8),dp(10),dp(8),dp(4));
+        cell.addView(button,new LinearLayout.LayoutParams(dp(48),dp(38)));
+        TextView name=text(getString(label),11,MUTED);name.setGravity(Gravity.CENTER);name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);name.setPadding(dp(2),0,dp(2),dp(6));
+        name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        cell.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        cell.setOnClickListener(view->button.performClick());
+        cell.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        cell.setFocusable(false);
+        dock.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
+        return cell;
+    }
+
+    /** The one change this file is most likely opened for, when there is one. */
+    private void updateEditAction(){
+        if(editFile==null)return;
+        int label=0,icon=R.drawable.ic_edit_text;Runnable action=null;
+        FileEntry entry=currentEntry();
+        boolean readable=shown!=null&&shown.identity!=null&&(uri!=null||session!=null&&path.startsWith("/")&&entry.pathEquals(path));
+        if(!cleanerReview&&photoEditor!=null){label=R.string.viewer_dock_edit;icon=R.drawable.ic_viewer_photo_edit;action=photoEditor;}
+        else if(canEditMedia()){label=R.string.viewer_dock_trim;icon=R.drawable.ic_cut;action=this::editMedia;}
+        else if(canInstallApk()){label=R.string.viewer_dock_install;icon=R.drawable.ic_app;action=this::installApk;}
+        else if(canExtract()){label=R.string.viewer_dock_extract;icon=R.drawable.ic_archive;action=this::chooseExtraction;}
+        else if(!cleanerReview&&readable&&!shown.transportStream&&TextEditorActivity.supports(uri,name)){
+            label=R.string.viewer_dock_edit;
+            action=()->{if(shown!=null&&shown.identity!=null)
+                startActivity(TextEditorActivity.intent(this,uri,name,path,session!=null&&session.root,shown.identity));};
+        }
+        editSlot.setVisibility(action==null?View.GONE:View.VISIBLE);
+        if(action==null)return;
+        Runnable chosen=action;
+        editFile.setImageResource(icon);editFile.setContentDescription(getString(label));editFile.setTooltipText(getString(label));
+        ((TextView)editSlot.getChildAt(1)).setText(label);
+        editFile.setOnClickListener(view->chosen.run());
+    }
+
+    /** The files around this one, so the next one can be picked and not only stepped to. */
+    private void updateNeighbors(){
+        neighbors.removeAllViews();
+        if(session==null||session.entries.size()<2)return;
+        int from=Math.max(0,session.position-15),to=Math.min(session.entries.size(),session.position+16);
+        View current=null;
+        for(int i=from;i<to;i++){
+            final int at=i;FileEntry entry=session.entries.get(i);
+            boolean here=i==session.position,chosen=session.selected.containsKey(entry.path());
+            ImageView mini=new ImageView(this);mini.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            mini.setBackground(AppSheet.shape(theme.container,dp(10)));mini.setClipToOutline(true);
+            mini.setContentDescription(entry.name);
+            FrameLayout cell=new FrameLayout(this);
+            FrameLayout.LayoutParams inner=new FrameLayout.LayoutParams(-1,-1);
+            int edge=dp(here?3:1);inner.setMargins(edge,edge,edge,edge);
+            cell.addView(mini,inner);
+            if(here||chosen){
+                GradientDrawable ring=AppSheet.shape(Color.TRANSPARENT,dp(12));ring.setStroke(dp(2),here?ACCENT:theme.muted);
+                cell.setForeground(ring);
+            }
+            cell.setAlpha(here||chosen?1f:.72f);
+            thumbnails.bind(mini,entry,dp(44),session.root);
+            mini.setOnClickListener(view->{if(at!=session.position)navigateTo(at);});
+            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(dp(here?50:42),dp(here?50:42));
+            place.setMargins(dp(2),0,dp(2),0);neighbors.addView(cell,place);
+            if(here)current=cell;
+        }
+        View center=current;
+        if(center!=null)neighborScroll.post(()->{
+            neighborScroll.scrollTo(center.getLeft()+center.getWidth()/2-neighborScroll.getWidth()/2,0);thumbnails.viewportChanged();
+        });
     }
 
     private void setFocusMode(boolean enabled){
@@ -698,6 +796,7 @@ public final class FileViewerActivity extends Activity {
         menu.add(0,R.id.preview_reveal,4,"Show in Anything Files").setVisible(session!=null).setEnabled(canReturnFile());
         menu.add(0,1,5,"Open in another app").setVisible(kind!=Kind.OFFICE||shown==null||shown.office==null)
                 .setEnabled(uri!=null||session!=null);
+        menu.add(0,21,5,getString(R.string.viewer_view_as)).setIcon(R.drawable.ic_type_code).setEnabled(uri!=null||session!=null);
         menu.add(0,R.id.preview_minimize,6,"Minimize preview").setVisible(session!=null).setEnabled(canReturnFile());
         menu.add(0,2,7,"Rename").setEnabled(hasPath&&!selectionBusy&&!viewerTransfer);
         menu.add(0,R.id.preview_delete,8,"Delete file").setEnabled(hasPath&&!selectionBusy&&!viewerTransfer);
@@ -726,6 +825,7 @@ public final class FileViewerActivity extends Activity {
             for(int i=0;i<menu.size();i++){android.view.MenuItem item=menu.getItem(i);
                 if(item.isEnabled()&&item.isVisible()&&label.contentEquals(item.getTitle())){itemId=item.getItemId();break;}}
             if(itemId==1)openExternal();
+            else if(itemId==21)showViewAs();
             else if(itemId==2)renameCurrent();
             else if(itemId==R.id.preview_reveal)revealFile();
             else if(itemId==R.id.preview_minimize)minimize();
@@ -949,6 +1049,10 @@ public final class FileViewerActivity extends Activity {
         previousFile.setEnabled(multiple&&session.position>0);nextFile.setEnabled(multiple&&session.position+1<session.entries.size());
         previousFile.setAlpha(previousFile.isEnabled()?1f:.38f);nextFile.setAlpha(nextFile.isEnabled()?1f:.38f);
         filePosition.setText(multiple?(session.position+1)+" / "+session.entries.size():"");
+        filePosition.setVisibility(multiple?View.VISIBLE:View.GONE);
+        updateNeighbors();
+        deleteFile.setEnabled(!path.isEmpty()&&!selectionBusy&&!viewerTransfer);deleteFile.setAlpha(deleteFile.isEnabled()?1f:.4f);
+        updateEditAction();
         filePosition.setContentDescription(multiple?FileViewerActivity.this.getString(R.string.viewer_file_of, (session.position+1), session.entries.size()):null);
         boolean selected=session!=null&&session.selected.containsKey(path);selectFile.setImageResource(selected?R.drawable.ic_check:R.drawable.ic_select);
         selectFile.setContentDescription(selected?FileViewerActivity.this.getString(R.string.viewer_deselect_file):FileViewerActivity.this.getString(R.string.viewer_select_file));selectFile.setImageTintList(android.content.res.ColorStateList.valueOf(selected?ACCENT:INK));
@@ -1006,7 +1110,7 @@ public final class FileViewerActivity extends Activity {
         if(remember)rememberFile();
         videoFullscreen=false;videoTurned=false;videoAspect=VideoControlsPolicy.Aspect.FIT;
         cancelLoad();releaseMedia();clearShown();stateKey=null;restoreOnLoad=true;session.position=position;FileEntry entry=currentEntry();name=entry.name;path=entry.path();size=entry.size;uri=null;
-        readerSource=false;plainTextOverride=false;readerLanguage=null;archiveFolder="";archiveFolderScroll.clear();mime=mimeFor(name);kind=kindFor(name,mime);page=pageCount=mediaPosition=scrollY=archivePosition=archiveTop=0;zoom=1;centerX=centerY=.5f;mediaCompleted=false;playWhenReady=true;
+        formatOverride=null;formatChosen=false;readerSource=false;plainTextOverride=false;readerLanguage=null;archiveFolder="";archiveFolderScroll.clear();mime=mimeFor(name);kind=kindFor(name,mime);page=pageCount=mediaPosition=scrollY=archivePosition=archiveTop=0;zoom=1;centerX=centerY=.5f;mediaCompleted=false;playWhenReady=true;
         title.setText(name);details.setText(metadata());updateFileControls();load();}
     private void renameCurrent(){if(selectionBusy||viewerTransfer)return;ensureSession();List<FileEntry> chosen=java.util.Collections.singletonList(currentEntry());
         activeSheet=FileRename.show(this,chosen,session.root,actions,this::finish);}
@@ -1232,12 +1336,17 @@ public final class FileViewerActivity extends Activity {
         pending = null; job = null;
         if(result.uri!=null)uri=result.uri;
         if(result.transportStream){kind=Kind.VIDEO;stage.setBackgroundColor(stageColor(kind));}
-        if (result.error != null) { String error = result.error; result.close(); failure(error); return; }
+        if (result.error != null) {
+            String error = result.error,found=result.detected; result.close();
+            // The contents say what it is even when the name does not.
+            if(found!=null&&!formatChosen&&formatOverride==null&&kindFor("x."+found,mimeFor("x."+found))!=kind){viewAs(found,false);return;}
+            failure(error); return;
+        }
         shown = result;
         stateKey=result.key;
         if(result.state!=null)restoreViewState(result.state);
         if (result.size >= 0) size = result.size;
-        details.setText(metadata());View cover=loadingPlaceholder;loadingPlaceholder=null;previewContent.removeAllViews();
+        details.setText(metadata());View cover=loadingPlaceholder;loadingPlaceholder=null;photoEditor=null;previewContent.removeAllViews();
         if (kind == Kind.IMAGE || kind == Kind.PDF || kind==Kind.SVG&&!readerSource) showImage(result);
         else if (kind==Kind.TEXT&&result.table!=null)showDelimitedTable(result);
         else if (kind==Kind.HTML&&!cleanerReview) {
@@ -1262,6 +1371,7 @@ public final class FileViewerActivity extends Activity {
         else showMedia(result);
         if(result.tableMalformed)note(FileViewerActivity.this.getString(R.string.viewer_the_table_has_incomplete_or_invalid_quoting_showing));
         if(cleanerReview)hideReviewTransfers(previewContent);
+        updateEditAction();
         scheduleMediaAutoHide();
         if(cover!=null&&shown==result){
             PreviewContent current=previewContent;boolean waitsForFrame=kind==Kind.VIDEO&&playWhenReady;
@@ -1355,14 +1465,15 @@ public final class FileViewerActivity extends Activity {
             }
             if(editPhoto){
                 ImageButton edit=actionIcon(R.drawable.ic_viewer_photo_edit,FileViewerActivity.this.getString(R.string.viewer_edit_image),View.NO_ID);
-                edit.setOnClickListener(v->{
+                photoEditor=()->{
                     if(shown!=result||!started||destroyed)return;
                     if(activeSheet!=null)activeSheet.dismiss();
                     ImageEditorSheet editor=new ImageEditorSheet(this,actions,
                             new ImageEditCopy.Source(path,result.identity,name,session.root),
                             closed->{if(activeSheet==closed)activeSheet=null;});
                     activeSheet=editor.sheet;editor.show();
-                });
+                };
+                edit.setOnClickListener(v->{if(photoEditor!=null)photoEditor.run();});
                 tools.addView(edit);
             }
             addViewerTools(column,tools);
@@ -2946,7 +3057,7 @@ public final class FileViewerActivity extends Activity {
 
     private void failure(String message){failure(message,false);}
     private void failure(String message,boolean retry){
-        loadingPlaceholder=null;formatGuideTarget=null;previewContent.removeAllViews();
+        loadingPlaceholder=null;formatGuideTarget=null;photoEditor=null;updateEditAction();previewContent.removeAllViews();
         ScrollView body=new ScrollView(this);body.setFillViewport(false);
         body.setPadding(dp(16),dp(12),dp(16),dp(12));
         body.setClipToPadding(false);
@@ -2954,15 +3065,20 @@ public final class FileViewerActivity extends Activity {
         content.setPadding(dp(18),dp(18),dp(18),dp(16));
         content.setBackground(panel(theme.card,24));
         ImageView file=new ImageView(this);
-        int fileGlyph=kind==Kind.IMAGE?R.drawable.ic_type_photo:kind==Kind.AUDIO?R.drawable.ic_type_audio:kind==Kind.VIDEO?R.drawable.ic_type_video:R.drawable.ic_file;
+        FileEntry unread=currentEntry();int unreadType=FileTypes.category(new FileEntry("/"+(name.isEmpty()?"file":name.replace('/','_')),false,0,0));
+        int fileGlyph=FileTypes.icon(unreadType,extension(name));
         file.setImageResource(fileGlyph);file.setImageTintList(ColorStateList.valueOf(theme.keyActionInk()));
-        file.setBackground(AppSheet.shape(theme.keyActionFill(),dp(15)));file.setPadding(dp(11),dp(11),dp(11),dp(11));
+        file.setBackground(AppSheet.shape(theme.keyActionFill(),dp(20)));file.setPadding(dp(16),dp(16),dp(16),dp(16));
         file.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        content.addView(file,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        content.addView(file,new LinearLayout.LayoutParams(dp(68),dp(68)));
         TextView heading=text(FileViewerActivity.this.getString(R.string.viewer_preview_unavailable),16,INK);heading.setPadding(0,dp(12),0,0);
         heading.setTypeface(getResources().getFont(R.font.inter_semibold));if(Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
         content.addView(heading);
         TextView error=text(message,13,MUTED);error.setPadding(0,dp(6),0,dp(10));error.setLineSpacing(dp(2),1f);content.addView(error);
+        // What is known about it anyway, so the next step is not a guess.
+        String known=metadata()+(unread.modified>0?" · "+java.text.DateFormat.getDateInstance().format(new java.util.Date(unread.modified)):"");
+        if(path.startsWith("/")&&!unread.parent.isEmpty())known+="\n"+unread.parent;
+        TextView facts=text(known,12,MUTED);facts.setLineSpacing(dp(2),1f);facts.setPadding(0,0,0,dp(8));facts.setTextIsSelectable(true);content.addView(facts);
         boolean textFallback=canReadAsText();
         if(retry)addUnavailableAction(content,FileViewerActivity.this.getString(R.string.viewer_try_again),R.drawable.ic_refresh,true,this::load);
         if(textFallback)addUnavailableAction(content,FileViewerActivity.this.getString(R.string.viewer_read_as_text),R.drawable.ic_document,!retry,()->{
@@ -2970,6 +3086,7 @@ public final class FileViewerActivity extends Activity {
         });
         if(!cleanerReview&&(uri!=null||session!=null))
             addUnavailableAction(content,FileViewerActivity.this.getString(R.string.viewer_open_in_another_app),R.drawable.ic_app,!retry&&!textFallback,this::openExternal);
+        if(!cleanerReview&&size!=0&&(uri!=null||session!=null))addUnavailableAction(content,getString(R.string.viewer_view_as),R.drawable.ic_document,false,this::showViewAs);
         if(canReturnFile())addUnavailableAction(content,FileViewerActivity.this.getString(R.string.viewer_show_in_anything_files),R.drawable.ic_folder,false,this::revealFile);
         body.addView(content,new ScrollView.LayoutParams(-1,-2));
         previewContent.addView(body,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
@@ -3010,11 +3127,13 @@ public final class FileViewerActivity extends Activity {
 
     private void handOffFile(Uri file, String label, boolean share, boolean archiveEntry) {
         sharingArchiveEntry = archiveEntry;
-        String failure = ExternalFileActions.launch(this, file, label, share);
+        String type=sendAs;sendAs=null;
+        String failure = ExternalFileActions.launch(this, file, label, share,
+                type!=null?type:ExternalFileActions.mimeFor(archiveEntry||formatOverride==null?label:label+"."+formatOverride));
         if (failure != null) {
             sharingArchiveEntry = false;
             if (archiveEntry) Toast.makeText(this,failure,Toast.LENGTH_LONG).show();
-            else note(failure);
+            else {note(failure);if(!share&&!cleanerReview)showViewAs();}
         }
     }
 
@@ -3126,7 +3245,73 @@ public final class FileViewerActivity extends Activity {
         int dot = name.lastIndexOf('.'); return dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 
+    /** The ending to go by instead of the one in the name: found in the contents, or chosen by hand. */
+    private String formatOverride,sendAs;
+    private boolean formatChosen;
+    private void viewAs(String ending,boolean chosen){
+        formatOverride=ending;formatChosen=chosen;
+        readerSource=plainTextOverride=false;readerLanguage=null;page=pageCount=mediaPosition=scrollY=0;
+        releaseMedia();
+        String named=previewFormatName();mime=mimeFor(named);kind=kindFor(named,mime);
+        updateFileControls();load();
+    }
+    private void showViewAs(){
+        if(activeSheet!=null)activeSheet.dismiss();
+        AppSheet sheet=new AppSheet(this,getString(R.string.viewer_view_as));activeSheet=sheet;
+        sheet.setOnDismissListener(closed->{if(activeSheet==sheet)activeSheet=null;});
+        String text=getString(R.string.viewer_as_text),picture=getString(R.string.viewer_as_image),video=getString(R.string.viewer_as_video),
+                audio=getString(R.string.viewer_as_audio);
+        sheet.content.addView(sheet.text(getString(R.string.viewer_as_here),13,theme.muted));
+        android.widget.GridLayout here=typeGrid(sheet);
+        typeTile(sheet,here,text,R.drawable.ic_document,()->viewAs("txt",true));
+        typeTile(sheet,here,picture,R.drawable.ic_type_photo,()->viewAs("jpg",true));
+        typeTile(sheet,here,video,R.drawable.ic_type_video,()->viewAs("mp4",true));
+        typeTile(sheet,here,audio,R.drawable.ic_type_audio,()->viewAs("mp3",true));
+        typeTile(sheet,here,"PDF",R.drawable.ic_type_pdf,()->viewAs("pdf",true));
+        typeTile(sheet,here,getString(R.string.viewer_as_web),R.drawable.ic_type_web,()->viewAs("html",true));
+        typeTile(sheet,here,"ZIP",R.drawable.ic_archive,()->viewAs("zip",true));
+        if(session!=null&&path.startsWith("/")&&currentEntry().pathEquals(path))
+            typeTile(sheet,here,MenuLabels.display(this,HexInspectionSheet.LABEL).toString(),R.drawable.ic_type_code,()->showHex(currentEntry()));
+        TextView other=sheet.text(getString(R.string.viewer_as_app),13,theme.muted);other.setPadding(0,dp(14),0,0);sheet.content.addView(other);
+        android.widget.GridLayout apps=typeGrid(sheet);
+        typeTile(sheet,apps,text,R.drawable.ic_document,()->openAs("text/plain"));
+        typeTile(sheet,apps,picture,R.drawable.ic_type_photo,()->openAs("image/*"));
+        typeTile(sheet,apps,video,R.drawable.ic_type_video,()->openAs("video/*"));
+        typeTile(sheet,apps,audio,R.drawable.ic_type_audio,()->openAs("audio/*"));
+        typeTile(sheet,apps,"PDF",R.drawable.ic_type_pdf,()->openAs("application/pdf"));
+        typeTile(sheet,apps,getString(R.string.viewer_as_web),R.drawable.ic_type_web,()->openAs("text/html"));
+        typeTile(sheet,apps,"ZIP",R.drawable.ic_archive,()->openAs("application/zip"));
+        typeTile(sheet,apps,getString(R.string.viewer_as_any),R.drawable.ic_app,()->openAs("*/*"));
+        if(formatOverride!=null)sheet.action(getString(R.string.viewer_as_name),false,false,()->viewAs(null,true));
+        sheet.show();
+    }
+    private void openAs(String type){sendAs=type;sendCurrentFile(false);}
+    private android.widget.GridLayout typeGrid(AppSheet sheet){
+        android.widget.GridLayout grid=new android.widget.GridLayout(this);grid.setColumnCount(4);
+        LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.topMargin=dp(6);
+        sheet.content.addView(grid,place);return grid;
+    }
+    private void typeTile(AppSheet sheet,android.widget.GridLayout grid,String label,int icon,Runnable action){
+        LinearLayout tile=new LinearLayout(this){
+            @Override public CharSequence getAccessibilityClassName(){return Button.class.getName();}
+        };
+        tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);tile.setPadding(dp(4),dp(10),dp(4),dp(10));
+        ImageView mark=new ImageView(this);mark.setImageDrawable(IconShape.of(this,theme,icon,40));mark.setDuplicateParentStateEnabled(true);
+        tile.addView(mark,new LinearLayout.LayoutParams(dp(40),dp(40)));IconShape.springy(tile);
+        TextView name=sheet.text(label,12,theme.ink);name.setGravity(Gravity.CENTER);name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);name.setPadding(0,dp(6),0,0);
+        name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);tile.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        tile.setContentDescription(label);tile.setFocusable(true);
+        tile.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(theme.ink&0x00FFFFFF|0x24000000),
+                AppSheet.shape(theme.container,dp(16)),AppSheet.shape(-1,dp(16))));
+        tile.setOnClickListener(view->{sheet.dismiss();action.run();});
+        android.widget.GridLayout.LayoutParams cell=new android.widget.GridLayout.LayoutParams(
+                android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED),android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED,1f));
+        cell.width=0;cell.setMargins(dp(3),dp(3),dp(3),dp(3));grid.addView(tile,cell);
+    }
+
     private String previewFormatName() {
+        if(formatOverride!=null)return name+"."+formatOverride;
         if(!getIntent().hasExtra(EXTRA_BROWSER_DOWNLOAD))return name;
         String candidate=BrowserRules.downloadTypeName(name);
         if(candidate.equals(name))return name;
@@ -4204,6 +4389,7 @@ public final class FileViewerActivity extends Activity {
         VideoControlsPolicy.Aspect videoAspect=VideoControlsPolicy.Aspect.FIT;
     }
     private static final class PreviewResult implements AutoCloseable {
+        String detected;
         java.io.File repairedMedia;
         Uri uri;
         Bitmap bitmap;
@@ -4281,8 +4467,7 @@ public final class FileViewerActivity extends Activity {
                 result.uri=uri;
                 if(kind==Kind.OTHER&&!readOnlyReview){
                     String ext = extension(sourceName);
-                    result.error = otherPreviewMessage(context,ext);
-                    return result;
+                    if(isSplitPackage(ext)||isExternalArchive(ext)){result.error = otherPreviewMessage(context,ext);return result;}
                 }
                 if (uri == null && entry != null && kind == Kind.ZIP && !readOnlyReview) {
                     try {
@@ -4311,7 +4496,8 @@ public final class FileViewerActivity extends Activity {
                 }
                 if(readOnlyReview&&uri==null&&(expectedCleanerRevision==null||!expectedCleanerRevision.equals(result.identity)))
                     throw new PreviewLimit("This file changed. Return to Cleaner and run a new scan.");
-                if(kind==Kind.OTHER){result.error=otherPreviewMessage(context,extension(sourceName));return result;}
+                if(result.size==0){result.error=context.getString(R.string.viewer_empty_file);return result;}
+                if(kind==Kind.OTHER){result.detected=detect(file);result.error=otherPreviewMessage(context,extension(sourceName));return result;}
                 result.key=sourcePath+'\0'+allowRoot+':'+result.identity;
                 boolean ambiguousTransport=kind==Kind.TEXT&&VideoFormats.ambiguousTransport(extension(sourceName));
                 if(kind==Kind.VIDEO||ambiguousTransport){
@@ -4426,8 +4612,17 @@ public final class FileViewerActivity extends Activity {
                     result.error = FailureText.display(PreviewJob.this.context, failure.getMessage());
                 else result.error = PreviewJob.this.context.getString(R.string.viewer_could_not_preview_this_file_it_may_have);
                 if (result.error == null || result.error.length() > 240) result.error = PreviewJob.this.context.getString(R.string.viewer_could_not_read_this_file);
+                if(!cancelled.get())result.detected=detect(file);
             } finally { if (file != null) try { file.close(); } catch (IOException ignored) { }result.cpuNanos=android.os.Debug.threadCpuTimeNanos()-cpuStart; }
             return result;
+        }
+
+        static String detect(ParcelFileDescriptor file){
+            if(file==null)return null;
+            try{
+                byte[] head=new byte[FileSignature.HEAD];
+                return FileSignature.ending(head,Os.pread(file.getFileDescriptor(),head,0,head.length,0));
+            }catch(android.system.ErrnoException|IOException|RuntimeException unreadable){return null;}
         }
 
         private static int transportPacketSize(ParcelFileDescriptor file,long size) throws android.system.ErrnoException, IOException {
@@ -4526,6 +4721,13 @@ public final class FileViewerActivity extends Activity {
         final int orientation;
         InlineImage(Bitmap bitmap,int orientation){this.bitmap=bitmap;this.orientation=orientation;}
         @Override public void close(){if(!bitmap.isRecycled())bitmap.recycle();}
+    }
+    /** The preview the contents allow when the name does not say, or says something else; null when there is none. */
+    static Object readDetected(Context context,FileEntry entry,boolean root,QuickKind tried)throws Exception {
+        String ending;
+        try(ParcelFileDescriptor file=SafeFileAccess.openPreview(context,entry.path(),root)){ending=PreviewJob.detect(file);}
+        QuickKind found=ending==null?QuickKind.UNSUPPORTED:quickKind("x."+ending);
+        return found==tried||found!=QuickKind.IMAGE&&found!=QuickKind.PDF&&found!=QuickKind.TEXT?null:readInline(context,entry,root,found);
     }
     static Object readInline(Context context,FileEntry entry,boolean root,QuickKind format)throws Exception {
         if(format==QuickKind.UNSUPPORTED)throw new IOException("Quick preview isn’t available for this file type.");

@@ -86,11 +86,11 @@ final class ToolSurface {
     }
 
     GradientDrawable panel(){
-        GradientDrawable panel=AppSheet.shape(theme.card,dp(18));panel.setStroke(dp(1),theme.line);return panel;
+        GradientDrawable panel=AppSheet.shape(theme.card,dp(26));return panel;
     }
 
     private RippleDrawable buttonBackground(boolean primary){
-        int radius=dp(14),tone=primary?theme.keyActionInk():theme.glyphInk();
+        int radius=dp(24),tone=primary?theme.keyActionInk():theme.glyphInk();
         GradientDrawable fill=AppSheet.shape(primary?theme.keyActionFill():GroupedSurface.fill(theme,false),radius);
         return new RippleDrawable(ColorStateList.valueOf((tone&0x00FFFFFF)|0x2B000000),
                 fill,AppSheet.shape(Color.WHITE,radius));

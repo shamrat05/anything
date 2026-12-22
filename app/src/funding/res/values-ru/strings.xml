@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="funding_surface_tag">"НЕЗАВИСИМАЯ РАЗРАБОТКА"</string>
+    <string name="funding_surface_hero">"Помогите развивать Anything"</string>
+    <string name="funding_surface_copy">"Добровольная поддержка помогает исправлять ошибки и тестировать приложение на реальных телефонах Android. Все функции остаются бесплатными."</string>
+    <string name="funding_surface_patreon">"Ежемесячная поддержка"</string>
+    <string name="funding_surface_patreon_copy">"Поддержите дальнейшую разработку на Patreon."</string>
+    <string name="funding_surface_patreon_action">"Поддержать на Patreon"</string>
+    <string name="funding_surface_usdt">"Разовая поддержка в USDT"</string>
+    <string name="funding_surface_usdt_copy">"Сеть Tron (TRC20). Отправляйте больше 0,01 USDT. Поле memo оставьте пустым."</string>
+    <string name="funding_surface_usdt_network">"TRON · TRC20"</string>
+    <string name="funding_surface_address">"Скопировать адрес USDT"</string>
+    <string name="funding_surface_page">"Открыть страницу поддержки"</string>
+    <string name="funding_support_ui_usdt_on_tron_trc20">"USDT в сети Tron (TRC20)"</string>
+    <string name="funding_support_no_browser_found">"Браузер не найден"</string>
+    <string name="funding_support_usdt_address_copied">"Адрес USDT скопирован"</string>
+</resources>

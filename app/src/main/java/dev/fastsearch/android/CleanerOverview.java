@@ -98,11 +98,12 @@ final class CleanerOverview extends ScrollView {
         view.setBackground(new android.graphics.drawable.RippleDrawable(
                 ColorStateList.valueOf(theme.ink & 0x00FFFFFF | 0x1F000000), null, AppSheet.shape(-1, dp(14))));
         ImageView icon = new ImageView(activity);
-        icon.setImageResource(mode.icon);
-        icon.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
-        view.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        icon.setImageDrawable(IconShape.of(activity, theme, mode.icon, 44));
+        icon.setDuplicateParentStateEnabled(true);
+        IconShape.springy(view);
+        view.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout words = column();
-        words.setPaddingRelative(dp(16), 0, dp(12), 0);
+        words.setPaddingRelative(dp(14), 0, dp(12), 0);
         words.addView(text(activity.getString(mode.label), 15, theme.ink, R.font.inter_medium));
         line.count = text(mode == CleanerSheet.Mode.CUSTOM ? activity.getString(mode.hint) : "", 13, theme.muted, R.font.inter);
         line.count.setPadding(0, dp(2), 0, 0);

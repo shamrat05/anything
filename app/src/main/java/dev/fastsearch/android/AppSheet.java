@@ -77,6 +77,7 @@ final class AppSheet extends Dialog {
         }
     }
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
+        PanelPlace.touched(event);
         return fileHoldActions!=null&&fileHoldActions.dispatch(event,super::dispatchTouchEvent)||super.dispatchTouchEvent(event);
     }
     void setUserCloseAction(Runnable action){userClose=action;}
@@ -152,6 +153,18 @@ final class AppSheet extends Dialog {
         panel.addView(footer,panel.indexOfChild(actions),new LinearLayout.LayoutParams(-1,-2));
     }
 
+    /** A page of its own: the tab bar stays below it, and is also how it is left. */
+    void page(View rail){
+        closeButton.setVisibility(View.GONE);
+        panel.setPadding(dp(12),dp(4),dp(12),0);panel.setClipToPadding(false);panel.setClipChildren(false);
+        LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.setMargins(-dp(12),0,-dp(12),0);
+        panel.addView(rail,place);
+        Window window=getWindow();
+        // Moving between tabs must not slide or dim whole windows.
+        if(window!=null){window.setWindowAnimations(0);window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);}
+    }
+    void headerLead(View action){heading.addView(action,0,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+    void retitle(String title){titleLabel.setText(title);}
     void headerAction(View action){heading.addView(action,heading.getChildCount()-1);}
     TextView text(String value,int size,int color){TextView text=new TextView(getContext());text.setText(value);text.setTextSize(size);text.setTextColor(color);text.setGravity(Gravity.CENTER_VERTICAL);text.setTypeface(getContext().getResources().getFont(R.font.inter));return text;}
     Button action(String label,boolean primary,boolean destructive,Runnable action){
@@ -182,7 +195,7 @@ final class AppSheet extends Dialog {
     }
     @Override public void show(){super.show();Window window=getWindow();if(window!=null){
         if(reader){window.setLayout(-1,-1);return;}
-        int width=Math.min(getContext().getResources().getDisplayMetrics().widthPixels-dp(24),dp(560));window.setLayout(width,-2);WindowManager.LayoutParams layout=window.getAttributes();layout.y=dp(12);window.setAttributes(layout);}}
+        PanelPlace.apply(window,dp(560));}}
     int dp(float value){return Math.round(value*getContext().getResources().getDisplayMetrics().density);}
     static GradientDrawable shape(int color,float radius){GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(ExpressivePalette.corner(radius));return shape;}
 }

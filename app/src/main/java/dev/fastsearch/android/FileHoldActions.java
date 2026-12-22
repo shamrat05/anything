@@ -93,6 +93,10 @@ final class FileHoldActions {
         this.theme=theme;this.resolver=resolver;this.quickMode=quickMode;
     }
 
+    private java.util.function.Supplier<View> extra;
+    /** Something about the list itself to offer under the actions of a held item. */
+    void setExtra(java.util.function.Supplier<View> extra){this.extra=extra;}
+
     private boolean usesPreviewGesture(Target target) {
         return quickMode!=null&&target!=null&&target.menu==null&&quickMode.enabled.getAsBoolean();
     }
@@ -247,7 +251,8 @@ final class FileHoldActions {
         boolean viewer=next.menu!=null;
         int maxHeight=Math.min(dp(anchor,viewer?548:460),Math.round(visible.height()*(viewer?.72f:.57f)));
         if(width<=0||maxHeight<=0){tracking=false;return;}
-        card=new FileActionCard(anchor.getContext(),theme,this::activate,this::stop);
+        card=new FileActionCard(anchor.getContext(),theme,this::activate,this::stop,!viewer);
+        if(!viewer&&extra!=null){View view=extra.get();if(view!=null)card.footer(view);}
         frame=new MenuDragScroll(anchor.getContext(),(x,y)->quickCard==null&&card!=null?card.actionAt(x,y):null);
         frame.setBackground(AppSheet.shape(theme.card,dp(anchor,20)));
         frame.setClipToOutline(true);

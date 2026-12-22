@@ -428,10 +428,14 @@ final class StorageMapView extends ListView {
         int count=tiles.size();
         if(mapWidth<=0||count==0)return Layout.EMPTY;
         double[] weights=new double[count];
+        long heaviest=0;
+        for(int i=0;i<count;i++)heaviest=Math.max(heaviest,tiles.get(i).bytes);
+        // What counts as small depends on the folder: among small files the differences still show.
+        double floor=Math.max(1<<14,Math.min(LABEL_FLOOR_BYTES,heaviest/40d));
         for(int i=0;i<count;i++){
             if((i&511)==0)checkLayoutCanceled();
-            double ratio = tiles.get(i).bytes / LABEL_FLOOR_BYTES;
-            double weight = ratio <= 1 ? .8 + .2 * ratio : Math.pow(ratio, .7);
+            double ratio = tiles.get(i).bytes / floor;
+            double weight = ratio <= 1 ? .55 + .45 * ratio : Math.pow(ratio, .7);
             // Preserve the size ranking at the high end while limiting the influence of outliers.
             if (weight > LARGE_ITEM_WEIGHT) {
                 double range = MAX_ITEM_WEIGHT - LARGE_ITEM_WEIGHT;

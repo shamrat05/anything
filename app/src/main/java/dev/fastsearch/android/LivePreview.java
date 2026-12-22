@@ -30,6 +30,11 @@ final class LivePreview extends LinearLayout {
         void shown(FileEntry entry);
         void open(FileEntry entry);
         boolean root();
+        /** What else can be done with the shown file. */
+        default void more(FileEntry entry, View anchor) { }
+        default boolean hasMore() { return false; }
+        /** The file's number and how many there are, or null when that is not known. */
+        default int[] place(FileEntry entry) { return null; }
     }
 
     private final Activity activity;
@@ -78,11 +83,127 @@ final class LivePreview extends LinearLayout {
         detail = line(12, theme.muted, TextUtils.TruncateAt.END);
         words.addView(name);
         words.addView(detail);
-        bar.addView(words, new LayoutParams(0, -2, 1));
+        mini = new android.widget.ImageView(activity);
+        mini.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        mini.setBackground(AppSheet.shape(theme.container, dp(9)));
+        mini.setClipToOutline(true);
+        mini.setVisibility(GONE);
+        mini.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LayoutParams small = new LayoutParams(dp(38), dp(38));
+        small.setMarginEnd(dp(6));
+        bar.addView(mini, small);
+        words.setGravity(Gravity.CENTER_VERTICAL);
+        words.setOnTouchListener(new Resize());
+        words.setOnClickListener(view -> settle(shown < tall / 2 ? tall : 0));
+        bar.addView(words, new LayoutParams(0, -1, 1));
+        if (host.hasMore()) {
+            ImageButton[] more = new ImageButton[1];
+            more[0] = icon(R.drawable.ic_more, R.string.live_preview_more, () -> { if (entry != null) host.more(entry, more[0]); });
+            bar.addView(more[0]);
+        }
         bar.addView(icon(R.drawable.ic_open_full, R.string.live_preview_open, () -> { if (entry != null) host.open(entry); }));
         bar.addView(icon(R.drawable.ic_close, R.string.live_preview_close, this::hide));
         addView(bar, new LayoutParams(-1, dp(52)));
     }
+
+    private final android.widget.ImageView mini;
+    private int tall, shown;
+    private android.animation.ValueAnimator settling;
+
+    /** Dragging the name bar sets any size; a tap switches between small and full. */
+    private final class Resize implements OnTouchListener {
+        private final int slop = android.view.ViewConfiguration.get(activity).getScaledTouchSlop();
+        private float last, start;
+        private boolean moving;
+        private android.view.VelocityTracker speed;
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        @Override public boolean onTouch(View view, android.view.MotionEvent event) {
+            float y = event.getRawY();
+            android.view.MotionEvent whole = android.view.MotionEvent.obtain(event);
+            whole.setLocation(event.getRawX(), y);
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                start = last = y; moving = false;
+                if (speed != null) speed.recycle();
+                speed = android.view.VelocityTracker.obtain();
+            }
+            if (speed != null) speed.addMovement(whole);
+            whole.recycle();
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (!moving && Math.abs(y - start) > slop) { moving = true; last = y; view.setPressed(false); getParent().requestDisallowInterceptTouchEvent(true); }
+                    if (moving) { stopSettling(); size(shown + Math.round(y - last)); last = y; }
+                    return moving;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (speed != null) {
+                        speed.computeCurrentVelocity(1000);
+                        float v = speed.getYVelocity();
+                        speed.recycle(); speed = null;
+                        if (moving) finish(-v);
+                    }
+                    return moving;
+                default: return false;
+            }
+        }
+    }
+
+    boolean whole() { return entry == null || shown >= tall; }
+
+    /** Takes what it can of a list scroll: up makes the preview smaller, down gives it back. */
+    int scroll(int dy) {
+        if (entry == null || dy == 0) return 0;
+        stopSettling();
+        int before = shown;
+        size(shown - dy);
+        return before - shown;
+    }
+
+    /** After a fling go all the way; a slow release stays exactly where it was left. */
+    boolean finish(float upward) {
+        if (entry == null) return false;
+        if (Math.abs(upward) > 700 * getResources().getDisplayMetrics().density / 2) {
+            boolean moved = upward > 0 ? shown > 0 : shown < tall;
+            if (moved) settle(upward > 0 ? 0 : tall);
+            return moved;
+        }
+        if (shown > 0 && shown < dp(56)) settle(0);
+        return false;
+    }
+
+    private void size(int next) {
+        next = Math.max(0, Math.min(tall, next));
+        if (next == shown && stage.getLayoutParams().height == next) return;
+        shown = next;
+        stage.getLayoutParams().height = next;
+        stage.requestLayout();
+        fit();
+    }
+
+    /** The picture keeps its layout and is only drawn smaller, so it follows the finger smoothly. */
+    private void fit() {
+        float part = tall == 0 ? 1 : shown / (float) tall;
+        if (card != null) {
+            card.setPivotX((stage.getWidth() > 0 ? stage.getWidth() : getResources().getDisplayMetrics().widthPixels) / 2f);
+            card.setPivotY(0);
+            card.setScaleX(Math.max(.01f, part)); card.setScaleY(Math.max(.01f, part));
+            card.setAlpha(Math.min(1, shown / (float) dp(56)));
+        }
+        boolean small = shown < dp(56);
+        if (small == (mini.getVisibility() == VISIBLE)) return;
+        mini.setVisibility(small ? VISIBLE : GONE);
+        if (small && entry != null) thumbnails.bind(mini, entry, dp(38), host.root());
+    }
+
+    private void settle(int end) {
+        stopSettling();
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) { size(end); return; }
+        settling = android.animation.ValueAnimator.ofInt(shown, end);
+        settling.setDuration(220);
+        settling.setInterpolator(new DecelerateInterpolator(1.8f));
+        settling.addUpdateListener(value -> size((int) value.getAnimatedValue()));
+        settling.start();
+    }
+    private void stopSettling() { if (settling != null) { settling.cancel(); settling = null; } }
 
     private TextView line(int size, int color, TextUtils.TruncateAt cut) {
         TextView view = new TextView(activity);
@@ -98,8 +219,7 @@ final class LivePreview extends LinearLayout {
     private ImageButton icon(int resource, int label, Runnable action) {
         ImageButton button = new ImageButton(activity);
         button.setImageResource(resource);
-        button.setImageTintList(android.content.res.ColorStateList.valueOf(theme.glyphInk()));
-        button.setBackground(DesignSystem.iconSurface(activity, theme, false));
+        IconShape.quiet(button, theme, resource, theme.glyphInk());
         button.setPadding(dp(13), dp(13), dp(13), dp(13));
         button.setContentDescription(activity.getString(label));
         button.setTooltipText(activity.getString(label));
@@ -122,24 +242,32 @@ final class LivePreview extends LinearLayout {
         FileEntry before = host.beside(next, -1), after = host.beside(next, 1);
         // Sound has nothing to look at, so the list keeps that room.
         int tall = FileViewerActivity.quickKind(next.name) == FileViewerActivity.QuickKind.AUDIO ? Math.min(height, dp(128)) : height;
-        if (stage.getLayoutParams().height != tall) {
-            stage.getLayoutParams().height = tall;
-            stage.requestLayout();
-        }
+        boolean full = opening || shown >= this.tall;
+        this.tall = tall;
+        stopSettling();
+        mini.setVisibility(GONE);
+        size(full ? tall : Math.min(shown, tall));
         card = QuickPreviewCard.docked(activity, theme, next, host.root(), worker, thumbnails,
                 getWidth() > 0 ? getWidth() : getResources().getDisplayMetrics().widthPixels, tall,
                 before == null ? null : () -> step(before, -1), after == null ? null : () -> step(after, 1));
-        stage.addView(card, new FrameLayout.LayoutParams(-1, -1));
+        stage.addView(card, new FrameLayout.LayoutParams(-1, tall));
+        fit();
         if (previous != null) { previous.close(); stage.removeView(previous); }
         name.setText(next.name);
-        detail.setText(activity.getString(R.string.ui_pair_inline, StorageMapView.typeLabel(activity, next), next.size < 0 ? "–"
-                : MainActivity.size(next.size)));
+        String facts = activity.getString(R.string.ui_pair_inline, StorageMapView.typeLabel(activity, next), next.size < 0 ? "–"
+                : MainActivity.size(next.size));
+        int[] place = host.place(next);
+        detail.setText(place == null ? facts : activity.getString(R.string.ui_pair_inline,
+                activity.getString(R.string.live_preview_place, number(place[0]), number(place[1])), facts));
         if (opening) {
             setVisibility(VISIBLE);
             setAlpha(0);
             setTranslationY(-dp(24));
             animate().alpha(1).translationY(0).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
-        } else if (direction != 0) {
+        } else if (direction == 0 && shown < tall / 3) {
+            // Tapping a file asks to see it.
+            settle(tall);
+        } else if (direction != 0 && shown >= dp(56)) {
             card.setTranslationX(direction * dp(56));
             card.setAlpha(.2f);
             card.animate().translationX(0).alpha(1).setDuration(170).setInterpolator(new DecelerateInterpolator()).start();
@@ -147,6 +275,8 @@ final class LivePreview extends LinearLayout {
         card.start();
         refresh();
     }
+
+    private static String number(int value) { return java.text.NumberFormat.getInstance().format(value); }
 
     private void step(FileEntry next, int direction) {
         TouchFeedback.play(this, TouchFeedback.Cue.TAP);
@@ -173,6 +303,7 @@ final class LivePreview extends LinearLayout {
     void hide() {
         if (entry == null) return;
         entry = null;
+        stopSettling();
         release();
         animate().cancel();
         setVisibility(GONE);

@@ -113,7 +113,7 @@ public final class PcmWavEditorActivity extends Activity {
         options=column();options.setPadding(0,dp(12),0,0);body.addView(options);
         status=text("",13,theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         status.setPadding(dp(18),dp(8),dp(18),dp(8));status.setBackgroundColor(theme.chrome);
-        working=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        working=WaveBar.create(this);
         working.setIndeterminate(true);working.setVisibility(View.GONE);
         scroll.addView(body);base.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));base.addView(working);base.addView(status);
         base.setFocusableInTouchMode(true);base.requestFocus();updateControls();

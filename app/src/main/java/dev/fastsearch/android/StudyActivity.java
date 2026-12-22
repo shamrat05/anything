@@ -19,6 +19,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -41,6 +42,8 @@ public final class StudyActivity extends Activity {
     private ScrollView scroll;
     private TextView name,status;
     private View back;
+    private ToolDock dock;
+    private boolean extra;
     private StudyStore.Deck selected;
     private int offset;
     private String cardQuery="";
@@ -59,8 +62,6 @@ public final class StudyActivity extends Activity {
     private String draftExcerpt;
     private StudyReadAloud readAloud;
     private StudyVoiceEditor dictateEditor;
-    private Button readFace;
-    private String readLabel;
     private int voiceEpoch;
 
     /** Internal file-menu target. No generic text/CSV paste is inferred from a file click. */
@@ -90,12 +91,13 @@ public final class StudyActivity extends Activity {
         ui.add(content,incomingPanel,0);incomingPanel.setVisibility(View.GONE);
         ui.add(content,operations,8);ui.add(content,body,14);
         scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        feedback=ui.row();feedback.setBackgroundColor(theme.chrome);ui.inset(feedback,16,10);
+        feedback=ui.row();ui.inset(feedback,20,6);
         loading=ui.spinner();LinearLayout.LayoutParams indicator=new LinearLayout.LayoutParams(dp(20),dp(20));
         indicator.setMarginEnd(dp(10));feedback.addView(loading,indicator);
         status=ui.text("",13,theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         feedback.addView(status,new LinearLayout.LayoutParams(0,-2,1));root.addView(feedback);
+        dock=new ToolDock(this,theme);root.addView(dock,new LinearLayout.LayoutParams(-1,-2));
         setStatus("");
         draftExcerpt=StudyExcerpt.take(getIntent());
         readAloud=new StudyReadAloud(this,this::speechStatus);
@@ -149,32 +151,95 @@ public final class StudyActivity extends Activity {
         lastAnswer=null;
         selected=null;cardQuery="";reviewing=false;name.setText(R.string.widget_tools_study_label);operations.removeAllViews();body.removeAllViews();
         setStatus("");renderIncoming();
-        LinearLayout deckActions=ui.row();
-        ui.weight(deckActions,primary(StudyActivity.this.getString(R.string.study_new_deck),this::newDeck));
-        ui.weight(deckActions,button(StudyActivity.this.getString(R.string.study_restore_backup),this::restoreOptions));
-        ui.add(operations,deckActions,0);
-        ui.add(body,ui.notice(draftExcerpt!=null?StudyActivity.this.getString(R.string.study_choose_a_deck_for_your_excerpt):StudyActivity.this.getString(R.string.study_your_decks),draftExcerpt!=null
-                ?StudyActivity.this.getString(R.string.study_nothing_has_been_saved_yet):StudyActivity.this.getString(R.string.study_cards_and_review_history_stay_on_this_device)),0);
+        extra=false;deckDock("decks");
+        if(draftExcerpt!=null)ui.add(body,ui.notice(getString(R.string.study_choose_a_deck_for_your_excerpt),getString(R.string.study_nothing_has_been_saved_yet)),0);
         scroll.scrollTo(0,0);
         run(StudyActivity.this.getString(R.string.study_ui_opening_your_decks),()->{
             List<StudyStore.Deck> decks=db.decks(System.currentTimeMillis());
             StudyReviewPosition position=reviewPosition.read();
             return ()->{
-                if(position!=null&&incomingFile==null&&draftExcerpt==null){
-                    for(StudyStore.Deck deck:decks){
-                        if(deck.id==position.deck&&deck.due>0){
-                            ui.add(operations,primary(StudyActivity.this.getString(R.string.study_resume_review, deck.name),()->review(deck,true)),8);
-                            break;
-                        }
-                    }
-                }
-                if(decks.isEmpty())ui.add(body,ui.notice(StudyActivity.this.getString(R.string.study_no_decks_yet),StudyActivity.this.getString(R.string.study_create_a_deck_to_write_your_first_card)),10);
+                int waiting=0;StudyStore.Deck ready=null;
                 for(StudyStore.Deck deck:decks){
-                    Button row=button(getResources().getQuantityString(R.plurals.study_cards_due, deck.count, deck.name, deck.count, deck.due),()->openDeck(deck,0));
-                    row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);row.setMinHeight(dp(64));ui.add(body,row,8);
+                    waiting+=deck.due;
+                    if(deck.due>0&&(ready==null||position!=null&&deck.id==position.deck))ready=deck;
+                }
+                if(decks.isEmpty())ui.add(body,ui.hero(R.drawable.ic_type_book,ui.title(getString(R.string.study_first),22),ui.text(getString(R.string.study_first_detail),15,theme.muted)),20);
+                else if(ready!=null&&incomingFile==null&&draftExcerpt==null){
+                    StudyStore.Deck next=ready;
+                    LinearLayout today=ui.row(IconShape.of(this,theme,R.drawable.ic_play,56),getString(R.string.study_due_total,waiting),next.name,null,()->{if(!busy)review(next,true);});
+                    today.setBackground(AppSheet.shape(IconShape.card(theme,IconShape.PINK),dp(28)));today.setMinimumHeight(dp(92));
+                    ((TextView)((LinearLayout)today.getChildAt(1)).getChildAt(0)).setTextSize(20);
+                    ui.add(body,today,0);
+                }
+                for(StudyStore.Deck deck:decks){
+                    ui.add(body,ui.row(IconShape.of(this,theme,R.drawable.ic_type_book,44),deck.name,getString(R.string.study_deck_line,deck.count),
+                            deck.due>0?getString(R.string.study_deck_due,deck.due):null,()->{if(!busy)openDeck(deck,0);}),6);
                 }
             };
         },issue->ui.add(body,button(StudyActivity.this.getString(R.string.study_retry_loading_decks),this::showDecks),10));
+    }
+    /** The four places of Study; the one that is open is filled. */
+    private void deckDock(String open){
+        List<ToolDock.Item> steps=new ArrayList<>();
+        steps.add(new ToolDock.Item(R.drawable.ic_type_book,getString(R.string.study_dock_decks),open.equals("decks"),()->{if(!busy)showDecks();}));
+        steps.add(new ToolDock.Item(R.drawable.ic_alarm,getString(R.string.study_dock_focus),open.equals("focus"),()->{if(!busy)showFocus();}));
+        steps.add(new ToolDock.Item(R.drawable.ic_storage_map,getString(R.string.study_dock_progress),open.equals("progress"),()->{if(!busy)showProgress();}));
+        if(open.equals("decks"))steps.add(step(R.drawable.ic_history,R.string.study_dock_restore,this::restoreOptions));
+        dock.show(open.equals("decks")?new ToolDock.Item(R.drawable.ic_new_folder,getString(R.string.study_dock_new),this::newDeck):null,steps);
+    }
+    private ToolDock.Item step(int icon,int label,Runnable action){return new ToolDock.Item(icon,getString(label),()->{if(!busy)action.run();});}
+    private void openExtra(int title){
+        stopReading();selected=null;reviewing=false;extra=true;cardQuery="";
+        name.setText(title);operations.removeAllViews();body.removeAllViews();scroll.scrollTo(0,0);
+    }
+    private void showProgress(){
+        openExtra(R.string.study_dock_progress);deckDock("progress");
+        run("",()->{
+            StudyExtras.Progress all=db.progress(System.currentTimeMillis());
+            return ()->{if(extra)ui.add(body,StudyExtras.progress(this,theme,all),0);};
+        });
+    }
+    private void showFocus(){
+        openExtra(R.string.study_dock_focus);
+        StudyExtras.Focus focus=new StudyExtras.Focus(this,theme,getSharedPreferences("ui",MODE_PRIVATE),this::showFocus);
+        ui.add(body,focus,0);deckDock("focus");
+        List<ToolDock.Item> steps=new ArrayList<>();
+        steps.add(new ToolDock.Item(R.drawable.ic_type_book,getString(R.string.study_dock_decks),this::showDecks));
+        steps.add(new ToolDock.Item(R.drawable.ic_alarm,getString(R.string.study_dock_focus),true,()->{}));
+        steps.add(new ToolDock.Item(R.drawable.ic_storage_map,getString(R.string.study_dock_progress),this::showProgress));
+        boolean running=focus.running();
+        dock.show(new ToolDock.Item(running?R.drawable.ic_stop:R.drawable.ic_play,getString(running?R.string.study_dock_stop:R.string.study_dock_start),focus::toggle),steps);
+    }
+    private void quiz(){
+        StudyStore.Deck deck=selected;
+        run("",()->{
+            List<StudyText.Card> cards=db.export(deck.id);
+            return ()->{
+                if(cards.size()<StudyExtras.QUIZ_CARDS){setStatus(getString(R.string.study_quiz_few));return;}
+                stopReading();reviewing=true;revealed=false;dueCard=null;operations.removeAllViews();body.removeAllViews();
+                name.setText(R.string.study_dock_quiz);dock.show(null,new ArrayList<>());
+                ui.add(body,new StudyExtras.Quiz(this,theme,cards,()->openDeck(deck,0)),0);scroll.scrollTo(0,0);
+            };
+        });
+    }
+    /** Lists copied from anywhere become cards without making a file first. */
+    private void pasteList(){
+        StudyStore.Deck deck=selected;
+        AppSheet sheet=new AppSheet(this,getString(R.string.study_dock_paste));
+        EditText text=input(getString(R.string.study_paste_hint),"",StudyText.MAX_BYTES/4,true);
+        text.setMinLines(6);text.setMaxLines(12);text.setGravity(Gravity.TOP|Gravity.START);text.setTextSize(16);
+        text.setBackground(AppSheet.shape(theme.card,dp(24)));text.setPadding(dp(18),dp(16),dp(18),dp(16));
+        sheet.content.addView(text,new LinearLayout.LayoutParams(-1,-2));
+        sheet.action(getString(R.string.study_paste_do),true,false,()->{
+            String lines=text.getText().toString();
+            run("",()->{
+                List<StudyText.Card> cards=StudyExtras.parse(lines);
+                int added=cards.isEmpty()?0:db.importCards(deck.id,cards,System.currentTimeMillis()).newCards;
+                WidgetToolsProvider.refreshStudy(getApplicationContext());
+                return ()->{pendingNotice=getString(cards.isEmpty()?R.string.study_paste_none:R.string.study_added,added);openDeck(deck,0);};
+            });
+        });
+        sheet.show();
     }
     private void openDeck(StudyStore.Deck deck,int start){
         stopReading();
@@ -185,16 +250,15 @@ public final class StudyActivity extends Activity {
         StudyCardFilter filter=StudyCardFilter.of(search);
         name.setText(deck.name);operations.removeAllViews();body.removeAllViews();renderIncoming();
         if(draftExcerpt!=null)op(StudyActivity.this.getString(R.string.study_make_card_from_excerpt),()->edit(null,draftExcerpt));
-        LinearLayout actions=ui.row();
-        ui.weight(actions,primary(StudyActivity.this.getString(R.string.study_review_due),this::review));
-        ui.weight(actions,button(StudyActivity.this.getString(R.string.study_add_card),()->edit(null)));ui.add(operations,actions,8);
-        LinearLayout fileActions=ui.row();
-        ui.weight(fileActions,button(StudyActivity.this.getString(R.string.study_import_cards),this::chooseImport));
-        ui.weight(fileActions,button(StudyActivity.this.getString(R.string.study_deck_files),this::deckFiles));ui.add(operations,fileActions,8);
-        LinearLayout searchActions=ui.row();
-        ui.weight(searchActions,button(filter.isEmpty()?StudyActivity.this.getString(R.string.study_find_cards):StudyActivity.this.getString(R.string.study_edit_card_search),this::findCards));
-        if(!filter.isEmpty())ui.weight(searchActions,button(StudyActivity.this.getString(R.string.study_clear_search),this::clearSearch));
-        ui.add(operations,searchActions,8);
+        extra=false;
+        List<ToolDock.Item> steps=new ArrayList<>();
+        steps.add(step(R.drawable.ic_rename,R.string.study_dock_add,()->edit(null)));
+        steps.add(step(R.drawable.ic_paste,R.string.study_dock_paste,this::pasteList));
+        steps.add(step(R.drawable.ic_help_center,R.string.study_dock_quiz,this::quiz));
+        steps.add(new ToolDock.Item(R.drawable.ic_search,getString(R.string.study_dock_find),!filter.isEmpty(),()->{if(!busy){if(cardQuery.isEmpty())findCards();else clearSearch();}}));
+        steps.add(step(R.drawable.ic_download,R.string.study_dock_import,this::chooseImport));
+        steps.add(step(R.drawable.ic_options,R.string.study_dock_deck,this::deckFiles));
+        dock.show(step(R.drawable.ic_play,R.string.study_dock_review,this::review),steps);
         if(!filter.isEmpty()){
             TextView active=ui.text(StudyActivity.this.getString(R.string.study_showing_cards_containing, search),14,theme.muted);
             active.setMaxLines(2);active.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -204,12 +268,11 @@ public final class StudyActivity extends Activity {
             List<StudyStore.Card> cards=db.cardsMatching(deck.id,start,filter);
             if(cards.isEmpty()&&start>0)return ()->openDeck(deck,Math.max(0,start-StudyStore.LIST_LIMIT));
             return ()->{
-                if(cards.isEmpty())ui.add(body,filter.isEmpty()?ui.notice(StudyActivity.this.getString(R.string.study_no_cards_yet_in_this_deck),StudyActivity.this.getString(R.string.study_add_a_card_or_import_an_existing_deck))
-                        :ui.notice(StudyActivity.this.getString(R.string.study_no_matching_cards),StudyActivity.this.getString(R.string.study_try_a_shorter_search_anything_checks_both_sides)),0);
+                if(cards.isEmpty())ui.add(body,ui.hero(filter.isEmpty()?R.drawable.ic_rename:R.drawable.ic_search,
+                        ui.title(getString(filter.isEmpty()?R.string.study_no_cards_yet_in_this_deck:R.string.study_no_matching_cards),20),ui.text("",14,theme.muted)),20);
                 for(int i=0;i<Math.min(cards.size(),StudyStore.LIST_LIMIT);i++){
                     StudyStore.Card card=cards.get(i);
-                    Button row=button(card.text.front,()->edit(card));row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-                    row.setMaxLines(3);row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    View row=ui.row(IconShape.of(this,theme,R.drawable.ic_type_text,44),card.text.front,card.text.back,null,()->edit(card));
                     row.setContentDescription(StudyActivity.this.getString(R.string.study_edit_card, card.text.front));
                     ui.add(body,row,6);
                 }
@@ -250,20 +313,43 @@ public final class StudyActivity extends Activity {
     }
     private void deckFiles(){
         AppSheet menu=new AppSheet(this,StudyActivity.this.getString(R.string.study_deck_files));
-        ui.add(menu.content,button(StudyActivity.this.getString(R.string.study_save_text_copy),()->{menu.dismiss();export();}),0);
-        ui.add(menu.content,button(StudyActivity.this.getString(R.string.study_back_up_deck),()->{menu.dismiss();backup();}),8);
+        StudyStore.Deck deck=selected;
+        ui.add(menu.content,ui.row(R.drawable.ic_rename,getString(R.string.study_rename_deck),null,()->{menu.dismiss();nameDeck(deck);}),0);
+        ui.add(menu.content,ui.row(R.drawable.ic_type_sheet,getString(R.string.study_save_text_copy),null,()->{menu.dismiss();export();}),6);
+        ui.add(menu.content,ui.row(R.drawable.ic_history,getString(R.string.study_back_up_deck),null,()->{menu.dismiss();backup();}),6);
+        ui.add(menu.content,ui.row(R.drawable.ic_delete,getString(R.string.study_delete_deck),null,()->{
+            menu.dismiss();
+            AppSheet sure=new AppSheet(this,getString(R.string.study_delete_deck)+"?");
+            sure.content.addView(sure.text(deck.name+"\n"+getString(R.string.study_delete_deck_note),15,theme.muted));
+            sure.action(getString(R.string.study_cancel),false,false,null);
+            sure.action(getString(R.string.menu_delete),true,true,()->run("",()->{
+                db.deleteDeck(deck.id);reviewPosition.clearIfDeck(deck.id);WidgetToolsProvider.refreshStudy(getApplicationContext());
+                return this::showDecks;
+            }));
+            sure.show();
+        }),6);
         menu.show();
     }
-    private void newDeck(){
+    /** A finished file is offered as a card at the top, where it can be opened or found. */
+    private void keep(StudyStore.Deck deck,String extension,java.util.concurrent.Callable<byte[]> make){
+        run(getString(R.string.pdf_saving),()->{
+            byte[] bytes=make.call();
+            java.io.File file=ToolOutput.save(this,deck.name,extension,output->output.write(bytes));
+            return ()->{operations.removeAllViews();ui.add(operations,ToolOutput.card(this,theme,file),0);scroll.scrollTo(0,0);TouchFeedback.play(dock,TouchFeedback.Cue.DONE);};
+        });
+    }
+    private void newDeck(){nameDeck(null);}
+    private void nameDeck(StudyStore.Deck renamed){
         if(busy)return;
-        EditText title=input(StudyActivity.this.getString(R.string.study_deck_name),"",72,false);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_new_deck)).setView(title)
-                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_create),null).create();
+        EditText title=input(StudyActivity.this.getString(R.string.study_deck_name),renamed==null?"":renamed.name,72,false);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(getString(renamed==null?R.string.study_new_deck:R.string.study_rename_deck)).setView(title)
+                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(getString(renamed==null?R.string.study_create:R.string.study_save),null).create();
         dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=title.getText().toString().trim();
             if(value.isEmpty()){title.setError(StudyActivity.this.getString(R.string.study_enter_a_deck_name));return;}
             v.setEnabled(false);
             run(StudyActivity.this.getString(R.string.study_ui_creating_the_deck),()->{
+                if(renamed!=null){db.renameDeck(renamed.id,value);return ()->{dialog.dismiss();openDeck(new StudyStore.Deck(renamed.id,value,renamed.count,renamed.due),0);};}
                 long id=db.createDeck(value);
                 return ()->{dialog.dismiss();openDeck(new StudyStore.Deck(id,value,0,0),0);};
             },issue->{v.setEnabled(true);title.setError(issue);});
@@ -281,7 +367,10 @@ public final class StudyActivity extends Activity {
         section.addView(front);section.addView(backText);
         ScrollView editScroll=new ScrollView(this);editScroll.addView(section);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(existing==null?StudyActivity.this.getString(R.string.study_add_card):StudyActivity.this.getString(R.string.study_edit_card_2)).setView(editScroll)
-                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_save),null).create();
+                .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_save),null)
+                .setNeutralButton(existing==null?null:getString(R.string.study_delete_card),existing==null?null:(d,w)->run("",()->{
+                    db.deleteCard(existing);WidgetToolsProvider.refreshStudy(getApplicationContext());return ()->openDeck(deck,page);
+                })).create();
         dialog.setOnShowListener(ignored->{
             if(dictateEditor!=null)dictateEditor.close();
             StudyVoiceEditor voice=StudyVoiceEditor.attachIfEnabled(this,dialog,section,front,backText,theme,
@@ -355,35 +444,44 @@ public final class StudyActivity extends Activity {
     private void reviewScreen(){
         stopReading();
         operations.removeAllViews();body.removeAllViews();
-        if(lastAnswer!=null)op(StudyActivity.this.getString(R.string.study_undo_last_answer),this::undoLastAnswer);
+        List<ToolDock.Item> steps=new ArrayList<>();
+        if(lastAnswer!=null)steps.add(step(R.drawable.ic_history,R.string.study_dock_undo,this::undoLastAnswer));
         if(dueCard==null){
-            ui.add(body,ui.notice(StudyActivity.this.getString(R.string.study_you_re_caught_up_for_now),StudyActivity.this.getString(R.string.study_there_are_no_cards_due_in_this_deck)),0);
-            ui.add(body,primary(StudyActivity.this.getString(R.string.study_back_to_cards),()->openDeck(selected,offset)),10);return;
+            dock.show(step(R.drawable.ic_type_book,R.string.study_back_to_cards,()->openDeck(selected,offset)),steps);
+            ui.add(body,ui.hero(R.drawable.ic_check,ui.title(getString(R.string.study_you_re_caught_up_for_now),22),ui.text("",14,theme.muted)),24);return;
         }
-        addFace(StudyActivity.this.getString(R.string.study_front),dueCard.text.front);
-        if(!revealed){addReadFace(StudyActivity.this.getString(R.string.study_read_front),dueCard.text.front);ui.add(body,primary(StudyActivity.this.getString(R.string.study_show_answer),this::revealAnswer),10);return;}
-        addFace(StudyActivity.this.getString(R.string.study_back),dueCard.text.back);
-        addReadFace(StudyActivity.this.getString(R.string.study_read_answer),dueCard.text.back);
+        String shown=revealed?dueCard.text.back:dueCard.text.front;
+        steps.add(step(R.drawable.ic_volume,R.string.study_dock_read,()->readSide(shown)));
+        dock.show(revealed?null:new ToolDock.Item(R.drawable.ic_swap,getString(R.string.study_show_answer),this::revealAnswer),steps);
+        LinearLayout face=ui.column();face.setGravity(Gravity.CENTER);face.setMinimumHeight(dp(300));ui.inset(face,24,28);
+        face.setBackground(AppSheet.shape(IconShape.card(theme,revealed?IconShape.TEAL:IconShape.BLUE),dp(36)));
+        if(revealed){
+            TextView asked=text(dueCard.text.front,15,theme.muted);asked.setGravity(Gravity.CENTER);ui.add(face,asked,0);
+        }
+        TextView content=ui.title(shown,shown.length()<60?30:20);content.setGravity(Gravity.CENTER);content.setTextIsSelectable(revealed);ui.add(face,content,8);
+        ui.add(body,face,6);
+        if(!revealed){face.setFocusable(true);face.setContentDescription(shown+". "+getString(R.string.study_show_answer));face.setOnClickListener(v->revealAnswer());IconShape.springy(face);return;}
+        if(android.animation.ValueAnimator.areAnimatorsEnabled()&&turned!=dueCard){
+            face.setCameraDistance(9000*getResources().getDisplayMetrics().density);face.setRotationY(-80);
+            face.animate().rotationY(0).setDuration(320).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+        }
+        turned=dueCard;
         StudySchedule.Choice[] grades=StudySchedule.Choice.values();
-        String[] labels={StudyActivity.this.getString(R.string.study_again),StudyActivity.this.getString(R.string.study_hard),StudyActivity.this.getString(R.string.study_good),StudyActivity.this.getString(R.string.study_easy)};
-        LinearLayout line=ui.row();ui.add(body,line,12);
+        int[] labels={R.string.study_again,R.string.study_hard,R.string.study_good,R.string.study_easy},tones={IconShape.RED,IconShape.AMBER,IconShape.GREEN,IconShape.BLUE};
+        LinearLayout line=ui.row();ui.add(body,line,14);
         for(int i=0;i<grades.length;i++){
             StudySchedule.Choice grade=grades[i];
-            if(i==2){line=ui.row();ui.add(body,line,8);}
             String interval=StudySchedule.after(dueCard.rung,grade,System.currentTimeMillis()).interval();
-            ui.weight(line,button(labels[i]+" · "+interval,()->grade(grade)));
+            Button answer=button(getString(labels[i])+"\n"+interval,()->grade(grade));
+            answer.setBackground(AppSheet.shape(IconShape.container(theme,tones[i]),dp(24)));
+            answer.setTextColor(IconShape.glyph(theme,tones[i]));answer.setMinHeight(dp(64));answer.setPadding(dp(2),dp(8),dp(2),dp(8));
+            ui.weight(line,answer);
         }
         scroll.scrollTo(0,0);
     }
-    private void addFace(String title,String value){
-        LinearLayout face=ui.notice(title,"");
-        TextView content=text(value,21,theme.ink);
-        content.setTextIsSelectable(true);ui.add(face,content,6);ui.add(body,face,10);
-    }
-    private void addReadFace(String label,String visibleFace){
-        readLabel=label;
-        readFace=button(label,()->{
-            if(busy||!reviewing)return;
+    private StudyStore.Card turned;
+    private void readSide(String visibleFace){
+            if(!reviewing)return;
             if(readAloud.active()){readAloud.stop();return;}
             StudyStore.Card expected=dueCard;
             boolean front=!revealed;
@@ -396,12 +494,8 @@ public final class StudyActivity extends Activity {
                                 readAloud.play(visibleFace,language);
                         },150);
                     }).setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).show();
-        });
-        ui.add(body,readFace,8);
     }
     private void speechStatus(StudyReadAloud.Status what){
-        if(readFace!=null)readFace.setText(what==StudyReadAloud.Status.STARTING||what==StudyReadAloud.Status.SPEAKING
-                ?StudyActivity.this.getString(R.string.study_stop_reading):readLabel);
         switch(what){
             case STARTING:setStatus(StudyActivity.this.getString(R.string.study_opening_an_offline_voice));break;
             case SPEAKING:setStatus(StudyActivity.this.getString(R.string.study_reading_this_side));break;
@@ -413,7 +507,7 @@ public final class StudyActivity extends Activity {
             default:if(reviewing&&!busy)setStatus("");break;
         }
     }
-    private void stopReading(){pauseReading();readFace=null;}
+    private void stopReading(){pauseReading();}
     private void pauseReading(){voiceEpoch++;if(readAloud!=null)readAloud.stop();}
     private void grade(StudySchedule.Choice choice){
         if(busy||!revealed||dueCard==null)return;
@@ -484,6 +578,7 @@ public final class StudyActivity extends Activity {
     private void export(){
         if(busy||selected==null)return;
         final long deck=selected.id;
+        if(ToolOutput.available(this)){keep(selected,".tsv",()->StudyText.exportTsv(db.export(deck)));return;}
         new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_save_card_text_copy))
                 .setMessage(StudyActivity.this.getString(R.string.study_saves_front_and_back_as_a_new_tsv))
                 .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_choose_location),(d,w)->run(StudyActivity.this.getString(R.string.study_ui_preparing_a_tsv_copy),()->{
@@ -494,6 +589,7 @@ public final class StudyActivity extends Activity {
     private void backup(){
         if(busy||selected==null)return;
         final long deck=selected.id;
+        if(ToolOutput.available(this)){keep(selected,".studybak",()->{byte[] bytes=StudyBackup.encode(db.backup(deck));StudyBackup.decode(bytes);return bytes;});return;}
         new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_back_up_this_deck))
                 .setMessage(StudyActivity.this.getString(R.string.study_the_new_studybak_file_keeps_your_cards_due))
                 .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null)
@@ -665,6 +761,7 @@ public final class StudyActivity extends Activity {
     }
     private void navigateBack(){
         if(busy)return;
+        if(extra){showDecks();return;}
         if(reviewing&&selected!=null){openDeck(selected,offset);return;}
         if(selected!=null){
             if(!cardQuery.isEmpty()){clearSearch();return;}

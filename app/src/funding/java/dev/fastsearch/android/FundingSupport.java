@@ -10,7 +10,6 @@ import android.graphics.drawable.PictureDrawable;
 import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -23,75 +22,65 @@ import java.io.IOException;
 final class FundingSupport {
     private static final String PATREON = "https://www.patreon.com/cw/Shamrat05/membership";
     private static final String SUPPORT = "https://callcraftstudio.com/anything/support/#usdt-tron";
+    private static final String HOME = "https://callcraftstudio.com/anything/";
+    private static final String SOURCE = "https://github.com/shamrat05/anything";
     private static final String ADDRESS = "TCURP3QhbasypbXJkb1ggTzQBYruYsuibv";
 
     static boolean available() { return true; }
 
     static void populate(Activity activity, AppSheet sheet, LinearLayout content) {
-        SupportReaderUi ui = new SupportReaderUi(sheet);
-        final int violet = SupportReaderUi.VIOLET;
-        final int teal = SupportReaderUi.TEAL;
-        ui.hero(content, R.drawable.ic_support_heart, violet, R.string.funding_surface_tag,
-                R.string.funding_surface_hero, R.string.funding_surface_copy);
-        LinearLayout monthly = ui.card(content, violet, false);
-        ui.section(monthly, R.string.funding_surface_patreon);
-        ui.text(monthly, activity.getString(R.string.funding_surface_patreon_copy), 14, sheet.theme.muted, false, 4);
-        button(sheet, ui, monthly, R.string.funding_surface_patreon_action, R.drawable.ic_support_patron,
-                violet, true, () -> open(activity, PATREON));
+        ToolScreenStyle style = new ToolScreenStyle(activity, sheet.theme);
+        SupportScene scene = new SupportScene(activity, sheet.theme);
+        content.addView(scene, new LinearLayout.LayoutParams(-1, -2));
+        TextView title = style.title(activity.getString(R.string.give_title), 28);
+        title.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
+        title.setGravity(Gravity.CENTER);
+        style.add(content, title, 4);
+        TextView words = style.text(activity.getString(R.string.give_words), 16, sheet.theme.muted);
+        words.setGravity(Gravity.CENTER);
+        style.inset(words, 20, 0);
+        style.add(content, words, 8);
 
-        LinearLayout single = ui.card(content, teal, false);
-        TextView network = ui.text(single, activity.getString(R.string.funding_surface_usdt_network),
-                12, ui.tone(teal), true, 1);
-        network.setLetterSpacing(0.07f);
-        ui.section(single, R.string.funding_surface_usdt);
-        ui.text(single, activity.getString(R.string.funding_surface_usdt_copy), 14, sheet.theme.muted, false, 4);
-        TextView address = ui.text(single, ADDRESS, 13, sheet.theme.ink, false, 10);
+        style.add(content, style.row(R.drawable.ic_support_heart, activity.getString(R.string.give_monthly), activity.getString(R.string.give_monthly_detail),
+                () -> { scene.celebrate(); open(activity, PATREON); }), 24);
+        LinearLayout once = style.column();
+        once.setVisibility(View.GONE);
+        style.add(content, style.row(R.drawable.ic_download, activity.getString(R.string.give_once), activity.getString(R.string.give_once_detail),
+                () -> once.setVisibility(once.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE)), 6);
+        once.setBackground(style.panel());
+        once.setGravity(Gravity.CENTER_HORIZONTAL);
+        style.inset(once, 18, 18);
+        style.add(content, once, 6);
+        ImageView qr = graphic(activity, "anything-usdt-tron-qr.svg", activity.getString(R.string.funding_support_ui_usdt_on_tron_trc20));
+        if (qr != null) {
+            qr.setPadding(sheet.dp(12), sheet.dp(12), sheet.dp(12), sheet.dp(12));
+            qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            qr.setBackground(AppSheet.shape(Color.WHITE, sheet.dp(24)));
+            once.addView(qr, new LinearLayout.LayoutParams(sheet.dp(184), sheet.dp(184)));
+        }
+        TextView address = style.text(ADDRESS, 13, sheet.theme.ink);
         address.setTypeface(android.graphics.Typeface.MONOSPACE);
         address.setTextDirection(View.TEXT_DIRECTION_LTR);
         address.setTextIsSelectable(true);
-        address.setPaddingRelative(sheet.dp(8), sheet.dp(8), sheet.dp(8), sheet.dp(8));
-        address.setBackground(ui.field(teal));
-        button(sheet, ui, single, R.string.funding_surface_address, R.drawable.ic_copy, teal, true, () -> {
+        address.setGravity(Gravity.CENTER);
+        style.add(once, address, 14);
+        style.add(once, style.button(activity.getString(R.string.give_copy), true, () -> {
             ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
             if (clipboard == null) return;
             clipboard.setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.funding_support_ui_usdt_on_tron_trc20), ADDRESS));
             Toast.makeText(activity, activity.getString(R.string.funding_support_usdt_address_copied), Toast.LENGTH_SHORT).show();
-        });
-        ImageView qr = graphic(activity, "anything-usdt-tron-qr.svg", "USDT receiving address QR for Tron (TRC20)");
-        if (qr != null) {
-            int side = Math.min(sheet.dp(176), activity.getResources().getDisplayMetrics().widthPixels - sheet.dp(78));
-            LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(side, side);
-            layout.gravity = Gravity.CENTER_HORIZONTAL;
-            layout.topMargin = sheet.dp(12);
-            qr.setPadding(sheet.dp(10), sheet.dp(10), sheet.dp(10), sheet.dp(10));
-            qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            qr.setBackground(AppSheet.shape(Color.WHITE, sheet.dp(14)));
-            single.addView(qr, layout);
-        }
-        button(sheet, ui, single, R.string.funding_surface_page, R.drawable.ic_browser_external,
-                teal, false, () -> open(activity, SUPPORT));
-    }
+        }), 14);
+        style.add(once, style.button(activity.getString(R.string.give_page), false, () -> open(activity, SUPPORT)), 8);
 
-    private static void button(AppSheet sheet, SupportReaderUi ui, LinearLayout content, int label, int icon,
-                               int color, boolean featured, Runnable action) {
-        Button button = new Button(content.getContext());
-        int ink = featured ? ui.tone(color) : sheet.theme.ink;
-        button.setAllCaps(false);
-        button.setText(label);
-        button.setTextColor(ink);
-        button.setTextSize(14);
-        button.setTypeface(content.getResources().getFont(R.font.inter_medium));
-        button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        button.setMinHeight(sheet.dp(48));
-        button.setPaddingRelative(sheet.dp(11), sheet.dp(7), sheet.dp(11), sheet.dp(7));
-        button.setCompoundDrawablesRelative(ui.icon(icon, ink, 19), null, null, null);
-        button.setCompoundDrawablePadding(sheet.dp(9));
-        button.setStateListAnimator(null);
-        button.setBackground(ui.action(color, featured));
-        button.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
-        size.topMargin = sheet.dp(9);
-        content.addView(button, size);
+        TextView free = style.title(activity.getString(R.string.give_free), 14);
+        free.setTextColor(sheet.theme.muted);
+        style.inset(free, 6, 4);
+        style.add(content, free, 18);
+        style.add(content, style.row(R.drawable.ic_share, activity.getString(R.string.give_tell), activity.getString(R.string.give_tell_detail), () -> {
+            Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, activity.getString(R.string.give_tell_text, HOME));
+            activity.startActivity(Intent.createChooser(share, null));
+        }), 4);
+        style.add(content, style.row(R.drawable.ic_bookmark, activity.getString(R.string.give_star), activity.getString(R.string.give_star_detail), () -> open(activity, SOURCE)), 6);
     }
 
     private static ImageView graphic(Activity activity, String asset, String description) {

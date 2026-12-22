@@ -28,7 +28,7 @@ final class FileRename {
         numbers.addView(start,new LinearLayout.LayoutParams(0,sheet.dp(48),1));numbers.addView(digits,new LinearLayout.LayoutParams(0,sheet.dp(48),1));sheet.content.addView(numbers);
         CheckBox extension=new CheckBox(activity);extension.setText(R.string.ui_keep_extension);extension.setChecked(true);extension.setTextColor(sheet.theme.ink);extension.setTypeface(activity.getResources().getFont(R.font.inter));sheet.content.addView(extension);
         TextView preview=sheet.text("",13,sheet.theme.ink);preview.setPadding(0,sheet.dp(12),0,0);sheet.content.addView(preview);
-        ProgressBar preparing=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);preparing.setIndeterminate(true);preparing.setContentDescription(activity.getString(R.string.file_rename_preparing_rename));sheet.content.addView(preparing,new LinearLayout.LayoutParams(-1,sheet.dp(2)));
+        ProgressBar preparing=WaveBar.create(activity);preparing.setIndeterminate(true);preparing.setContentDescription(activity.getString(R.string.file_rename_preparing_rename));sheet.content.addView(preparing,new LinearLayout.LayoutParams(-1,sheet.dp(2)));
         sheet.action(activity.getString(R.string.file_rename_cancel),false,false,null);Button apply=sheet.action(activity.getString(R.string.file_rename_rename),true,false,null);
         final java.util.concurrent.atomic.AtomicReference<Map<String,String>> planned=new java.util.concurrent.atomic.AtomicReference<>(Collections.emptyMap());
         Runnable update=()->{

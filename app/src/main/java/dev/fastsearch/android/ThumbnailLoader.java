@@ -74,6 +74,13 @@ final class ThumbnailLoader implements AutoCloseable {
         if(Long.valueOf(placeholder).equals(view.getTag(R.id.thumbnail_placeholder)))return;
         view.setTag(R.id.thumbnail_placeholder,placeholder);
         view.setImageTintList(null);
+        if(category!=2&&category!=0){
+            // A file without a picture of its own gets the shape and colour of its type.
+            view.clearColorFilter();
+            view.setImageDrawable(IconShape.of(view.getContext(),UiTheme.resolve(view.getContext()),resource,Math.min(edge*.8f,iconEdge*1.35f)/density));
+            view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            return;
+        }
         Drawable icon=context.getDrawable(resource).mutate();
         android.graphics.drawable.LayerDrawable sized=new android.graphics.drawable.LayerDrawable(new Drawable[]{icon});
         sized.setLayerSize(0,iconEdge,iconEdge);

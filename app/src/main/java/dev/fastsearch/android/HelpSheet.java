@@ -124,8 +124,9 @@ final class HelpSheet {
         int[] icons = {R.drawable.ic_support_heart, R.drawable.ic_support_guide};
         for (int i = 0; i < hubs.length; i++) {
             final boolean development = i == 0;
-            Button button = hubs[i] = button(activity.getString(titles[i]), icons[i], false);
+            Button button = hubs[i] = button(activity.getString(titles[i]), 0, false);
             button.setOnClickListener(v -> {if(development!=developmentPage){rememberPage();selectHub(development);}});
+            button.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, -2, 1);
             size.setMargins(sheet.dp(4), sheet.dp(4), sheet.dp(4), sheet.dp(4));
             bar.addView(button, size);
@@ -249,11 +250,14 @@ final class HelpSheet {
         card.setPadding(sheet.dp(5), sheet.dp(2), sheet.dp(5), sheet.dp(2));
         Button disclosure = button(label, icon, false);
         disclosure.setBackground(actionBackground(Color.TRANSPARENT));
-        disclosure.setCompoundDrawablesRelative(compactIcon(icon), null, chevron(false), null);
-        disclosure.setCompoundDrawableTintList(ColorStateList.valueOf(ui.tone(color)));
+        Drawable mark = IconShape.of(activity, sheet.theme, icon, 38);
+        mark.setBounds(0, 0, sheet.dp(38), sheet.dp(38));
+        disclosure.setMinHeight(sheet.dp(60));
+        disclosure.setCompoundDrawablePadding(sheet.dp(14));
+        disclosure.setCompoundDrawablesRelative(mark, null, chevron(false), null);
         card.addView(disclosure, new LinearLayout.LayoutParams(-1, -2));
         TextView text = sheet.text(answer, 14, sheet.theme.muted);
-        text.setPadding(sheet.dp(10), sheet.dp(4), sheet.dp(10), sheet.dp(12));
+        text.setPaddingRelative(sheet.dp(62), sheet.dp(0), sheet.dp(12), sheet.dp(14));
         card.addView(text, new LinearLayout.LayoutParams(-1, -2));
         text.setVisibility(View.GONE);
         disclosure.setContentDescription(HelpSheet.this.activity.getString(R.string.help_sheet_collapsed, label));
@@ -262,7 +266,7 @@ final class HelpSheet {
             text.setVisibility(expand ? View.VISIBLE : View.GONE);
             disclosure.setSelected(expand);
             disclosure.setContentDescription(label + (expand ? " Expanded" : " Collapsed"));
-            disclosure.setCompoundDrawablesRelative(compactIcon(icon), null, chevron(expand), null);
+            disclosure.setCompoundDrawablesRelative(mark, null, chevron(expand), null);
         });
     }
 
@@ -345,7 +349,7 @@ final class HelpSheet {
 
     private RippleDrawable actionBackground(int fill) {
         return new RippleDrawable(ColorStateList.valueOf(sheet.theme.line),
-                AppSheet.shape(fill, sheet.dp(10)), AppSheet.shape(Color.WHITE, sheet.dp(10)));
+                AppSheet.shape(fill, sheet.dp(24)), AppSheet.shape(Color.WHITE, sheet.dp(24)));
     }
 
     private Button button(String label, int icon, boolean primary) {
@@ -361,7 +365,7 @@ final class HelpSheet {
         button.setBackground(ui.action(SupportReaderUi.VIOLET, primary));
         int ink = primary ? ui.tone(SupportReaderUi.VIOLET) : sheet.theme.ink;
         button.setTextColor(ink);
-        button.setCompoundDrawablesRelative(compactIcon(icon), null, null, null);
+        if (icon != 0) button.setCompoundDrawablesRelative(compactIcon(icon), null, null, null);
         button.setCompoundDrawableTintList(ColorStateList.valueOf(ink));
         button.setCompoundDrawablePadding(sheet.dp(8));
         return button;

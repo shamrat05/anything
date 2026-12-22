@@ -45,7 +45,16 @@ final class PathTrail extends HorizontalScrollView {
             steps.addView(divider, new LinearLayout.LayoutParams(-2, -1));
             add(names[i], at.toString(), i == names.length - 1);
         }
-        post(() -> fullScroll(getLayoutDirection() == LAYOUT_DIRECTION_RTL ? FOCUS_LEFT : FOCUS_RIGHT));
+        post(this::showLast);
+    }
+
+    private void showLast() {
+        int end = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 0 : Math.max(0, steps.getWidth() - getWidth());
+        scrollTo(end, 0);
+    }
+    @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        post(this::showLast);
     }
 
     private void add(String label, String path, boolean last) {

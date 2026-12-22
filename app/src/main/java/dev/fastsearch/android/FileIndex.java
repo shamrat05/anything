@@ -377,7 +377,8 @@ public final class FileIndex {
             File[] children=directory.listFiles();
             if(children==null){
                 if(directory.getPath().equals(path))throw new IOException("Could not read this folder.");
-                unreadable++;continue;
+                if(!closedByAndroid(directory))unreadable++;
+                continue;
             }
             for(File child:children){
                 cancellation.throwIfCanceled();
@@ -391,6 +392,12 @@ public final class FileIndex {
         return unreadable;
     }
 
+    /** Since Android 11 no app may look into these, whatever it is allowed; only root can. */
+    static boolean closedByAndroid(File directory){
+        File parent=directory.getParentFile();
+        return android.os.Build.VERSION.SDK_INT>=30&&parent!=null&&parent.getName().equals("Android")
+                &&(directory.getName().equals("data")||directory.getName().equals("obb"));
+    }
     private void readRootFolder(String path,android.os.CancellationSignal cancellation,
                                java.util.function.Consumer<FileEntry> sink,IndexRootScanner.LiveChanges identity)throws IOException{
         IndexRootScanner scanner=new IndexRootScanner(context.getCacheDir(),

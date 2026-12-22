@@ -285,7 +285,7 @@ final class FolderPathDialog {
             dialog.setCanceledOnTouchOutside(true);
             Window window = dialog.getWindow();
             window.setBackgroundDrawableResource(android.R.color.transparent);
-            window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            window.setGravity(Gravity.CENTER);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setDimAmount(.35f);
         } else {

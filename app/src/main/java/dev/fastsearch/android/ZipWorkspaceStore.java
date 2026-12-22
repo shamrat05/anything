@@ -256,6 +256,16 @@ final class ZipWorkspaceStore {
         } finally { clean(backupStage); clean(candidate); }
     }
 
+    /** Removes one private copy with its backups; the ZIP it came from is somewhere else. */
+    void delete(String id) throws IOException {
+        synchronized (OWNER_LOCK) {
+            Path folder = project(id);
+            try (DirectoryStream<Path> files = Files.newDirectoryStream(folder)) { for (Path file : files) Files.delete(file); }
+            Files.delete(folder);
+            barrier.sync(root);
+        }
+    }
+
     private List<Project> projectsLocked() throws IOException {
         ready();
         List<Project> sorted = new ArrayList<>();

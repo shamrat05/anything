@@ -255,6 +255,8 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
                 try { value=docked&&format==FileViewerActivity.QuickKind.IMAGE?InlineFileFacts.moving(app,entry,root):null;
                     if(value==null)value=FileViewerActivity.readInline(app,entry,root,format); }
                 catch(Exception|OutOfMemoryError|StackOverflowError unavailable) { /* Show a clean fallback. */ }
+                if(value==null&&!closed)try{value=FileViewerActivity.readDetected(app,entry,root,format);}
+                catch(Exception|OutOfMemoryError|StackOverflowError unavailable){/* Same fallback. */}
                 Object result=value;
                 if(closed||Thread.currentThread().isInterrupted()||!main.post(()->showResult(result)))discard(result);
             });
@@ -333,6 +335,19 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         ((FrameLayout.LayoutParams)status.getLayoutParams()).topMargin=dp(100);
         try{
             task=worker.submit(()->{
+                Object found=null;
+                try{found=FileViewerActivity.readDetected(app,entry,root,format);}
+                catch(Exception|OutOfMemoryError|StackOverflowError unavailable){/* The facts below still help. */}
+                if(found!=null){
+                    Object result=found;
+                    if(closed||!main.post(()->{
+                        if(poster!=null)poster.setVisibility(GONE);
+                        ((FrameLayout.LayoutParams)status.getLayoutParams()).topMargin=0;
+                        if(result instanceof String){status.setGravity(Gravity.TOP|Gravity.START);status.setTextIsSelectable(true);}
+                        showResult(result);
+                    }))discard(result);
+                    return;
+                }
                 String text=null;
                 try{text=InlineFileFacts.describe(app,entry,root);}
                 catch(Exception|OutOfMemoryError unavailable){/* Message below. */}

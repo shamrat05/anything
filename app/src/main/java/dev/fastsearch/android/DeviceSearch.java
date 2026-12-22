@@ -192,6 +192,9 @@ public final class DeviceSearch {
         return Collections.unmodifiableList(results);
     }
 
+    /** Read once in the background after the start, so the Apps page is there when it is opened. */
+    void warmApps() { apps(new CancellationSignal()); }
+
     /** Refresh and package-change handlers can discard the bounded app metadata snapshot. */
     public void invalidateApps() { appCache = null; }
 
@@ -222,16 +225,25 @@ public final class DeviceSearch {
             PackageManager manager = app.getPackageManager();
             List<ApplicationInfo> installed = manager.getInstalledApplications(0);
             List<AppEntry> entries = new ArrayList<>();
+            android.content.SharedPreferences names = app.getSharedPreferences("app-names", Context.MODE_PRIVATE);
+            java.util.Map<String, ?> known = names.getAll();
+            android.content.SharedPreferences.Editor learned = names.edit();
+            String language = Locale.getDefault().toLanguageTag();
+            if (!language.equals(known.get("language"))) { known = Collections.emptyMap(); learned.clear().putString("language", language); }
             for (ApplicationInfo info : installed) {
                 checkCanceled(signal);
                 if (info.packageName == null || info.packageName.isEmpty()) continue;
-                CharSequence label = manager.getApplicationLabel(info);
+                Object kept = known.get(info.packageName);
+                String version = info.sourceDir + "\n";
+                CharSequence label = kept instanceof String && ((String) kept).startsWith(version) ? ((String) kept).substring(version.length()) : null;
+                if (label == null) { label = manager.getApplicationLabel(info); learned.putString(info.packageName, version + label); }
                 entries.add(new AppEntry(info.packageName,
                         bounded(label == null ? info.packageName : label.toString(), 256)));
             }
             entries.sort(Comparator.comparing((AppEntry x) -> x.label, String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(x -> x.packageName));
             checkCanceled(signal);
+            learned.apply();
             AppCache fresh = new AppCache(Collections.unmodifiableList(entries), SystemClock.elapsedRealtime());
             appCache = fresh;
             return fresh.entries;

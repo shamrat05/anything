@@ -19,7 +19,6 @@ import android.text.SpannableStringBuilder;
 import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -36,14 +35,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class PdfToWordActivity extends Activity {
-    private static final int OPEN=61,SAVE=62,PICK_PDF=63;
+    private static final int OPEN=61,SAVE=62,PICK_PDF=63,PICK_PHOTOS=64;
+    private static final int MOST_PICTURES=100;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private PdfTextClient client;
     private final Handler main=new Handler(Looper.getMainLooper());
     private OcrCancellation recognition;
     private Runnable ocrTimeout;
     private boolean timedOut,ocrDraft;
-    private Button ocrAction,ocrCancel,openCopy;
     private VerifiedCopy verified;
     private PdfTextDocx.Draft lastSavedDraft,writingDraft;
     private boolean[] lastSavedHeadings,writingHeadings;
@@ -51,14 +50,14 @@ public final class PdfToWordActivity extends Activity {
     private android.window.OnBackInvokedCallback backCallback;
     private UiTheme theme;
     private ToolScreenStyle ui;
-    private LinearLayout feedback,previewPanel,empty,reviewControls,reviewActions;
+    private LinearLayout feedback,previewPanel,empty,reviewControls;
     private ProgressBar loading;
     private TextView emptyTitle,emptyText;
     private TextView status,pageLabel,preview;
-    private Button study,edit;
-    private Button select,rangeButton,save,previous,next;
+    private android.widget.ImageButton previous,next;
+    private ToolDock dock;
+    private LinearLayout results;
     private ScrollView scroll;
-    private CheckBox heading;
     private PdfTextDocx.Draft draft,originalDraft;
     private boolean[] headings;
     private byte[] pending;
@@ -94,60 +93,69 @@ public final class PdfToWordActivity extends Activity {
                     window.getSystemWindowInsetRight(),window.getSystemWindowInsetBottom());
             return window.consumeSystemWindowInsets();
         });
-        LinearLayout header=ui.header(root,ui.back(this::closeTool),ui.title("PDF to Word",20));
-        android.widget.ImageButton info=new android.widget.ImageButton(this);
-        info.setImageResource(R.drawable.ic_more);info.setImageTintList(android.content.res.ColorStateList.valueOf(theme.glyphInk()));
-        info.setContentDescription(PdfToWordActivity.this.getString(R.string.pdf_to_word_pdf_options));
-        android.util.TypedValue ripple=new android.util.TypedValue();
-        if(getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,ripple,true))
-            info.setBackgroundResource(ripple.resourceId);
-        info.setOnClickListener(v->conversionInfo());
-        header.addView(info,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        LinearLayout header=ui.header(root,ui.back(this::closeTool),ui.title("PDF",20));
+        header.addView(ui.icon(R.drawable.ic_more,getString(R.string.pdf_to_word_pdf_options),this::conversionInfo),new LinearLayout.LayoutParams(dp(48),dp(48)));
         scroll=new ScrollView(this);scroll.setFillViewport(true);
         LinearLayout content=column();ui.inset(content,16,12);scroll.addView(content);
-        empty=column();empty.setBackground(ui.panel());ui.inset(empty,16,14);
-        emptyTitle=ui.title("",18);emptyText=ui.text("",14,theme.muted);
-        ui.add(empty,emptyTitle,0);ui.add(empty,emptyText,6);ui.add(content,empty,0);
+        emptyTitle=ui.title("",20);emptyText=ui.text("",14,theme.muted);
+        empty=ui.hero(R.drawable.ic_type_word,emptyTitle,emptyText);ui.add(content,empty,0);
+        recent=column();ui.add(content,recent,0);
         reviewControls=column();
         previewFile=ui.text("",13,theme.muted);previewFile.setMaxLines(2);
         previewFile.setEllipsize(android.text.TextUtils.TruncateAt.END);ui.add(reviewControls,previewFile,0);
         LinearLayout nav=ui.row();
-        previous=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_previous),()->{if(page>0){page--;showPage(true);}});
-        next=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_next),()->{if(draft!=null&&page+1<draft.pages.size()){page++;showPage(true);}});
+        previous=ui.icon(R.drawable.ic_back,getString(R.string.pdf_to_word_previous),()->{if(page>0){page--;showPage(true);}});
+        next=ui.icon(R.drawable.ic_chevron_right,getString(R.string.pdf_to_word_next),()->{if(draft!=null&&page+1<draft.pages.size()){page++;showPage(true);}});
         pageLabel=ui.title("",14);pageLabel.setGravity(android.view.Gravity.CENTER);
-        ui.weight(nav,previous);ui.weight(nav,pageLabel);ui.weight(nav,next);ui.add(reviewControls,nav,8);
-        heading=new CheckBox(this);heading.setText(R.string.ui_use_this_page_s_first_line_as_a_heading);heading.setTextColor(theme.ink);
-        heading.setMinHeight(dp(48));
-        heading.setOnClickListener(v->{if(draft!=null){headings[page]=heading.isChecked();showPage(false);}});
-        ui.add(reviewControls,heading,6);ui.add(content,reviewControls,0);
+        nav.addView(previous,new LinearLayout.LayoutParams(dp(48),dp(48)));nav.addView(pageLabel,new LinearLayout.LayoutParams(0,-2,1));
+        nav.addView(next,new LinearLayout.LayoutParams(dp(48),dp(48)));ui.add(reviewControls,nav,0);
+        ui.add(content,reviewControls,0);
+        results=column();ui.add(content,results,0);
         previewPanel=column();previewPanel.setBackground(ui.panel());ui.inset(previewPanel,14,12);
         preview=ui.text("",16,theme.ink);preview.setTextIsSelectable(true);
         preview.setLineSpacing(dp(3),1.05f);
         ui.add(previewPanel,preview,0);ui.add(content,previewPanel,8);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        ui.divider(root);
-        LinearLayout footer=column();footer.setBackgroundColor(theme.chrome);ui.inset(footer,16,8);
-        feedback=ui.row();loading=ui.spinner();
+        feedback=ui.row();ui.inset(feedback,20,6);loading=ui.spinner();
         LinearLayout.LayoutParams indicator=new LinearLayout.LayoutParams(dp(20),dp(20));indicator.setMarginEnd(dp(10));feedback.addView(loading,indicator);
         status=ui.text("",13,theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        feedback.addView(status,new LinearLayout.LayoutParams(0,-2,1));ui.add(footer,feedback,0);
-        reviewActions=getResources().getConfiguration().fontScale>=1.3f?column():ui.row();
-        study=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_use_page_text_for_a_study_card),this::draftStudy);
-        edit=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_edit_page_text),this::editPage);
-        addPair(reviewActions,edit,study);ui.add(footer,reviewActions,8);
-        LinearLayout sourceActions=getResources().getConfiguration().fontScale>=1.3f?column():ui.row();
-        select=ui.button(PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_local_pdf),true,()->replaceSource(this::browsePdf));
-        rangeButton=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_page_range),this::chooseRange);
-        addPair(sourceActions,select,rangeButton);ui.add(footer,sourceActions,8);
-        ocrAction=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_recognize_scanned_text),()->chooseRange(true));ui.add(footer,ocrAction,8);
-        ocrCancel=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_cancel_text_recognition),()->cancelOcr(false));ui.add(footer,ocrCancel,8);
-        save=ui.button(PdfToWordActivity.this.getString(R.string.pdf_to_word_save_new_word_copy),true,this::save);ui.add(footer,save,8);
-        openCopy=button(PdfToWordActivity.this.getString(R.string.pdf_to_word_preview_saved_word_copy),this::openVerifiedCopy);ui.add(footer,openCopy,8);root.addView(footer);
+        feedback.addView(status,new LinearLayout.LayoutParams(0,-2,1));root.addView(feedback);
+        dock=new ToolDock(this,theme);root.addView(dock,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
         working(false,"");
         showPage(true);
         ToolContextFile incoming=ToolContextFile.take(getIntent());
         if(incoming!=null&&available())offerIncoming(incoming);
+        else if(available())findRecent();
+    }
+    private LinearLayout recent;
+    /** The PDFs saved last are usually the ones to convert, so they are one tap away. */
+    private void findRecent(){
+        worker.execute(()->{
+            List<String[]> found=new ArrayList<>();
+            String[] fields={android.provider.MediaStore.Files.FileColumns.DATA,android.provider.MediaStore.Files.FileColumns.SIZE};
+            try(android.database.Cursor files=getContentResolver().query(android.provider.MediaStore.Files.getContentUri("external"),fields,
+                    "mime_type=?",new String[]{"application/pdf"},"date_modified DESC")){
+                while(files!=null&&found.size()<8&&files.moveToNext()){
+                    java.io.File file=new java.io.File(files.getString(0));
+                    if(file.canRead()&&file.length()>0)found.add(new String[]{file.getPath(),
+                            MainActivity.size(file.length())+" · "+MainActivity.ago(this,file.lastModified())});
+                }
+            }catch(RuntimeException unavailable){return;}
+            runOnUiThread(()->{
+                if(closed||found.isEmpty())return;
+                TextView label=ui.title(getString(R.string.pdf_recent),14);label.setTextColor(theme.muted);ui.inset(label,6,6);ui.add(recent,label,0);
+                for(String[] file:found)ui.add(recent,ui.row(R.drawable.ic_type_pdf,new java.io.File(file[0]).getName(),file[1],()->{if(!busy)openRecent(file[0]);}),6);
+            });
+        });
+    }
+    private void openRecent(String path){
+        try{
+            Intent file=fromFile(this,path,RootFileProvider.identity(android.system.Os.stat(path)));
+            ToolContextFile chosen=ToolContextFile.take(file);
+            if(chosen!=null){offerIncoming(chosen);return;}
+        }catch(android.system.ErrnoException moved){/* The message below covers a file that is gone. */}
+        working(false,getString(R.string.pdf_to_word_ui_this_pdf_can_t_be_opened_here_choose));
     }
 
     private void offerIncoming(ToolContextFile incoming){
@@ -158,7 +166,7 @@ public final class PdfToWordActivity extends Activity {
                 runOnUiThread(()->{
                     if(closed)return;
                     startFolder=new java.io.File(file.path).getParent();
-                    inspectSource(file::open,file.name,false);
+                    inspectSource(file::open,file.name,true);
                 });
             }catch(Exception rejected){
                 String message=error(rejected,PdfToWordActivity.this.getString(R.string.pdf_to_word_ui_this_pdf_can_t_be_opened_here_choose));
@@ -167,10 +175,6 @@ public final class PdfToWordActivity extends Activity {
         });
     }
 
-    private void addPair(LinearLayout row,View first,View second){
-        if(row.getOrientation()==LinearLayout.VERTICAL){ui.add(row,first,0);ui.add(row,second,6);}
-        else{ui.weight(row,first);ui.weight(row,second);}
-    }
     private void conversionInfo(){
         AppSheet sheet=new AppSheet(this,PdfToWordActivity.this.getString(R.string.pdf_to_word_pdf_options));
         if(!busy&&available())ui.add(sheet.content,button(PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_from_android_files),()->{
@@ -188,7 +192,7 @@ public final class PdfToWordActivity extends Activity {
         if(busy||!available())return;
         working(true,PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_a_pdf_in_anything));
         try{startActivityForResult(ToolInputPicker.pick(this,ToolInputPicker.Profile.PDF,1,startFolder,
-                PdfWordFiles.picker(this,false)!=null),PICK_PDF);}
+                !ToolOutput.available(this)&&PdfWordFiles.picker(this,false)!=null),PICK_PDF);}
         catch(RuntimeException failed){working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_couldn_t_open_anything_s_file_picker_try));}
     }
     private void open(int request){
@@ -214,6 +218,15 @@ public final class PdfToWordActivity extends Activity {
             }catch(IOException badSelection){working(false,PdfToWordActivity.this.getString(R.string.pdf_to_word_that_selection_could_not_be_verified_choose_the));}
             return;
         }
+        if(request==PICK_PHOTOS){
+            if(outcome!=RESULT_OK||result==null)return;
+            try{
+                List<ToolInputPicker.Selection> photos=ToolInputPicker.readResult(result,ToolInputPicker.Profile.SCAN_IMAGES,
+                        ToolInputPicker.maxSelection(ToolInputPicker.Profile.SCAN_IMAGES));
+                if(!photos.isEmpty())photosToPdf(photos);
+            }catch(IOException badSelection){working(false,getString(R.string.pdf_save_failed));}
+            return;
+        }
         if(request!=OPEN&&request!=SAVE)return;
         Uri selected=result==null?null:result.getData();
         if(outcome!=RESULT_OK||selected==null){
@@ -236,6 +249,7 @@ public final class PdfToWordActivity extends Activity {
                     if(closed)return;
                     if(output!=null){verified=output;lastSavedDraft=transfer;lastSavedHeadings=choices;}
                     working(false,feedback);
+                    if(output!=null)ui.add(results,ui.row(R.drawable.ic_check,output.name,null,this::openVerifiedCopy),6);
                 });
             });
         }
@@ -256,9 +270,13 @@ public final class PdfToWordActivity extends Activity {
                         if(closed)return;
                         if(problem!=null){working(false,problem);return;}
                         source=selected;sourceName=label;sourceIdentity=identity;sourcePages=total;
-                        range=null;draft=null;originalDraft=null;headings=null;ocrDraft=false;verified=null;lastSavedDraft=null;lastSavedHeadings=null;showPage(true);
+                        results.removeAllViews();range=null;draft=null;originalDraft=null;headings=null;ocrDraft=false;verified=null;lastSavedDraft=null;lastSavedHeadings=null;showPage(true);
                         working(false,getResources().getQuantityString(R.plurals.pdf_to_word_pdf_has_choose_the_pages_to_convert, total, total));
-                        if(showRange&&PdfNativeText.available())chooseRange();
+                        if(!showRange||!PdfNativeText.available())return;
+                        // Asking for pages is only worth a step when the document is too long to take whole.
+                        if(total>PdfSelectableText.MAX_PAGES){chooseRange();return;}
+                        try{extract(PdfWordRange.parse(total==1?"1":"1-"+total,total));}
+                        catch(IOException impossible){chooseRange();}
                     });
                 });
             }catch(Exception failure){
@@ -490,6 +508,108 @@ public final class PdfToWordActivity extends Activity {
             }catch(IOException limit){input.setError(FailureText.display(PdfToWordActivity.this, limit.getMessage()));}
         });
     }
+    private ToolDock.Item step(int icon,int label,Runnable action){
+        return new ToolDock.Item(icon,getString(label),()->{if(!busy)action.run();});
+    }
+    private String title(){return sourceName==null?"PDF":ToolOutput.base(sourceName);}
+    private void addResult(java.io.File file){ui.add(results,ToolOutput.card(this,theme,file),6);scroll.post(()->scroll.smoothScrollTo(0,0));}
+    private interface Output {java.io.File make()throws Exception;}
+    /** Everything that ends in a new file: busy while it is made, then a card that opens it. */
+    private void produce(Output output,Runnable after){
+        if(!ToolOutput.available(this)){working(false,getString(R.string.pdf_needs_access));return;}
+        working(true,getString(R.string.pdf_saving));
+        worker.execute(()->{
+            java.io.File made=null;String problem=null;
+            try{made=output.make();}
+            catch(Exception | OutOfMemoryError failure){problem=failure instanceof Exception?error((Exception)failure,getString(R.string.pdf_save_failed)):getString(R.string.pdf_save_failed);}
+            java.io.File file=made;String notice=problem;
+            runOnUiThread(()->{
+                if(closed)return;
+                working(false,notice==null?"":notice);
+                if(file==null)return;
+                if(after!=null)after.run();
+                TouchFeedback.play(dock,TouchFeedback.Cue.DONE);addResult(file);
+            });
+        });
+    }
+    private void saveText(){
+        PdfTextDocx.Draft words=draft;
+        produce(()->ToolOutput.save(this,title(),".txt",output->{
+            for(int at=0;at<words.pages.size();at++){
+                if(at>0)output.write("\n\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                output.write(PdfTextDocx.pageText(words,at).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }),null);
+    }
+    /** The chosen pages as pictures, sharp enough to read when zoomed. */
+    private void savePictures(){
+        PdfInput from=source;String identity=sourceIdentity;
+        int first=range==null?1:range.first,last=Math.min(range==null?sourcePages:range.last,first+MOST_PICTURES-1);
+        produce(()->{
+            try(ParcelFileDescriptor input=from.open()){
+                verifySource(input,identity);
+                java.io.File folder=null;
+                try(android.graphics.pdf.PdfRenderer pages=new android.graphics.pdf.PdfRenderer(input)){
+                    folder=ToolOutput.newFolder(title());
+                    for(int at=first;at<=last;at++){
+                        if(closed)throw new IOException("Stopped");
+                        try(android.graphics.pdf.PdfRenderer.Page page=pages.openPage(at-1)){
+                            float scale=Math.min(3f,2000f/Math.max(1,Math.max(page.getWidth(),page.getHeight())));
+                            android.graphics.Bitmap picture=android.graphics.Bitmap.createBitmap(Math.max(1,Math.round(page.getWidth()*scale)),
+                                    Math.max(1,Math.round(page.getHeight()*scale)),android.graphics.Bitmap.Config.ARGB_8888);
+                            picture.eraseColor(android.graphics.Color.WHITE);
+                            page.render(picture,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
+                            java.io.File file=new java.io.File(folder,String.format(java.util.Locale.ROOT,"page-%03d.png",at));
+                            try(java.io.OutputStream output=java.nio.file.Files.newOutputStream(file.toPath())){
+                                if(!picture.compress(android.graphics.Bitmap.CompressFormat.PNG,100,output))throw new IOException(getString(R.string.pdf_save_failed));
+                            }finally{picture.recycle();}
+                            android.media.MediaScannerConnection.scanFile(getApplicationContext(),new String[]{file.getPath()},null,null);
+                        }
+                    }
+                }
+                return folder;
+            }
+        },null);
+    }
+    private void pickPhotos(){
+        try{startActivityForResult(ToolInputPicker.pick(this,ToolInputPicker.Profile.SCAN_IMAGES,ToolInputPicker.maxSelection(ToolInputPicker.Profile.SCAN_IMAGES),startFolder),PICK_PHOTOS);}
+        catch(RuntimeException failed){working(false,getString(R.string.pdf_to_word_couldn_t_open_anything_s_file_picker_try));}
+    }
+    private static android.graphics.Bitmap photo(String path)throws IOException{
+        if(android.os.Build.VERSION.SDK_INT>=28)return android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(new java.io.File(path)),(decoder,info,source)->{
+            decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+            int side=Math.max(info.getSize().getWidth(),info.getSize().getHeight());
+            if(side>2000)decoder.setTargetSize(Math.max(1,info.getSize().getWidth()*2000/side),Math.max(1,info.getSize().getHeight()*2000/side));
+        });
+        android.graphics.BitmapFactory.Options size=new android.graphics.BitmapFactory.Options();
+        size.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(path,size);
+        size.inJustDecodeBounds=false;size.inSampleSize=Math.max(1,Math.max(size.outWidth,size.outHeight)/2000);
+        android.graphics.Bitmap raw=android.graphics.BitmapFactory.decodeFile(path,size);
+        if(raw==null)throw new IOException("This photo could not be read.");
+        int way=new android.media.ExifInterface(path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,1);
+        int turn=way==6?90:way==3?180:way==8?270:0;
+        if(turn==0)return raw;
+        android.graphics.Matrix upright=new android.graphics.Matrix();upright.setRotate(turn);
+        return android.graphics.Bitmap.createBitmap(raw,0,0,raw.getWidth(),raw.getHeight(),upright,true);
+    }
+    /** One photo on each page; the page takes the shape of the photo, so nothing is cropped or framed. */
+    private void photosToPdf(List<ToolInputPicker.Selection> photos){
+        produce(()->ToolOutput.save(this,getString(R.string.pdf_photos_name),".pdf",output->{
+            android.graphics.pdf.PdfDocument book=new android.graphics.pdf.PdfDocument();
+            try{
+                for(int at=0;at<photos.size();at++){
+                    ToolInputPicker.Selection photo=photos.get(at);
+                    android.graphics.Bitmap picture=photo(photo.path);
+                    float scale=842f/Math.max(picture.getWidth(),picture.getHeight());
+                    int wide=Math.max(1,Math.round(picture.getWidth()*scale)),high=Math.max(1,Math.round(picture.getHeight()*scale));
+                    android.graphics.pdf.PdfDocument.Page page=book.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(wide,high,at+1).create());
+                    page.getCanvas().drawBitmap(picture,null,new android.graphics.Rect(0,0,wide,high),new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+                    book.finishPage(page);picture.recycle();
+                }
+                book.writeTo(output);
+            }finally{book.close();}
+        }),null);
+    }
     private void draftStudy(){
         if(busy||draft==null||draft.pages.get(page).isEmpty())return;
         CharSequence displayed=preview.getText();
@@ -507,6 +627,10 @@ public final class PdfToWordActivity extends Activity {
                 byte[] copy=PdfTextDocx.encode(PdfTextDocx.withFirstLinesAsHeadings(original,choices));
                 runOnUiThread(()->{
                     if(closed)return;
+                    if(ToolOutput.available(this)){
+                        produce(()->ToolOutput.save(this,title(),".docx",output->output.write(copy)),()->{lastSavedDraft=original;lastSavedHeadings=choices;});
+                        return;
+                    }
                     pending=copy;writingDraft=original;writingHeadings=choices;open(SAVE);
                 });
             }catch(IOException failure){
@@ -576,6 +700,7 @@ public final class PdfToWordActivity extends Activity {
         });
     }
     private void showPage(boolean resetScroll){
+        recent.setVisibility(source==null&&draft==null?View.VISIBLE:View.GONE);
         if(draft==null){pageLabel.setText("");preview.setText("");refresh();return;}
         List<PdfTextDocx.Paragraph> paragraphs=PdfTextDocx.withFirstLinesAsHeadings(draft,headings).pages.get(page);
         pageLabel.setText(getString(R.string.release_pdf_page_position,range.first+page,range.total));
@@ -592,7 +717,6 @@ public final class PdfToWordActivity extends Activity {
             }
             preview.setText(text);
         }
-        heading.setChecked(!paragraphs.isEmpty()&&(headings[page]||paragraphs.get(0).heading));
         if(resetScroll)scroll.scrollTo(0,0);
         refresh();
     }
@@ -605,32 +729,33 @@ public final class PdfToWordActivity extends Activity {
     private void refresh(){
         boolean ready=draft!=null,hasText=ready&&!draft.pages.get(page).isEmpty(),supported=available();
         boolean textLayer=PdfNativeText.available(),scans=scannedTextAvailable();
-        ocrAction.setVisibility(sourcePages>0&&scans&&recognition==null?View.VISIBLE:View.GONE);
-        ocrAction.setEnabled(!busy);ocrCancel.setVisibility(recognition!=null?View.VISIBLE:View.GONE);
-        ocrCancel.setEnabled(recognition!=null&&!recognition.canceled());
-        openCopy.setVisibility(verified!=null&&!busy?View.VISIBLE:View.GONE);
-        openCopy.setText(draft!=lastSavedDraft||!java.util.Arrays.equals(headings,lastSavedHeadings)
-                ?PdfToWordActivity.this.getString(R.string.pdf_to_word_preview_last_saved_word_copy):PdfToWordActivity.this.getString(R.string.pdf_to_word_preview_saved_word_copy));
+        if(dock==null)return;
         empty.setVisibility(ready?View.GONE:View.VISIBLE);
         previewPanel.setVisibility(ready?View.VISIBLE:View.GONE);
         reviewControls.setVisibility(ready?View.VISIBLE:View.GONE);
-        reviewActions.setVisibility(ready?View.VISIBLE:View.GONE);
-        emptyTitle.setText(!supported?PdfToWordActivity.this.getString(R.string.pdf_to_word_word_conversion_is_unavailable):sourcePages>0?PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_pages_to_review):PdfToWordActivity.this.getString(R.string.pdf_to_word_make_an_editable_word_copy));
-        emptyText.setText(!supported?(!PdfOcrRaster.supported()?PdfToWordActivity.this.getString(R.string.pdf_to_word_pdf_viewing_still_works, PdfOcrRaster.UNSUPPORTED)
-                    :PdfToWordActivity.this.getString(R.string.pdf_to_word_this_device_can_view_pdfs_but_it_has))
-                :sourcePages>0?(sourceName==null?"":sourceName+"\n")+(textLayer?(scans?getString(R.string.pdf_word_choose):getString(R.string.pdf_word_review))
-                    :getString(R.string.pdf_word_scans))
-                :PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_a_local_pdf_up_to_16_mi, (textLayer?(scans?PdfToWordActivity.this.getString(R.string.pdf_word_review_selectable_text_or_recognize_a_scan):PdfToWordActivity.this.getString(R.string.pdf_word_review_selectable_text))
-                    :PdfToWordActivity.this.getString(R.string.pdf_word_recognize_english_or_bengali_text_offline))));
-        select.setText(sourcePages>0?PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_another_pdf):PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_local_pdf));
-        rangeButton.setVisibility(sourcePages>0&&textLayer?View.VISIBLE:View.GONE);
-        save.setVisibility(ready?View.VISIBLE:View.GONE);
-        study.setEnabled(!busy&&hasText);edit.setEnabled(!busy&&ready);
-        select.setEnabled(!busy&&supported);save.setEnabled(!busy&&ready);
-        rangeButton.setEnabled(!busy&&sourcePages>0);rangeButton.setText(range==null?PdfToWordActivity.this.getString(R.string.pdf_to_word_page_range):
-                (range.count()==1?"Page ":"Pages ")+range.inputLabel());
+        emptyTitle.setText(!supported?getString(R.string.pdf_to_word_word_conversion_is_unavailable):sourcePages>0?sourceName==null?getString(R.string.picker_profile_pdf):sourceName:getString(R.string.pdf_start));
+        emptyText.setText(!supported?PdfOcrRaster.supported()?getString(R.string.pdf_to_word_this_device_can_view_pdfs_but_it_has):getString(R.string.pdf_to_word_pdf_viewing_still_works,PdfOcrRaster.UNSUPPORTED)
+                :sourcePages>0?getString(R.string.pdf_pages,sourcePages):getString(R.string.pdf_start_detail));
+        List<ToolDock.Item> steps=new ArrayList<>();
+        ToolDock.Item main=null;
+        if(recognition!=null)main=new ToolDock.Item(R.drawable.ic_stop,getString(R.string.pdf_to_word_cancel_text_recognition),()->cancelOcr(false));
+        else{
+            steps.add(step(R.drawable.ic_folder,sourcePages>0?R.string.pdf_other:R.string.pdf_browse,()->replaceSource(this::browsePdf)));
+            if(sourcePages==0)steps.add(step(R.drawable.ic_photo,R.string.pdf_from_photos,this::pickPhotos));
+            else{
+                if(textLayer)steps.add(step(R.drawable.ic_type_slides,R.string.pdf_step_pages,this::chooseRange));
+                if(ready)steps.add(step(R.drawable.ic_rename,R.string.pdf_step_edit,this::editPage));
+                if(hasText&&(headings[page]||!draft.pages.get(page).get(0).heading))
+                    steps.add(new ToolDock.Item(R.drawable.ic_edit_text,getString(R.string.pdf_step_heading),headings[page],()->{if(!busy){headings[page]=!headings[page];showPage(false);}}));
+                if(ready)steps.add(step(R.drawable.ic_type_text,R.string.pdf_step_text,this::saveText));
+                steps.add(step(R.drawable.ic_photo,R.string.pdf_step_pictures,this::savePictures));
+                if(scans)steps.add(step(R.drawable.ic_preview_focus,R.string.pdf_step_scan,()->chooseRange(true)));
+                if(hasText)steps.add(step(R.drawable.ic_type_book,R.string.pdf_step_study,this::draftStudy));
+            }
+            if(ready)main=new ToolDock.Item(R.drawable.ic_type_word,getString(R.string.pdf_step_word),()->{if(!busy)save();});
+        }
+        dock.show(main,steps);
         previous.setEnabled(!busy&&ready&&page>0);next.setEnabled(!busy&&ready&&page+1<draft.pages.size());
-        heading.setEnabled(!busy&&hasText&&!draft.pages.get(page).get(0).heading);
     }
     @Override protected void onDestroy(){
         closed=true;draft=null;originalDraft=null;headings=null;clearPendingSave();source=null;sourceName=null;sourceIdentity=null;verified=null;

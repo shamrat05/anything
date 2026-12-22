@@ -53,6 +53,9 @@ final class MenuDialog extends Dialog {
     void setRootBack(Runnable action){rootBack=action;}
     void keepOpenFor(java.util.function.Predicate<String> routes){opensPage=routes;}
     boolean openingPage(){return openingPage;}
+    private Runnable pageOpened=()->{};
+    /** Runs after a page was opened from this menu. */
+    void whenPageOpened(Runnable next){pageOpened=next;}
     MenuDialog navigationParent(){return navigationParent;}
     void setNavigationParent(MenuDialog parent){navigationParent=parent;}
 
@@ -102,6 +105,12 @@ final class MenuDialog extends Dialog {
     private AbsListView list;
     private final int columns;
     private boolean verticalColumnGroups;
+    private boolean tiles;
+    private View strip;
+    /** Icons over short names, for a menu that is a set of actions and not a list of choices. */
+    MenuDialog tiles(){tiles=true;return this;}
+    /** A row of its own above the actions. */
+    MenuDialog strip(View view){strip=view;return this;}
     private Runnable allAction,clearAction,applyAction;
     private java.util.function.BooleanSupplier canApply;
     private Button applyButton;
@@ -147,8 +156,8 @@ final class MenuDialog extends Dialog {
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
 
             leading=menuIcon();
-            LinearLayout.LayoutParams iconSize=new LinearLayout.LayoutParams(dp(18),dp(18));
-            iconSize.setMarginEnd(dp(10));addView(leading,iconSize);
+            LinearLayout.LayoutParams iconSize=new LinearLayout.LayoutParams(dp(34),dp(34));
+            iconSize.setMarginEnd(dp(12));addView(leading,iconSize);
             label=label(14);
             label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             label.setMaxLines(2);
@@ -156,6 +165,13 @@ final class MenuDialog extends Dialog {
             mark=menuIcon();
             LinearLayout.LayoutParams markSize=new LinearLayout.LayoutParams(dp(18),dp(18));
             markSize.setMarginStart(dp(6));addView(mark,markSize);
+            if(tiles){
+                setOrientation(VERTICAL);setGravity(Gravity.CENTER);setPadding(dp(3),dp(9),dp(3),dp(5));
+                iconSize.width=iconSize.height=dp(38);iconSize.setMarginEnd(0);iconSize.bottomMargin=dp(5);
+                label.setTextSize(11.5f);label.setGravity(Gravity.CENTER_HORIZONTAL);
+                label.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+                mark.setVisibility(GONE);
+            }
         }
         void bind(MenuItem item,int edges){
             this.item=item;
@@ -174,22 +190,24 @@ final class MenuDialog extends Dialog {
             Drawable supplied=item.getIcon();
             if(supplied!=null){
                 Drawable.ConstantState state=supplied.getConstantState();
+                if(item.getIconTintList()==null&&supplied instanceof android.graphics.drawable.VectorDrawable)
+                    leading.setImageDrawable(IconShape.of(getContext(),theme,supplied,38));
+                else{
                 Drawable icon=state==null?supplied:state.newDrawable(getResources(),getContext().getTheme()).mutate();
                 ColorStateList suppliedTint=item.getIconTintList();
                 if(suppliedTint!=null)icon.setTintList(suppliedTint);
                 else if(supplied.getColorFilter()!=null)icon.setColorFilter(supplied.getColorFilter());
-                else if((columns==1||verticalColumnGroups)&&supplied instanceof android.graphics.drawable.VectorDrawable)icon.setTint(iconColor);
+                else if((columns==1||verticalColumnGroups||tiles)&&supplied instanceof android.graphics.drawable.VectorDrawable)icon.setTint(iconColor);
                 // The category grid supplies real file artwork. Keeping tint on the individual
                 // drawable (not on the recycled ImageView) also preserves authored folds and marks.
                 leading.setImageDrawable(icon);
-            }else{
-                Drawable icon=getContext().getDrawable(menuResource(text,titles.get(titles.size()-1))).mutate();
-                icon.setTint(iconColor);
-                leading.setImageDrawable(icon);
-            }
+                }
+            }else leading.setImageDrawable(IconShape.of(getContext(),theme,menuResource(text,titles.get(titles.size()-1)),38));
             mark.setImageResource(item.hasSubMenu()?R.drawable.ic_chevron_right:R.drawable.ic_check);
             mark.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
-            mark.setVisibility(item.hasSubMenu()||active?View.VISIBLE:View.INVISIBLE);
+            mark.setVisibility(tiles?View.GONE:item.hasSubMenu()||active?View.VISIBLE:View.INVISIBLE);
+            if(tiles)setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(theme.line),
+                    rounded(destructive?(danger&0x00FFFFFF)|0x1F000000:GroupedSurface.fill(theme,active),16),rounded(Color.WHITE,16)));
             setEnabled(enabled);setActivated(active);setAlpha(enabled?1f:.45f);
         }
         @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
@@ -232,6 +250,7 @@ final class MenuDialog extends Dialog {
         regular=getContext().getResources().getFont(R.font.inter);
         medium=getContext().getResources().getFont(R.font.inter_medium);
         rowHeight=Math.max(dp(48),(int)Math.ceil(2*label(14).getPaint().getFontSpacing())+dp(8));
+        if(tiles)rowHeight=dp(44)+(int)Math.ceil(2*label(12).getPaint().getFontSpacing());
         GradientDrawable surface=rounded(theme.sheet,14);if(!theme.expressive)surface.setStroke(dp(1),theme.line);
         if(DesignSystem.allowsFloatingChrome(getContext())){
             glassFrame=surface;
@@ -247,12 +266,17 @@ final class MenuDialog extends Dialog {
         back.setBackground(rowFeedback());back.setOnClickListener(v->goBack());
         header.addView(back,new LinearLayout.LayoutParams(dp(48),rowHeight));title=label(14);title.setId(R.id.menu_title);
         title.setTypeface(medium);title.setMaxLines(2);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
-        header.addView(title,new LinearLayout.LayoutParams(0,rowHeight,1));content.addView(header);
+        header.addView(title,new LinearLayout.LayoutParams(0,tiles?dp(48):rowHeight,1));content.addView(header);
+        if(tiles)content.setPadding(dp(10),dp(6),dp(10),dp(10));
+        if(strip!=null){
+            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.bottomMargin=dp(8);
+            content.addView(strip,place);
+        }
         list=columns==1?new MenuDragList(getContext()):new MenuDragGrid(getContext(),columns);
         if(list instanceof ListView)GroupedSurface.list((ListView)list,theme);
         else if(list instanceof android.widget.GridView){
-            ((android.widget.GridView)list).setHorizontalSpacing(dp(3));
-            ((android.widget.GridView)list).setVerticalSpacing(dp(3));
+            ((android.widget.GridView)list).setHorizontalSpacing(dp(tiles?6:3));
+            ((android.widget.GridView)list).setVerticalSpacing(dp(tiles?6:3));
         }
         list.setVerticalScrollBarEnabled(false);
         // A ListView selector keeps drawing at the old position after the submenu replaces its items.
@@ -283,6 +307,7 @@ final class MenuDialog extends Dialog {
                 if(!opensPage.test(value)){dismiss();action.accept(value);return;}
                 openingPage=true;
                 try{action.accept(value);}finally{openingPage=false;}
+                pageOpened.run();
             }});
         setContentView(content);render();
         if(android.animation.ValueAnimator.areAnimatorsEnabled())animateFromAnchor(content);
@@ -425,14 +450,16 @@ final class MenuDialog extends Dialog {
         params.y=y-frame.top;params.width=width;params.height=WindowManager.LayoutParams.WRAP_CONTENT;
         getWindow().setAttributes(params);
     }
-    private void render(){clearPick();boolean nested=levels.size()>1;header.setVisibility(nested||applyAction!=null?View.VISIBLE:View.GONE);back.setVisibility(nested?View.VISIBLE:View.GONE);
+    private void render(){clearPick();boolean nested=levels.size()>1;header.setVisibility(tiles||nested||applyAction!=null?View.VISIBLE:View.GONE);back.setVisibility(nested?View.VISIBLE:View.GONE);
         title.setText(display(titles.get(titles.size()-1)));back.setContentDescription(MenuDialog.this.getContext().getString(R.string.menu_dialog_back_to, display(titles.get(Math.max(0,titles.size()-2)))));
         items.clear();Menu current=levels.get(levels.size()-1);for(int n=0;n<current.size();n++)if(current.getItem(n).isVisible())items.add(current.getItem(n));
         int rows=(items.size()+columns-1)/columns;
         int chrome=dp(10)+(nested||applyAction!=null?rowHeight:0)+(applyAction!=null?dp(48):0);
+        if(tiles)chrome+=dp(54)+dp(6)*Math.max(0,rows-1)+(strip!=null?dp(58):0);
+        int gaps=tiles?dp(6)*Math.max(0,rows-1):0;
         position(chrome+Math.max(1,rows)*rowHeight,chrome+4*rowHeight);
         int space=Math.max(1,maxHeight-chrome);
-        list.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.min(rowHeight*rows,space)));
+        list.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.min(rowHeight*rows+gaps,space+gaps)));
         list.setVisibility(items.isEmpty()?View.GONE:View.VISIBLE);empty.setVisibility(items.isEmpty()?View.VISIBLE:View.GONE);
         adapter.notifyDataSetChanged();
         if(list instanceof ListView)((ListView)list).setSelectionFromTop(0,0);
@@ -452,10 +479,12 @@ final class MenuDialog extends Dialog {
         else list.setSelection(previous[0]);
     }
     @android.annotation.SuppressLint("GestureBackNavigation")
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){PanelPlace.touched(event);return super.dispatchTouchEvent(event);}
     @Override public void onBackPressed(){goBack();}
     private void setGlassEnabled(boolean enabled){
         if(Build.VERSION.SDK_INT<31||glassFrame==null||getWindow()==null)return;
-        glassFrame.setColor(enabled?(theme.chrome&0x00FFFFFF)|(DesignSystem.COMPACT_GLASS_OPACITY<<24):theme.chrome);
+        enabled&=!tiles; // Icons and short names need a calm ground.
+        glassFrame.setColor(tiles?theme.sheet:enabled?(theme.chrome&0x00FFFFFF)|(DesignSystem.COMPACT_GLASS_OPACITY<<24):theme.chrome);
         getWindow().setBackgroundBlurRadius(enabled?dp(14):0);
     }
     @Override protected void onStart(){super.onStart();

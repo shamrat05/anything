@@ -21,29 +21,31 @@ final class SupportReaderUi {
     SupportReaderUi(AppSheet sheet) { this.sheet = sheet; }
 
     void hero(LinearLayout parent, int icon, int color, int eyebrow, int title, int copy) {
-        LinearLayout hero = card(parent, color, true);
-        LinearLayout heading = new LinearLayout(sheet.getContext());
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView badge = glyph(icon, color);
-        heading.addView(badge, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        TextView label = text(heading, sheet.getContext().getString(eyebrow), 12, tone(color), true, 0);
-        label.setLetterSpacing(0.09f);
-        LinearLayout.LayoutParams labelSize = new LinearLayout.LayoutParams(0, -2, 1);
-        labelSize.setMarginStart(dp(10));
-        label.setLayoutParams(labelSize);
-        hero.addView(heading, new LinearLayout.LayoutParams(-1, -2));
-        TextView headline = text(hero, sheet.getContext().getString(title), 25, sheet.theme.ink, true, 10);
+        LinearLayout hero = new LinearLayout(sheet.getContext());
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        hero.setPaddingRelative(dp(4), dp(4), dp(4), dp(16));
+        ImageView badge = new ImageView(sheet.getContext());
+        badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        badge.setImageDrawable(IconShape.of(sheet.getContext(), sheet.theme, icon, 64));
+        hero.addView(badge, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        LinearLayout words = new LinearLayout(sheet.getContext());
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView headline = text(words, sheet.getContext().getString(title), 22, sheet.theme.ink, true, 0);
         if (Build.VERSION.SDK_INT >= 28) headline.setAccessibilityHeading(true);
-        text(hero, sheet.getContext().getString(copy), 14, sheet.theme.muted, false, 5);
+        text(words, sheet.getContext().getString(copy), 14, sheet.theme.muted, false, 3);
+        LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(0, -2, 1);
+        room.setMarginStart(dp(16));
+        hero.addView(words, room);
+        parent.addView(hero, new LinearLayout.LayoutParams(-1, -2));
     }
 
     LinearLayout card(LinearLayout parent, int color, boolean highlight) {
         LinearLayout box = new LinearLayout(sheet.getContext());
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPaddingRelative(dp(14), dp(13), dp(14), dp(13));
+        box.setPaddingRelative(dp(18), dp(14), dp(18), dp(14));
         box.setBackground(frame(color, highlight));
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
-        size.bottomMargin = dp(10);
+        size.bottomMargin = dp(6);
         parent.addView(box, size);
         return box;
     }
@@ -65,30 +67,18 @@ final class SupportReaderUi {
     }
 
     GradientDrawable frame(int color, boolean highlight) {
-        int neutral = sheet.theme.dark ? 0xFF14151A : 0xFFF6F7FC;
-        int top = ColorUtils.blendARGB(neutral, color, highlight ? 0.22f : 0.08f);
-        GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                sheet.theme.decorativeGradient(top, neutral,
-                        ColorUtils.blendARGB(neutral, color, highlight ? 0.12f : 0.03f)));
-        background.setCornerRadius(dp(highlight ? 22 : 17));
-        background.setStroke(dp(1), sheet.theme.decorativeColor(
-                ColorUtils.blendARGB(neutral, tone(color), highlight ? 0.39f : 0.19f)));
-        return background;
+        return AppSheet.shape(highlight ? IconShape.card(sheet.theme, IconShape.BLUE) : sheet.theme.card, dp(24));
     }
 
     GradientDrawable field(int color) {
-        GradientDrawable field = AppSheet.shape(sheet.theme.dark ? 0xFF101116 : Color.WHITE, dp(12));
-        field.setStroke(dp(1), ColorUtils.blendARGB(sheet.theme.line, tone(color), 0.23f));
-        return field;
+        return AppSheet.shape(sheet.theme.expressive ? sheet.theme.container : sheet.theme.surface, dp(18));
     }
 
     RippleDrawable action(int color, boolean featured) {
-        int fill = featured ? ColorUtils.blendARGB(sheet.theme.dark ? 0xFF1D2133 : 0xFFE8EFFF,
-                color, 0.24f) : (sheet.theme.dark ? 0xFF1C1D24 : Color.WHITE);
-        GradientDrawable shape = AppSheet.shape(fill, dp(12));
-        shape.setStroke(dp(1), ColorUtils.blendARGB(fill, tone(color), featured ? 0.39f : 0.18f));
+        int fill = featured ? ColorUtils.blendARGB(sheet.theme.card, tone(color), 0.24f)
+                : sheet.theme.expressive ? sheet.theme.container : sheet.theme.surface;
         return new RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(tone(color), 55)),
-                shape, AppSheet.shape(Color.WHITE, dp(12)));
+                AppSheet.shape(fill, dp(24)), AppSheet.shape(Color.WHITE, dp(24)));
     }
 
     Drawable icon(int resource, int color, int size) {
@@ -101,15 +91,6 @@ final class SupportReaderUi {
     int tone(int color) {
         return sheet.theme.dark ? ColorUtils.blendARGB(color, Color.WHITE, 0.16f)
                 : ColorUtils.blendARGB(color, 0xFF15244A, 0.67f);
-    }
-
-    private ImageView glyph(int icon, int color) {
-        ImageView view = new ImageView(sheet.getContext());
-        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        view.setImageDrawable(icon(icon, tone(color), 22));
-        view.setPadding(dp(9), dp(9), dp(9), dp(9));
-        view.setBackground(field(color));
-        return view;
     }
 
     private int dp(float size) { return sheet.dp(size); }

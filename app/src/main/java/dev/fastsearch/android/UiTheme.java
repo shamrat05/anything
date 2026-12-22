@@ -138,6 +138,8 @@ final class UiTheme {
     int featuredActionFill(){return actionFill(true);}
     int featuredActionInk(){return styleAccent?style.onAccent:contrastingInk(featuredActionFill());}
     int keyActionFill(){return actionFill(false);}
+    /** A chosen icon colour goes for every icon; otherwise each keeps its own. */
+    int iconTone(int own){return actionColor!=0?iconAccent(actionColor,dark):own;}
     boolean sameActionPalette(UiTheme other){
         return other!=null&&dark==other.dark&&expressive==other.expressive&&surface==other.surface&&glyphInk()==other.glyphInk()
                 &&keyActionFill()==other.keyActionFill()&&accent==other.accent;

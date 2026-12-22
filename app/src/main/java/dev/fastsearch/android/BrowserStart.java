@@ -95,10 +95,13 @@ final class BrowserStart extends ScrollView {
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
         tile.setPadding(dp(4), dp(8), dp(4), dp(8));
         tile.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line), null, AppSheet.shape(-1, dp(18))));
-        TextView letter = text(host.substring(0, 1).toUpperCase(java.util.Locale.ROOT), 20, theme.accent);
+        int tone = 1 + Math.floorMod(host.hashCode(), 9);
+        TextView letter = text(host.substring(0, 1).toUpperCase(java.util.Locale.ROOT), 20, IconShape.glyph(theme, tone));
+        letter.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
         letter.setGravity(Gravity.CENTER);
-        letter.setBackground(AppSheet.shape(theme.selected, dp(18)));
+        letter.setBackground(new Blob(IconShape.shape(tone), IconShape.container(theme, tone)));
         letter.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        IconShape.springy(tile);
         tile.addView(letter, new LinearLayout.LayoutParams(dp(52), dp(52)));
         TextView name = text(host, 12, theme.ink);
         name.setSingleLine();
@@ -112,17 +115,32 @@ final class BrowserStart extends ScrollView {
         return tile;
     }
 
+    /** One of the app's icon shapes, filled, behind a letter. */
+    static final class Blob extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        private final int shape;
+        Blob(int shape, int color) { this.shape = shape; paint.setColor(color); }
+        @Override public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect box = getBounds();
+            canvas.drawPath(IconShape.path(path, shape, shape, 0, box.exactCenterX(), box.exactCenterY(), Math.min(box.width(), box.height()) / 2f, 0), paint);
+        }
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     private View card(int icon, String title, String detail, Runnable action) {
         LinearLayout card = new LinearLayout(activity);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setMinimumHeight(dp(56));
-        card.setPadding(dp(18), dp(10), dp(18), dp(10));
+        card.setPadding(dp(12), dp(10), dp(18), dp(10));
+        IconShape.springy(card);
         card.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line), AppSheet.shape(theme.card, dp(28)), null));
         ImageView mark = new ImageView(activity);
-        mark.setImageResource(icon);
-        mark.setImageTintList(ColorStateList.valueOf(theme.accent));
+        mark.setImageDrawable(IconShape.of(activity, theme, icon, 36));
         mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        card.addView(mark, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        card.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPaddingRelative(dp(14), 0, 0, 0);

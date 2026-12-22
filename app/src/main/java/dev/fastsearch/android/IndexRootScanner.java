@@ -557,7 +557,7 @@ final class IndexRootScanner {
         return rootCommand(suBinary(), command);
     }
 
-    private static ProcessBuilder rootCommand(String launcher, String command) {
+    static ProcessBuilder rootCommand(String launcher, String command) {
         // A root shell can inherit the app's isolated /data mounts. Enter the device view
         // after su grants access. Probe with true so a file operation is only ever launched once.
         String enter = "/system/bin/nsenter -t 1 -m -- ";

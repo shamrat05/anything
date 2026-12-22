@@ -60,7 +60,10 @@ final class ExternalFileActions {
      * target first using the manifest's narrowly scoped content VIEW query.
      */
     static Intent chooser(Activity activity, Uri file, String label, boolean share) {
-        String mime = mimeFor(label);
+        return chooser(activity, file, label, share, mimeFor(label));
+    }
+    /** With a chosen type the list holds the apps for that type, whatever the file is called. */
+    static Intent chooser(Activity activity, Uri file, String label, boolean share, String mime) {
         Intent target = target(file, label, mime, share);
         ArrayList<ComponentName> excluded = new ArrayList<>();
         if (!share) {
@@ -91,8 +94,11 @@ final class ExternalFileActions {
 
     /** Null means the chooser opened; a readable string is returned on failure. */
     static String launch(Activity activity, Uri file, String label, boolean share) {
+        return launch(activity, file, label, share, mimeFor(label));
+    }
+    static String launch(Activity activity, Uri file, String label, boolean share, String mime) {
         try {
-            Intent chooser = chooser(activity, file, label, share);
+            Intent chooser = chooser(activity, file, label, share, mime);
             if (chooser != null) {
                 activity.startActivity(chooser);
                 return null;
@@ -103,7 +109,7 @@ final class ExternalFileActions {
             // The last matching app may have been removed after the query.
         }
         if (share) return activity.getString(R.string.external_file_actions_detail_no_installed_app_can_share_this_file);
-        if (ApkInstallAction.MIME.equals(mimeFor(label))) {
+        if (ApkInstallAction.MIME.equals(mime)) {
             return ApkInstallAction.supported()
                     ? activity.getString(R.string.external_file_actions_detail_no_installed_app_can_open_apks_for_inspection_to_install)
                     : activity.getString(R.string.external_file_actions_detail_no_installed_app_can_open_apks_for_inspection);

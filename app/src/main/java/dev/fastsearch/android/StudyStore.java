@@ -93,6 +93,53 @@ final class StudyStore extends SQLiteOpenHelper {
             }
         }catch(SQLiteException|SecurityException unavailable){return null;}
     }
+    StudyExtras.Progress progress(long now){
+        StudyExtras.Progress all=new StudyExtras.Progress();
+        SQLiteDatabase db=getReadableDatabase();
+        all.cards=count(db,"SELECT COUNT(*) FROM cards",null);
+        all.due=count(db,"SELECT COUNT(*) FROM cards WHERE due<=?",new String[]{id(now)});
+        all.learned=count(db,"SELECT COUNT(*) FROM cards WHERE rung>=3",null);
+        java.util.Calendar day=java.util.Calendar.getInstance();day.setTimeInMillis(now);
+        day.set(java.util.Calendar.HOUR_OF_DAY,0);day.set(java.util.Calendar.MINUTE,0);day.set(java.util.Calendar.SECOND,0);day.set(java.util.Calendar.MILLISECOND,0);
+        long until=Long.MAX_VALUE;
+        boolean alive=true;
+        for(int back=0;back<3650;back++){
+            long from=day.getTimeInMillis();
+            int reviews=count(db,"SELECT COUNT(*) FROM reviews WHERE event_time>=? AND event_time<?",new String[]{id(from),id(until)});
+            if(back<7)all.days[6-back]=reviews;
+            // A row of days is still alive on a day that is not over yet.
+            if(alive&&reviews>0)all.streak++;else if(back>0)alive=false;
+            if(back>=6&&!alive)break;
+            until=from;day.add(java.util.Calendar.DAY_OF_YEAR,-1);
+        }
+        return all;
+    }
+    void deleteCard(Card card){
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            db.delete("reviews","card=?",new String[]{id(card.id)});
+            db.delete("cards","id=?",new String[]{id(card.id)});
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+    }
+    void deleteDeck(long deck){
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            db.delete("reviews","card IN (SELECT id FROM cards WHERE deck=?)",new String[]{id(deck)});
+            db.delete("cards","deck=?",new String[]{id(deck)});
+            db.delete("decks","id=?",new String[]{id(deck)});
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+    }
+    void renameDeck(long deck,String name)throws IOException{
+        name=name.trim();
+        if(name.isEmpty()||name.length()>72||name.codePoints().anyMatch(Character::isISOControl))
+            throw new IOException("Enter a deck name of 1–72 characters on one line.");
+        SQLiteDatabase db=getWritableDatabase();
+        if(count(db,"SELECT COUNT(*) FROM decks WHERE name=? AND id<>?",new String[]{name,id(deck)})>0)throw new IOException("This deck name already exists.");
+        ContentValues row=new ContentValues();row.put("name",name);
+        db.update("decks",row,"id=?",new String[]{id(deck)});
+    }
     long createDeck(String name)throws IOException{
         name=name==null?"":name.trim();
         if(name.isEmpty()||name.length()>72||name.codePoints().anyMatch(Character::isISOControl))

@@ -326,7 +326,8 @@ public class BrowserActivity extends Activity {
         addressParams.setMarginStart(dp(4));addressParams.setMarginEnd(dp(5));
         tabsButton=button("1",v->showTabs());
         tabsButton.setMinWidth(0);tabsButton.setMinimumWidth(0);tabsButton.setPadding(0,0,0,0);
-        tabsButton.setBackground(DesignSystem.iconSurface(this,theme,false));
+        tabsButton.setBackground(new android.graphics.drawable.InsetDrawable(new BrowserStart.Blob(IconShape.shape(IconShape.BLUE),IconShape.container(theme,IconShape.BLUE)),dp(3)));
+        IconShape.springy(tabsButton);
         tabsButton.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
                 new int[]{theme.muted,theme.glyphInk()}));
         tabsButton.setPadding(0,0,0,0);
@@ -337,22 +338,24 @@ public class BrowserActivity extends Activity {
             if(page!=null&&!chromeSheetShowing())inspectMedia(page);
         });
         capturedMedia.setVisibility(View.GONE);
-        android.graphics.drawable.Drawable captureIcon=getDrawable(R.drawable.ic_download).mutate();
-        captureIcon.setBounds(0,0,dp(15),dp(15));captureIcon.setTint(theme.accent);
+        android.graphics.drawable.Drawable captureIcon=getDrawable(R.drawable.ic_video).mutate();
+        captureIcon.setBounds(0,0,dp(18),dp(18));captureIcon.setTint(theme.primaryInk());
+        capturedMedia.setTextColor(theme.primaryInk());
+        capturedMedia.setBackground(new android.graphics.drawable.InsetDrawable(new RippleDrawable(ColorStateList.valueOf(theme.line),theme.primaryAction(dp(18)),null),0,dp(6),0,dp(6)));
+        IconShape.springy(capturedMedia);
         capturedMedia.setCompoundDrawablesRelative(captureIcon,null,null,null);
         capturedMedia.setCompoundDrawablePadding(dp(2));
         addressChrome.addView(capturedMedia,new LinearLayout.LayoutParams(-2,dp(48)));
         LinearLayout pageControls=new LinearLayout(this);
         pageControls.setGravity(Gravity.CENTER_VERTICAL);
-        pageControls.setBackground(DesignSystem.iconGroupSurface(this,theme));
         pageControls.setPadding(0,0,0,0);
         if(!privateWindow()){
             ImageButton downloads=iconButton(getString(R.string.browser_workspace_downloads),R.drawable.ic_download,false,v->setQueue(!showingQueue));
-            DesignSystem.groupIcon(downloads,theme);
+            barIcon(downloads,R.drawable.ic_download);downloadsButton=downloads;
             pageControls.addView(downloads,new LinearLayout.LayoutParams(dp(48),dp(48)));
         }
         ImageButton pageActions=iconButton(getString(R.string.browser_workspace_page_actions),R.drawable.ic_more_vertical,false,v->showPageActions());
-        DesignSystem.groupIcon(pageActions,theme);
+        barIcon(pageActions,R.drawable.ic_more_vertical);
         pageControls.addView(pageActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
 
         addressChrome.addView(pageControls,new LinearLayout.LayoutParams(-2,dp(48)));
@@ -386,10 +389,10 @@ public class BrowserActivity extends Activity {
         accessibility=getSystemService(AccessibilityManager.class);
         chromeAccessibility=on->{if(on)root.post(this::showControls);};
         if(accessibility!=null)accessibility.addTouchExplorationStateChangeListener(chromeAccessibility);
-        progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        progress=WaveBar.create(this);
         progress.setProgressTintList(ColorStateList.valueOf(theme.accent));
         progress.setVisibility(View.GONE);
-        root.addView(progress,new LinearLayout.LayoutParams(-1,dp(3)));
+        root.addView(progress,new LinearLayout.LayoutParams(-1,dp(6)));
         notice=label("",theme.muted,13);notice.setVisibility(View.GONE);
         notice.setPadding(dp(16),dp(9),dp(16),dp(9));
         notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -467,22 +470,20 @@ public class BrowserActivity extends Activity {
 
         LinearLayout actions=new LinearLayout(this);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        actions.setBackground(DesignSystem.iconGroupSurface(this,theme));
-        actions.setPadding(0,0,0,0);
         ImageButton filter=iconButton(getString(R.string.browser_workspace_filter_downloads),R.drawable.ic_sort,false,v->downloadFilters());
-        DesignSystem.groupIcon(filter,theme);
+        barIcon(filter,R.drawable.ic_sort);
         actions.addView(filter,new LinearLayout.LayoutParams(dp(48),dp(48)));
         if(!compactDownloadChrome()){
             ImageButton folder=iconButton(getString(R.string.browser_workspace_browse_downloads),R.drawable.ic_folder,false,
                     v->startActivity(MainActivity.browseDownloads(this)));
-            DesignSystem.groupIcon(folder,theme);
+            barIcon(folder,R.drawable.ic_folder);
             actions.addView(folder,new LinearLayout.LayoutParams(dp(48),dp(48)));
         }
         ImageButton settings=iconButton(getString(R.string.browser_workspace_download_menu),R.drawable.ic_more_vertical,false,v->showDownloadSettings());
-        DesignSystem.groupIcon(settings,theme);
+        barIcon(settings,R.drawable.ic_more_vertical);
         actions.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));
         downloadChrome.addView(actions,new LinearLayout.LayoutParams(-2,dp(48)));
-        ImageButton add=iconButton(getString(R.string.browser_workspace_add_download),R.drawable.ic_viewer_zoom_in,true,v->showAddDownload());
+        ImageButton add=iconButton(getString(R.string.browser_workspace_add_download),R.drawable.ic_plus,true,v->showAddDownload());
         downloadChrome.addView(add,new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(downloadChrome,new LinearLayout.LayoutParams(-1,dp(54)));
     }
@@ -934,12 +935,17 @@ public class BrowserActivity extends Activity {
         }
         if(capturedMedia==null)return;
         int count=!captureMedia||active==null||active.site==null||showingQueue?0:
-                reviewableMedia(active).size();
+                bestFirst(active).size();
+        boolean arrived=count>0&&capturedMedia.getVisibility()!=View.VISIBLE;
         capturedMedia.setVisibility(count==0?View.GONE:View.VISIBLE);
         if(count==0)return;
+        if(arrived&&android.animation.ValueAnimator.areAnimatorsEnabled()){
+            capturedMedia.setScaleX(.4f);capturedMedia.setScaleY(.4f);
+            capturedMedia.animate().scaleX(1).scaleY(1).setDuration(420).setInterpolator(new android.view.animation.OvershootInterpolator(2.4f));
+        }
         capturedMedia.setText(String.valueOf(count));
-        capturedMedia.setMinWidth(dp(46));capturedMedia.setMinimumWidth(dp(46));
-        capturedMedia.setPaddingRelative(dp(5),0,dp(5),0);
+        capturedMedia.setMinWidth(dp(54));capturedMedia.setMinimumWidth(dp(54));
+        capturedMedia.setPaddingRelative(dp(10),0,dp(10),0);
         capturedMedia.setContentDescription(getResources().getQuantityString(R.plurals.browser_captured_media,count,count));
     }
 
@@ -1562,29 +1568,29 @@ public class BrowserActivity extends Activity {
         List<Integer> glyphs=new ArrayList<>();
         if(!tools){
             titles.add(getString(R.string.browser_interface_new_tab));glyphs.add(R.drawable.ic_tab_add);actions.add(this::newTab);
-            titles.add(getString(R.string.browser_interface_tabs_count, sessions.size()));glyphs.add(R.drawable.ic_windows);actions.add(this::showTabs);
+            titles.add(getString(R.string.browser_menu_tabs,sessions.size()));glyphs.add(R.drawable.ic_windows);actions.add(this::showTabs);
             titles.add(getString(R.string.browser_interface_bookmarks));glyphs.add(R.drawable.ic_bookmark);actions.add(this::showBookmarks);
-            titles.add(getString(R.string.browser_interface_saved_pages));glyphs.add(R.drawable.ic_document);actions.add(this::showSavedPages);
+            titles.add(getString(R.string.browser_menu_saved));glyphs.add(R.drawable.ic_type_web);actions.add(this::showSavedPages);
             titles.add(getString(R.string.browser_interface_history));glyphs.add(R.drawable.ic_history);actions.add(this::showBrowsingHistory);
-            titles.add(getString(showingQueue?R.string.browser_workspace_back_to_browser:R.string.browser_workspace_downloads));glyphs.add(R.drawable.ic_archive);
+            titles.add(getString(showingQueue?R.string.browser_menu_browser:R.string.browser_workspace_downloads));glyphs.add(showingQueue?R.drawable.ic_navigation_globe:R.drawable.ic_download);
             actions.add(()->setQueue(!showingQueue));
             if(page!=null&&captureMedia){
-                titles.add(getString(R.string.browser_interface_video_downloads));glyphs.add(R.drawable.ic_video);actions.add(()->inspectMedia(page));
+                titles.add(getString(R.string.browser_menu_videos));glyphs.add(R.drawable.ic_type_video);actions.add(()->inspectMedia(page));
             }
-            titles.add(getString(R.string.browser_interface_pinned_sites));glyphs.add(R.drawable.ic_bookmark);actions.add(this::showPinnedSites);
+            titles.add(getString(R.string.browser_menu_pins));glyphs.add(R.drawable.ic_place);actions.add(this::showPinnedSites);
             if(page!=null){
                 URI site=URI.create("https://"+page.page.getRawAuthority()+"/");
                 if(!browserPages(PINNED_PAGES).contains(site)){
-                    titles.add(getString(R.string.browser_interface_pin_site));glyphs.add(R.drawable.ic_bookmark);actions.add(()->{
+                    titles.add(getString(R.string.browser_menu_pin));glyphs.add(R.drawable.ic_bookmark_add);actions.add(()->{
                         if(!page.stillCurrent())return;
                         storePinnedPages(BrowserBookmarks.add(browserPages(PINNED_PAGES),site));
                         hlsNotice(getString(R.string.browser_interface_site_pinned));
                     });
                 }
             }
-            titles.add(getString(R.string.browser_workspace_page_tools));glyphs.add(R.drawable.ic_chevron_right);actions.add(()->showPageActions(true));
+            titles.add(getString(R.string.browser_menu_more));glyphs.add(R.drawable.ic_widgets);actions.add(()->showPageActions(true));
             if(!showingQueue){
-                titles.add(getString(R.string.browser_qr_scan));glyphs.add(R.drawable.ic_preview_focus);
+                titles.add(getString(R.string.browser_menu_qr));glyphs.add(R.drawable.ic_preview_focus);
                 actions.add(this::showQrScan);
             }
             if(page!=null&&page.tab.blockedRedirect!=null){
@@ -1592,10 +1598,11 @@ public class BrowserActivity extends Activity {
                 titles.add(getString(R.string.browser_interface_review_redirect));glyphs.add(R.drawable.ic_browser_external);
                 actions.add(()->{if(page.stillCurrent())reviewScriptedRedirect(page,destination);});
             }
-            titles.add(getString(showingQueue?R.string.browser_workspace_download_settings:R.string.browser_workspace_browser_settings));glyphs.add(R.drawable.ic_options);
+            titles.add(getString(R.string.browser_menu_settings));glyphs.add(R.drawable.ic_drawer_settings);
             actions.add(showingQueue?this::showDownloadSettings:this::showBrowserSettings);
-            titles.add(getString(R.string.browser_workspace_help));glyphs.add(R.drawable.ic_document);
+            titles.add(getString(R.string.browser_menu_help));glyphs.add(R.drawable.ic_help_center);
             actions.add(()->showWorkspaceHelp(this::showPageActions));
+            titles.add(getString(R.string.browser_menu_files));glyphs.add(R.drawable.ic_folder);actions.add(()->AnythingNavigation.home(this));
         }else{
         if(page!=null){
             if(web.canGoBack()||web.canGoForward()){
@@ -1674,15 +1681,58 @@ public class BrowserActivity extends Activity {
         titles.add(getString(R.string.browser_interface_clipboard_links));glyphs.add(R.drawable.ic_paste);actions.add(()->reviewLinks(readClipboard(),true));
         titles.add(getString(R.string.browser_interface_copy_tab_links));glyphs.add(R.drawable.ic_copy);actions.add(this::copyOpenTabAddresses);
         }
-        if(!tools)anywhereHomeRow(sheet);
-        for(int i=0;i<actions.size();i++){
+        if(!tools){
+            if(page!=null){
+                // What people do with the page they are reading comes first and needs no second menu.
+                List<Runnable> here=new ArrayList<>();List<String> names=new ArrayList<>();List<Integer> marks=new ArrayList<>();
+                names.add(getString(R.string.browser_menu_find));marks.add(R.drawable.ic_search);here.add(()->openFind(page));
+                names.add(getString(R.string.browser_menu_share));marks.add(R.drawable.ic_share);here.add(()->reviewPageLink(page,true));
+                names.add(getString(R.string.browser_menu_copy));marks.add(R.drawable.ic_copy);here.add(()->reviewPageLink(page,false));
+                if(javaScriptEnabled){names.add(getString(R.string.browser_menu_reader));marks.add(R.drawable.ic_type_book);here.add(()->readPage(page,false));}
+                if(javaScriptEnabled&&Build.VERSION.SDK_INT>=31&&reviewablePage(page)){
+                    names.add(getString(R.string.browser_menu_translate));marks.add(R.drawable.ic_settings_language);here.add(()->choosePageTranslation(page));
+                }
+                names.add(getString(R.string.browser_menu_offline));marks.add(R.drawable.ic_type_web);here.add(()->savePageArchive(page));
+                if(page.tab.desktopAgent!=null&&page.view.getProgress()==100){
+                    names.add(getString(page.tab.desktop?R.string.browser_menu_mobile:R.string.browser_menu_desktop));marks.add(R.drawable.ic_browser_desktop);here.add(()->reviewSiteMode(page));
+                }
+                menuTiles(sheet,names,marks,here,true);
+            }
+            menuTiles(sheet,titles,glyphs,actions,sessions.size()<MAX_TABS);
+        }else for(int i=0;i<actions.size();i++){
             Runnable action=actions.get(i);
             sheetRow(sheet,titles.get(i),glyphs.get(i),GroupedSurface.position(i,actions.size()),false,
-                    ()->{sheet.dismiss();action.run();}).setEnabled(tools||i!=0||sessions.size()<MAX_TABS);
+                    ()->{sheet.dismiss();action.run();});
         }
         pagePicker=sheet;
         sheet.setOnDismissListener(d->{if(pagePicker==sheet)pagePicker=null;});
         sheet.show();
+    }
+
+    /** Four to a row on one quiet card: an icon to find it by and one or two words. */
+    private void menuTiles(AppSheet sheet,List<String> titles,List<Integer> glyphs,List<Runnable> actions,boolean firstEnabled){
+        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(AppSheet.shape(sheet.theme.card,dp(26)));card.setPadding(dp(4),dp(6),dp(4),dp(6));
+        LinearLayout line=null;
+        for(int i=0;i<actions.size();i++){
+            if(i%4==0){line=new LinearLayout(this);card.addView(line,new LinearLayout.LayoutParams(-1,-2));}
+            Runnable action=actions.get(i);
+            LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER_HORIZONTAL);
+            tile.setPadding(dp(2),dp(8),dp(2),dp(8));
+            ImageView mark=new ImageView(this);mark.setImageDrawable(IconShape.of(this,sheet.theme,glyphs.get(i),46));
+            mark.setDuplicateParentStateEnabled(true);
+            tile.addView(mark,new LinearLayout.LayoutParams(dp(46),dp(46)));
+            TextView name=label(titles.get(i),sheet.theme.ink,12);name.setGravity(Gravity.CENTER);name.setMaxLines(2);
+            name.setEllipsize(TextUtils.TruncateAt.END);name.setPadding(0,dp(6),0,0);
+            tile.addView(name,new LinearLayout.LayoutParams(-1,-2));
+            tile.setFocusable(true);tile.setContentDescription(titles.get(i));IconShape.springy(tile);
+            boolean enabled=i>0||firstEnabled;tile.setEnabled(enabled);tile.setAlpha(enabled?1:.4f);
+            tile.setOnClickListener(v->{TouchFeedback.play(v,TouchFeedback.Cue.TAP);sheet.dismiss();action.run();});
+            line.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        for(int spare=line==null?4:line.getChildCount();spare<4;spare++)line.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-1,-2);space.bottomMargin=dp(8);
+        sheet.content.addView(card,space);
     }
 
     private void anywhereHomeRow(AppSheet sheet){
@@ -1715,7 +1765,8 @@ public class BrowserActivity extends Activity {
     }
 
     private void addPageNavigation(AppSheet sheet){
-        LinearLayout buttons=new LinearLayout(this);
+        LinearLayout buttons=new LinearLayout(this);buttons.setGravity(Gravity.CENTER_VERTICAL);
+        buttons.setPadding(0,0,0,dp(6));
         buttons.addView(iconButton(getString(R.string.browser_interface_back),R.drawable.ic_back,false,v->{
             sheet.dismiss();handleBrowserBack();
         }),new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -3004,30 +3055,15 @@ public class BrowserActivity extends Activity {
                     return first!=0?first:order.compare(left.to.getDisplayName(locale),right.to.getDisplayName(locale));
                 });
                 List<String> labels=new ArrayList<>();
-                labels.add(getString(R.string.browser_page_translate_select_pair));
                 for(BrowserPageTranslation.Pair pair:installed){
                     labels.add(getString(R.string.browser_page_translate_pair,pair.from.getDisplayName(locale),
                             pair.to.getDisplayName(locale)));
                 }
-                android.widget.Spinner options=new android.widget.Spinner(this);
-                android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,
-                        android.R.layout.simple_spinner_item,labels);
-                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                options.setAdapter(adapter);
-                options.setContentDescription(getText(R.string.browser_page_translate_select_pair));
-                options.setMinimumHeight(dp(48));
-                sheet.content.removeView(status);
+                ChipGroup options=new ChipGroup(this,sheet.theme,labels.toArray(new String[0]),-1,at->translate.setEnabled(true));
+                status.setText(R.string.browser_page_translate_select_pair);
                 sheet.content.addView(options);
-                options.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
-                    @Override public void onItemSelected(android.widget.AdapterView<?> parent,View item,int position,long id){
-                        translate.setEnabled(position>0);
-                    }
-                    @Override public void onNothingSelected(android.widget.AdapterView<?> parent){
-                        translate.setEnabled(false);
-                    }
-                });
                 translate.setOnClickListener(v->{
-                    int selected=options.getSelectedItemPosition()-1;
+                    int selected=options.selected();
                     sheet.dismiss();
                     if(selected<0||selected>=installed.size()||!reviewablePage(page))return;
                     extractPageText(page,false,BrowserPageTranslationText.MAX_SOURCE+1,
@@ -3684,11 +3720,12 @@ public class BrowserActivity extends Activity {
         row.setPaddingRelative(dp(12),0,dp(12),0);
         row.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
                 new int[]{sheet.theme.muted,sheet.theme.ink}));
-        android.graphics.drawable.Drawable icon=getDrawable(glyph).mutate();
-        icon.setBounds(0,0,dp(22),dp(22));icon.setTint(sheet.theme.glyphInk());
+        android.graphics.drawable.Drawable icon=IconShape.of(this,sheet.theme,glyph,34);
+        icon.setBounds(0,0,dp(34),dp(34));
         row.setCompoundDrawablesRelative(icon,null,null,null);row.setCompoundDrawablePadding(dp(12));
+        row.setTextSize(14);
         GroupedSurface.bind(row,sheet.theme,edges,selected);
-        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-1,dp(48));space.bottomMargin=dp(2);
+        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-1,dp(52));space.bottomMargin=dp(2);
         sheet.content.addView(row,space);
         return row;
     }
@@ -4014,7 +4051,7 @@ public class BrowserActivity extends Activity {
                     URI candidate=candidates.get(i);
                     sheetRow(sheet,(i+1)+". "+candidate.getHost()+" · "+hlsFilename(candidate),
                             R.drawable.ic_video,GroupedSurface.position(i,candidates.size()),false,()->{
-                                sheet.dismiss();
+                                sheet.dismiss();streamWish=1;
                                 inspectHls(context,candidate,null,null,null,null,
                                         takeMediaSupport(context,BrowserMediaTrace.Code.HLS_SELECTED));
                             });
@@ -4135,9 +4172,11 @@ public class BrowserActivity extends Activity {
                     hlsNotice(getString(R.string.browser_interface_hls_public_quality_missing));return;
                 }
                 AppSheet variants=new AppSheet(this,getString(R.string.browser_interface_hls_choose_quality));
-                for(int i=0;i<plan.variants.size();i++){
-                    BrowserHlsPlan.Variant option=plan.variants.get(i);
-                    sheetRow(variants,hlsQuality(option),R.drawable.ic_video,GroupedSurface.position(i,plan.variants.size()),false,()->{
+                List<BrowserHlsPlan.Variant> sharpest=new ArrayList<>(plan.variants);
+                sharpest.sort((a,b)->b.height!=a.height?Integer.compare(b.height,a.height):Long.compare((long)b.bandwidth,(long)a.bandwidth));
+                for(int i=0;i<sharpest.size();i++){
+                    BrowserHlsPlan.Variant option=sharpest.get(i);
+                    sheetRow(variants,hlsQuality(option),R.drawable.ic_type_video,GroupedSurface.position(i,sharpest.size()),false,()->{
                         variants.dismiss();inspectHls(context,option.uri,plan,option,playback,null,trace,reviewedCapture);
                     });
                 }
@@ -4211,6 +4250,18 @@ public class BrowserActivity extends Activity {
         String destination=refresh==null?BrowserRules.preferredDownloadName(
                 label+".mp4",token):refresh.name();
         long seconds=plan.durationUs/1_000_000;
+        int wish=streamWish;streamWish=0;
+        boolean silent=!includesAudio&&plan.fragmented()&&!plan.captured;
+        if(refresh==null&&wish==2&&playback!=null){
+            startActivity(BrowserPlaybackActivity.intent(this,plan,playback,title));return;
+        }
+        // A picture without its sound is worth a question; anything else was already chosen.
+        if(refresh==null&&wish==1&&!silent&&Build.VERSION.SDK_INT>=29){
+            if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.APPROVED);
+            startBrowserDownload(null,new BrowserHlsJob(getApplicationContext(),plan,destination,playback)
+                    .withDiagnostics(trace),context.page);
+            return;
+        }
         TextView filename=review.text(destination,15,review.theme.ink);
         filename.setMaxLines(2);filename.setEllipsize(TextUtils.TruncateAt.END);
         review.content.addView(filename);
@@ -4250,8 +4301,8 @@ public class BrowserActivity extends Activity {
     }
 
     private String hlsQuality(BrowserHlsPlan.Variant variant){
-        String size=variant.height>0?variant.width+" × "+variant.height:getString(R.string.browser_interface_size_undeclared);
-        return size+" · "+variant.bandwidth/1000.0+" kbps";
+        String size=variant.height>0?variant.height+"p":getString(R.string.browser_interface_size_undeclared);
+        return size+" · "+String.format(java.util.Locale.getDefault(),"%.1f",variant.bandwidth/1_000_000.0)+" Mbps";
     }
 
     private static String hlsFilename(URI playlist){
@@ -4288,10 +4339,10 @@ public class BrowserActivity extends Activity {
         if(!key.equals(hlsRows.getTag())){
             hlsRows.setTag(key);hlsRows.removeAllViews();hlsRows.setVisibility(View.VISIBLE);
             hlsStatus=addJobHeading(hlsRows,download);
-            hlsProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            hlsProgress=WaveBar.create(this);
             hlsProgress.setProgressTintList(ColorStateList.valueOf(theme.accent));
             hlsProgress.setMax(job.totalSegments());
-            hlsRows.addView(hlsProgress,new LinearLayout.LayoutParams(-1,dp(5)));
+            hlsRows.addView(hlsProgress,new LinearLayout.LayoutParams(-1,dp(12)));
         }
         hlsStatus.setText(getResources().getQuantityString(R.plurals.browser_hls_queue_progress,job.totalSegments(),
                 transferStatus(download),job.completedSegments(),
@@ -4299,6 +4350,43 @@ public class BrowserActivity extends Activity {
         hlsProgress.setProgress(job.completedSegments());
         hlsProgress.setVisibility(job.finished()||download.paused()?View.GONE:View.VISIBLE);
         if(!job.finished())main.postDelayed(hlsPoll,400);
+    }
+
+    /** What was asked of a stream before it was read: 0 look first, 1 save it, 2 play it. */
+    private int streamWish;
+    private boolean offerNow;
+
+    private static int pictureHeight(BrowserMediaEvidence.Row row){
+        String[] parts=row.resolution.toLowerCase(java.util.Locale.ROOT).split("[^0-9]+");
+        try{return parts.length>1?Integer.parseInt(parts[1]):parts.length==1&&!parts[0].isEmpty()?Integer.parseInt(parts[0]):0;}
+        catch(NumberFormatException huge){return 0;}
+    }
+
+    /** Videos before subtitles, the sharpest first; "automatic" goes when its qualities are listed anyway. */
+    private List<BrowserMediaEvidence.Row> bestFirst(BrowserTab tab){
+        List<BrowserMediaEvidence.Row> rows=reviewableMedia(tab);
+        Set<URI> split=new HashSet<>();
+        for(BrowserMediaEvidence.Row row:rows)if(row.master!=null)split.add(row.master);
+        rows.removeIf(row->row.adaptive&&split.contains(row.address));
+        rows.sort((a,b)->{
+            boolean words=a.kind==BrowserMediaEvidence.Kind.SUBTITLE,others=b.kind==BrowserMediaEvidence.Kind.SUBTITLE;
+            if(words!=others)return words?1:-1;
+            int taller=Integer.compare(pictureHeight(b),pictureHeight(a));
+            return taller!=0?taller:Long.compare(b.verifiedBytes,a.verifiedBytes);
+        });
+        return rows;
+    }
+
+    /** The page stays where it was; the line below the address leads to the download. */
+    private void downloadStarted(){
+        String text=getString(R.string.browser_download_started);
+        message(text);
+        notice.setOnClickListener(v->{message("");setQueue(true);});
+        main.postDelayed(()->{if(notice!=null&&text.contentEquals(notice.getText()))message("");},6000);
+        if(downloadsButton!=null&&android.animation.ValueAnimator.areAnimatorsEnabled()){
+            downloadsButton.setTranslationY(-dp(8));
+            downloadsButton.animate().translationY(0).setDuration(620).setInterpolator(new android.view.animation.BounceInterpolator());
+        }
     }
 
     private void inspectMedia(PageContext context){
@@ -4364,10 +4452,13 @@ public class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_interface_video_downloads));
         if(scriptFailed)sheet.content.addView(sheet.text(
                 getString(R.string.browser_interface_inspect_media_failed),13,theme.muted));
-        List<BrowserMediaEvidence.Row> captured=reviewableMedia(context.tab);
+        List<BrowserMediaEvidence.Row> captured=bestFirst(context.tab);
         if(captured.isEmpty()&&choices.isEmpty()){
-            TextView note=sheet.text(getString(R.string.browser_interface_media_empty),13,theme.muted);
-            note.setPaddingRelative(dp(8),dp(4),dp(8),dp(12));sheet.content.addView(note);
+            if(!scriptFailed&&Build.VERSION.SDK_INT>=29&&reviewablePage(context)&&!context.tab.mediaEvidence
+                    .pendingPlaylistReview(context.tab.mediaGeneration,context.page).isEmpty()){discoverHls(context);return;}
+            ToolScreenStyle ui=new ToolScreenStyle(this,theme);
+            sheet.content.addView(ui.hero(R.drawable.ic_type_video,ui.title(getString(R.string.browser_media_none),18),
+                    ui.text(getString(R.string.browser_media_none_detail),14,theme.muted)));
         }
         Set<URI> activeVideoFiles=new HashSet<>();
         if(Build.VERSION.SDK_INT>=29){
@@ -4394,9 +4485,11 @@ public class BrowserActivity extends Activity {
             String title=capturedMediaTitle(item);
             String size=item.verifiedBytes>0?Formatter.formatShortFileSize(this,item.verifiedBytes)
                     :estimatedMediaSize(context.tab,item,captured);
-            Button row=sheetRow(sheet,title+"\n"+size,R.drawable.ic_video,GroupedSurface.position(i,captured.size()),false,()->{
+            int[] wish={1};
+            Runnable take=()->{
                 sheet.dismiss();
                 if(!context.stillCurrent())return;
+                streamWish=wish[0];wish[0]=1;
                 if(hls){
                     BrowserMediaTrace trace=takeMediaSupport(context,BrowserMediaTrace.Code.HLS_SELECTED);
                     if(Build.VERSION.SDK_INT>=29&&playback!=null&&BrowserHlsPlan.capturedAddress(item.address)!=null){
@@ -4416,7 +4509,24 @@ public class BrowserActivity extends Activity {
                     if(playback!=null)confirmCapturedSubtitle(context,item,playback,trace);
                     else offer(item.address.toASCIIString(),null,"text/vtt",-1,context,trace);
                 }
-            });
+            };
+            Button row=sheetRow(sheet,title+"\n"+size,item.kind==BrowserMediaEvidence.Kind.SUBTITLE?R.drawable.ic_type_text:R.drawable.ic_type_video,
+                    GroupedSurface.position(i,captured.size()),false,take);
+            row.setSingleLine(false);row.setMaxLines(2);
+            row.setContentDescription(getString(R.string.browser_media_save_named,title,size));
+            LinearLayout.LayoutParams tall=(LinearLayout.LayoutParams)row.getLayoutParams();tall.height=dp(60);
+            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);
+            int at=sheet.content.indexOfChild(row);sheet.content.removeView(row);
+            line.addView(row,new LinearLayout.LayoutParams(0,dp(60),1));
+            if(hls&&playback!=null){
+                ImageButton play=iconButton(getString(R.string.browser_interface_hls_play),R.drawable.ic_play,false,v->{wish[0]=2;take.run();});
+                barIcon(play,R.drawable.ic_play);
+                LinearLayout.LayoutParams beside=new LinearLayout.LayoutParams(dp(50),dp(50));beside.setMarginStart(dp(4));line.addView(play,beside);
+            }
+            ImageButton save=iconButton(getString(R.string.browser_captured_save_action),R.drawable.ic_download,false,v->take.run());
+            barIcon(save,R.drawable.ic_download);save.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams edge=new LinearLayout.LayoutParams(dp(50),dp(50));edge.setMarginStart(dp(2));line.addView(save,edge);
+            sheet.content.addView(line,at,tall);
             if(playback!=null&&!hls&&!dash&&item.verifiedBytes<=0)sizeChecks.add(()->resolveMediaSize(sheet,row,title,item.address,playback,
                     item.kind==BrowserMediaEvidence.Kind.SUBTITLE));
         }
@@ -4441,6 +4551,7 @@ public class BrowserActivity extends Activity {
                 sheet.dismiss();
                 if(context.stillCurrent()&&BrowserDownloadProtocol.direct(choice.url.toASCIIString())!=null){
                     BrowserMediaTrace trace=takeMediaSupport(context,BrowserMediaTrace.Code.DIRECT_HANDOFF);
+                    offerNow=true;
                     offer(choice.url.toASCIIString(),null,choice.mime,-1,context,trace);
                 }
             });
@@ -4451,12 +4562,16 @@ public class BrowserActivity extends Activity {
                     context.page,context.view.getSettings().getUserAgentString());
             sizeChecks.add(()->resolveMediaSize(sheet,details,description,choice.url,playback,false));
         }
+        List<View> rare=new ArrayList<>();
+        Button more=sheetRow(sheet,getString(R.string.browser_media_missing),R.drawable.ic_help_center,GroupedSurface.SINGLE,false,()->{
+            for(View row:rare)row.setVisibility(row.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
+        });
         if(Build.VERSION.SDK_INT>=29&&reviewablePage(context))
-            sheetRow(sheet,getString(R.string.browser_interface_check_hls),R.drawable.ic_video,GroupedSurface.SINGLE,false,()->{
+            rare.add(sheetRow(sheet,getString(R.string.browser_interface_check_hls),R.drawable.ic_video,GroupedSurface.SINGLE,false,()->{
                 sheet.dismiss();discoverHls(context);
-            });
+            }));
         if(!privateWindow()){
-            sheetRow(sheet,getString(R.string.browser_interface_media_report_start),R.drawable.ic_document,
+            rare.add(sheetRow(sheet,getString(R.string.browser_interface_media_report_start),R.drawable.ic_document,
                     GroupedSurface.SINGLE,false,()->{
                         if(mediaPicker!=sheet||!sheet.isShowing()||!context.stillCurrent()||privateWindow())return;
                         clearMediaSupport();
@@ -4472,14 +4587,16 @@ public class BrowserActivity extends Activity {
                         if(captured.isEmpty()&&declared.isEmpty())
                             trace.note(BrowserMediaTrace.Stage.DETECTION,BrowserMediaTrace.Code.NO_CANDIDATES);
                         hlsNotice(getString(R.string.browser_interface_media_report_started));
-                    });
-            sheetRow(sheet,getString(R.string.browser_interface_media_report_view),R.drawable.ic_document,
+                    }));
+            rare.add(sheetRow(sheet,getString(R.string.browser_interface_media_report_view),R.drawable.ic_document,
                     GroupedSurface.SINGLE,false,()->{
                         if(mediaSupportTrace!=null&&mediaSupportTrace.active()){
                             sheet.dismiss();viewMediaSupport();
                         }else hlsNotice(getString(R.string.browser_interface_media_report_empty));
-                    });
+                    }));
         }
+        for(View row:rare)row.setVisibility(View.GONE);
+        if(rare.isEmpty())more.setVisibility(View.GONE);
         sheet.action(getString(R.string.browser_workspace_done),false,false,null);
         mediaPicker=sheet;
         List<java.util.concurrent.Future<?>> pendingSizes=new ArrayList<>(2);
@@ -4552,8 +4669,7 @@ public class BrowserActivity extends Activity {
         if(item.adaptive)return getString(R.string.browser_captured_adaptive);
         if(item.kind==BrowserMediaEvidence.Kind.DASH)return getString(R.string.browser_dash_title);
         if(item.kind==BrowserMediaEvidence.Kind.HLS){
-            return item.resolution.isEmpty()?getString(R.string.browser_captured_playlist)
-                    :getString(R.string.browser_captured_quality,item.resolution);
+            return pictureHeight(item)<=0?getString(R.string.browser_captured_playlist):pictureHeight(item)+"p";
         }
         if(item.kind==BrowserMediaEvidence.Kind.DIRECT){
             if(!"video/mp4".equals(item.mediaMime)){
@@ -4579,6 +4695,12 @@ public class BrowserActivity extends Activity {
         String token=UUID.randomUUID().toString().replace("-","").substring(0,12);
         String name=BrowserRules.preferredDownloadName(filename,token);
         BrowserDownloadService.Job refresh=refreshJob(false);
+        if(refresh==null){
+            if(trace!=null)trace.note(BrowserMediaTrace.Stage.REVIEW,BrowserMediaTrace.Code.APPROVED);
+            startBrowserDownload(new BrowserDirectDownload(getApplicationContext(),subtitle.address,name,playback,true)
+                    .withDiagnostics(trace),null,page.page);
+            return;
+        }
         AppSheet sheet=new AppSheet(this,refresh==null?getString(R.string.browser_interface_subtitle_save_review):getString(R.string.browser_download_use_link));
         sheet.content.addView(sheet.text(name,15,theme.ink));
         sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
@@ -4610,6 +4732,7 @@ public class BrowserActivity extends Activity {
         }
         String name=BrowserRules.preferredDownloadName(filename,token);
         BrowserDownloadService.Job refresh=refreshJob(false);
+        if(refresh==null){startDirect(item.address,name,playback,trace);return;}
         int review="video/mp4".equals(item.mediaMime)?R.string.browser_captured_save_mp4:R.string.browser_interface_download_review;
         AppSheet sheet=new AppSheet(this,getString(refresh==null?review:R.string.browser_download_use_link));
         sheet.content.addView(sheet.text(capturedMediaTitle(item),15,theme.ink));
@@ -5107,6 +5230,7 @@ public class BrowserActivity extends Activity {
 
     private void offer(String raw,String disposition,String mime,long length,PageContext requiredPage,
             BrowserMediaTrace trace,String userAgent,PageContext pageFileSource,boolean pageAttachment){
+        boolean now=offerNow;offerNow=false;
         if(privateWindow()){
             hlsNotice(getString(R.string.browser_private_download_blocked));
             return;
@@ -5126,6 +5250,7 @@ public class BrowserActivity extends Activity {
         if(requiredPage!=null&&!eligible)return;
         BrowserDownloadService.Job refresh=refreshJob(false);
         if(refresh!=null&&!eligible){hlsNotice(getString(R.string.browser_download_refresh_failed));return;}
+        if(now&&eligible&&refresh==null){startDirect(uri,name,null,trace,userAgent);return;}
         boolean canChoose=eligible&&requiredPage==null&&refresh==null;
         boolean useAndroid=!eligible||canChoose&&BrowserDownloadDestination.preferAndroidDownloads(this);
         String location=getString(R.string.browser_interface_download_location_default);
@@ -5216,7 +5341,7 @@ public class BrowserActivity extends Activity {
             return;
         }
         refreshDownloadId=null;
-        showDownloadQueue();
+        if(showingQueue)showDownloadQueue();else downloadStarted();
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
             android.content.SharedPreferences options=getSharedPreferences("browser-download-options",MODE_PRIVATE);
             if(!options.getBoolean("notificationPermissionRequested",false)){
@@ -5266,10 +5391,10 @@ public class BrowserActivity extends Activity {
     private TextView addDownloadHeading(LinearLayout container,String filename,ImageButton primary,ImageButton secondary,Runnable menu){
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
         ImageView type=new ImageView(this);
-        type.setImageResource(downloadIcon(filename));type.setImageTintList(ColorStateList.valueOf(theme.accent));
+        type.setImageDrawable(IconShape.of(this,theme,downloadIcon(filename),40));
         type.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams iconSpace=new LinearLayout.LayoutParams(dp(22),dp(22));
-        iconSpace.setMarginEnd(dp(14));header.addView(type,iconSpace);
+        LinearLayout.LayoutParams iconSpace=new LinearLayout.LayoutParams(dp(40),dp(40));
+        iconSpace.setMarginEnd(dp(12));header.addView(type,iconSpace);
         TextView title=label(filename,theme.ink,15);
         title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         title.setTypeface(getResources().getFont(R.font.inter_medium));
@@ -5286,15 +5411,21 @@ public class BrowserActivity extends Activity {
         if(secondary!=null)header.addView(secondary,new LinearLayout.LayoutParams(dp(48),dp(48)));
         header.addView(iconButton(getString(R.string.browser_transfer_ui_actions_for, filename),R.drawable.ic_more,false,v->menu.run()),
                 new LinearLayout.LayoutParams(dp(48),dp(48)));
-        header.setMinimumHeight(dp(53));
+        header.setMinimumHeight(dp(60));
         container.addView(header,new LinearLayout.LayoutParams(-1,-2));
         return state;
     }
 
     private static int downloadIcon(String filename){
         switch(BrowserRules.downloadFileType(filename)){
-            case 1:return R.drawable.ic_video;
-            case 6:return R.drawable.ic_archive;
+            case 1:return R.drawable.ic_type_video;
+            case 2:return R.drawable.ic_type_audio;
+            case 3:return R.drawable.ic_type_text;
+            case 4:return R.drawable.ic_type_photo;
+            case 5:return filename.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")?R.drawable.ic_type_pdf:R.drawable.ic_type_document;
+            case 6:return R.drawable.ic_type_archive;
+            case 7:return R.drawable.ic_type_apk;
+            case 8:return R.drawable.ic_swap;
             default:return R.drawable.ic_document;
         }
     }
@@ -5398,9 +5529,9 @@ public class BrowserActivity extends Activity {
         if(!fingerprint.equals(directRows.getTag())){
             directRows.setTag(fingerprint);directRows.removeAllViews();directRows.setVisibility(View.VISIBLE);
             directStatus=addJobHeading(directRows,download);
-            directProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            directProgress=WaveBar.create(this);
             directProgress.setProgressTintList(ColorStateList.valueOf(theme.accent));
-            directRows.addView(directProgress,new LinearLayout.LayoutParams(-1,dp(5)));
+            directRows.addView(directProgress,new LinearLayout.LayoutParams(-1,dp(12)));
         }
         directStatus.setText(display);
         directProgress.setIndeterminate(total<0);
@@ -5605,10 +5736,10 @@ public class BrowserActivity extends Activity {
             card.setFocusable(true);card.setOnClickListener(v->{if(finished)openDownloadedFile(row,true);else showDownloadDetails(row);});
             if(finished)card.setOnLongClickListener(v->{TouchFeedback.play(v,TouchFeedback.Cue.READY);selectDownloads(row);return true;});
             if(row.status==DownloadManager.STATUS_RUNNING&&row.total>0){
-                ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+                ProgressBar bar=WaveBar.create(this);
                 bar.setProgressTintList(ColorStateList.valueOf(theme.accent));
                 bar.setProgress((int)Math.max(0,Math.min(100,100.0*row.done/row.total)));
-                card.addView(bar,new LinearLayout.LayoutParams(-1,dp(4)));
+                card.addView(bar,new LinearLayout.LayoutParams(-1,dp(12)));
             }
         }
     }
@@ -5627,10 +5758,10 @@ public class BrowserActivity extends Activity {
         if(job.direct!=null&&job.total()>0)amount+=" / "+Formatter.formatShortFileSize(this,job.total());
         status.setText(getString(R.string.ui_pair_inline,pace.isEmpty()?message:pace,amount));
         if(job.paused()||label==R.string.browser_managed_queue_state_paused||job.total()<=0)return;
-        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        ProgressBar bar=WaveBar.create(this);
         bar.setProgressTintList(ColorStateList.valueOf(theme.accent));
         bar.setProgress((int)Math.min(100,100.0*job.progress()/job.total()));
-        card.addView(bar,new LinearLayout.LayoutParams(-1,dp(5)));
+        card.addView(bar,new LinearLayout.LayoutParams(-1,dp(12)));
     }
 
     private void addActiveDownloadCard(LinearLayout card){
@@ -5674,19 +5805,18 @@ public class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_transfer_ui_find));
         EditText query=new EditText(this);query.setSingleLine();query.setHint(getString(R.string.browser_transfer_ui_filename_search));query.setText(downloadSearch);
         query.setSaveEnabled(false);sheet.content.addView(query,new LinearLayout.LayoutParams(-1,dp(48)));
-        android.widget.Spinner types=new android.widget.Spinner(this);
-        types.setAdapter(new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,getResources().getStringArray(R.array.browser_transfer_ui_file_types)));
-        types.setSelection(downloadTypeFilter);types.setContentDescription(getString(R.string.browser_transfer_ui_file_type));
-        sheet.content.addView(types,new LinearLayout.LayoutParams(-1,dp(48)));
-        android.widget.Spinner sort=new android.widget.Spinner(this);
-        sort.setAdapter(new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
-                getResources().getStringArray(R.array.browser_transfer_ui_sort_methods)));
-        sort.setSelection(downloadSort);sort.setContentDescription(getString(R.string.browser_transfer_ui_sort));
-        sheet.content.addView(sort,new LinearLayout.LayoutParams(-1,dp(48)));
+        query.setBackground(AppSheet.shape(sheet.theme.expressive?sheet.theme.container:sheet.theme.card,dp(24)));query.setPadding(dp(18),0,dp(18),0);
+        ToolScreenStyle ui=new ToolScreenStyle(this,sheet.theme);
+        ui.add(sheet.content,ui.text(getString(R.string.browser_transfer_ui_file_type),13,sheet.theme.muted),16);
+        ChipGroup types=new ChipGroup(this,sheet.theme,getResources().getStringArray(R.array.browser_transfer_ui_file_types),downloadTypeFilter,at->{});
+        ui.add(sheet.content,types,8);
+        ui.add(sheet.content,ui.text(getString(R.string.browser_transfer_ui_sort),13,sheet.theme.muted),16);
+        ChipGroup sort=new ChipGroup(this,sheet.theme,getResources().getStringArray(R.array.browser_transfer_ui_sort_methods),downloadSort,at->{});
+        ui.add(sheet.content,sort,8);
         sheet.action(getString(R.string.browser_transfer_ui_reset),false,false,()->{downloadSearch="";downloadTypeFilter=0;downloadSort=0;redrawDownloads();});
         sheet.action(getString(R.string.browser_page_theme_apply),true,false,()->{
-            downloadSearch=query.getText().toString().trim();downloadTypeFilter=types.getSelectedItemPosition();
-            downloadSort=sort.getSelectedItemPosition();redrawDownloads();
+            downloadSearch=query.getText().toString().trim();downloadTypeFilter=types.selected();
+            downloadSort=sort.selected();redrawDownloads();
         });
         sheet.show();
     }
@@ -6084,9 +6214,29 @@ public class BrowserActivity extends Activity {
         super.onSaveInstanceState(state);
     }
 
+    /** The file behind getPreferences, so the app's settings screen shows and changes the same values. */
+    static String settingsName(Context context){
+        String name=BrowserActivity.class.getName(),app=context.getPackageName();
+        return name.startsWith(app+".")?name.substring(app.length()+1):name;
+    }
+    private void readSharedSettings(){
+        android.content.SharedPreferences preferences=getPreferences(MODE_PRIVATE);
+        reviewScriptedRedirects=preferences.getBoolean("reviewScriptedRedirects",true);
+        blockAppLaunches=preferences.getBoolean("blockAppLaunches",true);
+        boolean ads=preferences.getBoolean("blockAds",true),popups=preferences.getBoolean("blockPopups",true);
+        boolean scripts=preferences.getBoolean("browserJavaScript",true),toolbar=preferences.getBoolean("keepBrowserToolbar",true);
+        if(ads!=blockAds){blockAds=ads;for(BrowserTab tab:sessions)applyAdStyles(tab);}
+        if(popups!=blockPopups){blockPopups=popups;for(BrowserTab tab:sessions)if(tab.view!=null)tab.view.getSettings().setSupportMultipleWindows(popups);}
+        if(scripts!=javaScriptEnabled){
+            javaScriptEnabled=scripts;
+            for(BrowserTab tab:sessions)if(tab.view!=null){tab.view.getSettings().setJavaScriptEnabled(scripts);applyUserscripts(tab);}
+        }
+        if(toolbar!=keepControlsVisible){keepControlsVisible=toolbar;showControls();}
+    }
     @Override protected void onResume(){
         super.onResume();
         if(root==null)return;
+        readSharedSettings();
         refreshSharedAccent();
         foreground=true;
         if(!privateWindow()){
@@ -6228,6 +6378,7 @@ public class BrowserActivity extends Activity {
         return super.onKeyUp(keyCode,event);
     }
 
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){PanelPlace.touched(event);return super.dispatchTouchEvent(event);}
     @Override protected void onDestroy(){
         clearMediaSupport();
         leaveWebFullscreen(true,false);closeFind();
@@ -6271,6 +6422,7 @@ public class BrowserActivity extends Activity {
 
     private void message(String message){
         if(notice==null)return;
+        notice.setOnClickListener(null);notice.setClickable(false);
         notice.setText(message);notice.setVisibility(message.isEmpty()?View.GONE:View.VISIBLE);
         if(!message.isEmpty())showControls();
     }
@@ -6307,7 +6459,7 @@ public class BrowserActivity extends Activity {
         tabsButton.setBackground(DesignSystem.iconSurface(this,current,false));
         tabsButton.setTextColor(nativeControlInk(current.glyphInk()));
         android.graphics.drawable.Drawable[] icons=capturedMedia.getCompoundDrawablesRelative();
-        if(icons[0]!=null)icons[0].setTint(current.glyphInk());
+        if(icons[0]!=null)icons[0].setTint(current.primaryInk());
         if(progress!=null)progress.setProgressTintList(ColorStateList.valueOf(current.glyphInk()));
     }
 
@@ -6316,6 +6468,7 @@ public class BrowserActivity extends Activity {
         for(int index=0;index<panel.getChildCount();index++){
             View child=panel.getChildAt(index);
             if(child instanceof ImageButton){
+                if(child.getTag() instanceof Integer){IconShape.tonal((ImageButton)child,theme,(Integer)child.getTag());continue;}
                 Object role=child.getTag(R.id.browser_primary_icon);
                 if(!(role instanceof Boolean))continue;
                 boolean primary=(Boolean)role;
@@ -6334,6 +6487,12 @@ public class BrowserActivity extends Activity {
                 new int[]{(tint&0x00ffffff)|0x66000000,tint});
     }
 
+    private ImageButton downloadsButton;
+    /** The bars wear the same tinted shapes as the home screen. */
+    private void barIcon(ImageButton button,int glyph){
+        button.setTag(glyph);IconShape.tonal(button,theme,glyph);
+        button.setPadding(dp(14),dp(14),dp(14),dp(14));button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    }
     private ImageButton iconButton(String description,int glyph,boolean primary,View.OnClickListener click){
         ImageButton v=new ImageButton(this,null,android.R.attr.borderlessButtonStyle);
         v.setImageResource(glyph);v.setContentDescription(description);v.setTooltipText(description);

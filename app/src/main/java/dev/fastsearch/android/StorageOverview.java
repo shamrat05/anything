@@ -54,7 +54,7 @@ final class StorageOverview {
             value.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             card.addView(value,new LinearLayout.LayoutParams(-1,-2));
             labels.add(value);
-            ProgressBar bar=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);
+            ProgressBar bar=WaveBar.create(activity);
             bar.setMax(1000);bar.setIndeterminate(false);bar.setVisibility(View.INVISIBLE);
             bar.setProgressTintList(ColorStateList.valueOf(sheet.theme.accent));
             bar.setProgressBackgroundTintList(ColorStateList.valueOf(sheet.theme.line));
