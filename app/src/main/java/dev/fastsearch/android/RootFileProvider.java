@@ -90,7 +90,7 @@ public final class RootFileProvider extends ContentProvider {
 
     @Override public boolean onCreate() {
         Context context=getContext();
-        if(context!=null)IncomingPreviewSpool.cleanupAfterRestart(context);
+        if(context!=null){IncomingPreviewSpool.cleanupAfterRestart(context);StaleWorkFiles.cleanupAfterRestart(context);}
         return true;
     }
 
