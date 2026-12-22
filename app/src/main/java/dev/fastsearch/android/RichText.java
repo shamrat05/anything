@@ -53,7 +53,11 @@ final class RichText {
         @Override public void visit(OrderedList node){numbers.put(node,node.getStartNumber());depth++;visitChildren(node);depth--;numbers.remove(node);if(depth==0)space(2);}
         @Override public void visit(ListItem node){space(1);int start=out.length();Node parent=node.getParent();
             if(parent instanceof OrderedList){int number=numbers.get((OrderedList)parent);out.append(Integer.toString(number)).append(". ");numbers.put((OrderedList)parent,number+1);}else out.append("• ");
-            visitChildren(node);span(new LeadingMarginSpan.Standard(Math.max(0,depth-1)*24,Math.max(0,depth-1)*24+24),start);}
+            int words=out.length();visitChildren(node);
+            // A task list line shows a box instead of the bullet and the raw brackets.
+            if(parent instanceof BulletList&&out.length()>=words+4){String mark=out.subSequence(words,words+4).toString();
+                boolean done=mark.equalsIgnoreCase("[x] ");if(done||mark.equals("[ ] "))out.replace(start,words+4,done?"☑ ":"☐ ");}
+            span(new LeadingMarginSpan.Standard(Math.max(0,depth-1)*24,Math.max(0,depth-1)*24+24),start);}
         @Override public void visit(Link node){int start=out.length();visitChildren(node);if(safeLink(node.getDestination()))span(new SafeLink(node.getDestination()),start);}
         @Override public void visit(Image node){out.append('[');visitChildren(node);out.append(']');}
         @Override public void visit(HtmlInline node){out.append(node.getLiteral());}

@@ -150,6 +150,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private PullRefreshIndicator refreshPulse;
     private LinearLayout workspaceTabs;
     private Button emptyAction;
+    private boolean emptyClearsRules;
     private ProgressBar progress;
     private static final String SEARCH_BAR_AT_BOTTOM="searchBarAtBottom";
     private boolean searchBarAtBottom;
@@ -957,7 +958,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 GroupedSurface.SOFT,()->CalculatorSheet.show(this));
         if(LocalScriptEntry.AVAILABLE)toolRow(tools,LocalScriptEntry.LABEL,MainActivity.this.getString(R.string.home_review_and_run_supported_built_ins_no_shell),R.drawable.ic_scripts_run,
                 GroupedSurface.SOFT,R.string.navigation_scripts_scope,()->LocalScriptEntry.open(this));
-        toolRow(tools,TerminalWorkbenchActivity.LABEL,MainActivity.this.getString(R.string.home_use_local_built_ins_or_open_termux_without),R.drawable.ic_terminal_prompt,
+        toolRow(tools,getString(R.string.term_title),MainActivity.this.getString(R.string.home_use_local_built_ins_or_open_termux_without),R.drawable.ic_terminal_prompt,
                 BuildConfig.DEBUG?GroupedSurface.SOFT:GroupedSurface.END,R.string.navigation_terminal_scope,
                 ()->startActivity(new Intent(this,TerminalWorkbenchActivity.class)));
         if(BuildConfig.DEBUG)toolRow(tools,MainActivity.this.getString(R.string.home_local_terminal_lab),MainActivity.this.getString(R.string.home_open_an_explicit_foreground_app_shell_or_fixed),R.drawable.ic_terminal_lab,
@@ -1191,6 +1192,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         query=new AutoCompleteTextView(this);query.setId(R.id.query);query.setSaveEnabled(false);query.setTextSize(16);query.setSingleLine(true);
         query.setHint(MainActivity.this.getString(R.string.home_search_hint));query.setContentDescription(BuildConfig.SMS_ENABLED?MainActivity.this.getString(R.string.home_search_files_apps_contacts_and_sms):MainActivity.this.getString(R.string.home_search_files_apps_and_contacts));query.setThreshold(1);
         query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        query.setDropDownBackgroundDrawable(AppSheet.shape(theme.selected,dp(20)));query.setDropDownVerticalOffset(dp(4));
         // Keep the two visible outlines aligned without reducing their 48dp hit areas.
         LinearLayout searchActions=iconGroup();
         android.graphics.Rect actionInsets=new android.graphics.Rect();
@@ -1410,7 +1412,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         skeleton=new LoadingSkeleton(this,activeLayout==3?LoadingSkeleton.GRID:LoadingSkeleton.LIST);skeleton.setVisibility(View.GONE);body.addView(skeleton,new FrameLayout.LayoutParams(-1,-1));
         empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(24),dp(16),dp(24),dp(16));empty.setBackgroundColor(theme.surface);
         emptyText=text(MainActivity.this.getString(R.string.home_loading_index),16);emptyText.setGravity(Gravity.CENTER);empty.addView(emptyText,new LinearLayout.LayoutParams(-1,-2));
-        emptyAction=button(MainActivity.this.getString(R.string.home_build_index));emptyAction.setOnClickListener(v->{int c=category.getSelectedItemPosition();if(c==10||c==11)requestDataAccess(c);else startIndexing();});
+        emptyAction=button(MainActivity.this.getString(R.string.home_build_index));emptyAction.setOnClickListener(v->{if(emptyClearsRules){searchRule(()->{matchCase=wholeWord=regex=false;});return;}int c=category.getSelectedItemPosition();if(c==10||c==11)requestDataAccess(c);else startIndexing();});
         LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-2,dp(48));actionParams.topMargin=dp(12);empty.addView(emptyAction,actionParams);body.addView(empty,new FrameLayout.LayoutParams(-1,-1));root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         if(searchBarAtBottom)root.addView(search,new LinearLayout.LayoutParams(-1,-2));
         tabRail=new CurveTabs(this,theme);
@@ -3402,7 +3404,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         mapView.setVisibility(!storageMap||mapList?View.GONE:hideFolderContent?View.INVISIBLE:View.VISIBLE);
         boolean coldLoading=noResults&&state.loaded&&state.lastScanMillis==0&&state.scanning;
         skeleton.setStyle(coldLoading?LoadingSkeleton.BRAND:activeLayout==3?LoadingSkeleton.GRID:LoadingSkeleton.LIST);
-        skeleton.setVisibility(waiting?View.VISIBLE:View.GONE);empty.setVisibility(noResults&&!waiting?View.VISIBLE:View.GONE);emptyAction.setVisibility(View.GONE);if(!noResults)return;
+        skeleton.setVisibility(waiting?View.VISIBLE:View.GONE);empty.setVisibility(noResults&&!waiting?View.VISIBLE:View.GONE);emptyAction.setVisibility(View.GONE);emptyClearsRules=false;if(!noResults)return;
         int c=category.getSelectedItemPosition();
         if(isFolderView()&&!mapSearchResults){
             if(probeIndex!=index&&!index.isRootEnabled()&&!FileIndex.hasAccess(this)){
@@ -3415,7 +3417,12 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         else if(c>=9)emptyText.setText(searchRunning?MainActivity.this.getString(R.string.home_searching):MainActivity.this.getString(R.string.home_no_results));
         else if(!state.loaded)emptyText.setText(R.string.ui_loading_index);else if(state.scanning)emptyText.setText(R.string.ui_building_file_index);
         else if(state.entries.isEmpty()){emptyText.setText(state.error!=null&&!state.error.isEmpty()?state.error:getString(R.string.ui_no_files_indexed));emptyAction.setText(index.isRootEnabled()||FileIndex.hasAccess(this)?MainActivity.this.getString(R.string.home_build_index):MainActivity.this.getString(R.string.home_allow_file_access));emptyAction.setVisibility(View.VISIBLE);}
-        else emptyText.setText(R.string.ui_no_results);}
+        else emptyText.setText(R.string.ui_no_results);
+        // A strict rule left on is the usual reason for nothing found; one tap searches without it.
+        if(query.length()>0&&(matchCase||wholeWord||regex)&&(isFolderView()||c<9)&&emptyAction.getVisibility()!=View.VISIBLE){
+            emptyClearsRules=true;emptyAction.setText(matchCase&&!wholeWord&&!regex?R.string.search_ignore_case:R.string.search_clear_rules);emptyAction.setVisibility(View.VISIBLE);
+        }
+    }
     private boolean isSelected(FileEntry e){return allSelected!=selection.contains(e.path());}
     private int gridTilePixels(){int width=results==null?getResources().getDisplayMetrics().widthPixels:results.getWidth();
         if(width<=0)width=getResources().getDisplayMetrics().widthPixels;

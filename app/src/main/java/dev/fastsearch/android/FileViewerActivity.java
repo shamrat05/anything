@@ -2943,7 +2943,7 @@ public final class FileViewerActivity extends Activity {
                 press.addState(new int[0],new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
                 item.setBackground(press);
                 ImageView icon=new ImageView(FileViewerActivity.this);
-                icon.setPadding(dp(9),dp(9),dp(9),dp(9));icon.setBackground(AppSheet.shape(theme.selected,dp(12)));
+                
                 item.addView(icon,new LinearLayout.LayoutParams(dp(40),dp(40)));
                 LinearLayout labels=new LinearLayout(FileViewerActivity.this);
                 labels.setPaddingRelative(dp(10),0,dp(6),0);labels.setOrientation(LinearLayout.VERTICAL);
@@ -2959,7 +2959,7 @@ public final class FileViewerActivity extends Activity {
             ImageView icon=(ImageView)item.getChildAt(0);
             FileEntry entry=new FileEntry(node.leaf,node.folder,0,0);
             icon.setImageTintList(null);
-            icon.setImageDrawable(UiTheme.fileGlyph(FileViewerActivity.this,entry));
+            icon.setImageDrawable(IconShape.of(FileViewerActivity.this,theme,UiTheme.fileIcon(FileViewerActivity.this,entry),40));
             LinearLayout labels=(LinearLayout)item.getChildAt(1);
             ((TextView)labels.getChildAt(0)).setText(node.leaf);
             ((TextView)labels.getChildAt(1)).setText(node.folder?FileViewerActivity.this.getString(R.string.viewer_folder):
@@ -2993,8 +2993,7 @@ public final class FileViewerActivity extends Activity {
                 press.addState(new int[]{android.R.attr.state_pressed},AppSheet.shape(theme.selected,dp(8)));
                 press.addState(new int[0],new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
                 item.setBackground(press);
-                ImageView icon = new ImageView(FileViewerActivity.this);icon.setPadding(dp(9),dp(9),dp(9),dp(9));
-                icon.setBackground(AppSheet.shape(theme.selected,dp(12)));item.addView(icon,new LinearLayout.LayoutParams(dp(40),dp(40)));
+                ImageView icon = new ImageView(FileViewerActivity.this);item.addView(icon,new LinearLayout.LayoutParams(dp(40),dp(40)));
                 LinearLayout labels = new LinearLayout(FileViewerActivity.this); labels.setPadding(dp(10), 0, 0, 0); labels.setOrientation(LinearLayout.VERTICAL);
                 TextView label = text("", 13, INK); label.setSingleLine(true); label.setEllipsize(TextUtils.TruncateAt.MIDDLE); labels.addView(label);
                 labels.addView(text("", 11, MUTED)); item.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
@@ -3005,7 +3004,7 @@ public final class FileViewerActivity extends Activity {
             ImageView icon = (ImageView) item.getChildAt(0);
             FileEntry iconEntry=new FileEntry(entry.name,entry.directory,entry.size,0);
             icon.setImageTintList(null);
-            icon.setImageDrawable(UiTheme.fileGlyph(FileViewerActivity.this,iconEntry));
+            icon.setImageDrawable(IconShape.of(FileViewerActivity.this,theme,UiTheme.fileIcon(FileViewerActivity.this,iconEntry),40));
             LinearLayout labels = (LinearLayout) item.getChildAt(1);
             ((TextView) labels.getChildAt(0)).setText(entry.name);
             ((TextView) labels.getChildAt(1)).setText(packageContents
@@ -3201,10 +3200,7 @@ public final class FileViewerActivity extends Activity {
     }
     private String bytes(long value) {
         if (value < 0) return getString(R.string.viewer_unknown_size);
-        if (value < 1024) return value + " B";
-        if (value < 1024L * 1024) return String.format(Locale.getDefault(), "%.1f KiB", value / 1024d);
-        if (value < 1024L * 1024 * 1024) return String.format(Locale.getDefault(), "%.1f MiB", value / (1024d * 1024));
-        return String.format(Locale.getDefault(), "%.1f GiB", value / (1024d * 1024 * 1024));
+        return MainActivity.size(value);
     }
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private TextView text(String value, float size, int color) {

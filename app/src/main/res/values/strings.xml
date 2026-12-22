@@ -5458,4 +5458,6 @@
     <string name="tools_sound" tools:ignore="MissingTranslation">"Sound editor"</string>
     <string name="tools_sound_detail" tools:ignore="MissingTranslation">"Trim, split, join and mix WAV recordings"</string>
     <string name="tools_browser" tools:ignore="MissingTranslation">"Browser"</string>
+    <string name="search_clear_rules" tools:ignore="MissingTranslation">"Clear match rules"</string>
+    <string name="search_ignore_case" tools:ignore="MissingTranslation">"Ignore capital letters"</string>
 </resources>

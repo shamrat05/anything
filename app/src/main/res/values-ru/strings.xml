@@ -4574,7 +4574,7 @@
     <string name="cleaner_view_list">"Показать списком"</string>
     <string name="connected_empty_title">"Добавьте папку из другого приложения"</string>
     <string name="connected_tools_detail">"Просматривайте здесь Google Диск, OneDrive, USB-накопитель или папку другого приложения"</string>
-    <string name="connected_tools_title">"Облачные папки и папки приложений"</string>
+    <string name="connected_tools_title">"Облако и папки"</string>
     <string name="device_details_call">"Позвонить"</string>
     <string name="device_details_copied">"Скопировано"</string>
     <string name="device_details_message">"Сообщение"</string>
@@ -5181,4 +5181,6 @@
     <string name="tools_sound_detail">"Обрезка, разделение, склейка и сведение WAV"</string>
     <string name="tools_duplicates">"Дубликаты"</string>
     <string name="tools_browser">"Браузер"</string>
+    <string name="search_ignore_case">"Не учитывать регистр"</string>
+    <string name="search_clear_rules">"Сбросить правила поиска"</string>
 </resources>
