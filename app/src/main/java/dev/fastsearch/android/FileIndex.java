@@ -823,7 +823,7 @@ public final class FileIndex {
                 persistDelta(removed,additions,version);
                 if(removed.isEmpty()&&additions.entries.isEmpty()){complete=true;return;}
                 List<FileEntry> next=mergeKnownDelta(removed,additions.entries);
-                for(String path:removed)removeTree(path);entries.putAll(additions.entries);
+                removeTrees(removed);entries.putAll(additions.entries);
                 // chmod need not change directory mtime. Re-arm observers that Android
                 // may have silently refused while the directory was inaccessible.
                 for(String path:additions.readable)if(deniedDirectories.remove(path)){
@@ -1146,7 +1146,8 @@ public final class FileIndex {
             persistDelta(collapsed,additions,version,completed,duration,targets!=null);
             List<FileEntry> next=mergeKnownDelta(collapsed,additions.entries);
             boolean watchChanges=targets==null;
-            for(String path:collapsed){FileEntry old=entries.get(path);watchChanges|=old!=null&&old.directory;removeTree(path);}
+            for(String path:collapsed){FileEntry old=entries.get(path);watchChanges|=old!=null&&old.directory;}
+            removeTrees(collapsed);
             for(String path:additions.readable)if(!readableDirectories.contains(path))watchChanges=true;
             entries.putAll(additions.entries);readableDirectories.addAll(additions.readable);
             deniedDirectories.removeAll(additions.readable);snapshot=next;
@@ -1745,7 +1746,7 @@ public final class FileIndex {
             int directoryCount=readableDirectories.size()+deniedDirectories.size();
             persistDelta(removals, additions, version);
             List<FileEntry> next=mergeKnownDelta(removals,additions.entries);
-            for (String path : removals) removeTree(path);
+            removeTrees(removals);
             entries.putAll(additions.entries);
             readableDirectories.addAll(additions.readable);
             deniedDirectories.addAll(additions.denied);
@@ -1824,15 +1825,19 @@ public final class FileIndex {
         if(discovered)discoverySequence=nextDiscovery;
     }
 
-    private void removeTree(String path) {
-        String prefix = path.endsWith("/") ? path : path + "/";
-        FileEntry existing = entries.remove(path);
-        readableDirectories.remove(path);
-        deniedDirectories.remove(path);
-        if (existing != null && !existing.directory) return;
-        entries.removeDescendants(path);
-        readableDirectories.removeIf(candidate -> candidate.startsWith(prefix));
-        deniedDirectories.removeIf(candidate -> candidate.startsWith(prefix));
+    /** One pass over the index for the whole batch; a pass per removed folder took minutes on large indexes. */
+    private void removeTrees(java.util.Collection<String> paths) {
+        Set<String> folders = new HashSet<>();
+        for (String path : paths) {
+            FileEntry existing = entries.remove(path);
+            readableDirectories.remove(path);
+            deniedDirectories.remove(path);
+            if (existing == null || existing.directory) folders.add(path);
+        }
+        if (folders.isEmpty()) return;
+        entries.removeDescendants(folders);
+        readableDirectories.removeIf(candidate -> FileEntryTable.isBelow(candidate, folders));
+        deniedDirectories.removeIf(candidate -> FileEntryTable.isBelow(candidate, folders));
     }
 
     private boolean underRoots(String path) {

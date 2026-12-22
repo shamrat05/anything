@@ -4,6 +4,7 @@ import java.util.AbstractCollection;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 
 /** Path lookup for large snapshots without a second copy of each path or a node per file. */
@@ -78,13 +79,27 @@ public final class FileEntryTable {
         return null;
     }
 
-    public void removeDescendants(String parent) {
-        String prefix = parent.endsWith("/") ? parent : parent + "/";
+    /** Removes everything below any of these folders in one pass, however many folders there are. */
+    public void removeDescendants(Set<String> folders) {
+        if (folders.isEmpty()) return;
+        String lastParent = null;
+        boolean lastRemoved = false;
         for (int i = 0; i < buckets.length; i++) {
             FileEntry entry = buckets[i];
-            if (entry != null && entry != DELETED
-                    && (entry.parent.equals(parent) || entry.parent.startsWith(prefix))) erase(i);
+            if (entry == null || entry == DELETED) continue;
+            if (entry.parent != lastParent) {
+                lastParent = entry.parent;
+                lastRemoved = folders.contains(lastParent) || isBelow(lastParent, folders);
+            }
+            if (lastRemoved) erase(i);
         }
+    }
+
+    /** True when an ancestor of this path, not only the path itself, is one of the folders. */
+    public static boolean isBelow(String path, Set<String> folders) {
+        for (int slash = path.lastIndexOf('/'); slash > 0; slash = path.lastIndexOf('/', slash - 1))
+            if (folders.contains(path.substring(0, slash))) return true;
+        return path.startsWith("/") && folders.contains("/");
     }
 
     public void clear() {
