@@ -210,10 +210,10 @@ public final class FileOperationService extends Service {
             try {
                 changed = true; // Reconcile conservatively even if an operation stops before its final record.
                 JSONObject result;
-                if (deleting && !clipboard.root) {
+                if (!clipboard.root) {
                     result = FileOperationWorker.runLocal(this, request, CANCEL_REQUESTED::get, progress);
                 } else {
-                    try (FileOperationProcess process = new FileOperationProcess(this, request, clipboard.root, progress)) {
+                    try (FileOperationProcess process = new FileOperationProcess(this, request, true, progress)) {
                         active = process;
                         if (CANCEL_REQUESTED.get()) process.cancel();
                         result = process.run();

@@ -44,14 +44,36 @@ public final class FileOperationWorker {
         control = new Control(request, cancelled);
     }
 
+    /**
+     * Runs an ordinary (non-root) operation inside the app process. A helper process cannot do this:
+     * release apps are not dumpable, so when /proc is mounted with hidepid a same-UID helper gets
+     * ENOENT from /proc/<app pid>/stat and every owner check fails.
+     */
     static JSONObject runLocal(Context context, JSONObject request, BooleanSupplier cancelled,
             FileOperationProcess.Progress progress) throws Exception {
         String mode = request.getString("mode");
-        if (!mode.equals("capture") && !mode.equals("delete"))
+        boolean paste = mode.equals("paste"), rename = mode.equals("rename");
+        if (!mode.equals("capture") && !mode.equals("delete") && !paste && !rename)
             throw new IOException("Invalid local file operation.");
         request.put("protectedData", new File(context.getApplicationInfo().dataDir).getCanonicalPath());
         request.put("protectedApk", context.getApplicationInfo().sourceDir);
-        return new FileOperationWorker(request, cancelled, progress).run();
+        if (rename || (paste && request.optBoolean("move"))) {
+            String nativeDirectory = context.getApplicationInfo().nativeLibraryDir;
+            if (nativeDirectory == null) throw new IOException("The atomic move library is unavailable. The source was retained.");
+            request.put("nativeMoveLibrary", new File(nativeDirectory, "libfileops.so").getCanonicalPath());
+        }
+        if (!paste) return new FileOperationWorker(request, cancelled, progress).run();
+        // Copies keep their rollback journal in a private directory beside this path.
+        File directory = new File(context.getCacheDir().getCanonicalFile(), "file-operation-" + java.util.UUID.randomUUID());
+        Os.mkdir(directory.getPath(), 0700);
+        try {
+            request.put("active", new File(directory, "active").getPath());
+            return new FileOperationWorker(request, cancelled, progress).run();
+        } finally {
+            File[] files = directory.listFiles();
+            if (files != null) for (File file : files) file.delete();
+            directory.delete();
+        }
     }
 
     public static void main(String[] args) {

@@ -2189,10 +2189,8 @@ public final class FileViewerActivity extends Activity {
                     }
                     FileClipboard.Snapshot snapshot = FileClipboard.capture(context,java.util.Collections.singletonList(
                             new FileEntry(staged.toString(),true,0,-1)),false,false);
-                    try (FileOperationProcess copy = new FileOperationProcess(context,snapshot.request(destination),false,null)) {
-                        org.json.JSONObject result = copy.run();
-                        if (!result.optBoolean("ok")) throw new IOException(result.optString("error","Could not write to this folder."));
-                    }
+                    org.json.JSONObject result = FileOperationWorker.runLocal(context,snapshot.request(destination),()->false,null);
+                    if (!result.optBoolean("ok")) throw new IOException(result.optString("error","Could not write to this folder."));
                     try {
                         FileIndex.get(context).reconcilePaths(java.util.Collections.singletonList(destination+"/"+leaf));
                     } catch (Exception ignored) { /* The completed output is still available in Files. */ }
