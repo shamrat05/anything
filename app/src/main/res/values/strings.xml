@@ -909,7 +909,7 @@
     <string name="cleaner_review_system_error">Could not open Android Trash. No files changed.</string>
     <string name="cleaner_review_busy">Cleaner is busy. No files changed.</string>
     <string name="cleaner_no_readable_items">No readable files or folders were found in this scope.</string>
-    <string name="cleaner_no_likely_junk">No likely junk found. Only old temporary and unfinished downloads qualify.</string>
+    <string name="cleaner_no_likely_junk">No temporary files, unfinished downloads or crash reports found.</string>
     <string name="cleaner_review_other_files">Other categories to review</string>
     <string name="cleaner_review_hint">%1$s · %2$s</string>
     <string name="cleaner_android_storage">Android storage</string>
@@ -1905,7 +1905,7 @@
     <string name="home_choose_one_category" tools:ignore="MissingTranslation">"Choose one category"</string>
     <string name="home_choose_two_apks_two_dex_files_or_two" tools:ignore="MissingTranslation">"Choose two APKs, two DEX files, or two text files."</string>
     <string name="home_choose_two_files_not_folders" tools:ignore="MissingTranslation">"Choose two files, not folders."</string>
-    <string name="home_choose_up_to_512_items_at_once" tools:ignore="MissingTranslation">"Choose up to 512 items at once"</string>
+    <string name="home_choose_up_to_512_items_at_once" tools:ignore="MissingTranslation">"Choose up to 5,000 items at once"</string>
     <string name="home_choose_view_then_map_results_to_compare_sizes" tools:ignore="MissingTranslation">"Choose View, then Map results to compare sizes in a file category or search. Map and List show the same matches. Storage map instead measures what's inside a folder."</string>
     <string name="home_cleaner" tools:ignore="MissingTranslation">"Cleaner"</string>
     <string name="home_cleaner_and_duplicate_finder_are_separate_review_the" tools:ignore="MissingTranslation">"Cleaner and Duplicate finder are separate. Review the listed files and choose what to act on. Available removal options depend on the file and Android access."</string>
@@ -2793,7 +2793,7 @@
     <string name="viewer_choose_a_destination_to_paste" tools:ignore="MissingTranslation">"Choose a destination to paste"</string>
     <string name="viewer_choose_a_worksheet" tools:ignore="MissingTranslation">"Choose a worksheet"</string>
     <string name="viewer_choose_extract_all_then_check_the_destination_existing" tools:ignore="MissingTranslation">"Choose Extract all, then check the destination. Existing files are not replaced."</string>
-    <string name="viewer_choose_up_to_512_items_at_once" tools:ignore="MissingTranslation">"Choose up to 512 items at once"</string>
+    <string name="viewer_choose_up_to_512_items_at_once" tools:ignore="MissingTranslation">"Choose up to 5,000 items at once"</string>
     <string name="viewer_choose_worksheet_of" tools:ignore="MissingTranslation">"Choose worksheet. %1$s, %2$d of %3$d"</string>
     <string name="viewer_close" tools:ignore="MissingTranslation">"Close"</string>
     <string name="viewer_code_colors_are_chosen_by_filename_pick_another" tools:ignore="MissingTranslation">"Code colors are chosen by filename. Pick another language if a plain text file contains code."</string>
@@ -4816,4 +4816,154 @@
     <string name="failure_csv_preview_this_file_has_an_incomplete_quoted_field" tools:ignore="MissingTranslation">"This file has an incomplete quoted field or an invalid field separator."</string>
     <string name="failure_study_store_this_answer_is_no_longer_the_most" tools:ignore="MissingTranslation">"This answer is no longer the most recent unchanged review. Nothing was undone."</string>
     <string name="failure_epub_text_book_this_chapter_could_not_be_read_safely" tools:ignore="MissingTranslation">"This chapter could not be read safely. Choose another chapter in Contents."</string>
+    <string name="theme_style" tools:ignore="MissingTranslation">Theme style</string>
+    <string name="theme_style_classic" tools:ignore="MissingTranslation">Graphite</string>
+    <string name="theme_style_expressive" tools:ignore="MissingTranslation">Studio</string>
+    <string name="theme_style_wallpaper" tools:ignore="MissingTranslation">Studio, wallpaper colors</string>
+    <string name="interface_sounds" tools:ignore="MissingTranslation">Interface sounds</string>
+    <string name="device_details_call" tools:ignore="MissingTranslation">Call</string>
+    <string name="device_details_message" tools:ignore="MissingTranslation">Message</string>
+    <string name="device_details_send_email" tools:ignore="MissingTranslation">Email</string>
+    <string name="device_details_copied" tools:ignore="MissingTranslation">Copied</string>
+    <string name="cleaner_overview_clear" tools:ignore="MissingTranslation">"Nothing found"</string>
+    <string name="cleaner_overview_more" tools:ignore="MissingTranslation">"%1$s or more"</string>
+    <string name="cleaner_review_and_more" tools:ignore="MissingTranslation">"and %1$s more files"</string>
+    <string name="cleaner_sensitive_note" tools:ignore="MissingTranslation">"This selection includes files that may be your only backup."</string>
+    <string name="cleaner_skipped_changed" tools:ignore="MissingTranslation">"%1$s changed since the scan and will be kept."</string>
+    <string name="cleaner_smart_dup_note" tools:ignore="MissingTranslation">"One copy of every file is always kept."</string>
+    <string name="cleaner_smart_none" tools:ignore="MissingTranslation">"Nothing here matches that choice"</string>
+    <string name="cleaner_smart_select" tools:ignore="MissingTranslation">"Smart select"</string>
+    <string name="inline_facts_archive" tools:ignore="MissingTranslation">"%1$s items inside"</string>
+    <string name="inline_facts_more" tools:ignore="MissingTranslation">"and %1$s more"</string>
+    <string name="inline_facts_signature" tools:ignore="MissingTranslation">"First bytes: %1$s"</string>
+    <string name="inline_facts_type" tools:ignore="MissingTranslation">"%1$s file"</string>
+    <string name="live_preview_close" tools:ignore="MissingTranslation">"Close preview"</string>
+    <string name="live_preview_off" tools:ignore="MissingTranslation">"Files open normally again"</string>
+    <string name="live_preview_on" tools:ignore="MissingTranslation">"Tap any file to preview it here. Swipe to see the next one."</string>
+    <string name="live_preview_open" tools:ignore="MissingTranslation">"Open file"</string>
+    <string name="live_preview_toggle" tools:ignore="MissingTranslation">"Preview in list"</string>
+    <string name="folder_facts_empty" tools:ignore="MissingTranslation">"Empty folder"</string>
+    <string name="home_folder_totals_free" tools:ignore="MissingTranslation">"%1$s  •  %2$s free"</string>
+    <string name="home_new_folder" tools:ignore="MissingTranslation">"New folder"</string>
+    <string name="home_new_folder_created" tools:ignore="MissingTranslation">"Folder created"</string>
+    <string name="home_new_folder_exists" tools:ignore="MissingTranslation">"Something with that name is already here"</string>
+    <string name="home_new_folder_failed" tools:ignore="MissingTranslation">"Android did not allow a folder here"</string>
+    <string name="places_camera" tools:ignore="MissingTranslation">"Camera"</string>
+    <string name="places_music" tools:ignore="MissingTranslation">"Music"</string>
+    <string name="places_recordings" tools:ignore="MissingTranslation">"Recordings"</string>
+    <string name="places_screenshots" tools:ignore="MissingTranslation">"Screenshots"</string>
+    <string name="places_telegram" tools:ignore="MissingTranslation">"Telegram"</string>
+    <string name="places_videos" tools:ignore="MissingTranslation">"Videos"</string>
+    <string name="places_whatsapp" tools:ignore="MissingTranslation">"WhatsApp"</string>
+    <string name="zip_create_action" tools:ignore="MissingTranslation">"Compress"</string>
+    <string name="zip_create_deep" tools:ignore="MissingTranslation">"A folder is nested too deeply."</string>
+    <string name="zip_create_done" tools:ignore="MissingTranslation">"Saved %1$s"</string>
+    <string name="zip_create_exists" tools:ignore="MissingTranslation">"A file with that name already exists."</string>
+    <string name="zip_create_failed" tools:ignore="MissingTranslation">"No ZIP was made. %1$s"</string>
+    <string name="zip_create_name" tools:ignore="MissingTranslation">"%1$s.zip"</string>
+    <string name="zip_create_progress" tools:ignore="MissingTranslation">"%1$s added…"</string>
+    <string name="zip_create_stopped" tools:ignore="MissingTranslation">"Compressing was stopped."</string>
+    <string name="zip_create_title" tools:ignore="MissingTranslation">"Compress to ZIP"</string>
+    <string name="zip_create_unreadable" tools:ignore="MissingTranslation">"“%1$s” cannot be read."</string>
+    <string name="zip_create_where" tools:ignore="MissingTranslation">"Saved in %1$s. The originals stay as they are."</string>
+    <string name="browser_home_google" tools:ignore="MissingTranslation">"Google"</string>
+    <string name="browser_home_setting" tools:ignore="MissingTranslation">"New tab opens"</string>
+    <string name="browser_home_start" tools:ignore="MissingTranslation">"Start page with your sites"</string>
+    <string name="browser_start_continue" tools:ignore="MissingTranslation">"Continue where you left off"</string>
+    <string name="browser_start_private" tools:ignore="MissingTranslation">"Pages opened here are not added to history, bookmarks or your saved tabs."</string>
+    <string name="browser_start_recent" tools:ignore="MissingTranslation">"Recent sites"</string>
+    <string name="browser_start_search" tools:ignore="MissingTranslation">"Search or type an address"</string>
+    <string name="browser_start_title" tools:ignore="MissingTranslation">"Where to?"</string>
+    <string name="connected_empty_detail" tools:ignore="MissingTranslation">"Google Drive, OneDrive, Dropbox, USB drives and network apps can share a folder with Anything. Tap Add folder, open the menu in the Android picker, choose the app, then the folder. It is read-only until you allow edits. Some apps offer only single files; use Pick one file for those."</string>
+    <string name="connected_empty_title" tools:ignore="MissingTranslation">"Add a folder from another app"</string>
+    <string name="connected_tools_detail" tools:ignore="MissingTranslation">"Browse Google Drive, OneDrive, a USB drive or another app’s folder here"</string>
+    <string name="connected_tools_title" tools:ignore="MissingTranslation">"Cloud and app folders"</string>
+    <string name="download_delete_file" tools:ignore="MissingTranslation">"Delete file"</string>
+    <string name="download_delete_files" tools:ignore="MissingTranslation">"Delete files"</string>
+    <string name="download_delete_note" tools:ignore="MissingTranslation">"The file itself is deleted from this phone, not only its row in this list."</string>
+    <string name="download_delete_some" tools:ignore="MissingTranslation">"Some files could not be deleted."</string>
+    <string name="download_deleted" tools:ignore="MissingTranslation">"Deleted"</string>
+    <string name="download_empty_detail" tools:ignore="MissingTranslation">"Files you save from pages show up here. You can also paste a link to a file."</string>
+    <string name="download_empty_title" tools:ignore="MissingTranslation">"No downloads yet"</string>
+    <string name="download_line" tools:ignore="MissingTranslation">"%1$s  •  %2$s"</string>
+    <string name="download_pause_all" tools:ignore="MissingTranslation">"Pause all"</string>
+    <string name="download_resume_all" tools:ignore="MissingTranslation">"Resume all"</string>
+    <string name="download_select" tools:ignore="MissingTranslation">"Select files"</string>
+    <string name="download_select_empty" tools:ignore="MissingTranslation">"There are no finished downloads to select."</string>
+    <string name="download_speed" tools:ignore="MissingTranslation">"%1$s/s"</string>
+    <string name="download_speed_left" tools:ignore="MissingTranslation">"%1$s  •  %2$s left"</string>
+    <string name="zip_tools_copies" tools:ignore="MissingTranslation">"Your editable copies"</string>
+    <string name="zip_tools_detail" tools:ignore="MissingTranslation">"Make a ZIP, open or extract one, or change text inside one"</string>
+    <string name="zip_tools_edit" tools:ignore="MissingTranslation">"Edit text inside a ZIP"</string>
+    <string name="zip_tools_edit_detail" tools:ignore="MissingTranslation">"Works on a private copy with backups, then exports a new ZIP"</string>
+    <string name="zip_tools_made" tools:ignore="MissingTranslation">"Saved in Downloads: %1$s"</string>
+    <string name="zip_tools_make" tools:ignore="MissingTranslation">"Make a ZIP"</string>
+    <string name="zip_tools_make_detail" tools:ignore="MissingTranslation">"Pick files and pack them into one ZIP in Downloads"</string>
+    <string name="zip_tools_making" tools:ignore="MissingTranslation">"Packing files…"</string>
+    <string name="zip_tools_open" tools:ignore="MissingTranslation">"Open or extract a ZIP"</string>
+    <string name="zip_tools_open_detail" tools:ignore="MissingTranslation">"Look inside, preview files and extract everything"</string>
+    <string name="zip_tools_title" tools:ignore="MissingTranslation">"ZIP tools"</string>
+    <string name="drawer_free" tools:ignore="MissingTranslation">"%1$s free"</string>
+    <string name="drawer_more" tools:ignore="MissingTranslation">"More"</string>
+    <string name="drawer_places" tools:ignore="MissingTranslation">"Places"</string>
+    <string name="drawer_used_of" tools:ignore="MissingTranslation">"%1$s used of %2$s"</string>
+    <string name="cleaner_refresh" tools:ignore="MissingTranslation">"Refresh"</string>
+    <string name="cleaner_comparing_copies" tools:ignore="MissingTranslation">"Comparing file contents"</string>
+    <string name="cleaner_delete_selected" tools:ignore="MissingTranslation">"Delete %1$s"</string>
+    <string name="cleaner_group_line" tools:ignore="MissingTranslation">"%1$s · %2$s each"</string>
+    <string name="cleaner_group_save" tools:ignore="MissingTranslation">"Save %1$s"</string>
+    <string name="cleaner_keep_badge" tools:ignore="MissingTranslation">"Keep"</string>
+    <string name="cleaner_view_grid" tools:ignore="MissingTranslation">"Show as grid"</string>
+    <string name="cleaner_view_list" tools:ignore="MissingTranslation">"Show as list"</string>
+    <string name="smart_accept" tools:ignore="MissingTranslation">"Select %1$s · %2$s"</string>
+    <string name="smart_accept_most" tools:ignore="MissingTranslation">"Select the largest %1$s"</string>
+    <string name="smart_copy_chat" tools:ignore="MissingTranslation">"Kept by chat apps"</string>
+    <string name="smart_copy_chat_why" tools:ignore="MissingTranslation">"The same file also exists elsewhere"</string>
+    <string name="smart_copy_downloads" tools:ignore="MissingTranslation">"In Downloads"</string>
+    <string name="smart_copy_downloads_why" tools:ignore="MissingTranslation">"The same file also exists elsewhere"</string>
+    <string name="smart_copy_other" tools:ignore="MissingTranslation">"In other folders"</string>
+    <string name="smart_copy_other_why" tools:ignore="MissingTranslation">"May be there on purpose, so check first"</string>
+    <string name="smart_copy_same" tools:ignore="MissingTranslation">"Twice in one folder"</string>
+    <string name="smart_copy_same_why" tools:ignore="MissingTranslation">"Same contents under another name"</string>
+    <string name="smart_copy_temp" tools:ignore="MissingTranslation">"In temporary folders"</string>
+    <string name="smart_copy_temp_why" tools:ignore="MissingTranslation">"The kept copy is in a permanent folder or is the first one"</string>
+    <string name="smart_extracted" tools:ignore="MissingTranslation">"Archives with a matching folder"</string>
+    <string name="smart_extracted_why" tools:ignore="MissingTranslation">"A folder with the same name sits beside each one"</string>
+    <string name="smart_installed" tools:ignore="MissingTranslation">"Installers already installed"</string>
+    <string name="smart_installed_why" tools:ignore="MissingTranslation">"This app version or a newer one is on your phone"</string>
+    <string name="smart_keep_best" tools:ignore="MissingTranslation">"Keep best"</string>
+    <string name="smart_keep_newest" tools:ignore="MissingTranslation">"Newest"</string>
+    <string name="smart_keep_oldest" tools:ignore="MissingTranslation">"Oldest"</string>
+    <string name="smart_named" tools:ignore="MissingTranslation">"Named as a copy"</string>
+    <string name="smart_named_why" tools:ignore="MissingTranslation">"Names such as “photo (1)” or “copy of”"</string>
+    <string name="smart_old_chat" tools:ignore="MissingTranslation">"Old chat media"</string>
+    <string name="smart_old_chat_why" tools:ignore="MissingTranslation">"Received more than six months ago"</string>
+    <string name="smart_old_shots" tools:ignore="MissingTranslation">"Old screenshots"</string>
+    <string name="smart_old_shots_why" tools:ignore="MissingTranslation">"Taken more than three months ago"</string>
+    <string name="smart_partial" tools:ignore="MissingTranslation">"Unfinished downloads"</string>
+    <string name="smart_partial_why" tools:ignore="MissingTranslation">"The download never completed"</string>
+    <string name="smart_pick_reason" tools:ignore="MissingTranslation">"Tick a reason to select files"</string>
+    <string name="smart_quarter" tools:ignore="MissingTranslation">"Not changed for three months"</string>
+    <string name="smart_quarter_why" tools:ignore="MissingTranslation">"Check these before removing them"</string>
+    <string name="smart_recent" tools:ignore="MissingTranslation">"Changed recently"</string>
+    <string name="smart_recent_why" tools:ignore="MissingTranslation">"Changed in the last three months"</string>
+    <string name="smart_review_note" tools:ignore="MissingTranslation">"Nothing is deleted yet. You see the selection first."</string>
+    <string name="smart_temp" tools:ignore="MissingTranslation">"Leftover temporary files"</string>
+    <string name="smart_temp_why" tools:ignore="MissingTranslation">"Old temporary files and unfinished downloads"</string>
+    <string name="smart_thumbs" tools:ignore="MissingTranslation">"Generated thumbnails"</string>
+    <string name="smart_thumbs_why" tools:ignore="MissingTranslation">"Small previews Android can make again"</string>
+    <string name="smart_year" tools:ignore="MissingTranslation">"Not changed for a year"</string>
+    <string name="smart_year_why" tools:ignore="MissingTranslation">"Check these before removing them"</string>
+    <string name="type_all" tools:ignore="MissingTranslation">"All"</string>
+    <string name="type_other" tools:ignore="MissingTranslation">"Other"</string>
+    <string name="smart_left_out" tools:ignore="MissingTranslation">"Left for you to pick: %1$s in backup, archive and similar folders."</string>
+    <string name="cleaner_copy_delete" tools:ignore="MissingTranslation">"Delete %1$s permanently"</string>
+    <string name="cleaner_copy_keeps" tools:ignore="MissingTranslation">"Keeps %1$s in %2$s"</string>
+    <string name="cleaner_copy_left_out" tools:ignore="MissingTranslation">"%1$s changed since the check and will be left alone."</string>
+    <string name="cleaner_copy_originals" tools:ignore="MissingTranslation">"One copy of every file stays where it is."</string>
+    <string name="cleaner_copy_trash" tools:ignore="MissingTranslation">"Move %1$s to Trash"</string>
+    <string name="cleaner_copy_trash_note" tools:ignore="MissingTranslation">"Trash takes photos, videos and music. Android will ask you to allow it."</string>
+    <string name="cleaner_refreshing" tools:ignore="MissingTranslation">"Updating…"</string>
+    <string name="smart_temp_recent" tools:ignore="MissingTranslation">"Recent temporary files"</string>
+    <string name="smart_temp_recent_why" tools:ignore="MissingTranslation">"Changed in the last two weeks, so an app may still need them"</string>
 </resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="expressive_dark_accent">#6D93FF</color>
+    <color name="expressive_dark_ink">#F3F5F7</color>
+    <color name="expressive_dark_muted">#A3ABB3</color>
+    <color name="expressive_dark_sheet">#16191C</color>
+    <color name="expressive_light_accent">#1F44FF</color>
+    <color name="expressive_light_ink">#0F1316</color>
+    <color name="expressive_light_muted">#58616A</color>
+    <color name="expressive_light_sheet">#FAFBFC</color>
+    <color name="expressive_wallpaper_dark_accent">#6D93FF</color>
+    <color name="expressive_wallpaper_dark_ink">#F3F5F7</color>
+    <color name="expressive_wallpaper_dark_muted">#A3ABB3</color>
+    <color name="expressive_wallpaper_dark_sheet">#16191C</color>
+    <color name="expressive_wallpaper_light_accent">#1F44FF</color>
+    <color name="expressive_wallpaper_light_ink">#0F1316</color>
+    <color name="expressive_wallpaper_light_muted">#58616A</color>
+    <color name="expressive_wallpaper_light_sheet">#FAFBFC</color>
+</resources>

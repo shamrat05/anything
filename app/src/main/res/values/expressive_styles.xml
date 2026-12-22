@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Applied over the app theme only while an expressive style is selected. -->
+    <style name="ExpressiveDark">
+        <item name="android:colorAccent">@color/expressive_dark_accent</item>
+        <item name="android:colorControlActivated">@color/expressive_dark_accent</item>
+        <item name="android:textColorPrimary">@color/expressive_dark_ink</item>
+        <item name="android:textColorSecondary">@color/expressive_dark_muted</item>
+        <item name="android:alertDialogTheme">@style/ExpressiveDarkAlert</item>
+    </style>
+    <style name="ExpressiveDarkAlert" parent="@style/DarkAppAlert">
+        <item name="android:windowBackground">@drawable/expressive_dark_dialog</item>
+        <item name="android:textColorPrimary">@color/expressive_dark_ink</item>
+        <item name="android:textColorSecondary">@color/expressive_dark_muted</item>
+        <item name="android:colorAccent">@color/expressive_dark_accent</item>
+        <item name="android:colorControlActivated">@color/expressive_dark_accent</item>
+    </style>
+    <style name="ExpressiveLight">
+        <item name="android:colorAccent">@color/expressive_light_accent</item>
+        <item name="android:colorControlActivated">@color/expressive_light_accent</item>
+        <item name="android:textColorPrimary">@color/expressive_light_ink</item>
+        <item name="android:textColorSecondary">@color/expressive_light_muted</item>
+        <item name="android:alertDialogTheme">@style/ExpressiveLightAlert</item>
+    </style>
+    <style name="ExpressiveLightAlert" parent="@style/LightAppAlert">
+        <item name="android:windowBackground">@drawable/expressive_light_dialog</item>
+        <item name="android:textColorPrimary">@color/expressive_light_ink</item>
+        <item name="android:textColorSecondary">@color/expressive_light_muted</item>
+        <item name="android:colorAccent">@color/expressive_light_accent</item>
+        <item name="android:colorControlActivated">@color/expressive_light_accent</item>
+    </style>
+    <style name="ExpressiveWallpaperDark">
+        <item name="android:colorAccent">@color/expressive_wallpaper_dark_accent</item>
+        <item name="android:colorControlActivated">@color/expressive_wallpaper_dark_accent</item>
+        <item name="android:textColorPrimary">@color/expressive_wallpaper_dark_ink</item>
+        <item name="android:textColorSecondary">@color/expressive_wallpaper_dark_muted</item>
+        <item name="android:alertDialogTheme">@style/ExpressiveWallpaperDarkAlert</item>
+    </style>
+    <style name="ExpressiveWallpaperDarkAlert" parent="@style/DarkAppAlert">
+        <item name="android:windowBackground">@drawable/expressive_wallpaper_dark_dialog</item>
+        <item name="android:textColorPrimary">@color/expressive_wallpaper_dark_ink</item>
+        <item name="android:textColorSecondary">@color/expressive_wallpaper_dark_muted</item>
+        <item name="android:colorAccent">@color/expressive_wallpaper_dark_accent</item>
+        <item name="android:colorControlActivated">@color/expressive_wallpaper_dark_accent</item>
+    </style>
+    <style name="ExpressiveWallpaperLight">
+        <item name="android:colorAccent">@color/expressive_wallpaper_light_accent</item>
+        <item name="android:colorControlActivated">@color/expressive_wallpaper_light_accent</item>
+        <item name="android:textColorPrimary">@color/expressive_wallpaper_light_ink</item>
+        <item name="android:textColorSecondary">@color/expressive_wallpaper_light_muted</item>
+        <item name="android:alertDialogTheme">@style/ExpressiveWallpaperLightAlert</item>
+    </style>
+    <style name="ExpressiveWallpaperLightAlert" parent="@style/LightAppAlert">
+        <item name="android:windowBackground">@drawable/expressive_wallpaper_light_dialog</item>
+        <item name="android:textColorPrimary">@color/expressive_wallpaper_light_ink</item>
+        <item name="android:textColorSecondary">@color/expressive_wallpaper_light_muted</item>
+        <item name="android:colorAccent">@color/expressive_wallpaper_light_accent</item>
+        <item name="android:colorControlActivated">@color/expressive_wallpaper_light_accent</item>
+    </style>
+</resources>

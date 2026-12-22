@@ -49,7 +49,7 @@
         <item>"Grid"</item>
     </string-array>
     <string-array name="cleaner_result_sorts" tools:ignore="MissingTranslation">
-        <item>"Scan order"</item>
+        <item>"Suggested"</item>
         <item>"Name (A–Z)"</item>
         <item>"Largest first"</item>
         <item>"Smallest first"</item>
