@@ -82,7 +82,7 @@ final class StreamTuning {
             } catch (RuntimeException unavailable) { cache = null; }
         }
         return cache == null ? network : new CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(network)
-                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR | CacheDataSource.FLAG_IGNORE_CACHE_FOR_UNSET_LENGTH_REQUESTS);
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
     }
     /** The last video that closes takes everything it kept on the storage with it. */
     static synchronized void close(Context context) {
