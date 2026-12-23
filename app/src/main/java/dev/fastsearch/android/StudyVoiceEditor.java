@@ -149,7 +149,7 @@ final class StudyVoiceEditor implements AutoCloseable {
     private void chooseLanguage(){
         if(!visible())return;
         abort();
-        new AlertDialog.Builder(owner).setTitle(R.string.study_voice_language_title)
+        new AnythingDialog(owner).setTitle(R.string.study_voice_language_title)
                 .setSingleChoiceItems(names(),localeIndex,(choice,index)->{
                     localeIndex=index;language.setText(label());choice.dismiss();
                 }).setNegativeButton(android.R.string.cancel,null).show();

@@ -289,7 +289,7 @@ final class FolderPathDialog {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setDimAmount(.35f);
         } else {
-            dialog = new AlertDialog.Builder(context).setTitle(title).setView(content)
+            dialog = new AnythingDialog(context).setTitle(title).setView(content)
                     .setPositiveButton(context.getString(R.string.folder_path_dialog_use_current_folder), null).setNegativeButton(context.getString(R.string.folder_path_dialog_cancel), null).create();
         }
         dialog.setOnDismissListener(ignored -> {
@@ -374,7 +374,7 @@ final class FolderPathDialog {
 
     private void chooseSort(View view) {
         if(committing||closed)return;
-        new AlertDialog.Builder(context).setTitle(R.string.folder_scope_sort_title)
+        new AnythingDialog(context).setTitle(R.string.folder_scope_sort_title)
                 .setSingleChoiceItems(sortLabels,sort,(choice,position)->{
                     sort=position;describeSort();refreshSizeRows();choice.dismiss();
                 }).setNegativeButton(android.R.string.cancel,null).show();

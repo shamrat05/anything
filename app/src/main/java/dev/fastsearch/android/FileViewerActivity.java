@@ -851,7 +851,7 @@ public final class FileViewerActivity extends Activity {
             else if(itemId==R.id.preview_study_excerpt&&localHex&&canDraftStudyExcerpt()){
                 String excerpt=StudyExcerpt.fromPreview(shown.text.text);
                 if(excerpt.isEmpty())return;
-                new AlertDialog.Builder(this).setTitle(FileViewerActivity.this.getString(R.string.viewer_use_a_local_text_excerpt))
+                new AnythingDialog(this).setTitle(FileViewerActivity.this.getString(R.string.viewer_use_a_local_text_excerpt))
                         .setMessage(FileViewerActivity.this.getString(R.string.viewer_the_first_part_of_this_text_will_open))
                         .setNegativeButton(FileViewerActivity.this.getString(R.string.viewer_cancel),null).setPositiveButton(FileViewerActivity.this.getString(R.string.viewer_open_study),(d,which)->{
                             if(canDraftStudyExcerpt()){

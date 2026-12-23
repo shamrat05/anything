@@ -231,7 +231,7 @@ final class ImageEditorSheet {
         size.setText(digits.format(Math.max(dimensions[0],dimensions[1])));
         size.selectAll();size.setContentDescription(activity.getText(R.string.polish_image_long_edge));
         LinearLayout panel=column();int p=sheet.dp(22);panel.setPadding(p,0,p,0);panel.addView(size);
-        AlertDialog d=new AlertDialog.Builder(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_resize_copy))
+        AlertDialog d=new AnythingDialog(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_resize_copy))
                 .setMessage(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_set_the_longest_edge_the_aspect_ratio_stays))
                 .setView(panel).setNegativeButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_cancel),null).setPositiveButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_apply),null).create();
         d.setOnShowListener(ignored->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -297,7 +297,7 @@ final class ImageEditorSheet {
                 @Override public void onStopTrackingTouch(SeekBar seek){}
             });
         }
-        new AlertDialog.Builder(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_adjust_crop_edges)).setView(scroll)
+        new AnythingDialog(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_adjust_crop_edges)).setView(scroll)
                 .setNegativeButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_cancel),null)
                 .setPositiveButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_apply_edges),(dialog,which)->setDraft(
                         new ImageEditPlan.Crop(values[0],values[1],1000-values[2],1000-values[3]))).show();
@@ -424,7 +424,7 @@ final class ImageEditorSheet {
         if(saving){status.setText(R.string.ui_please_wait_for_the_copy_to_finish_saving);return;}
         if(draftCrop!=null){finishCrop(false);return;}
         if(state.same(saved)){sheet.dismiss();return;}
-        new AlertDialog.Builder(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_discard_unsaved_edits))
+        new AnythingDialog(activity).setTitle(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_discard_unsaved_edits))
                 .setMessage(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_previously_saved_copies_and_the_original_will_stay))
                 .setNegativeButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_keep_editing),null).setPositiveButton(ImageEditorSheet.this.activity.getString(R.string.image_editor_sheet_discard),(dialog,which)->sheet.dismiss()).show();
     }

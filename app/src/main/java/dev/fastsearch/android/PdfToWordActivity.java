@@ -315,7 +315,7 @@ public final class PdfToWordActivity extends Activity {
             fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_recognition_language),14,theme.ink));fields.addView(language);
             fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_runs_on_this_device_review_text_for_mistakes),13,theme.muted));
         }
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(ocr?PdfToWordActivity.this.getString(R.string.pdf_to_word_recognize_scanned_text):PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_pdf_pages)).setView(fields)
+        AlertDialog dialog=new AnythingDialog(this).setTitle(ocr?PdfToWordActivity.this.getString(R.string.pdf_to_word_recognize_scanned_text):PdfToWordActivity.this.getString(R.string.pdf_to_word_choose_pdf_pages)).setView(fields)
                 .setNegativeButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_cancel),null).setPositiveButton(ocr?PdfToWordActivity.this.getString(R.string.pdf_to_word_recognize_pages):PdfToWordActivity.this.getString(R.string.pdf_to_word_review_pages),null).create();
         pageDialog=dialog;
         dialog.setOnDismissListener(d->{if(pageDialog==dialog)pageDialog=null;});
@@ -490,7 +490,7 @@ public final class PdfToWordActivity extends Activity {
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
                 |android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setText(PdfTextDocx.pageText(draft,at));input.setSelection(0);fields.addView(input);
-        AlertDialog.Builder builder=new AlertDialog.Builder(this)
+        AlertDialog.Builder builder=new AnythingDialog(this)
                 .setTitle(PdfToWordActivity.this.getString(R.string.pdf_to_word_edit_text_for_pdf_page, (range.first+at))).setView(fields)
                 .setNegativeButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_cancel),null).setPositiveButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_apply_to_draft),null);
         if(draft.pages.get(at)!=originalDraft.pages.get(at))builder.setNeutralButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_restore_extracted),null);
@@ -663,7 +663,7 @@ public final class PdfToWordActivity extends Activity {
     }
     private void confirmDiscard(String title,String message,String positive,Runnable go){
         if(discardDialog!=null)return;
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setMessage(message)
+        AlertDialog dialog=new AnythingDialog(this).setTitle(title).setMessage(message)
                 .setNegativeButton(PdfToWordActivity.this.getString(R.string.pdf_to_word_keep_editing),null).setPositiveButton(positive,(d,w)->go.run()).create();
         discardDialog=dialog;dialog.setOnDismissListener(d->{if(discardDialog==dialog)discardDialog=null;});dialog.show();
     }

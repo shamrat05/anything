@@ -295,7 +295,7 @@ public final class StudyActivity extends Activity {
         EditText query=input(StudyActivity.this.getString(R.string.study_words_to_find),cardQuery,StudyCardFilter.MAX_QUERY,false);
         query.setMinHeight(dp(48));query.setImeOptions(query.getImeOptions()|EditorInfo.IME_ACTION_SEARCH);
         ui.add(body,query,4);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_find_cards)).setView(body)
+        AlertDialog dialog=new AnythingDialog(this).setTitle(StudyActivity.this.getString(R.string.study_find_cards)).setView(body)
                 .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_find),null).create();
         findDialog=dialog;dialog.setOnDismissListener(ignored->{if(findDialog==dialog)findDialog=null;});
         dialog.show();query.requestFocus();query.setSelection(query.getText().length());
@@ -342,7 +342,7 @@ public final class StudyActivity extends Activity {
     private void nameDeck(StudyStore.Deck renamed){
         if(busy)return;
         EditText title=input(StudyActivity.this.getString(R.string.study_deck_name),renamed==null?"":renamed.name,72,false);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(getString(renamed==null?R.string.study_new_deck:R.string.study_rename_deck)).setView(title)
+        AlertDialog dialog=new AnythingDialog(this).setTitle(getString(renamed==null?R.string.study_new_deck:R.string.study_rename_deck)).setView(title)
                 .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(getString(renamed==null?R.string.study_create:R.string.study_save),null).create();
         dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=title.getText().toString().trim();
@@ -366,7 +366,7 @@ public final class StudyActivity extends Activity {
         if(excerpt!=null){front.setSaveEnabled(false);backText.setSaveEnabled(false);}
         section.addView(front);section.addView(backText);
         ScrollView editScroll=new ScrollView(this);editScroll.addView(section);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(existing==null?StudyActivity.this.getString(R.string.study_add_card):StudyActivity.this.getString(R.string.study_edit_card_2)).setView(editScroll)
+        AlertDialog dialog=new AnythingDialog(this).setTitle(existing==null?StudyActivity.this.getString(R.string.study_add_card):StudyActivity.this.getString(R.string.study_edit_card_2)).setView(editScroll)
                 .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_save),null)
                 .setNeutralButton(existing==null?null:getString(R.string.study_delete_card),existing==null?null:(d,w)->run("",()->{
                     db.deleteCard(existing);WidgetToolsProvider.refreshStudy(getApplicationContext());return ()->openDeck(deck,page);
@@ -485,7 +485,7 @@ public final class StudyActivity extends Activity {
             if(readAloud.active()){readAloud.stop();return;}
             StudyStore.Card expected=dueCard;
             boolean front=!revealed;
-            new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_read_aloud_using_an_installed_voice))
+            new AnythingDialog(this).setTitle(StudyActivity.this.getString(R.string.study_read_aloud_using_an_installed_voice))
                     .setItems(new String[]{StudyActivity.this.getString(R.string.study_english),StudyActivity.this.getString(R.string.study_bengali)},(dialog,index)->{
                         java.util.Locale language=java.util.Locale.forLanguageTag(index==0?"en-US":"bn-BD");
                         int request=voiceEpoch;
@@ -579,7 +579,7 @@ public final class StudyActivity extends Activity {
         if(busy||selected==null)return;
         final long deck=selected.id;
         if(ToolOutput.available(this)){keep(selected,".tsv",()->StudyText.exportTsv(db.export(deck)));return;}
-        new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_save_card_text_copy))
+        new AnythingDialog(this).setTitle(StudyActivity.this.getString(R.string.study_save_card_text_copy))
                 .setMessage(StudyActivity.this.getString(R.string.study_saves_front_and_back_as_a_new_tsv))
                 .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null).setPositiveButton(StudyActivity.this.getString(R.string.study_choose_location),(d,w)->run(StudyActivity.this.getString(R.string.study_ui_preparing_a_tsv_copy),()->{
                     byte[] text=StudyText.exportTsv(db.export(deck));
@@ -590,7 +590,7 @@ public final class StudyActivity extends Activity {
         if(busy||selected==null)return;
         final long deck=selected.id;
         if(ToolOutput.available(this)){keep(selected,".studybak",()->{byte[] bytes=StudyBackup.encode(db.backup(deck));StudyBackup.decode(bytes);return bytes;});return;}
-        new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_back_up_this_deck))
+        new AnythingDialog(this).setTitle(StudyActivity.this.getString(R.string.study_back_up_this_deck))
                 .setMessage(StudyActivity.this.getString(R.string.study_the_new_studybak_file_keeps_your_cards_due))
                 .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),null)
                 .setPositiveButton(StudyActivity.this.getString(R.string.study_choose_location),(dialog,which)->run(StudyActivity.this.getString(R.string.study_ui_building_and_checking_a_backup),()->{
@@ -605,7 +605,7 @@ public final class StudyActivity extends Activity {
         preview.addView(text(deck.name,18,theme.ink));
         preview.addView(text(getResources().getQuantityString(R.plurals.study_cards_review_events, deck.cards.size(), deck.cards.size(), getResources().getQuantityString(R.plurals.study_events,deck.reviewCount(),deck.reviewCount())),15,theme.muted));
         preview.addView(text(StudyActivity.this.getString(R.string.study_restore_as_a_new_deck_copy_with_the),14,theme.ink));
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_restore_as_new_deck)).setView(preview)
+        AlertDialog dialog=new AnythingDialog(this).setTitle(StudyActivity.this.getString(R.string.study_restore_as_new_deck)).setView(preview)
                 .setNegativeButton(StudyActivity.this.getString(R.string.study_cancel),(ignored,which)->setStatus(StudyActivity.this.getString(R.string.study_canceled_nothing_restored)))
                 .setPositiveButton(StudyActivity.this.getString(R.string.study_restore_copy),(ignored,which)->run(StudyActivity.this.getString(R.string.study_ui_restoring_a_new_deck_in_one_transaction),()->{
                     StudyStore.Deck restored=db.restoreCopy(deck,System.currentTimeMillis());
@@ -717,7 +717,7 @@ public final class StudyActivity extends Activity {
         }
         if(cards.size()>5)review.addView(text(StudyActivity.this.getString(R.string.study_showing_the_first_5_records),13,theme.muted));
         ScrollView wrap=new ScrollView(this);wrap.addView(review);
-        AlertDialog.Builder preview=new AlertDialog.Builder(this).setTitle(StudyActivity.this.getString(R.string.study_review_import, deck.name)).setView(wrap);
+        AlertDialog.Builder preview=new AnythingDialog(this).setTitle(StudyActivity.this.getString(R.string.study_review_import, deck.name)).setView(wrap);
         if(!plan.fits()){
             preview.setPositiveButton(StudyActivity.this.getString(R.string.study_close),(d,w)->setStatus(StudyActivity.this.getString(R.string.study_no_cards_imported_choose_a_deck_with_more)));
         }else{

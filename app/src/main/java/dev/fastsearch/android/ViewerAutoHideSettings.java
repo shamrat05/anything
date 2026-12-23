@@ -17,7 +17,7 @@ final class ViewerAutoHideSettings {
         SharedPreferences prefs=prefs(activity);
         int selected=ViewerAutoHidePolicy.indexOf(prefs.getInt(ViewerAutoHidePolicy.PREFERENCE,
                 ViewerAutoHidePolicy.DEFAULT_SECONDS));
-        return new AlertDialog.Builder(activity).setTitle(R.string.menu_auto_hide_controls)
+        return new AnythingDialog(activity).setTitle(R.string.menu_auto_hide_controls)
                 .setSingleChoiceItems(R.array.viewer_control_timeout,selected,(dialog,which)->{
                     prefs.edit().putInt(ViewerAutoHidePolicy.PREFERENCE,ViewerAutoHidePolicy.choice(which)).apply();
                     dialog.dismiss();

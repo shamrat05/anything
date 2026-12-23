@@ -303,7 +303,7 @@ public final class TextEditorActivity extends Activity {
     private void closeEditor(){
         if(saving||picking)return;
         if(!hasUnsavedEdits()){finish();return;}
-        new AlertDialog.Builder(this).setTitle(TextEditorActivity.this.getString(R.string.text_editor_discard_edits)).setMessage(TextEditorActivity.this.getString(R.string.text_editor_the_original_file_has_not_changed))
+        new AnythingDialog(this).setTitle(TextEditorActivity.this.getString(R.string.text_editor_discard_edits)).setMessage(TextEditorActivity.this.getString(R.string.text_editor_the_original_file_has_not_changed))
                 .setNegativeButton(TextEditorActivity.this.getString(R.string.text_editor_keep_editing),null).setPositiveButton(TextEditorActivity.this.getString(R.string.text_editor_discard),(dialog,which)->finish()).show();
     }
 

@@ -344,7 +344,7 @@ public final class DexViewerActivity extends Activity {
 
     private void showReferenceDialog(String title,String[] rows,java.util.function.IntConsumer accept) {
         if(referenceDialog!=null)return;
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title)
+        AlertDialog dialog=new AnythingDialog(this).setTitle(title)
                 .setItems(rows,(window,which)->{
                     referenceDialog=null;
                     window.dismiss();
@@ -395,7 +395,7 @@ public final class DexViewerActivity extends Activity {
         String[] labels=new String[dexEntries.size()+1];
         labels[0]=DexViewerActivity.this.getString(R.string.dex_viewer_all_dex_files);
         for(int i=0;i<dexEntries.size();i++)labels[i+1]=dexEntries.get(i);
-        dexDialog=new AlertDialog.Builder(this).setTitle(DexViewerActivity.this.getString(R.string.dex_viewer_dex_entries))
+        dexDialog=new AnythingDialog(this).setTitle(DexViewerActivity.this.getString(R.string.dex_viewer_dex_entries))
                 .setSingleChoiceItems(labels,selectedDex==null?0:dexEntries.indexOf(selectedDex)+1,(dialog,which)->{
                     selectedDex=which==0?null:labels[which];
                     dialog.dismiss();

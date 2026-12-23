@@ -785,7 +785,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             }else{
                 boolean recent=choice.equals("Recent folders");
                 List<String> folders=stored(recent?"folderRecents":"folderBookmarks");
-                AlertDialog.Builder picker=new AlertDialog.Builder(this).setTitle(choice).setNegativeButton(MainActivity.this.getString(R.string.home_close),null);
+                AlertDialog.Builder picker=new AnythingDialog(this).setTitle(choice).setNegativeButton(MainActivity.this.getString(R.string.home_close),null);
                 if(folders.isEmpty())picker.setMessage(recent?MainActivity.this.getString(R.string.home_no_recent_folders_yet):MainActivity.this.getString(R.string.home_no_bookmarked_folders_yet));
                 else picker.setItems(folders.toArray(new String[0]),(dialog,which)->jumpToFolder(folders.get(which)));
                 picker.show();
@@ -1081,7 +1081,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             @Override public View getView(int position,View recycled,ViewGroup parent){View row=super.getView(position,recycled,parent);
                 row.setEnabled(isEnabled(position));row.setAlpha(isEnabled(position)?1f:.38f);return row;}
         };
-        new AlertDialog.Builder(this).setTitle(MainActivity.this.getString(R.string.home_start_location)).setSingleChoiceItems(choices,prefs.getInt("startLocation",2),(dialog,which)->{
+        new AnythingDialog(this).setTitle(MainActivity.this.getString(R.string.home_start_location)).setSingleChoiceItems(choices,prefs.getInt("startLocation",2),(dialog,which)->{
             prefs.edit().putInt("startLocation",which).apply();dialog.dismiss();}).setNegativeButton(MainActivity.this.getString(R.string.home_cancel),null).show();
     }
     private boolean canGoUp(){return atOverviewVolume()||(folderScope!=null&&!folderScope.equals(rootHome)
@@ -2182,7 +2182,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         catch(android.content.pm.PackageManager.NameNotFoundException impossible){return "";}
     }
     private void confirmSettingsReset(){
-        new AlertDialog.Builder(this).setTitle(R.string.settings_reset).setMessage(R.string.settings_reset_detail)
+        new AnythingDialog(this).setTitle(R.string.settings_reset).setMessage(R.string.settings_reset_detail)
                 .setNegativeButton(R.string.home_cancel,null).setPositiveButton(R.string.settings_reset_do,(dialog,which)->{
                     matchCase=wholeWord=matchPath=regex=false;tolerateTypos=true;showHidden=true;
                     sort=3;descending=true;layoutMode=0;gridWidth=112;
@@ -2333,7 +2333,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             prefs.edit().putBoolean(AmbientPalette.PREFERENCE,!prefs.getBoolean(AmbientPalette.PREFERENCE,true)).apply();
             recreate();break;
         case ViewerAutoHideSettings.TITLE:ViewerAutoHideSettings.choose(this,null);break;
-        case "Theme":new AlertDialog.Builder(this).setTitle(MainActivity.this.getString(R.string.home_theme)).setSingleChoiceItems(R.array.home_themes,prefs.getInt("theme",UiTheme.DEFAULT_MODE),(dialog,which)->{
+        case "Theme":new AnythingDialog(this).setTitle(MainActivity.this.getString(R.string.home_theme)).setSingleChoiceItems(R.array.home_themes,prefs.getInt("theme",UiTheme.DEFAULT_MODE),(dialog,which)->{
             prefs.edit().putInt("theme",which).apply();dialog.dismiss();recreate();}).setNegativeButton(MainActivity.this.getString(R.string.home_close),null).show();break;
         case "Two-pane Files":showDualPane();break;
         case "Workspace tabs":showWorkspaceMenu(locationsButton);break;
@@ -2756,7 +2756,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(!inPermissionProbe()||probeIndex==index||isFinishing()||index.isRootEnabled()||FileIndex.hasAccess(this)
                 ||prefs.getBoolean("fileAccessIntroShown",false))return;
         prefs.edit().putBoolean("fileAccessIntroShown",true).apply();
-        new AlertDialog.Builder(this).setTitle(MainActivity.this.getString(R.string.home_file_access))
+        new AnythingDialog(this).setTitle(MainActivity.this.getString(R.string.home_file_access))
                 .setMessage(MainActivity.this.getString(R.string.home_allow_file_access_to_find_files_and_folders))
                 .setPositiveButton(MainActivity.this.getString(R.string.home_continue),(dialog,which)->startIndexing()).setNegativeButton(MainActivity.this.getString(R.string.home_later),null).show();
     }
@@ -4208,12 +4208,12 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     }
     private void showError(String value){message.setText(value==null||value.isEmpty()?MainActivity.this.getString(R.string.home_action_unavailable):value);message.setVisibility(View.VISIBLE);}
     private void toast(String value){Toast.makeText(this,value,Toast.LENGTH_SHORT).show();}
-    private void dialog(String title,String value){new AlertDialog.Builder(this).setTitle(title).setMessage(value).setPositiveButton(MainActivity.this.getString(R.string.home_close),null).show();}
+    private void dialog(String title,String value){new AnythingDialog(this).setTitle(title).setMessage(value).setPositiveButton(MainActivity.this.getString(R.string.home_close),null).show();}
     private List<String> stored(String key){ArrayList<String> values=new ArrayList<>();try{JSONArray json=new JSONArray(prefs.getString(key,"[]"));for(int i=0;i<json.length();i++)values.add(json.getString(i));}catch(Exception ignored){}return values;}
     private void addQuery(String key,String value){List<String> values=stored(key);values.remove(value);values.add(0,value);if(values.size()>50)values=values.subList(0,50);prefs.edit().putString(key,new JSONArray(values).toString()).apply();}
     private void saveHistory(){if(query==null||hasIncomingSearch())return;String value=query.getText().toString().trim();prefs.edit().putString("query",value).apply();if(!value.isEmpty())addQuery("history",value);refreshHistory();}
     private void refreshHistory(){query.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_dropdown_item_1line,stored("history")));}
-    private void chooseQuery(String title,String key){List<String> values=stored(key);if(values.isEmpty()){toast(MainActivity.this.getString(R.string.home_no_saved_searches));return;}new AlertDialog.Builder(this).setTitle(title).setItems(values.toArray(new String[0]),(d,n)->query.setText(values.get(n)))
+    private void chooseQuery(String title,String key){List<String> values=stored(key);if(values.isEmpty()){toast(MainActivity.this.getString(R.string.home_no_saved_searches));return;}new AnythingDialog(this).setTitle(title).setItems(values.toArray(new String[0]),(d,n)->query.setText(values.get(n)))
         .setNeutralButton(key.equals("history")?MainActivity.this.getString(R.string.home_clear_history):MainActivity.this.getString(R.string.home_clear_saved),(d,w)->{prefs.edit().remove(key).apply();if(key.equals("history"))query.setText("");refreshHistory();}).setNegativeButton(MainActivity.this.getString(R.string.home_close),null).show();}
     private static String format(long n){return String.format(Locale.getDefault(),"%,d",n);}
     private String homeNumber(long count){

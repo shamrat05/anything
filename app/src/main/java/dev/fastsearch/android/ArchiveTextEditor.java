@@ -115,7 +115,7 @@ final class ArchiveTextEditor {
             if (next != null) next.run();
         };
         if (draft != null && !draft.text.contentEquals(editor.getText())) {
-            new android.app.AlertDialog.Builder(activity).setTitle(activity.getString(R.string.archive_text_editor_discard_zip_changes))
+            new AnythingDialog(activity).setTitle(activity.getString(R.string.archive_text_editor_discard_zip_changes))
                     .setNegativeButton(activity.getString(R.string.archive_text_editor_keep_editing), null)
                     .setPositiveButton(activity.getString(R.string.archive_text_editor_discard), (dialog, which) -> commit.run()).show();
         } else commit.run();

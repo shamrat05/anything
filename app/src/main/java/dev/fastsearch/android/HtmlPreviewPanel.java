@@ -310,7 +310,7 @@ final class HtmlPreviewPanel extends LinearLayout {
         if(consent!=null)return;
         File folder=new File(source).getParentFile();
         if(folder==null)return;
-        consent=new AlertDialog.Builder(getContext()).setTitle(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_use_folder_assets))
+        consent=new AnythingDialog(getContext()).setTitle(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_use_folder_assets))
                 .setMessage(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_read_supported_styles_images_fonts_and_small_media, folder.getName()))
                 .setNegativeButton(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_cancel),null).setPositiveButton(HtmlPreviewPanel.this.getContext().getString(R.string.html_preview_panel_use_folder),(dialog,which)->loadAssets()).create();
         consent.setOnDismissListener(dialog->consent=null);consent.show();

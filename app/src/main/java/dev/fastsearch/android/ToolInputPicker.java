@@ -460,7 +460,7 @@ public final class ToolInputPicker extends Activity {
     private void requestAndroidFiles(){
         if(!offerAndroidFiles||picking||closed||isFinishing())return;
         if(selected.isEmpty()){handOff();return;}
-        showOptions(new android.app.AlertDialog.Builder(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_switch_to_android_files))
+        showOptions(new AnythingDialog(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_switch_to_android_files))
                 .setMessage(ToolInputPicker.this.getString(R.string.tool_input_picker_your_current_selection_will_be_cleared_files_already))
                 .setNegativeButton(ToolInputPicker.this.getString(R.string.tool_input_picker_keep_choosing),null).setPositiveButton(ToolInputPicker.this.getString(R.string.tool_input_picker_switch),(d,w)->handOff()));
     }
@@ -638,7 +638,7 @@ public final class ToolInputPicker extends Activity {
             labels[i]=choices[i].toUpperCase(Locale.ROOT);
             if(choices[i].equals(fileType))checked=i;
         }
-        showOptions(new android.app.AlertDialog.Builder(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_compatible_file_type))
+        showOptions(new AnythingDialog(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_compatible_file_type))
                 .setSingleChoiceItems(labels,checked,(dialog,which)->{
                     fileType=which==0?"":choices[which];dialog.dismiss();load(folder,false);
                 }).setNegativeButton(ToolInputPicker.this.getString(R.string.tool_input_picker_cancel),null));
@@ -657,7 +657,7 @@ public final class ToolInputPicker extends Activity {
             Selection item=shown.get(i);
             names[i]=item.name+"\n"+describe(roots,new File(item.path).getParent());keep[i]=true;
         }
-        showOptions(new android.app.AlertDialog.Builder(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_review_selected_files))
+        showOptions(new AnythingDialog(this).setTitle(ToolInputPicker.this.getString(R.string.tool_input_picker_review_selected_files))
                 .setMultiChoiceItems(names,keep,(dialog,which,checked)->keep[which]=checked)
                 .setNegativeButton(ToolInputPicker.this.getString(R.string.tool_input_picker_cancel),null).setPositiveButton(ToolInputPicker.this.getString(R.string.tool_input_picker_apply_selection),(dialog,which)->{
                     for(int i=0;i<keep.length;i++)if(!keep[i])selected.remove(shown.get(i).path);
