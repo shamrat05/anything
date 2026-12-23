@@ -138,6 +138,7 @@ final class MenuDialog extends Dialog {
             int edges=verticalColumnGroups?GroupedSurface.columnPosition(position,items.size(),columns)
                     :(start?GroupedSurface.START:0)|(end?GroupedSurface.END:0);
             row.bind(item,edges);
+            if(tiles&&row.getLayoutParams().height!=rowHeight)row.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,rowHeight));
             return row;
         }
     };
@@ -479,6 +480,15 @@ final class MenuDialog extends Dialog {
         title.setText(display(titles.get(titles.size()-1)));back.setContentDescription(MenuDialog.this.getContext().getString(R.string.menu_dialog_back_to, display(titles.get(Math.max(0,titles.size()-2)))));
         items.clear();Menu current=levels.get(levels.size()-1);for(int n=0;n<current.size();n++)if(current.getItem(n).isVisible())items.add(current.getItem(n));
         int rows=(items.size()+columns-1)/columns;
+        if(tiles){
+            // A long name takes a second line; the tiles grow for it instead of cutting it.
+            android.text.TextPaint words=new android.text.TextPaint(label(12).getPaint());
+            words.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,11.5f,getContext().getResources().getDisplayMetrics()));words.setTypeface(medium);
+            int across=Math.min(dp(380),getContext().getResources().getDisplayMetrics().widthPixels-dp(16)),lines=1;
+            float room=(across-dp(20)-dp(6)*(columns-1))/(float)columns-dp(7);
+            for(MenuItem item:items)if(words.measureText(String.valueOf(display(item.getTitle())))>room)lines=2;
+            rowHeight=dp(60)+(int)Math.ceil(lines*words.getFontSpacing());
+        }
         int chrome=dp(10)+(nested||applyAction!=null?rowHeight:0)+(applyAction!=null?dp(48):0);
         if(tiles)chrome+=dp(54)+dp(6)*Math.max(0,rows-1)+(strip!=null?dp(58):0);
         int gaps=(tiles?dp(6):columns>1?dp(3):theme.expressive?dp(2):dp(1))*Math.max(0,rows-1);

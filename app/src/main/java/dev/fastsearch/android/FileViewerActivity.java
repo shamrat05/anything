@@ -690,7 +690,7 @@ public final class FileViewerActivity extends Activity {
         syncViewerChrome();scheduleMediaAutoHide();
         focusAction.setImageResource(enabled?R.drawable.ic_preview_exit_focus:R.drawable.ic_preview_focus);
         String action=enabled?FileViewerActivity.this.getString(R.string.viewer_exit_focus_mode):FileViewerActivity.this.getString(R.string.viewer_enter_focus_mode);
-        focusAction.setContentDescription(action);focusAction.setTooltipText(action);focusAction.setSelected(enabled);
+        focusAction.setContentDescription(action);focusAction.setTooltipText(action);focusAction.setSelected(enabled);focusAction.setActivated(enabled);
     }
     private boolean canReturnFile(){return !cleanerReview&&session!=null&&!session.entries.isEmpty()&&path.startsWith("/")&&!selectionBusy;}
     private void minimize(){
@@ -708,8 +708,10 @@ public final class FileViewerActivity extends Activity {
     }
 
     private ImageButton actionIcon(int resource,String label,int id){ImageButton button=new ImageButton(this,null,0);button.setId(id);button.setImageResource(resource);
-        button.setImageTintList(android.content.res.ColorStateList.valueOf(INK));button.setContentDescription(label);button.setTooltipText(label);
-        button.setBackground(controlBackground(Color.TRANSPARENT,12));button.setPadding(dp(14),dp(14),dp(14),dp(14));
+        button.setContentDescription(label);button.setTooltipText(label);
+        // Leaving stays plain; everything that does something has its shape, as in the lists.
+        if(resource==R.drawable.ic_back)IconShape.quiet(button,theme,resource,INK);else IconShape.tonal(button,theme,resource);
+        button.setPadding(dp(14),dp(14),dp(14),dp(14));
         button.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return button;}
     private View viewerRule(){View view=new View(this);view.setBackgroundColor(theme.expressive?0:theme.line);return view;}
     private GradientDrawable panel(int color,int radius) {
@@ -1458,15 +1460,8 @@ public final class FileViewerActivity extends Activity {
             }
             boolean localPhoto=kind==Kind.IMAGE&&!cleanerReview&&uri==null&&session!=null&&result.identity!=null;
             boolean editPhoto=localPhoto&&ImageEditCopy.eligible(name,result.size);
+            // The row under the picture has the Edit key.
             if(editPhoto){
-                View divider=viewerRule();
-                LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(dp(1),dp(24));
-                bar.gravity=Gravity.CENTER_VERTICAL;bar.setMarginStart(dp(4));bar.setMarginEnd(dp(4));
-                divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                tools.addView(divider,bar);
-            }
-            if(editPhoto){
-                ImageButton edit=actionIcon(R.drawable.ic_viewer_photo_edit,FileViewerActivity.this.getString(R.string.viewer_edit_image),View.NO_ID);
                 photoEditor=()->{
                     if(shown!=result||!started||destroyed)return;
                     if(activeSheet!=null)activeSheet.dismiss();
@@ -1475,8 +1470,7 @@ public final class FileViewerActivity extends Activity {
                             closed->{if(activeSheet==closed)activeSheet=null;});
                     activeSheet=editor.sheet;editor.show();
                 };
-                edit.setOnClickListener(v->{if(photoEditor!=null)photoEditor.run();});
-                tools.addView(edit);
+
             }
             addViewerTools(column,tools);
             photoTools=tools;

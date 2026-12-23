@@ -633,11 +633,9 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
     }
     private ImageButton icon(int resource,String label,Runnable click) {
         ImageButton button=new ImageButton(getContext());
-        button.setImageResource(resource);button.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
+        button.setImageResource(resource);IconShape.tonal(button,theme,resource);
         button.setContentDescription(label);button.setTooltipText(label);button.setPadding(dp(13),dp(13),dp(13),dp(13));
         button.setLayoutParams(new LayoutParams(dp(48),dp(48)));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,
-                AppSheet.shape(Color.WHITE,dp(20))));
         button.setOnClickListener(v->{if(!closed)click.run();});return button;
     }
     private Button copyButton(String title,Runnable click) {

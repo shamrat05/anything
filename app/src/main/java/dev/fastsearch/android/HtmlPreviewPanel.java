@@ -402,12 +402,10 @@ final class HtmlPreviewPanel extends LinearLayout {
     }
     private android.widget.ImageButton toolbarIcon(int icon,String description,Runnable action){
         android.widget.ImageButton b=new android.widget.ImageButton(getContext());
-        b.setImageResource(icon);b.setImageTintList(android.content.res.ColorStateList.valueOf(theme.glyphInk()));
+        b.setImageResource(icon);IconShape.tonal(b,theme,icon);
         b.setContentDescription(description);b.setTooltipText(description);
         b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         b.setPadding(dp(14),dp(14),dp(14),dp(14));
-        b.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(theme.line),null,AppSheet.shape(0xffffffff,dp(24))));
         b.setOnClickListener(view->action.run());
         return b;
     }

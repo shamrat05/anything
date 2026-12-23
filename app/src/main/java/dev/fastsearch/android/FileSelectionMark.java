@@ -26,6 +26,7 @@ final class FileSelectionMark {
     static final class Picture extends FrameLayout {
         private final RectF artwork = new RectF();
         private ImageView icon, badge, owner;
+        private int corner;
 
         Picture(Context context) {
             super(context);
@@ -35,6 +36,8 @@ final class FileSelectionMark {
         }
 
         void marks(ImageView icon, ImageView badge) { this.icon=icon; this.badge=badge; }
+        /** On a tile with round corners the mark stays this far inside, so the corner does not cut it. */
+        void corner(int inset) { this.corner=inset; }
         void ownerMark(ImageView mark) { this.owner=mark; }
 
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
@@ -51,6 +54,10 @@ final class FileSelectionMark {
             int width=badge.getMeasuredWidth(), height=badge.getMeasuredHeight();
             int left=Math.max(0,Math.min(getWidth()-width,icon.getLeft()+Math.round(artwork.right)-width/3));
             int top=Math.max(0,Math.min(getHeight()-height,icon.getTop()+Math.round(artwork.top)-height/2));
+            if(corner>0){
+                left=Math.max(0,Math.min(left,getWidth()-corner-width));
+                top=Math.max(top,Math.min(corner,Math.max(0,getHeight()-height)));
+            }
             if(owner!=null){
                 int edge=Math.max(1,Math.round(getResources().getDisplayMetrics().density*3));
                 int ow=owner.getMeasuredWidth(),oh=owner.getMeasuredHeight();
