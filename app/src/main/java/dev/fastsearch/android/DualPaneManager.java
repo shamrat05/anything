@@ -125,7 +125,7 @@ final class DualPaneManager {
         fileActions=new FileHoldActions(sheet.theme,this::fileTargetAt,new FileHoldActions.QuickMode(
                 ()->activity.getSharedPreferences("ui",0).getBoolean(QuickPreviewCard.PREFERENCE,false),
                 index::isRootEnabled,worker));
-        fileActions.setFolderSizes(index.folderSizes());
+        fileActions.setFolderSizes(index.folderSizes());fileActions.setThumbnails(thumbnails);
         sheet.fileHoldActions=fileActions;
         theme = sheet.theme;
         sheet.content.setPadding(0, dp(4), 0, dp(5));

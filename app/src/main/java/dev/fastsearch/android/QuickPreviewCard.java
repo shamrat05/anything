@@ -125,7 +125,10 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(docked)area.setMinimumHeight(previewHeight);
         boolean text=format==FileViewerActivity.QuickKind.TEXT||format==FileViewerActivity.QuickKind.TABLE
                 ||format==FileViewerActivity.QuickKind.WORKSHEET;
-        document.addView(area,new LayoutParams(-1,text||format==FileViewerActivity.QuickKind.UNSUPPORTED?-2:previewHeight));
+        LayoutParams stage=new LayoutParams(-1,text||format==FileViewerActivity.QuickKind.UNSUPPORTED?-2:previewHeight);
+        // In the sheet the preview takes whatever the facts leave, so no empty strip stays above it.
+        if(!docked){stage.weight=1;stage.topMargin=dp(6);}
+        document.addView(area,stage);
         status=label("",14,theme.muted);
         status.setTextIsSelectable(text);
         status.setPadding(dp(12),dp(12),dp(12),dp(12));
@@ -174,7 +177,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         pages.addView(swipe,new FrameLayout.LayoutParams(-1,-1));
 
         overflowScroll=docked?new ScrollView(context):new MenuDragScroll(context,standard::actionAt);
-        overflowScroll.setBackgroundColor(theme.chrome);
+        overflowScroll.setBackgroundColor(theme.expressive?theme.card:theme.chrome);
         overflowScroll.setClickable(true); // Absorb empty-area taps rather than selecting the hidden preview.
         if(!docked)overflowScroll.addView(standard,new ScrollView.LayoutParams(-1,-2));
         overflowScroll.setVisibility(GONE);
@@ -192,16 +195,30 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(optional>0&&addAction(commands,model,R.drawable.ic_cut,"Move",action))optional--;
         if(optional>0&&addAction(commands,model,R.drawable.ic_cut,"Move to other pane",action))optional--;
         if(optional>0)addAction(commands,model,R.drawable.ic_share,"Share",action);
-        if(confirmPaste!=null)commands.addView(icon(R.drawable.ic_paste,context.getString(R.string.quick_preview_card_paste_to, pasteDestination),confirmPaste));
+        if(confirmPaste!=null){
+            ImageButton paste=icon(R.drawable.ic_paste,context.getString(R.string.quick_preview_card_paste_to, pasteDestination),confirmPaste);
+            if(theme.expressive)IconShape.tonal(paste,theme,R.drawable.ic_paste);
+            commands.addView(paste);
+        }
         addAction(commands,model,R.drawable.ic_delete,"Delete",action);
         more=icon(R.drawable.ic_more_vertical,context.getString(R.string.quick_preview_card_show_all_file_actions),this::toggleActions);
+        if(theme.expressive)IconShape.tonal(more,theme,R.drawable.ic_more_vertical);
         commands.addView(more);
         View separator=new View(context);separator.setBackgroundColor(theme.expressive?0:theme.line);
         separator.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(separator,new LayoutParams(-1,dp(1)));
-        addView(commands,new LayoutParams(-1,dp(48)));
+        if(theme.expressive){
+            // The actions share the whole width evenly and wear the shapes used everywhere else.
+            commands.setGravity(Gravity.CENTER);
+            for(int i=commands.getChildCount()-1;i>0;i--)commands.addView(new View(context),i,new LayoutParams(0,1,1));
+            LayoutParams place=new LayoutParams(-1,dp(48));place.topMargin=dp(6);place.bottomMargin=dp(8);
+            addView(commands,place);
+        }else addView(commands,new LayoutParams(-1,dp(48)));
 
     }
+
+    /** The list's own pictures stand in until the file is ready. */
+    void setThumbnails(ThumbnailLoader loader){if(loader!=null)thumbnails=loader;}
 
     /** The words themselves copy: a tap takes this text, holding takes the longer one. */
     private void copies(TextView view,String label,java.util.function.Supplier<String> text,String held){
@@ -247,7 +264,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
                 fallback(QuickPreviewCard.this.getContext().getString(R.string.quick_preview_card_ui_preview_unavailable));
                 return;
             case AUDIO: case VIDEO:
-                if(docked&&format==FileViewerActivity.QuickKind.VIDEO)showPoster();
+                if(!docked||format==FileViewerActivity.QuickKind.VIDEO)showPoster();
                 showPlay();
                 return;
             default:
@@ -602,6 +619,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         ImageButton button=icon(resource,MenuLabels.display(getContext(),label).toString(),()->run.accept(label));
         button.setEnabled(item.isEnabled());button.setAlpha(item.isEnabled()?1:.45f);
         if(resource==R.drawable.ic_delete)button.setImageTintList(ColorStateList.valueOf(theme.dark?0xFFFFA5A5:0xFF9C2424));
+        if(theme.expressive)IconShape.tonal(button,theme,resource);
         row.addView(button);return true;
     }
 

@@ -344,8 +344,12 @@ final class FileHoldActions {
                 quickMode.worker,model,this::activate,card,current.pasteDestination,
                 current.confirmPaste==null?null:()->{stop();current.confirmPaste.run();},panel.width,panel.height,
                 this::stop,previous<0?null:()->stepQuick(panel,origin,previous),next<0?null:()->stepQuick(panel,origin,next));
+        quickCard.setThumbnails(thumbnails);
         panel.showPage(quickCard);
     }
+
+    private ThumbnailLoader thumbnails;
+    void setThumbnails(ThumbnailLoader loader){thumbnails=loader;}
 
     private int adjacent(int direction){
         if(previewOrder==null||previewPosition<0)return -1;

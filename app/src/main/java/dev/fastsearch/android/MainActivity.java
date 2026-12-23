@@ -301,7 +301,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             try{cacheRootForLabels=getCacheDir().getCanonicalPath();}
             catch(java.io.IOException unavailable){cacheRootForLabels=getCacheDir().getPath();}
         }
-        deviceSearch=new DeviceSearch(this);thumbnails=new ThumbnailLoader(this);
+        deviceSearch=new DeviceSearch(this);thumbnails=new ThumbnailLoader(this);itemActions.setThumbnails(thumbnails);
         appOwnerBadges=new AppOwnerBadges(this,index::isRootEnabled);
         sort=saved==null?prefs.getInt("sort",3):saved.getInt("sort",3);
         descending=initialDescending||(saved==null?prefs.getBoolean("descending",true):saved.getBoolean("descending",true));
