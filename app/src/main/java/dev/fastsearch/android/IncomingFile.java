@@ -77,7 +77,13 @@ final class IncomingFile {
             StructStat stat=Os.fstat(original.getFileDescriptor());
             if(!OsConstants.S_ISREG(stat.st_mode)||stat.st_size<0)throw unusable();
             String identity=RootFileProvider.identity(stat);
-            String exact=exactSharedPath(context,uri,original,identity);
+            String exact=exactSharedPath(context,uri,original,identity),place=identity;
+            if(exact==null){
+                exact=storedPath(context,uri,original,stat,signal);
+                if(exact!=null)try(ParcelFileDescriptor local=SafeFileAccess.openLocal(exact)){
+                    place=RootFileProvider.identity(Os.fstat(local.getFileDescriptor()));
+                }
+            }
             String name=exact==null?displayName(context,uri,signal):safeName(new File(exact).getName());
             if(name==null)throw unusable();
             String mime=null;
@@ -88,7 +94,7 @@ final class IncomingFile {
             if(stat.st_size<=MAX_PREVIEW&&FileViewerActivity.supportsIncomingPreview(name,mime)){
                 preview=ParcelFileDescriptor.dup(original.getFileDescriptor());
             }
-            return new Verified(name,exact,identity,stat.st_size,preview);
+            return new Verified(name,exact,identity,place,stat.st_size,preview);
         }
     }
 
@@ -132,6 +138,33 @@ final class IncomingFile {
         return null;
     }
 
+    /**
+     * Android's own media library may hand over the file under its inner name, where device and inode numbers differ.
+     * The place comes from the kernel or from the system library, never from another app, and size and time must agree.
+     */
+    private static String storedPath(Context context,Uri uri,ParcelFileDescriptor original,StructStat stat,CancellationSignal signal){
+        String inner=null,listed=null;
+        try{inner=Os.readlink("/proc/self/fd/"+original.getFd());}
+        catch(Exception hidden){/* The library is asked below. */}
+        if(inner!=null&&inner.matches("/data/media/\\d+/.+"))inner="/storage/emulated/"+inner.substring("/data/media/".length());
+        else inner=null;
+        if(android.provider.MediaStore.AUTHORITY.equals(uri.getAuthority()))
+            try(Cursor cursor=context.getContentResolver().query(uri,new String[]{"_data"},null,null,null,signal)){
+                if(cursor!=null&&cursor.moveToFirst())listed=cursor.getString(0);
+            }catch(RuntimeException unavailable){/* Opened as a copy instead. */}
+        for(String path:new String[]{inner,listed}){
+            if(path==null||path.length()>4096)continue;
+            try{
+                if(!isSharedPath(context,path))continue;
+                try(ParcelFileDescriptor local=SafeFileAccess.openLocal(path)){
+                    StructStat here=Os.fstat(local.getFileDescriptor());
+                    if(here.st_size==stat.st_size&&here.st_mtime==stat.st_mtime)return path;
+                }
+            }catch(Exception unavailable){/* Opened as a copy instead. */}
+        }
+        return null;
+    }
+
     static boolean sameSharedFile(Context context,String path,String identity){
         if(path==null||identity==null||path.length()>4096)return false;
         try{
@@ -171,11 +204,12 @@ final class IncomingFile {
     }
 
     static final class Verified implements AutoCloseable{
-        final String name,path,identity;
+        final String name,path,identity,place;
         final long size;
         private ParcelFileDescriptor preview;
-        Verified(String name,String path,String identity,long size,ParcelFileDescriptor preview){
-            this.name=name;this.path=path;this.identity=identity;this.size=size;this.preview=preview;
+        /** The identity is that of the file as it was handed over; the place is the same file as this app opens it. */
+        Verified(String name,String path,String identity,String place,long size,ParcelFileDescriptor preview){
+            this.name=name;this.path=path;this.identity=identity;this.place=place;this.size=size;this.preview=preview;
         }
         boolean canPreview(){return preview!=null;}
         Uri openPreview(Context context,CancellationSignal signal)throws Exception{
@@ -216,7 +250,7 @@ final class IncomingFile {
         ROUTES.entrySet().removeIf(entry->entry.getValue().until<now);
         if(ROUTES.size()>=4)ROUTES.remove(ROUTES.keySet().iterator().next());
         String token=UUID.randomUUID().toString();
-        ROUTES.put(token,new Route(file.name,locate?file.path:null,locate?file.identity:null));
+        ROUTES.put(token,new Route(file.name,locate?file.path:null,locate?file.place:null));
         return new Intent(context,MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_ROUTE,token);

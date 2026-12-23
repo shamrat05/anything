@@ -35,7 +35,7 @@ public final class IncomingFileActivity extends Activity {
     private CancellationSignal signal;
     private Runnable deadline;
     private int serial;
-    private boolean closed;
+    private boolean closed,straight,opened;
     @Override public void onCreate(Bundle state){
         theme=UiTheme.apply(this);
         super.onCreate(state);
@@ -45,8 +45,21 @@ public final class IncomingFileActivity extends Activity {
         CancellationSignal workerSignal=new CancellationSignal();
         Intent incoming=getIntent();
         android.content.Context app=getApplicationContext();
-        run(workerSignal,()->IncomingFile.verify(app,incoming,workerSignal),this::showFile);
+        run(workerSignal,()->IncomingFile.verify(app,incoming,workerSignal),file->{
+            showFile(file);
+            // "Open" means open. The choices stay for files that were shared and for what cannot be shown.
+            if(state==null&&Intent.ACTION_VIEW.equals(incoming.getAction()))open(file);
+        });
     }
+    private void open(IncomingFile.Verified file){
+        if(file.path==null){if(file.canPreview()){straight=true;preview(file);}return;}
+        dev.fastsearch.core.FileEntry entry=new dev.fastsearch.core.FileEntry(file.path,false,file.size,new java.io.File(file.path).lastModified());
+        PreviewSession session=PreviewSession.create(java.util.Collections.singletonList(entry),entry.path(),false);
+        try{startActivity(FileViewerActivity.intent(this,null,entry.name,entry.path(),entry.size).putExtra(PreviewSession.EXTRA,session.id));straight=opened=true;}
+        catch(RuntimeException unavailable){PreviewSession.release(session.id);}
+    }
+    /** Back from the viewer leads back to the app that asked. */
+    @Override protected void onRestart(){super.onRestart();if(straight&&opened)finish();}
     private void build(){
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(theme.chrome);
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
@@ -81,7 +94,7 @@ public final class IncomingFileActivity extends Activity {
         CancellationSignal workerSignal=new CancellationSignal();
         android.content.Context app=getApplicationContext();
         run(workerSignal,()->file.openPreview(app,workerSignal),uri->{
-            try{showFile(file);startActivity(FileViewerActivity.intent(this,uri,file.name,null,file.size));}
+            try{showFile(file);startActivity(FileViewerActivity.intent(this,uri,file.name,null,file.size));opened=true;}
             catch(RuntimeException unavailable){
                 ArchivePreviewSources.release(uri);showFile(file);detail.append(IncomingFileActivity.this.getString(R.string.incoming_file_activity_detail_n_n_could_not_open_the_preview));
             }

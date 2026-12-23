@@ -84,7 +84,7 @@ final class ConnectedLocalCopy {
         }
         Intent reveal(Context app){
             if(path==null)return null;
-            return IncomingFile.route(app,new IncomingFile.Verified(name,path,identity,size,null),true);
+            return IncomingFile.route(app,new IncomingFile.Verified(name,path,identity,identity,size,null),true);
         }
     }
 
