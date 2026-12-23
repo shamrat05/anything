@@ -69,8 +69,13 @@ final class OfficePreview {
 
     static final class Section {
         final String title, text;
-        Section(String title, String text) { this.title = title; this.text = text; }
+        /** Start, end and kind of each styled part of a Word text. */
+        final int[] marks;
+        Section(String title, String text) { this(title, text, new int[0]); }
+        Section(String title, String text, int[] marks) { this.title = title; this.text = text; this.marks = marks; }
     }
+    /** What a mark means: any of the first three together, a gap, a list line, or a heading of level kind - HEADING. */
+    static final int BOLD = 1, ITALIC = 2, UNDERLINE = 4, GAP = 8, BULLET = 16, HEADING = 32;
     static final class Result {
         final Format format;
         final List<Section> sections;
@@ -101,7 +106,7 @@ final class OfficePreview {
         if (format == Format.WORD) {
             Word word = new Word(doc);
             doc.parse("word/document.xml", word);
-            doc.section("Document text", word.text);
+            doc.section("Document text", word.text, word.marks);
         } else {
             boolean sheet = format == Format.SHEET;
             String dir = sheet ? "xl" : "ppt";
@@ -683,6 +688,20 @@ final class OfficePreview {
         boolean limited;
         Document(FileChannel file, Map<String,ZipDirectory.Entry> entries) { this.file = file; this.entries = entries; }
 
+        /** The text starts and ends with words, so the marks keep their places. */
+        void section(String title, StringBuilder value, List<int[]> marks) {
+            section(title, value);
+            if (sections.isEmpty() || marks.isEmpty()) return;
+            Section plain = sections.remove(sections.size() - 1);
+            int[] kept = new int[marks.size() * 3];
+            int count = 0;
+            for (int[] mark : marks) {
+                int end = Math.min(mark[1], plain.text.length());
+                if (mark[0] >= end) continue;
+                kept[count++] = mark[0]; kept[count++] = end; kept[count++] = mark[2];
+            }
+            sections.add(new Section(plain.title, plain.text, java.util.Arrays.copyOf(kept, count)));
+        }
         void section(String title, StringBuilder value) {
             String text = value.toString().trim();
             if (text.isEmpty()) text = "No text to show in this section.";
@@ -897,16 +916,49 @@ final class OfficePreview {
     private static final class Word extends Walker {
         final StringBuilder text = new StringBuilder(), paragraph = new StringBuilder(), row = new StringBuilder(), cell = new StringBuilder();
         int body, para, textNode, rowDepth, cellDepth, blocks, cellCount;
+        final ArrayList<int[]> marks = new ArrayList<>(), runs = new ArrayList<>();
+        int run, runStart, look, heading, last;
+        boolean list;
         Word(Document d) { super(d, "document", W, WS); }
+        private static String value(Attributes a) {
+            String value = a.getValue(W, "val");
+            return value == null ? a.getValue(WS, "val") : value;
+        }
+        private static boolean on(Attributes a) {
+            String value = value(a);
+            return value == null || !(value.equals("0") || value.equals("false") || value.equals("off") || value.equals("none"));
+        }
+        private static int heading(String style) {
+            if (style == null) return 0;
+            String name = style.toLowerCase(java.util.Locale.ROOT);
+            if (name.equals("title")) return 1;
+            if (name.startsWith("heading") && name.length() > 7 && Character.isDigit(name.charAt(name.length() - 1)))
+                return Math.max(1, Math.min(6, name.charAt(name.length() - 1) - '0'));
+            return 0;
+        }
+        private void look(String n, Attributes a) {
+            if (run == 0) {
+                if ("pStyle".equals(n)) heading = Math.max(heading, heading(value(a)));
+                else if ("outlineLvl".equals(n) && heading == 0) {
+                    String level = value(a);
+                    if (level != null && level.length() == 1 && level.charAt(0) >= '0' && level.charAt(0) < '6') heading = level.charAt(0) - '0' + 1;
+                } else if ("numId".equals(n)) list = !"0".equals(value(a));
+                return;
+            }
+            int kind = "b".equals(n) ? BOLD : "i".equals(n) ? ITALIC : "u".equals(n) ? UNDERLINE : 0;
+            if (kind != 0) look = on(a) ? look | kind : look & ~kind;
+        }
         @Override void start(String uri, String n, Attributes a) {
             if (!match(uri,W,WS)) return;
             if (body == 0) { if ("body".equals(n) && depth == 2) body = depth; return; }
-            if ("p".equals(n) && para == 0) { para = depth; paragraph.setLength(0); }
+            if ("p".equals(n) && para == 0) { para = depth; paragraph.setLength(0); runs.clear(); heading = 0; list = false; run = 0; }
             if ("tr".equals(n) && rowDepth == 0) { rowDepth = depth; row.setLength(0); cellCount = 0; }
             if ("tc".equals(n) && rowDepth > 0 && cellDepth == 0) {
                 cell.setLength(0); cellDepth = depth;
             }
             if (para == 0) return;
+            if ("r".equals(n) && run == 0) { run = depth; runStart = paragraph.length(); look = 0; }
+            else look(n, a);
             if ("t".equals(n)) textNode = depth;
             else if ("tab".equals(n)) append(paragraph, "\t", 2048);
             else if ("br".equals(n) || "cr".equals(n)) append(paragraph, "\n", 2048);
@@ -916,6 +968,10 @@ final class OfficePreview {
         }
         @Override void end(String uri, String n) {
             if (depth == textNode) textNode = 0;
+            if (depth == run) {
+                if (look != 0 && paragraph.length() > runStart && runs.size() < 200) runs.add(new int[]{runStart, paragraph.length(), look});
+                run = 0;
+            }
             if (depth == para) {
                 String p = paragraph.toString().trim();
                 if (!p.isEmpty()) {
@@ -923,7 +979,11 @@ final class OfficePreview {
                         String value = p.replace('\n',' ');
                         if (cell.length() > 0) append(cell," / ",2048);
                         append(cell,value,2048);
-                    } else addBlock(p);
+                    } else {
+                        int skipped = 0;
+                        while (skipped < paragraph.length() && paragraph.charAt(skipped) <= ' ') skipped++;
+                        addBlock(p, heading > 0 ? HEADING + heading : list ? BULLET : 0, skipped);
+                    }
                 }
                 para = 0;
             }
@@ -934,13 +994,29 @@ final class OfficePreview {
                 } else doc.limited = true;
                 cellDepth = 0;
             }
-            if (depth == rowDepth) { if (row.length() > 0) addBlock(row.toString()); rowDepth = 0; }
+            if (depth == rowDepth) { runs.clear(); if (row.length() > 0) addBlock(row.toString(), -1, 0); rowDepth = 0; }
             if (depth == body) body = 0;
         }
-        private void addBlock(String block) {
+        /** One paragraph or table row. Rows and list lines stay close together; everything else gets a small gap before it. */
+        private void addBlock(String block, int kind, int skipped) {
             if (++blocks > 1000) { doc.limited = true; return; }
-            if (text.length() > 0) append(text,"\n",MAX_OUTPUT);
+            if (text.length() > 0) {
+                append(text,"\n",MAX_OUTPUT);
+                if (kind != last || kind != -1 && kind != BULLET) {
+                    int at = text.length();
+                    append(text,"\n",MAX_OUTPUT);
+                    if (text.length() > at) marks.add(new int[]{at, text.length(), GAP});
+                }
+            }
+            last = kind;
+            int start = text.length();
             append(text,block,MAX_OUTPUT);
+            int end = text.length();
+            if (kind > 0 && end > start) marks.add(new int[]{start, end, kind});
+            for (int[] part : runs) {
+                int from = start + Math.max(0, part[0] - skipped), to = Math.min(end, start + part[1] - skipped);
+                if (to > from) marks.add(new int[]{from, to, part[2]});
+            }
         }
     }
 

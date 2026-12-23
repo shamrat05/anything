@@ -442,7 +442,7 @@ final class MenuDialog extends Dialog {
         if(name.contains("open")||name.contains("preview"))return R.drawable.ic_file;
         if("Workspace tabs".equals(level))return R.drawable.ic_workspaces;
         if(name.startsWith("/")||"Folder history".equals(level))return R.drawable.ic_folder;
-        return R.drawable.ic_more;
+        return R.drawable.ic_more_vertical;
     }
     private int dp(int value){return Math.round(value*getContext().getResources().getDisplayMetrics().density);}
     // Anchor bounds and params.x are physical left-based window coordinates in any locale.

@@ -5410,7 +5410,7 @@ public class BrowserActivity extends Activity {
         header.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         if(primary!=null)header.addView(primary,new LinearLayout.LayoutParams(dp(48),dp(48)));
         if(secondary!=null)header.addView(secondary,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        header.addView(iconButton(getString(R.string.browser_transfer_ui_actions_for, filename),R.drawable.ic_more,false,v->menu.run()),
+        header.addView(iconButton(getString(R.string.browser_transfer_ui_actions_for, filename),R.drawable.ic_more_vertical,false,v->menu.run()),
                 new LinearLayout.LayoutParams(dp(48),dp(48)));
         header.setMinimumHeight(dp(60));
         container.addView(header,new LinearLayout.LayoutParams(-1,-2));

@@ -72,7 +72,7 @@ public final class TerminalWorkbenchActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         LinearLayout header=ui.header(page,ui.back(this::finish),ui.title(getString(R.string.term_title),20));
-        header.addView(ui.icon(R.drawable.ic_more,getString(R.string.term_more),this::more),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        header.addView(ui.icon(R.drawable.ic_more_vertical,getString(R.string.term_more),this::more),new LinearLayout.LayoutParams(dp(48),dp(48)));
 
         scroll=new ScrollView(this);scroll.setFillViewport(true);
         LinearLayout body=ui.column();ui.inset(body,16,8);scroll.addView(body);

@@ -354,7 +354,7 @@ final class FileActionCard extends LinearLayout {
 
     private GradientDrawable outline(int color, int radius) {
         GradientDrawable shape = rounded(color, radius);
-        shape.setStroke(dp(1), theme.line);
+        if (!theme.expressive) shape.setStroke(dp(1), theme.line);
         return shape;
     }
 
@@ -383,6 +383,6 @@ final class FileActionCard extends LinearLayout {
         if (word.contains("extract") || word.contains("archive")) return R.drawable.ic_archive;
         if (word.contains("folder") || word.contains("location") || word.contains("anything files")) return R.drawable.ic_folder;
         if (word.contains("open") || word.contains("preview")) return R.drawable.ic_file;
-        return R.drawable.ic_more;
+        return R.drawable.ic_more_vertical;
     }
 }

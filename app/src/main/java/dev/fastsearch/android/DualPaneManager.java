@@ -142,9 +142,9 @@ final class DualPaneManager {
         create = icon(R.drawable.ic_new_folder, activity.getString(R.string.home_new_folder), () -> newFolder(active));
         ImageButton swap = icon(R.drawable.ic_swap, activity.getString(R.string.pane_swap), this::swapPanes);
         layout = icon(R.drawable.ic_panes_side, activity.getString(R.string.pane_side_by_side), this::switchLayout);
-        ImageButton options = icon(R.drawable.ic_more, activity.getString(R.string.dual_pane_manager_active_pane_options), () -> { });
+        ImageButton options = icon(R.drawable.ic_more_vertical, activity.getString(R.string.dual_pane_manager_active_pane_options), () -> { });
         options.setOnClickListener(view -> showPaneMenu(active, view));
-        int[] looks = {R.drawable.ic_back, R.drawable.ic_back, R.drawable.ic_new_folder, R.drawable.ic_swap, R.drawable.ic_panes_side, R.drawable.ic_more};
+        int[] looks = {R.drawable.ic_back, R.drawable.ic_back, R.drawable.ic_new_folder, R.drawable.ic_swap, R.drawable.ic_panes_side, R.drawable.ic_more_vertical};
         ImageButton[] bar = {back, forward, create, swap, layout, options};
         for (int i = 0; i < bar.length; i++) IconShape.tonal(bar[i], theme, looks[i]);
         for (ImageButton control : bar)
@@ -180,7 +180,7 @@ final class DualPaneManager {
         });
         delete = action(activity.getString(R.string.dual_pane_manager_delete),this::deleteSelection);
         delete.setTextColor(theme.dark ? 0xFFFF9AAA : 0xFFBD3046);
-        selectionMore = icon(R.drawable.ic_more, activity.getString(R.string.menu_more_actions), () -> { });
+        selectionMore = icon(R.drawable.ic_more_vertical, activity.getString(R.string.menu_more_actions), () -> { });
         selectionMore.setOnClickListener(view -> { Pane from = source(); if (from != null) showPaneSelection(from, view); });
         transferActions.addView(selectionMore, new LinearLayout.LayoutParams(dp(44), dp(48)));
         stop = action(activity.getString(R.string.dual_pane_manager_stop_transfer), () -> { if (ownTransfer && FileOperationService.getState().running) FileOperationService.cancel(activity); });
@@ -780,7 +780,7 @@ final class DualPaneManager {
             header.addView(up, new LinearLayout.LayoutParams(dp(42), dp(44)));
             trail = new PathTrail(activity, theme, step -> { focus(); go(step); }, () -> { focus(); chooseLocation(this); });
             header.addView(trail, new LinearLayout.LayoutParams(0, dp(44), 1));
-            ImageButton options = icon(R.drawable.ic_more, activity.getString(R.string.dual_pane_manager_active_pane_options), () -> { });
+            ImageButton options = icon(R.drawable.ic_more_vertical, activity.getString(R.string.dual_pane_manager_active_pane_options), () -> { });
             options.setPadding(dp(11), dp(12), dp(11), dp(12));
             options.setOnClickListener(view -> showPaneMenu(this, view));
             header.addView(options, new LinearLayout.LayoutParams(dp(42), dp(44)));

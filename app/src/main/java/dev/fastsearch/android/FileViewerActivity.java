@@ -713,7 +713,7 @@ public final class FileViewerActivity extends Activity {
         button.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return button;}
     private View viewerRule(){View view=new View(this);view.setBackgroundColor(theme.expressive?0:theme.line);return view;}
     private GradientDrawable panel(int color,int radius) {
-        GradientDrawable background=AppSheet.shape(color,dp(radius)); background.setStroke(dp(1),theme.line);return background;
+        GradientDrawable background=AppSheet.shape(color,dp(radius)); if(!theme.expressive)background.setStroke(dp(1),theme.line);return background;
     }
     private RippleDrawable controlBackground(int fill,int radius) {
         return new RippleDrawable(ColorStateList.valueOf(theme.line),AppSheet.shape(fill,dp(radius)),AppSheet.shape(Color.WHITE,dp(radius)));
@@ -1452,9 +1452,9 @@ public final class FileViewerActivity extends Activity {
             ImageButton more=actionIcon(R.drawable.ic_viewer_zoom_in,FileViewerActivity.this.getString(R.string.viewer_zoom_in),View.NO_ID);more.setOnClickListener(v->image.zoomBy(1.25f));tools.addView(more);
             formatGuideTarget=fit;
             if(kind==Kind.SVG){
-                Button source=button(FileViewerActivity.this.getString(R.string.viewer_source));source.setOnClickListener(v->{rememberView();readerSource=true;photoTools=null;
+                ImageButton source=actionIcon(R.drawable.ic_type_code,getString(R.string.viewer_source),View.NO_ID);source.setOnClickListener(v->{rememberView();readerSource=true;photoTools=null;
                     setMediaChromeHidden(false);scheduleMediaAutoHide();previewContent.removeAllViews();image=null;showDocument(result);});
-                tools.addView(source,new LinearLayout.LayoutParams(dp(76),dp(48)));
+                tools.addView(source);
             }
             boolean localPhoto=kind==Kind.IMAGE&&!cleanerReview&&uri==null&&session!=null&&result.identity!=null;
             boolean editPhoto=localPhoto&&ImageEditCopy.eligible(name,result.size);
@@ -1488,7 +1488,7 @@ public final class FileViewerActivity extends Activity {
     }
 
     private void addViewerTools(LinearLayout column, LinearLayout tools) {
-        tools.setBackground(panel(theme.surface,14));
+        tools.setBackground(theme.expressive?AppSheet.shape(theme.container,dp(28)):panel(theme.surface,14));
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-2,-2);
         layout.gravity=Gravity.CENTER_HORIZONTAL;
         layout.setMargins(0,dp(4),0,dp(10));column.addView(tools,layout);
@@ -1506,7 +1506,7 @@ public final class FileViewerActivity extends Activity {
         FrameLayout slides=new FrameLayout(this);
         column.addView(slides,new LinearLayout.LayoutParams(-1,0,1));
 
-        image=new ZoomPreviewView(this);image.setBackgroundColor(stageColor(kind));
+        image=new ZoomPreviewView(this);slides.setBackgroundColor(stageColor(Kind.IMAGE));image.setBackgroundColor(Color.TRANSPARENT);
         image.setContentDescription(FileViewerActivity.this.getString(R.string.viewer_slide_of_pinch_or_double_tap_to_zoom, (page+1), pageCount));
         FrameLayout.LayoutParams drawing=new FrameLayout.LayoutParams(-1,-1);
         int inset=dp(12);drawing.setMargins(inset,inset,inset,inset);
@@ -1561,11 +1561,12 @@ public final class FileViewerActivity extends Activity {
     private void showWorksheet(OfficePreview.Worksheet worksheet){
         page=worksheet.index;pageCount=worksheet.names.size();
         LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
-        Button sheets=button(worksheet.title()+(pageCount>1?"  ▾":""));
-        sheets.setSingleLine(true);sheets.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        Button sheets=new Controls.Key(this).worded();sheets.setText(worksheet.title()+(pageCount>1?"  ▾":""));
+        sheets.setSingleLine(true);sheets.setFocusable(pageCount>1);sheets.setEllipsize(android.text.TextUtils.TruncateAt.END);
         sheets.setContentDescription(pageCount>1?FileViewerActivity.this.getString(R.string.viewer_choose_worksheet_of, worksheet.title(), (page+1), pageCount):worksheet.title());
         if(pageCount>1)sheets.setOnClickListener(v->chooseWorksheet(worksheet));
-        column.addView(sheets,new LinearLayout.LayoutParams(-1,dp(48)));
+        LinearLayout.LayoutParams name=new LinearLayout.LayoutParams(-2,dp(44));name.gravity=Gravity.CENTER_HORIZONTAL;name.setMargins(dp(16),dp(4),dp(16),dp(8));
+        column.addView(sheets,name);
         formatGuideTarget=sheets;
 
         FrameLayout frame=new FrameLayout(this);
@@ -1581,15 +1582,13 @@ public final class FileViewerActivity extends Activity {
         column.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
 
         LinearLayout tools=row();tools.setBackgroundColor(CHROME);tools.setGravity(Gravity.CENTER);
-        Button mode=button(""),external=button(FileViewerActivity.this.getString(R.string.viewer_open_in_another_app));
-        external.setOnClickListener(v->openExternal());
-        tools.addView(mode,new LinearLayout.LayoutParams(0,dp(48),1));
-        tools.addView(external,new LinearLayout.LayoutParams(0,dp(48),1));
+        ImageButton mode=new ToolScreenStyle(this,theme).icon(R.drawable.ic_type_text,"",()->{});
+        tools.addView(mode,new LinearLayout.LayoutParams(dp(48),dp(48)));
         column.addView(tools,new LinearLayout.LayoutParams(-1,-2));
         Runnable show=()->{
             grid.setVisibility(readerSource?View.GONE:View.VISIBLE);
             textScroll.setVisibility(readerSource?View.VISIBLE:View.GONE);
-            mode.setText(readerSource?FileViewerActivity.this.getString(R.string.viewer_grid):FileViewerActivity.this.getString(R.string.viewer_values_as_text));
+            modeIcon(mode,readerSource?R.drawable.ic_type_sheet:R.drawable.ic_type_text,readerSource?R.string.viewer_grid:R.string.viewer_values_as_text);
         };
         show.run();mode.setOnClickListener(v->{readerSource=!readerSource;show.run();});
         details.setText(getString(R.string.release_workbook_details,metadata(),countLabel(R.plurals.release_worksheets,pageCount)));
@@ -1603,15 +1602,11 @@ public final class FileViewerActivity extends Activity {
         for(int i=0;i<worksheet.names.size();i++){
             int index=i;
             String title=worksheet.names.get(i);
-            Button choice=button(title+(i==worksheet.index?"  ✓":""));
-            choice.setSingleLine(true);choice.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            choice.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-            choice.setContentDescription(title+(i==worksheet.index?", selected":""));
-            choice.setOnClickListener(v->{
+            ToolScreenStyle style=new ToolScreenStyle(this,theme);
+            style.add(sheet.content,style.row(IconShape.of(this,theme,R.drawable.ic_type_sheet,44),title,null,i==worksheet.index?"✓":null,()->{
                 sheet.dismiss();
                 if(index!=page){scrollY=0;changePage(index);}
-            });
-            sheet.content.addView(choice,new LinearLayout.LayoutParams(-1,dp(48)));
+            }),6);
         }
         sheet.show();
     }
@@ -1646,36 +1641,55 @@ public final class FileViewerActivity extends Activity {
                 :office.format==OfficePreview.Format.SLIDES
                     ?FileViewerActivity.this.getString(R.string.viewer_reads_text_in_presentation_order_images_layout_and)
                     :FileViewerActivity.this.getString(R.string.viewer_reads_the_main_document_text_and_simple_table);
-        TextView mode=text(FileViewerActivity.this.getString(R.string.viewer_read_only_preview),13,MUTED);
-        mode.setPadding(0,dp(4),0,dp(4));sections.addView(mode);
+        boolean word=office.format==OfficePreview.Format.WORD;
         TextView caption=text(caveat,12,MUTED);
-        caption.setPadding(0,dp(3),0,dp(10)); sections.addView(caption);
+        caption.setPadding(0,dp(word?20:3),0,dp(10));if(!word)sections.addView(caption);
         ArrayList<TextView> zoomable=new ArrayList<>();
         for(OfficePreview.Section section:office.sections){
             TextView title=text(section.title,15,INK);
             title.setTypeface(getResources().getFont(R.font.inter_semibold)); title.setPadding(0,dp(13),0,dp(5));
             if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
-            title.setTextSize(readerSize);sections.addView(title);zoomable.add(title);
+            title.setTextSize(readerSize);if(!word){sections.addView(title);zoomable.add(title);}
             TextView content=text(section.text,readerSize,INK);
+            if(section.marks.length>0)content.setText(wordStyle(section));
             if(office.format==OfficePreview.Format.SHEET)content.setTypeface(android.graphics.Typeface.MONOSPACE);
             content.setTextIsSelectable(true); content.setLineSpacing(dp(4),1.05f); simpleTextLayout(content);
             sections.addView(content);zoomable.add(content);
         }
+        if(word)sections.addView(caption);
         textScroll=readerScroll(null,zoomable.toArray(new TextView[0])); textScroll.setFillViewport(true);
         textScroll.addView(sections,new ScrollView.LayoutParams(-1,-2));
         column.addView(textScroll,new LinearLayout.LayoutParams(-1,0,1));
-        column.addView(viewerRule(),new LinearLayout.LayoutParams(-1,dp(1)));
-        LinearLayout dock=row();dock.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
-        dock.setBackgroundColor(CHROME);dock.setPadding(dp(16),dp(6),dp(16),dp(6));
-        Button open=button(FileViewerActivity.this.getString(R.string.viewer_open_in_another_app));open.setPadding(dp(16),0,dp(16),0);
-        open.setTextColor(theme.dark?theme.surface:Color.WHITE);open.setBackground(controlBackground(ACCENT,14));
-        open.setOnClickListener(v->openExternal());formatGuideTarget=open;
-        dock.addView(open,new LinearLayout.LayoutParams(-2,dp(48)));
-        column.addView(dock,new LinearLayout.LayoutParams(-1,-2));
+        formatGuideTarget=textScroll;
         previewContent.addView(column,new FrameLayout.LayoutParams(-1,-1));
         details.setText(getString(R.string.ui_pair_inline,metadata(),office.format.label));
         if(office.limited)note(FileViewerActivity.this.getString(R.string.viewer_this_is_a_partial_summary_use_open_in));
         textScroll.addOnLayoutChangeListener(new RestoreScroll(scrollY));
+    }
+
+    /** Headings, bold, italic, underlined and listed lines of a Word text, in the reader's own type. */
+    private CharSequence wordStyle(OfficePreview.Section section){
+        android.text.SpannableString text=new android.text.SpannableString(section.text);
+        int[] marks=section.marks;int as=android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+        for(int i=0;i+2<marks.length;i+=3){
+            int from=marks[i],to=marks[i+1],kind=marks[i+2];
+            if(kind>OfficePreview.HEADING){
+                text.setSpan(new android.text.style.RelativeSizeSpan(kind==OfficePreview.HEADING+1?1.5f:kind==OfficePreview.HEADING+2?1.28f:1.12f),from,to,as);
+                text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),from,to,as);
+            }else if(kind==OfficePreview.GAP)text.setSpan(new android.text.style.RelativeSizeSpan(.5f),from,to,as);
+            else if(kind==OfficePreview.BULLET)text.setSpan(new android.text.style.BulletSpan(dp(10),theme.muted),from,to,as);
+            else{
+                int bold=(kind&OfficePreview.BOLD)!=0?android.graphics.Typeface.BOLD:0,italic=(kind&OfficePreview.ITALIC)!=0?android.graphics.Typeface.ITALIC:0;
+                if((bold|italic)!=0)text.setSpan(new android.text.style.StyleSpan(bold|italic),from,to,as);
+                if((kind&OfficePreview.UNDERLINE)!=0)text.setSpan(new android.text.style.UnderlineSpan(),from,to,as);
+            }
+        }
+        return text;
+    }
+    /** One icon that changes between two ways to see the same file; it shows the one a tap leads to. */
+    private void modeIcon(ImageButton mode,int glyph,int label){
+        mode.setImageResource(glyph);IconShape.tonal(mode,theme,glyph);
+        mode.setContentDescription(getString(label));mode.setTooltipText(getString(label));
     }
 
     private void showDelimitedTable(PreviewResult preview){
@@ -1695,16 +1709,14 @@ public final class FileViewerActivity extends Activity {
         textScroll.addOnLayoutChangeListener(new RestoreScroll(scrollY));
         frame.addView(textScroll,new FrameLayout.LayoutParams(-1,-1));
         column.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout tools=row();tools.setBackgroundColor(CHROME);tools.setGravity(Gravity.END);
-        Button mode=button("");formatGuideTarget=mode;
-        tools.addView(mode,new LinearLayout.LayoutParams(-2,dp(48)));
-        Button external=button(FileViewerActivity.this.getString(R.string.viewer_open_in_another_app));external.setOnClickListener(v->openExternal());
-        tools.addView(external,new LinearLayout.LayoutParams(-2,dp(48)));
+        LinearLayout tools=row();tools.setBackgroundColor(CHROME);tools.setGravity(Gravity.CENTER);
+        ImageButton mode=new ToolScreenStyle(this,theme).icon(R.drawable.ic_type_text,"",()->{});formatGuideTarget=mode;
+        tools.addView(mode,new LinearLayout.LayoutParams(dp(48),dp(48)));
         column.addView(tools,new LinearLayout.LayoutParams(-1,-2));
         Runnable show=()->{
             grid.setVisibility(readerSource?View.GONE:View.VISIBLE);
             textScroll.setVisibility(readerSource?View.VISIBLE:View.GONE);
-            mode.setText(readerSource?FileViewerActivity.this.getString(R.string.viewer_table_view):FileViewerActivity.this.getString(R.string.viewer_source_text));
+            modeIcon(mode,readerSource?R.drawable.ic_type_sheet:R.drawable.ic_type_text,readerSource?R.string.viewer_table_view:R.string.viewer_source_text);
             if(readerSource&&preview.text.truncated)note(FileViewerActivity.this.getString(R.string.viewer_source_preview_limited_to_the_first_128_ki));
             else if(!readerSource&&table.limited)note(FileViewerActivity.this.getString(R.string.viewer_showing_a_limited_table_preview_open_the_full));
             else clearNotice();
@@ -1717,11 +1729,11 @@ public final class FileViewerActivity extends Activity {
     private void showDocument(PreviewResult preview) {
         formatGuideTarget=null;
         PreviewText.Result result=preview.text;LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout tools=row();tools.setBackground(panel(theme.card,16));tools.setPadding(dp(12),0,dp(4),0);
+        ToolScreenStyle bar=new ToolScreenStyle(this,theme);
+        LinearLayout tools=row();tools.setPadding(dp(4),0,dp(4),0);
         TextView content=text("",readerSize,INK);content.setGravity(Gravity.TOP);content.setPadding(dp(14),dp(14),dp(16),dp(24));
         content.setTextIsSelectable(true);content.setLinkTextColor(ACCENT);simpleTextLayout(content);
-        Button syntax=button("");syntax.setId(R.id.preview_syntax);syntax.setSingleLine(true);syntax.setEllipsize(TextUtils.TruncateAt.END);
-        syntax.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);syntax.setPadding(dp(14),0,dp(14),0);
+        Button syntax=new Controls.Key(this).worded();syntax.setId(R.id.preview_syntax);syntax.setSingleLine(true);syntax.setEllipsize(TextUtils.TruncateAt.END);
         syntax.setOnClickListener(v->chooseReaderLanguage(syntax,preview));
         Runnable bind=()->{
             boolean rich=!readerSource&&preview.formatted!=null;
@@ -1756,14 +1768,17 @@ public final class FileViewerActivity extends Activity {
             else if(!rich&&preview.code!=null&&preview.code.limited)note(FileViewerActivity.this.getString(R.string.viewer_syntax_colors_are_limited_for_dense_files_all));
             else clearNotice();
         };bind.run();
-        if(preview.formatted!=null||kind==Kind.SVG){Button mode=button(kind==Kind.SVG?FileViewerActivity.this.getString(R.string.viewer_image):readerSource?FileViewerActivity.this.getString(R.string.viewer_read):FileViewerActivity.this.getString(R.string.viewer_source));
-            mode.setContentDescription(kind==Kind.SVG?FileViewerActivity.this.getString(R.string.viewer_show_svg_image):readerSource?FileViewerActivity.this.getString(R.string.viewer_show_formatted_document):FileViewerActivity.this.getString(R.string.viewer_show_source_text));
+        LinearLayout left=row();left.addView(syntax,new LinearLayout.LayoutParams(-2,dp(44)));
+        tools.addView(left,new LinearLayout.LayoutParams(0,dp(52),1));
+        if(preview.formatted!=null||kind==Kind.SVG){ImageButton mode=bar.icon(R.drawable.ic_type_code,"",()->{});
+            Runnable face=()->{
+                if(kind==Kind.SVG)modeIcon(mode,R.drawable.ic_type_photo,R.string.viewer_show_svg_image);
+                else modeIcon(mode,readerSource?R.drawable.ic_type_text:R.drawable.ic_type_code,readerSource?R.string.viewer_show_formatted_document:R.string.viewer_show_source_text);
+            };
+            face.run();
             mode.setOnClickListener(v->{if(kind==Kind.SVG){readerSource=false;previewContent.removeAllViews();textScroll=null;showImage(preview);}
-                else{readerSource=!readerSource;bind.run();mode.setText(readerSource?FileViewerActivity.this.getString(R.string.viewer_read):FileViewerActivity.this.getString(R.string.viewer_source));
-                    mode.setContentDescription(readerSource?FileViewerActivity.this.getString(R.string.viewer_show_formatted_document):FileViewerActivity.this.getString(R.string.viewer_show_source_text));}});
-            tools.addView(mode,new LinearLayout.LayoutParams(0,dp(48),1));}
-        else tools.addView(text(result.encoding,12,MUTED),new LinearLayout.LayoutParams(0,dp(48),1));
-        Button smaller=button(FileViewerActivity.this.getString(R.string.viewer_a)),larger=button(FileViewerActivity.this.getString(R.string.viewer_a_2));smaller.setContentDescription(FileViewerActivity.this.getString(R.string.viewer_smaller_text));larger.setContentDescription(FileViewerActivity.this.getString(R.string.viewer_larger_text));
+                else{readerSource=!readerSource;bind.run();face.run();}});
+            tools.addView(mode,new LinearLayout.LayoutParams(dp(48),dp(48)));}
         TextZoomScroll reader=readerScroll(()->{
             if((readerSource||preview.formatted==null)&&preview.code!=null){
                 int first=content.getSelectionStart(),last=content.getSelectionEnd();
@@ -1773,16 +1788,15 @@ public final class FileViewerActivity extends Activity {
                     android.text.Selection.setSelection((android.text.Spannable)content.getText(),first,last);
             }
         },content);
-        smaller.setOnClickListener(v->reader.step(-2));larger.setOnClickListener(v->reader.step(2));
+        ImageButton smaller=bar.icon(R.drawable.ic_text_smaller,getString(R.string.viewer_smaller_text),()->reader.step(-2)),
+                larger=bar.icon(R.drawable.ic_text_larger,getString(R.string.viewer_larger_text),()->reader.step(2));
         tools.addView(smaller,new LinearLayout.LayoutParams(dp(48),dp(48)));tools.addView(larger,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        ImageButton copy=actionIcon(R.drawable.ic_copy,FileViewerActivity.this.getString(R.string.viewer_copy_text),View.generateViewId());copy.setOnClickListener(v->{
+        ImageButton copy=bar.icon(R.drawable.ic_copy,getString(R.string.viewer_copy_text),()->{
             CharSequence copied=!readerSource&&preview.formatted!=null?preview.formatted:result.text;
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(name,copied));
-        });tools.addView(copy);
+        });tools.addView(copy,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout.LayoutParams toolsLayout=new LinearLayout.LayoutParams(-1,-2);
-        toolsLayout.setMargins(dp(10),dp(10),dp(10),0);column.addView(tools,toolsLayout);
-        LinearLayout.LayoutParams syntaxLayout=new LinearLayout.LayoutParams(-2,dp(48));
-        syntaxLayout.setMargins(dp(10),0,dp(10),0);column.addView(syntax,syntaxLayout);
+        toolsLayout.setMargins(dp(10),dp(4),dp(10),0);column.addView(tools,toolsLayout);
         textScroll=reader;textScroll.setFillViewport(true);textScroll.addView(content,new ScrollView.LayoutParams(-1,-2));
         column.addView(textScroll,new LinearLayout.LayoutParams(-1,0,1));previewContent.addView(column,new FrameLayout.LayoutParams(-1,-1));
         details.setText(metadata());
@@ -1861,33 +1875,22 @@ public final class FileViewerActivity extends Activity {
             String reason = apk.installUnavailableReason();
             if (reason != null) body.addView(text(reason,13,MUTED));
         }
-        addPreviewAction(body,FileViewerActivity.this.getString(R.string.viewer_inspect_apk),()->{
+        addTile(body,getString(R.string.viewer_inspect_apk),R.drawable.ic_search,()->{
             if(shown==null||shown.apk!=apk||kind!=Kind.APK)return;
             if(activeSheet!=null)activeSheet.dismiss();
             AppSheet inspection=ApkInspectionSheet.create(this,apk,actions,closed->{if(activeSheet==closed)activeSheet=null;});
             activeSheet=inspection;inspection.show();
         });
-        addPreviewAction(body,FileViewerActivity.this.getString(R.string.viewer_browse_package_contents),()->{
+        addTile(body,getString(R.string.viewer_browse_package_contents),R.drawable.ic_type_archive,()->{
             if(shown!=null&&shown.apk==apk&&kind==Kind.APK)showApkContents(apk);
         });
-        addPreviewAction(body,FileViewerActivity.this.getString(R.string.viewer_browse_dex_classes),this::browseDex);
+        addTile(body,getString(R.string.viewer_browse_dex_classes),R.drawable.ic_type_code,this::browseDex);
         scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if (installable) {
-            column.addView(viewerRule(),new LinearLayout.LayoutParams(-1,dp(1)));
-            LinearLayout actions=row();
-            actions.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
-            actions.setBackgroundColor(CHROME);
-            actions.setPadding(dp(16),dp(6),dp(16),dp(6));
-            Button install=button(FileViewerActivity.this.getString(R.string.viewer_install_apk));
-            install.setTextColor(theme.dark?theme.surface:Color.WHITE);
-            install.setBackground(controlBackground(ACCENT,14));
-            install.setPadding(dp(18),0,dp(18),0);
-            install.setOnClickListener(v->installApk());
-            actions.addView(install,new LinearLayout.LayoutParams(-2,dp(48)));
-            column.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+            addDock(column,R.drawable.ic_app,getString(R.string.viewer_install_apk),this::installApk);
         }
         previewContent.addView(column,new FrameLayout.LayoutParams(-1,-1));
     }
@@ -2160,7 +2163,7 @@ public final class FileViewerActivity extends Activity {
         body.setPadding(dp(20), dp(12), dp(20), dp(16));
         body.addView(text(FileViewerActivity.this.getString(R.string.viewer_dalvik_bytecode), 20, INK));
         body.addView(text(FileViewerActivity.this.getString(R.string.viewer_read_smali_without_running_or_changing_this_file), 14, MUTED));
-        addPreviewAction(body, FileViewerActivity.this.getString(R.string.viewer_browse_dex_classes), this::browseDex);
+        addTile(body, getString(R.string.viewer_browse_dex_classes), R.drawable.ic_type_code, this::browseDex);
         previewContent.addView(body, new FrameLayout.LayoutParams(-1, -2));
     }
 
@@ -2357,7 +2360,7 @@ public final class FileViewerActivity extends Activity {
             TextView description=text(getString(copy),13,MUTED);
             description.setPadding(0,dp(6),0,dp(8));
             info.addView(description);
-            if(eligible)addPreviewAction(info,getString(R.string.gzip_preview_open),()->showArchiveMember(filename,-1,(app,channel)->{
+            if(eligible)addTile(info,getString(R.string.gzip_preview_open),R.drawable.ic_preview_focus,()->showArchiveMember(filename,-1,(app,channel)->{
                 GzipPayloadPreview.Plan plan=GzipPayloadPreview.inspect(channel);
                 return ArchiveEntryFile.write(app,plan.decoded,output->GzipPayloadPreview.inflate(channel,plan,output));
             }));
@@ -2511,22 +2514,7 @@ public final class FileViewerActivity extends Activity {
     }
 
     private void showExtractDock(LinearLayout column) {
-        // Keep the primary control aligned with the sheet's right-hand confirmation.
-        column.addView(viewerRule(),new LinearLayout.LayoutParams(-1,dp(1)));
-        LinearLayout dock = row();
-        dock.setPadding(dp(20),dp(8),dp(20),dp(12));
-        int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24),dp(560));
-        LinearLayout.LayoutParams dockLayout = new LinearLayout.LayoutParams(Math.max(dp(48),width),-2);
-        dockLayout.gravity = Gravity.CENTER_HORIZONTAL;
-        column.addView(dock,dockLayout);
-        dock.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
-        Button extract = button(column.getContext().getString(R.string.viewer_extract_all));
-        extract.setTextColor(theme.dark ? theme.surface : Color.WHITE);
-        extract.setBackground(controlBackground(theme.accent,14));
-        extract.setOnClickListener(v->chooseExtraction());
-        LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(0,dp(48),1);
-        action.setMarginStart(dp(10));
-        dock.addView(extract,action);
+        addDock(column,R.drawable.ic_type_archive,getString(R.string.viewer_extract_all),this::chooseExtraction);
     }
 
     private void showArchiveEntry(ZipDirectory.Entry entry) {
@@ -2777,7 +2765,7 @@ public final class FileViewerActivity extends Activity {
         private boolean closed;
         private Future<?> task;
         private ZoomPreviewView pageView;
-        private Button previous, next;
+        private View previous, next;
         private TextView position;
         private int page, count;
 
@@ -2820,16 +2808,15 @@ public final class FileViewerActivity extends Activity {
                     pageView.enablePageEdge(()->count,p->{if(p!=page)request(p);});
                     pageView.setContentDescription(FileViewerActivity.this.getString(R.string.viewer_pinch_or_double_tap_to_zoom, name));
                     sheet.content.addView(pageView, new LinearLayout.LayoutParams(-1, 0, 1));
-                    previous = button(FileViewerActivity.this.getString(R.string.viewer_previous_page));
-                    next = button(FileViewerActivity.this.getString(R.string.viewer_next_page));
+                    ToolScreenStyle style = new ToolScreenStyle(FileViewerActivity.this, theme);
+                    previous = style.icon(R.drawable.ic_viewer_previous, getString(R.string.viewer_previous_page), () -> request(page - 1));
+                    next = style.icon(R.drawable.ic_viewer_next, getString(R.string.viewer_next_page), () -> request(page + 1));
                     position = sheet.text("", 13, INK);
                     position.setGravity(Gravity.CENTER);
                     position.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-                    sheet.actions.addView(previous, new LinearLayout.LayoutParams(0, dp(48), 1));
+                    sheet.actions.addView(previous, new LinearLayout.LayoutParams(dp(48), dp(48)));
                     sheet.actions.addView(position, new LinearLayout.LayoutParams(0, dp(48), 1));
-                    sheet.actions.addView(next, new LinearLayout.LayoutParams(0, dp(48), 1));
-                    previous.setOnClickListener(v -> request(page - 1));
-                    next.setOnClickListener(v -> request(page + 1));
+                    sheet.actions.addView(next, new LinearLayout.LayoutParams(dp(48), dp(48)));
                 }
                 page = result.page;
                 count = result.pageCount;
@@ -3041,7 +3028,7 @@ public final class FileViewerActivity extends Activity {
 
     private View addLoadingIndicator(FrameLayout frame,String label){
         LinearLayout pill=row();pill.setPadding(dp(12),0,dp(12),0);
-        pill.setBackground(panel(theme.surface,14));pill.setGravity(Gravity.CENTER);
+        pill.setBackground(theme.expressive?AppSheet.shape(theme.container,dp(22)):panel(theme.surface,14));pill.setGravity(Gravity.CENTER);
         pill.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         ProgressBar progress=new Controls.Busy(this,null,android.R.attr.progressBarStyleSmall);
         progress.setIndeterminateTintList(ColorStateList.valueOf(ACCENT));
@@ -3056,53 +3043,49 @@ public final class FileViewerActivity extends Activity {
     private void failure(String message){failure(message,false);}
     private void failure(String message,boolean retry){
         loadingPlaceholder=null;formatGuideTarget=null;photoEditor=null;updateEditAction();previewContent.removeAllViews();
-        ScrollView body=new ScrollView(this);body.setFillViewport(false);
-        body.setPadding(dp(16),dp(12),dp(16),dp(12));
-        body.setClipToPadding(false);
-        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setGravity(Gravity.START);
-        content.setPadding(dp(18),dp(18),dp(18),dp(16));
-        content.setBackground(panel(theme.card,24));
-        ImageView file=new ImageView(this);
+        ToolScreenStyle style=new ToolScreenStyle(this,theme);
+        ScrollView body=new ScrollView(this);body.setFillViewport(false);body.setVerticalScrollBarEnabled(false);
+        body.setPadding(dp(16),dp(8),dp(16),dp(8));body.setClipToPadding(false);
+        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
         FileEntry unread=currentEntry();int unreadType=FileTypes.category(new FileEntry("/"+(name.isEmpty()?"file":name.replace('/','_')),false,0,0));
-        int fileGlyph=FileTypes.icon(unreadType,extension(name));
-        file.setImageResource(fileGlyph);file.setImageTintList(ColorStateList.valueOf(theme.keyActionInk()));
-        file.setBackground(AppSheet.shape(theme.keyActionFill(),dp(20)));file.setPadding(dp(16),dp(16),dp(16),dp(16));
-        file.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        content.addView(file,new LinearLayout.LayoutParams(dp(68),dp(68)));
-        TextView heading=text(FileViewerActivity.this.getString(R.string.viewer_preview_unavailable),16,INK);heading.setPadding(0,dp(12),0,0);
+        TextView heading=text(getString(R.string.viewer_preview_unavailable),20,INK);
         heading.setTypeface(getResources().getFont(R.font.inter_semibold));if(Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
-        content.addView(heading);
-        TextView error=text(message,13,MUTED);error.setPadding(0,dp(6),0,dp(10));error.setLineSpacing(dp(2),1f);content.addView(error);
+        TextView error=text(message,14,MUTED);error.setLineSpacing(dp(2),1f);
+        LinearLayout hero=style.hero(FileTypes.icon(unreadType,extension(name)),heading,error);content.addView(hero);
         // What is known about it anyway, so the next step is not a guess.
         String known=metadata()+(unread.modified>0?" · "+java.text.DateFormat.getDateInstance().format(new java.util.Date(unread.modified)):"");
         if(path.startsWith("/")&&!unread.parent.isEmpty())known+="\n"+unread.parent;
-        TextView facts=text(known,12,MUTED);facts.setLineSpacing(dp(2),1f);facts.setPadding(0,0,0,dp(8));facts.setTextIsSelectable(true);content.addView(facts);
-        boolean textFallback=canReadAsText();
-        if(retry)addUnavailableAction(content,FileViewerActivity.this.getString(R.string.viewer_try_again),R.drawable.ic_refresh,true,this::load);
-        if(textFallback)addUnavailableAction(content,FileViewerActivity.this.getString(R.string.viewer_read_as_text),R.drawable.ic_document,!retry,()->{
+        TextView facts=text(known,12,MUTED);facts.setLineSpacing(dp(2),1f);facts.setGravity(Gravity.CENTER);facts.setTextIsSelectable(true);style.add(hero,facts,10);
+        if(retry)addTile(content,getString(R.string.viewer_try_again),R.drawable.ic_refresh,this::load);
+        if(canReadAsText())addTile(content,getString(R.string.viewer_read_as_text),R.drawable.ic_type_text,()->{
             plainTextOverride=true;kind=Kind.TEXT;load();
         });
         if(!cleanerReview&&(uri!=null||session!=null))
-            addUnavailableAction(content,FileViewerActivity.this.getString(R.string.viewer_open_in_another_app),R.drawable.ic_app,!retry&&!textFallback,this::openExternal);
-        if(!cleanerReview&&size!=0&&(uri!=null||session!=null))addUnavailableAction(content,getString(R.string.viewer_view_as),R.drawable.ic_document,false,this::showViewAs);
-        if(canReturnFile())addUnavailableAction(content,FileViewerActivity.this.getString(R.string.viewer_show_in_anything_files),R.drawable.ic_folder,false,this::revealFile);
+            addTile(content,getString(R.string.viewer_open_in_another_app),R.drawable.ic_app,this::openExternal);
+        if(!cleanerReview&&size!=0&&(uri!=null||session!=null))addTile(content,getString(R.string.viewer_view_as),R.drawable.ic_document,this::showViewAs);
+        if(canReturnFile())addTile(content,getString(R.string.viewer_show_in_anything_files),R.drawable.ic_folder,this::revealFile);
         body.addView(content,new ScrollView.LayoutParams(-1,-2));
         previewContent.addView(body,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
     }
-    private void addUnavailableAction(LinearLayout column,String label,int icon,boolean primary,Runnable action){
-        Button control=DesignSystem.action(this,theme,primary);control.setText(label);
-        control.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-        android.graphics.drawable.Drawable glyph=getDrawable(icon).mutate();
-        glyph.setBounds(0,0,dp(20),dp(20));glyph.setTint(primary?theme.keyActionInk():theme.glyphInk());
-        control.setCompoundDrawablesRelative(glyph,null,null,null);control.setCompoundDrawablePadding(dp(12));
-        control.setOnClickListener(v->action.run());
-        LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,-2);size.topMargin=dp(6);column.addView(control,size);
-    }
 
-    private void addPreviewAction(LinearLayout column,String label,Runnable action){
-        Button button=button(label);button.setTextColor(ACCENT);button.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-        button.setPadding(0,0,dp(8),0);button.setMinHeight(dp(48));button.setOnClickListener(v->action.run());
-        column.addView(button,new LinearLayout.LayoutParams(-2,-2));
+    /** What can be done next, as coloured tiles side by side: three to a row, never wider than they need to be. */
+    private void addTile(LinearLayout column,String label,int icon,Runnable action){
+        View last=column.getChildCount()==0?null:column.getChildAt(column.getChildCount()-1);
+        LinearLayout tiles=last instanceof LinearLayout&&"tiles".equals(last.getTag())&&((LinearLayout)last).getChildCount()<3?(LinearLayout)last:null;
+        if(tiles==null){
+            tiles=new LinearLayout(this);tiles.setTag("tiles");tiles.setGravity(Gravity.CENTER_HORIZONTAL);tiles.setClipChildren(false);
+            LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(-1,-2);line.topMargin=dp(8);column.addView(tiles,line);
+        }
+        float across=getResources().getDisplayMetrics().widthPixels-dp(56);
+        LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(Math.round(Math.min(dp(132),across/3)),-1);
+        if(tiles.getChildCount()>0)cell.setMarginStart(dp(8));
+        tiles.addView(new ToolScreenStyle(this,theme).tile(icon,label,action),cell);
+    }
+    /** The step a page is about, in the same floating bar the tools have. */
+    private void addDock(LinearLayout column,int icon,String label,Runnable action){
+        ToolDock dock=new ToolDock(this,theme);
+        dock.show(null,java.util.Collections.singletonList(new ToolDock.Item(icon,label,action)));
+        column.addView(dock,new LinearLayout.LayoutParams(-1,-2));
     }
     private void note(String message) {
         notice.setText(message);hasViewerNotice=true;
@@ -3192,8 +3175,8 @@ public final class FileViewerActivity extends Activity {
     private int stageColor(Kind format) {
         switch(format){
             case VIDEO: return Color.BLACK;
-            case IMAGE: case SVG: return theme.dark?0xFF0C0F15:0xFFF1F3F7;
-            case PDF: case AUDIO: return CHROME;
+            case IMAGE: case SVG: case PDF: return theme.dark?0xFF0C0F15:0xFFF1F3F7;
+            case AUDIO: return CHROME;
             default: return theme.surface;
         }
     }

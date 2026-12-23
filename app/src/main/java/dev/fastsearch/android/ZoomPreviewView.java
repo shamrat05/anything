@@ -145,7 +145,7 @@ final class ZoomPreviewView extends View {
         if (!hasImage()) return;
         int saved = canvas.save();
         canvas.translate(left, top); canvas.scale(fit * zoom, fit * zoom); canvas.concat(orientation);
-        if(picture!=null)canvas.drawPicture(picture);else canvas.drawBitmap(bitmap, 0, 0, paint);
+        if(picture!=null){canvas.clipRect(0,0,picture.getWidth(),picture.getHeight());canvas.drawPicture(picture);}else canvas.drawBitmap(bitmap, 0, 0, paint);
         canvas.restoreToCount(saved);
     }
 

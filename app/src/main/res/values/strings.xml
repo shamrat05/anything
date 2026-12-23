@@ -1214,8 +1214,8 @@
     <string name="release_image_dimensions">%1$s · %2$d × %3$d</string>
     <string name="release_workbook_details">%1$s · Excel workbook · %2$s</string>
     <string name="release_epub_details">%1$s · EPUB</string>
-    <string name="release_syntax">Syntax: %1$s</string>
-    <string name="release_syntax_auto">Syntax: %1$s · Auto</string>
+    <string name="release_syntax">%1$s</string>
+    <string name="release_syntax_auto">%1$s · Auto</string>
     <string name="release_page_position">Page %1$d of %2$d</string>
     <string name="release_pdf_page_position">PDF page %1$d of %2$d</string>
     <string name="release_match_position">Match %1$d of %2$d</string>
@@ -2779,10 +2779,10 @@
     <string name="viewer_background_playback_is_active_tap_play_to_switch" tools:ignore="MissingTranslation">"Background playback is active. Tap Play to switch to this file."</string>
     <string name="viewer_brightness" tools:ignore="MissingTranslation">"Brightness"</string>
     <string name="viewer_browse_classes_and_read_smali_without_running_or" tools:ignore="MissingTranslation">"Browse classes and read Smali without running or changing the file."</string>
-    <string name="viewer_browse_dex_classes" tools:ignore="MissingTranslation">"Browse DEX classes"</string>
+    <string name="viewer_browse_dex_classes" tools:ignore="MissingTranslation">"DEX classes"</string>
     <string name="viewer_browse_extraction_destination" tools:ignore="MissingTranslation">"Browse extraction destination"</string>
     <string name="viewer_browse_neighboring_files" tools:ignore="MissingTranslation">"Browse neighboring files"</string>
-    <string name="viewer_browse_package_contents" tools:ignore="MissingTranslation">"Browse package contents"</string>
+    <string name="viewer_browse_package_contents" tools:ignore="MissingTranslation">"Package contents"</string>
     <string name="viewer_browse_the_archive" tools:ignore="MissingTranslation">"Browse the archive"</string>
     <string name="viewer_cancel" tools:ignore="MissingTranslation">"Cancel"</string>
     <string name="viewer_change_pdf_pages" tools:ignore="MissingTranslation">"Change PDF pages"</string>
@@ -2843,7 +2843,7 @@
     <string name="viewer_folder" tools:ignore="MissingTranslation">"Folder"</string>
     <string name="viewer_from_a_files_or_search_preview_choose_minimize" tools:ignore="MissingTranslation">"From a Files or Search preview, choose Minimize preview. Resume from the bar in Anything without starting playback automatically."</string>
     <string name="viewer_give_the_file_more_room" tools:ignore="MissingTranslation">"Give the file more room"</string>
-    <string name="viewer_go_back_to_the_apk_and_use_browse" tools:ignore="MissingTranslation">"Go back to the APK and use Browse DEX classes."</string>
+    <string name="viewer_go_back_to_the_apk_and_use_browse" tools:ignore="MissingTranslation">"Go back to the APK and use DEX classes."</string>
     <string name="viewer_grid" tools:ignore="MissingTranslation">"Grid"</string>
     <string name="viewer_image" tools:ignore="MissingTranslation">"Image"</string>
     <string name="viewer_inspect_dex_classes" tools:ignore="MissingTranslation">"Inspect DEX classes"</string>
@@ -3525,11 +3525,11 @@
     <string name="pdf_word_review_selectable_text" tools:ignore="MissingTranslation">"Review selectable text."</string>
     <string name="pdf_word_recognize_english_or_bengali_text_offline" tools:ignore="MissingTranslation">"Recognize English or Bengali text offline."</string>
     <string name="pdf_word_saved" tools:ignore="MissingTranslation">"Saved and verified: %1$s"</string>
-    <string name="pdf_word_no_text" tools:ignore="MissingTranslation">"No selectable text in %1$s. Use Recognize scanned text to read the scans on this device."</string>
+    <string name="pdf_word_no_text" tools:ignore="MissingTranslation">"No selectable text in %1$s. Use Read scan to turn them into text on this device."</string>
     <string name="pdf_word_no_ocr" tools:ignore="MissingTranslation">"No selectable text in %1$s. This build or device cannot recognize scanned text offline."</string>
     <string name="pdf_word_choose" tools:ignore="MissingTranslation">"Choose pages or recognize scanned text. Nothing has been converted or saved."</string>
     <string name="pdf_word_review" tools:ignore="MissingTranslation">"Choose pages to review selectable text. Nothing has been converted or saved."</string>
-    <string name="pdf_word_scans" tools:ignore="MissingTranslation">"Use Recognize scanned text to choose up to 5 pages. Nothing has been converted or saved."</string>
+    <string name="pdf_word_scans" tools:ignore="MissingTranslation">"Use Read scan to choose up to 5 pages. Nothing has been converted or saved."</string>
     <string name="dual_internal_storage" tools:ignore="MissingTranslation">"Internal storage"</string>
     <string name="dual_left" tools:ignore="MissingTranslation">"Left"</string>
     <string name="dual_right" tools:ignore="MissingTranslation">"Right"</string>

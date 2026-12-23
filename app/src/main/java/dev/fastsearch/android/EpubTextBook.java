@@ -67,9 +67,10 @@ final class EpubTextBook {
         }
         if(entries.containsKey("META-INF/encryption.xml"))throw new IOException("Encrypted or obfuscated EPUB content is not supported.");
         ZipDirectory.Entry mime=entries.get("mimetype");
-        if(mime==null||mime.directory||mime.method!=0||mime.offset!=0
-                ||!Arrays.equals(bytes("mimetype",64),"application/epub+zip".getBytes(StandardCharsets.US_ASCII)))
+        // Many tools pack this marker a little differently; what it says matters, not how it is stored.
+        if(mime!=null&&(mime.directory||!new String(bytes("mimetype",256),StandardCharsets.US_ASCII).trim().equals("application/epub+zip")))
             throw unsupported();
+        if(!entries.containsKey("META-INF/container.xml"))throw unsupported();
     }
     static Page read(FileChannel file,int requested)throws IOException{
         EpubTextBook book=new EpubTextBook(file);
@@ -92,7 +93,7 @@ final class EpubTextBook {
         boolean limited=false;
         for(String id:pkg.spine){
             Ref ref=pkg.manifest.get(id);
-            if(ref==null)throw unsupported();
+            if(ref==null){limited=true;continue;}
             if(!ref.type.equals("application/xhtml+xml")||!book.exists(ref.path)){limited=true;continue;}
             chapters.add(new Chapter(labels.getOrDefault(ref.path,"Chapter "+(chapters.size()+1)),ref.path));
         }
@@ -171,12 +172,28 @@ final class EpubTextBook {
         if(e.offset<0||e.offset>e.boundary-30)throw unsupported();
         fill(header,e.offset);
         if(header.getInt(0)!=0x04034b50)throw unsupported();
-        int count=header.getShort(26)&65535,extra=header.getShort(28)&65535;
-        if(count<1||count>ZipDirectory.MAX_NAME_BYTES||e.offset+30+count>e.boundary
-                ||("mimetype".equals(e.rawName)&&extra!=0))throw unsupported();
+        int count=header.getShort(26)&65535;
+        if(count<1||count>ZipDirectory.MAX_NAME_BYTES||e.offset+30+count>e.boundary)throw unsupported();
         ByteBuffer name=ByteBuffer.allocate(count);fill(name,e.offset+30);
         Charset cs=(e.flags&2048)!=0?StandardCharsets.UTF_8:legacy();
         if(!e.rawName.equals(decode(name.array(),cs)))throw unsupported();
+    }
+    private static final Pattern NAMED=Pattern.compile("&([A-Za-z][A-Za-z0-9]{1,30});");
+    /** The named characters of web pages, such as a copyright sign, as numbers an XML reader knows. */
+    private static String named(String xml){
+        java.util.regex.Matcher found=NAMED.matcher(xml);if(!found.find())return xml;
+        Map<String,String> known=new HashMap<>();StringBuilder out=new StringBuilder(xml.length()+64);int last=0;
+        do{
+            String name=found.group(1);
+            if(name.equals("lt")||name.equals("gt")||name.equals("amp")||name.equals("quot")||name.equals("apos"))continue;
+            String value=known.get(name);
+            if(value==null){
+                String text=android.text.Html.fromHtml("&"+name+";",android.text.Html.FROM_HTML_MODE_LEGACY).toString();
+                value=text.isEmpty()||text.startsWith("&"+name)?"\ufffd":"&#"+text.codePointAt(0)+";";known.put(name,value);
+            }
+            out.append(xml,last,found.start()).append(value);last=found.end();
+        }while(found.find());
+        return out.append(xml,last,xml.length()).toString();
     }
     private void fill(ByteBuffer buffer,long offset)throws IOException{
         while(buffer.hasRemaining()){PreviewText.cancelled();int n=file.read(buffer,offset+buffer.position());if(n<=0)throw unsupported();}
@@ -194,14 +211,12 @@ final class EpubTextBook {
         int start=xml.indexOf("<!DOCTYPE");
         if(start>=0){
             int next=xml.indexOf('>',start);
-            if(next<0||next-start>350||!KNOWN_DTD.matcher(xml.substring(start,next+1)).matches())throw unsupported();
+            // Any plain declaration is dropped unread; one that brings its own definitions is refused.
+            if(next<0||next-start>600||xml.substring(start,next+1).indexOf('[')>=0)throw unsupported();
             xml=xml.substring(0,start)+xml.substring(next+1);
             if(xml.contains("<!DOCTYPE"))throw unsupported();
-            if(handler instanceof Body||handler instanceof Nav)
-                xml=xml.replace("&nbsp;","&#160;").replace("&mdash;","&#8212;").replace("&ndash;","&#8211;")
-                        .replace("&hellip;","&#8230;").replace("&lsquo;","&#8216;").replace("&rsquo;","&#8217;")
-                        .replace("&ldquo;","&#8220;").replace("&rdquo;","&#8221;");
         }
+        if(handler instanceof Body||handler instanceof Nav)xml=named(xml);
         if(xml.contains("<!ENTITY"))throw unsupported();
         try{
             SAXParserFactory factory=SAXParserFactory.newInstance();

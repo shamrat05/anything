@@ -2668,10 +2668,10 @@
     <string name="viewer_background_playback_is_active_tap_play_to_switch">"Идёт фоновое воспроизведение. Нажмите «Воспроизвести», чтобы переключиться на этот файл."</string>
     <string name="viewer_brightness">"Яркость"</string>
     <string name="viewer_browse_classes_and_read_smali_without_running_or">"Просматривайте классы и читайте Smali, не запуская и не изменяя файл."</string>
-    <string name="viewer_browse_dex_classes">"Просмотр классов DEX"</string>
+    <string name="viewer_browse_dex_classes">"Классы DEX"</string>
     <string name="viewer_browse_extraction_destination">"Выбрать папку для распаковки"</string>
     <string name="viewer_browse_neighboring_files">"Переход между соседними файлами"</string>
-    <string name="viewer_browse_package_contents">"Просмотр содержимого пакета"</string>
+    <string name="viewer_browse_package_contents">"Содержимое пакета"</string>
     <string name="viewer_browse_the_archive">"Просмотр архива"</string>
     <string name="viewer_cancel">"Отмена"</string>
     <string name="viewer_change_pdf_pages">"Переход по страницам PDF"</string>
@@ -2732,7 +2732,7 @@
     <string name="viewer_folder">"Папка"</string>
     <string name="viewer_from_a_files_or_search_preview_choose_minimize">"При просмотре из «Файлов» или «Поиска» выберите «Свернуть предпросмотр». Вернуться можно с панели в Anything — воспроизведение не запустится само."</string>
     <string name="viewer_give_the_file_more_room">"Больше места на экране"</string>
-    <string name="viewer_go_back_to_the_apk_and_use_browse">"Вернитесь к APK и выберите «Просмотр классов DEX»."</string>
+    <string name="viewer_go_back_to_the_apk_and_use_browse">"Вернитесь к APK и выберите «Классы DEX»."</string>
     <string name="viewer_grid">"Сетка"</string>
     <string name="viewer_image">"Изображение"</string>
     <string name="viewer_inspect_dex_classes">"Анализ классов DEX"</string>
@@ -3379,11 +3379,11 @@
     <string name="pdf_word_review_selectable_text">"Проверьте текстовый слой PDF."</string>
     <string name="pdf_word_recognize_english_or_bengali_text_offline">"Распознавание английского и бенгальского текста офлайн."</string>
     <string name="pdf_word_saved">"Сохранено и проверено: %1$s"</string>
-    <string name="pdf_word_no_text">"В %1$s нет текстового слоя PDF. Нажмите «Распознать текст со скана», чтобы распознать страницы на устройстве."</string>
+    <string name="pdf_word_no_text">"В %1$s нет текстового слоя PDF. Нажмите «Скан», чтобы распознать страницы на устройстве."</string>
     <string name="pdf_word_no_ocr">"В %1$s нет текстового слоя PDF. Эта сборка или устройство не поддерживает офлайн-распознавание сканов."</string>
     <string name="pdf_word_choose">"Выберите страницы или запустите распознавание сканов. Пока ничего не конвертировано и не сохранено."</string>
     <string name="pdf_word_review">"Выберите страницы для проверки текстового слоя PDF. Пока ничего не конвертировано и не сохранено."</string>
-    <string name="pdf_word_scans">"Нажмите «Распознать текст со скана», чтобы выбрать до 5 страниц. Пока ничего не конвертировано и не сохранено."</string>
+    <string name="pdf_word_scans">"Нажмите «Скан», чтобы выбрать до 5 страниц. Пока ничего не конвертировано и не сохранено."</string>
     <string name="dual_internal_storage">"Внутренняя память"</string>
     <string name="dual_left">"Левая"</string>
     <string name="dual_right">"Правая"</string>

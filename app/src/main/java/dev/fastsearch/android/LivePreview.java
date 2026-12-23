@@ -99,7 +99,7 @@ final class LivePreview extends LinearLayout {
         bar.addView(words, new LayoutParams(0, -1, 1));
         if (host.hasMore()) {
             ImageButton[] more = new ImageButton[1];
-            more[0] = icon(R.drawable.ic_more, R.string.live_preview_more, () -> { if (entry != null) host.more(entry, more[0]); });
+            more[0] = icon(R.drawable.ic_more_vertical, R.string.live_preview_more, () -> { if (entry != null) host.more(entry, more[0]); });
             bar.addView(more[0]);
         }
         bar.addView(icon(R.drawable.ic_open_full, R.string.live_preview_open, () -> { if (entry != null) host.open(entry); }));

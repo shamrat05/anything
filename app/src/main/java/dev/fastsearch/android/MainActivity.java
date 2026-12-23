@@ -2164,7 +2164,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 .toggle(R.drawable.ic_workspaces,getString(R.string.browser_workspace_keep_toolbar),()->web.getBoolean("keepBrowserToolbar",true),on->web.edit().putBoolean("keepBrowserToolbar",on).apply()));
         SyncVault vault=new SyncVault(this);
         Runnable sync=()->new SyncSheet(this,null).show();
-        pages.add(new SettingsScreen.Page("sync",look,R.drawable.ic_refresh,getString(R.string.sync_title),()->vault.on()?vault.where():onOff(false))
+        pages.add(new SettingsScreen.Page("sync",files,R.drawable.ic_refresh,getString(R.string.sync_title),()->vault.on()?vault.where():onOff(false))
                 .open(R.drawable.ic_refresh,getString(R.string.sync_title),()->vault.on()?vault.where():getString(R.string.sync_hero),sync));
         boolean root=index.isRootEnabled();
         String[] starts=root?names(R.string.home_internal_storage,R.string.home_root,R.string.home_last_location):names(R.string.home_internal_storage,R.string.home_last_location);

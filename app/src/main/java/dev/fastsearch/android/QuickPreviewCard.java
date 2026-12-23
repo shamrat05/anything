@@ -92,7 +92,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         format=FileViewerActivity.quickKind(entry.name);
         setOrientation(VERTICAL);
         android.graphics.drawable.GradientDrawable frame=AppSheet.shape(theme.card,dp(24));
-        frame.setStroke(dp(1),theme.line);
+        if(!theme.expressive)frame.setStroke(dp(1),theme.line);
         setBackground(frame);
         setClipToOutline(true);
         setPaddingRelative(dp(12),dp(4),dp(12),dp(4));
@@ -194,7 +194,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(optional>0)addAction(commands,model,R.drawable.ic_share,"Share",action);
         if(confirmPaste!=null)commands.addView(icon(R.drawable.ic_paste,context.getString(R.string.quick_preview_card_paste_to, pasteDestination),confirmPaste));
         addAction(commands,model,R.drawable.ic_delete,"Delete",action);
-        more=icon(R.drawable.ic_more,context.getString(R.string.quick_preview_card_show_all_file_actions),this::toggleActions);
+        more=icon(R.drawable.ic_more_vertical,context.getString(R.string.quick_preview_card_show_all_file_actions),this::toggleActions);
         commands.addView(more);
         View separator=new View(context);separator.setBackgroundColor(theme.expressive?0:theme.line);
         separator.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

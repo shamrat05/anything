@@ -79,7 +79,8 @@ final class PlaybackControls extends android.widget.MediaController {
         play.setImageTintList(ColorStateList.valueOf(style.onAccent));
         play.setPadding(dp(22),dp(22),dp(22),dp(22));
         LinearLayout.LayoutParams center=new LinearLayout.LayoutParams(dp(72),dp(72));
-        center.setMarginStart(dp(8));center.setMarginEnd(dp(8));play.setLayoutParams(center);
+        int beside=context.getResources().getConfiguration().screenWidthDp<400?4:8;
+        center.setMarginStart(dp(beside));center.setMarginEnd(dp(beside));play.setLayoutParams(center);
         if(!narrow)action(middle,R.drawable.ic_viewer_forward10,context.getString(R.string.playback_controls_forward_10_seconds),View.NO_ID,()->skip(10_000));
         if(video){
             if(playbackOptions!=null)action(end,R.drawable.ic_options,context.getString(R.string.playback_controls_more_playback_options),R.id.media_options,playbackOptions);
@@ -214,7 +215,7 @@ final class PlaybackControls extends android.widget.MediaController {
         ImageButton key=new ImageButton(getContext());key.setId(id);
         key.setImageResource(resource);key.setScaleType(ImageView.ScaleType.FIT_CENTER);
         key.setContentDescription(description);key.setTooltipText(description);
-        key.setPadding(dp(11),dp(11),dp(11),dp(11));IconShape.tonal(key,theme,resource,style.dark,42);IconShape.springy(key);
+        key.setPadding(dp(11),dp(11),dp(11),dp(11));IconShape.tonal(key,theme,resource,style.dark,38);IconShape.springy(key);
         key.setOnClickListener(v->{TouchFeedback.play(v,TouchFeedback.Cue.TAP);listener.run();});keys.add(key);
         group.addView(key,new LinearLayout.LayoutParams(dp(44),dp(48)));
         return key;

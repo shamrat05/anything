@@ -94,7 +94,7 @@ public final class PdfToWordActivity extends Activity {
             return window.consumeSystemWindowInsets();
         });
         LinearLayout header=ui.header(root,ui.back(this::closeTool),ui.title("PDF",20));
-        header.addView(ui.icon(R.drawable.ic_more,getString(R.string.pdf_to_word_pdf_options),this::conversionInfo),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        header.addView(ui.icon(R.drawable.ic_more_vertical,getString(R.string.pdf_to_word_pdf_options),this::conversionInfo),new LinearLayout.LayoutParams(dp(48),dp(48)));
         scroll=new ScrollView(this);scroll.setFillViewport(true);
         LinearLayout content=column();ui.inset(content,16,12);scroll.addView(content);
         emptyTitle=ui.title("",20);emptyText=ui.text("",14,theme.muted);

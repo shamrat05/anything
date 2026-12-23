@@ -394,8 +394,8 @@ final class FileBoard extends LinearLayout {
         facts.addView(cell.size, new LayoutParams(-1, -2)); facts.addView(cell.date, new LayoutParams(-1, -2));
         cell.root.addView(facts, new LayoutParams(dp(62), -2));
         cell.more = new ImageButton(activity);
-        cell.more.setImageResource(R.drawable.ic_more);
-        IconShape.quiet(cell.more, theme, R.drawable.ic_more, theme.glyphInk());
+        cell.more.setImageResource(R.drawable.ic_more_vertical);
+        IconShape.quiet(cell.more, theme, R.drawable.ic_more_vertical, theme.glyphInk());
         cell.more.setPadding(dp(11), dp(12), dp(11), dp(12));
         cell.more.setFocusable(false);
         cell.more.setOnClickListener(view -> host.more(cell.entry, view));

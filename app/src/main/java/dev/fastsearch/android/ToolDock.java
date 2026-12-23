@@ -53,20 +53,56 @@ final class ToolDock extends LinearLayout {
         strip.setHorizontalFadingEdgeEnabled(true);
         strip.setFadingEdgeLength(dp(18));
         strip.addView(row, new FrameLayout.LayoutParams(-2, -1));
-        addView(strip, new LayoutParams(0, dp(68), 1));
+        addView(strip, new LayoutParams(-2, dp(68)));
         end = new FrameLayout(context);
         end.setClipChildren(false);
         addView(end, new LayoutParams(-2, -2));
     }
 
+    /**
+     * The icons share the room there is: a few stand together in the middle, a full row uses the whole width, and names get
+     * a little smaller before one would be cut. When there are too many, half an icon at the edge shows that the row moves.
+     */
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int count = row.getChildCount(), width = MeasureSpec.getSize(widthSpec);
+        if (count > 0 && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
+            int room = width - getPaddingLeft() - getPaddingRight() - (end.getChildCount() > 0 ? dp(78) : 0);
+            float inside = room - row.getPaddingLeft() - row.getPaddingRight(), each = inside / count;
+            float widest = 0;
+            android.text.TextPaint pen = new android.text.TextPaint();
+            for (int i = 0; i < count; i++) {
+                pen.set(name(i).getPaint());
+                pen.setTextSize(sp(11));
+                widest = Math.max(widest, pen.measureText(name(i).getText().toString()));
+            }
+            int cell;
+            if (each < dp(44)) cell = Math.round(inside / (Math.max(1, (int) (inside / dp(58) - .5f)) + .5f));
+            else cell = Math.round(Math.min(each, Math.max(count > 3 ? dp(100) : dp(82), Math.min(dp(120), widest + dp(14)))));
+            for (int i = 0; i < count; i++) {
+                View view = row.getChildAt(i);
+                TextView name = name(i);
+                pen.set(name.getPaint());
+                pen.setTextSize(sp(11));
+                float needed = pen.measureText(name.getText().toString()), fits = cell - dp(4);
+                float size = needed <= fits ? sp(11) : Math.max(sp(8.5f), sp(11) * fits / needed);
+                if (Math.abs(size - name.getTextSize()) > .5f) name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+                view.getLayoutParams().width = cell;
+                view.forceLayout();
+            }
+            strip.getLayoutParams().width = Math.min(room, cell * count + row.getPaddingLeft() + row.getPaddingRight());
+            row.forceLayout();
+            strip.forceLayout();
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+    private TextView name(int at) { return (TextView) ((LinearLayout) row.getChildAt(at)).getChildAt(1); }
+    private float sp(float value) { return android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, value, getResources().getDisplayMetrics()); }
+
     /** Actions always run the newest version; the icons are only rebuilt when they changed. */
     void show(Item primary, List<Item> next) {
         boolean unchanged = next.size() == items.size() && (primary == null ? main == null : primary.same(main));
         for (int i = 0; unchanged && i < next.size(); i++) unchanged = next.get(i).same(items.get(i));
-        // A few steps stand together in the middle; only a full row needs the whole width.
-        boolean full = next.size() > 3;
-        LayoutParams room = (LayoutParams) strip.getLayoutParams();
-        if (room.weight > 0 != full) { room.width = full ? 0 : -2; room.weight = full ? 1 : 0; strip.setLayoutParams(room); }
+
         items = new ArrayList<>(next);
         main = primary;
         if (unchanged) return;
@@ -81,14 +117,14 @@ final class ToolDock extends LinearLayout {
             LinearLayout cell = new LinearLayout(getContext());
             cell.setOrientation(VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setMinimumWidth(dp(full ? 64 : 82));
-            cell.setPadding(dp(5), dp(5), dp(5), dp(4));
+            cell.setPadding(0, dp(5), 0, dp(4));
             ImageView icon = mark(item.icon, 36);
             cell.addView(icon, new LayoutParams(dp(36), dp(36)));
             TextView name = new TextView(getContext());
             name.setText(item.label);
             name.setTextSize(11);
             name.setSingleLine();
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             name.setGravity(Gravity.CENTER);
             name.setTextColor(item.on ? theme.ink : theme.muted);
             name.setTypeface(getResources().getFont(R.font.inter_medium));
@@ -96,7 +132,7 @@ final class ToolDock extends LinearLayout {
             cell.addView(name, new LayoutParams(-2, -2));
             cell.setSelected(item.on);
             press(cell, item.label, () -> items.get(at).action.run());
-            row.addView(cell, new LayoutParams(-2, -1, 1));
+            row.addView(cell, new LayoutParams(dp(64), -1));
             if (!before.contains(item.label)) enter(cell, i);
         }
         strip.setVisibility(items.isEmpty() ? GONE : VISIBLE);
