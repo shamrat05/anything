@@ -2873,7 +2873,11 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         resultStrip.setVisibility(top>0?View.VISIBLE:View.GONE);
         sectionLabel.setVisibility(hasSection?View.VISIBLE:View.GONE);
         boolean offerSelection=canSelect&&!selectionMode;
-        if(gridSelect!=null)gridSelect.setVisibility(offerSelection?View.VISIBLE:View.GONE);
+        if(gridSelect!=null){
+            // It keeps its place with nothing to select, so the row never shows a hole.
+            gridSelect.setVisibility(selectionMode||storageMap&&!mapList?View.GONE:View.VISIBLE);
+            gridSelect.setEnabled(offerSelection);gridSelect.setAlpha(offerSelection?1f:.4f);
+        }
         if(hasSection){
             DeviceSearch.Result device=adapter.deviceAt(position);
             String label=device==null?adapter.sections.labelAt(Math.max(0,position-adapter.devices.size())):categoryLabels[device.domain+8];

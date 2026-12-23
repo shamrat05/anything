@@ -287,7 +287,7 @@ final class TodayPage {
         card.addView(list, new LinearLayout.LayoutParams(-1, -2));
         work(() -> {
             List<TodayFeed.Item> items = new ArrayList<>();
-            TodayFeed.alarm(activity, items);
+            if (!television()) TodayFeed.alarm(activity, items);
             TodayFeed.calendar(activity, items, System.currentTimeMillis());
             show(() -> { for (TodayFeed.Item item : items) line(list, item.icon, item.title, item.detail, item.open); });
         });
@@ -404,10 +404,11 @@ final class TodayPage {
         grid.setColumnCount(3);
         String lamp = lamp();
         if (lamp != null) cell(grid, ui.tile(R.drawable.ic_torch, activity.getString(R.string.handy_torch), () -> light(!torch, lamp)));
-        cell(grid, ui.tile(R.drawable.ic_alarm, activity.getString(R.string.handy_timer), this::timer));
+        // A television has no clock app that could count.
+        if (!television()) cell(grid, ui.tile(R.drawable.ic_alarm, activity.getString(R.string.handy_timer), this::timer));
         cell(grid, ui.tile(R.drawable.ic_calculator, activity.getString(R.string.handy_calculator), () -> CalculatorSheet.show(activity)));
         cell(grid, ui.tile(R.drawable.ic_type_book, activity.getString(R.string.widget_tools_study_label), () -> activity.startActivity(new Intent(activity, StudyActivity.class))));
-        cell(grid, ui.tile(R.drawable.ic_place, activity.getString(R.string.today_map), () -> open(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0")))));
+        cell(grid, ui.tile(R.drawable.ic_place, activity.getString(R.string.today_map), this::map));
         cell(grid, ui.tile(R.drawable.ic_type_pdf, activity.getString(R.string.pdf_from_photos), () -> activity.startActivity(PdfToWordActivity.fromPhotos(activity))));
         ui.add(card, grid, 6);
     }
@@ -429,6 +430,12 @@ final class TodayPage {
         try { activity.getSystemService(CameraManager.class).setTorchMode(id == null ? lamp() : id, on); torch = on; }
         catch (CameraAccessException | RuntimeException busy) { if (on) say(activity.getString(R.string.handy_torch_busy)); }
     }
+    private boolean television() { return activity.getPackageManager().hasSystemFeature("android.software.leanback"); }
+    /** The map app when there is one, else a map in the browser of this app. */
+    private void map() {
+        try { activity.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0"))); }
+        catch (RuntimeException missing) { activity.startActivity(BrowserActivity.openAddress(activity, java.net.URI.create("https://www.openstreetmap.org/"))); }
+    }
     private void timer() {
         AppSheet ask = new AppSheet(activity, activity.getString(R.string.handy_timer));
         int[] minutes = {1, 3, 5, 10, 15, 20, 30, 45, 60};
@@ -447,8 +454,7 @@ final class TodayPage {
     private void news(LinearLayout card) {
         String address = prefs.getString(NEWS, "");
         if (address.isEmpty()) {
-            ui.add(card, ui.text(activity.getString(R.string.today_news_off), 14, theme.muted), 2);
-            ui.add(card, ui.button(activity.getString(R.string.today_news_choose), false, this::chooseNews), 10);
+            line(card, R.drawable.ic_news, activity.getString(R.string.today_news_choose), activity.getString(R.string.today_news_off), this::chooseNews);
             return;
         }
         LinearLayout list = ui.column();
