@@ -19,10 +19,17 @@ final class AnythingNavigation {
     private static final String HOME_TOKEN="anything_internal_home_token";
     private static String homeToken;
     private static long homeExpiry;
+    private static boolean toCleaner;
 
-    static void home(Activity activity) {
+    static void home(Activity activity) { home(activity, false); }
+    /** Leaving the browser leads to the tab beside it. */
+    static void cleaner(Activity activity) { home(activity, true); }
+    /** Whether the way home that was just taken asked for the Cleaner tab. */
+    static synchronized boolean takeCleaner() { boolean asked = toCleaner; toCleaner = false; return asked; }
+
+    private static void home(Activity activity, boolean cleaner) {
         String key=UUID.randomUUID().toString();
-        synchronized(AnythingNavigation.class){homeToken=key;homeExpiry=SystemClock.elapsedRealtime()+5000;}
+        synchronized(AnythingNavigation.class){homeToken=key;homeExpiry=SystemClock.elapsedRealtime()+5000;toCleaner=cleaner;}
         activity.startActivity(intent(activity).putExtra(HOME_TOKEN,key));
     }
     static synchronized boolean takeHome(Intent intent){

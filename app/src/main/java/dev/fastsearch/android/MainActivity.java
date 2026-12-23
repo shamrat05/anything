@@ -396,7 +396,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         }
         String localQuery=AnythingNavigation.takeSearch(getIntent());
         if(localQuery!=null)applyWorkspaceDestination(AnythingWidgetProvider.SEARCH,null,localQuery);
-        if(!acceptIncomingFile(getIntent())){
+        if(AnythingNavigation.takeHome(getIntent())&&AnythingNavigation.takeCleaner())
+            ui.post(()->showCleaner(CleanerSheet.Mode.TEMP_CACHE));
+        else if(!acceptIncomingFile(getIntent())){
             if(widgetTools==null||widgetTools.folder!=null)ui.post(this::offerFileAccess);
             else openWidgetTool(widgetTools);
         }
@@ -404,6 +406,11 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
         if(AnythingNavigation.takeHome(intent)){
+            if(AnythingNavigation.takeCleaner()){
+                dismissNavigationMenus();
+                if(activeSheet==null||activeSheet!=pageSheet||!"cleaner".equals(pageId))showCleaner(CleanerSheet.Mode.TEMP_CACHE);
+                return;
+            }
             if(activeSheet!=null){activeSheet.dismiss();activeSheet=null;}
             if(toolsParent!=null){toolsParent.dismiss();toolsParent=null;}
             dismissNavigationMenus();
@@ -887,8 +894,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         openPage(sheet,"root");
     }
     /** Cleaner, Tools, Root and the like stand beside Files as pages with the same tab bar. */
+    private String pageId;
     private void openPage(AppSheet sheet,String id){
-        activeSheet=pageSheet=sheet;
+        activeSheet=pageSheet=sheet;pageId=id;
         if(prefs.getBoolean(RAIL,true)){
             CurveTabs rail=new CurveTabs(this,theme);
             List<CurveTabs.Tab> tabs=new ArrayList<>();

@@ -1445,6 +1445,7 @@ public class BrowserActivity extends Activity {
             URI current=BrowserRules.browsingHttps(url);
             if(current==null){view.stopLoading();return;}
             tab.navigationOrigin=current;tab.site=current;tab.loadedAddress=url;
+            browserPageAppearance().paper(view);
             if(isActive(tab,view))revealPage();
             if(!tab.handoffBlocked&&!BrowserStart.home(current.toString()))rememberVisit(view,current);
             storeTabs();
@@ -1830,7 +1831,8 @@ public class BrowserActivity extends Activity {
         LinearLayout buttons=new LinearLayout(this);buttons.setGravity(Gravity.CENTER_VERTICAL);
         buttons.setPadding(0,0,0,dp(6));
         buttons.addView(iconButton(getString(R.string.browser_interface_back),R.drawable.ic_back,false,v->{
-            sheet.dismiss();handleBrowserBack();
+            sheet.dismiss();
+            if(web!=null&&web.canGoBack()){leaveAddress();beginNavigation(active);web.goBack();}
         }),new LinearLayout.LayoutParams(dp(48),dp(48)));
         buttons.getChildAt(0).setEnabled(web.canGoBack());
         buttons.addView(iconButton(getString(R.string.browser_interface_forward),R.drawable.ic_chevron_right,false,v->{
@@ -6333,7 +6335,28 @@ public class BrowserActivity extends Activity {
     }
 
     private boolean hasBrowserBack(){
-        return fullscreen!=null || fullscreenConsent!=null || fullscreenAssistShown() || findPage!=null || showingQueue || address!=null&&address.hasFocus() || (web!=null && web.canGoBack());
+        return !privateWindow() || !atHome() || fullscreen!=null || fullscreenConsent!=null || fullscreenAssistShown() || findPage!=null || showingQueue || address!=null&&address.hasFocus();
+    }
+
+    /** The page a new tab opens with: the start page, or Google when that was chosen. */
+    private boolean atHome(){
+        if(active==null||emptyTab(active))return true;
+        return !privateWindow()&&homeMode()==BrowserStart.GOOGLE
+                &&(BrowserStart.home(active.loadedAddress)||active.site!=null&&BrowserStart.home(active.site.toString()));
+    }
+    /** The first page of a tab leads home instead of out of the browser. The page stays under the closed tabs. */
+    private void goHome(){
+        BrowserTab previous=active;
+        int place=sessions.indexOf(previous);
+        if(place<0)return;
+        if(!privateWindow()&&!previous.handoffBlocked){
+            URI url=previous.site!=null?previous.site:previous.pendingLink;
+            if(url!=null)closedTabs.remember(url.toASCIIString());
+        }
+        BrowserTab fresh=new BrowserTab();
+        sessions.set(place,fresh);
+        destroyWeb(previous);
+        switchTab(fresh);
     }
 
     private boolean handleBrowserBack(){
@@ -6347,8 +6370,16 @@ public class BrowserActivity extends Activity {
             leaveAddress();root.requestFocus();
             return true;
         }
-        if(web!=null&&web.canGoBack()){leaveAddress();beginNavigation(active);web.goBack();return true;}
-        return false;
+        // Page by page, then home, then the tab beside the browser.
+        if(!atHome()){
+            if(web!=null&&web.canGoBack()){leaveAddress();beginNavigation(active);web.goBack();}
+            else goHome();
+            return true;
+        }
+        if(privateWindow())return false;
+        AnythingNavigation.cleaner(this);
+        finish();
+        return true;
     }
 
     private void refreshBrowserBack(){
