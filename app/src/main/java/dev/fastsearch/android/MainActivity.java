@@ -1762,7 +1762,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         for(int i=0;i<types.length;i++){
             int type=types[i];
             android.view.MenuItem item=model.add(0,type,i,type==1?getString(R.string.home_other_files):categoryLabels[type]);
-            item.setIcon(categoryGlyph(type)).setIconTintList(ColorStateList.valueOf(theme.glyphInk()));
+            item.setIcon(categoryGlyph(type));
             item.setCheckable(true).setChecked((selected[0]&(1<<type))!=0);
         }
         MenuDialog parent=prepareNavigationMenu();
@@ -2225,12 +2225,11 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         int visibleChoices=choices.getCount();
         for(int i=0;i<visibleChoices;i++){
             android.view.MenuItem item=model.add(0,i+1,i,String.valueOf(choices.getItem(i)));
-            item.setIcon(categoryGlyph(i)).setIconTintList(ColorStateList.valueOf(theme.glyphInk()));
+            item.setIcon(categoryGlyph(i));
             item.setCheckable(true).setChecked(i==current);
         }
         final String filters=MainActivity.this.getString(R.string.home_file_types_2);
-        model.add(0,visibleChoices+1,visibleChoices,filters).setIcon(R.drawable.ic_subtype)
-                .setIconTintList(ColorStateList.valueOf(theme.accent));
+        model.add(0,visibleChoices+1,visibleChoices,filters).setIcon(R.drawable.ic_subtype);
         showMenu(anchor,model,"File category",2,true,label->{
             if(filters.equals(label)){chooseTypes();return;}
             for(int i=0;i<visibleChoices;i++)if(label.contentEquals(String.valueOf(choices.getItem(i)))){
