@@ -8,4 +8,4 @@ The documents, code, audio, pictures and the short video are original samples. T
 
 The browser images show the public [W3Schools HTML video example](https://www.w3schools.com/html/html5_video.asp). They show detection and a save confirmation, not a completed download. W3Schools and the example content belong to their respective owners. Their inclusion does not imply affiliation or endorsement. The app's ad filter does not block every site promotion.
 
-Layouts and decoding support can differ with Android version, screen size and device codecs. The [build 17 release](https://github.com/shamrat05/anything/releases/tag/v1.2.1-build.17) includes the signed Android packages and checksums.
+Layouts and decoding support can differ with Android version, screen size and device codecs. The [build 18 release](https://github.com/shamrat05/anything/releases/tag/v1.2.2-build.18) includes the signed Android packages and checksums.
