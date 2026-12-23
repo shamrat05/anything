@@ -33,6 +33,8 @@ final class LivePreview extends LinearLayout {
         /** What else can be done with the shown file. */
         default void more(FileEntry entry, View anchor) { }
         default boolean hasMore() { return false; }
+        /** The list under the preview, so its rows can stay where they are while the preview opens and closes. */
+        default android.widget.AbsListView list() { return null; }
         /** The file's number and how many there are, or null when that is not known. */
         default int[] place(FileEntry entry) { return null; }
     }
@@ -94,7 +96,7 @@ final class LivePreview extends LinearLayout {
         bar.addView(mini, small);
         words.setGravity(Gravity.CENTER_VERTICAL);
         words.setOnTouchListener(new Resize());
-        words.setOnClickListener(view -> settle(shown < tall / 2 ? tall : 0));
+        words.setOnClickListener(view -> { int end = shown < tall / 2 ? tall : 0; settle(end); choose(end); });
         words.setOnLongClickListener(view -> { if (entry != null) QuickPreviewCard.copyText(activity, activity.getString(R.string.file_properties_ui_file_path), entry.path()); return true; });
         bar.addView(words, new LayoutParams(0, -1, 1));
         if (host.hasMore()) {
@@ -110,6 +112,40 @@ final class LivePreview extends LinearLayout {
     private final android.widget.ImageView mini;
     private int tall, shown;
     private android.animation.ValueAnimator settling;
+    private static final String PART = "livePreviewPart";
+    /** The size was set by hand: neither the list nor another file changes it. */
+    private boolean pinned;
+
+    /** Remembers a size set by hand, for every list. Full size goes back to following the list. */
+    private void choose(int size) {
+        pinned = size < tall;
+        activity.getSharedPreferences("ui", 0).edit().putFloat(PART, pinned ? size / (float) tall : 1).apply();
+    }
+    private void dropped(float upward) {
+        int end = Math.abs(upward) > 700 * getResources().getDisplayMetrics().density ? upward > 0 ? 0 : tall : shown < dp(56) ? 0 : shown;
+        if (end != shown) settle(end);
+        choose(end);
+    }
+
+    /** The preview takes its room from above: the rows on screen stay under the finger. */
+    private void keepRows(Runnable change, FileEntry visible) {
+        android.widget.AbsListView list = host.list();
+        if (list == null || !list.isShown()) { change.run(); if (visible != null) host.shown(visible); return; }
+        int[] at = new int[2];
+        list.getLocationInWindow(at);
+        int before = at[1];
+        change.run();
+        list.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                android.view.ViewTreeObserver watch = list.getViewTreeObserver();
+                if (watch.isAlive()) watch.removeOnPreDrawListener(this);
+                list.getLocationInWindow(at);
+                if (at[1] != before) list.scrollListBy(at[1] - before);
+                if (visible != null && entry == visible) host.shown(visible);
+                return true;
+            }
+        });
+    }
 
     /** Dragging the name bar sets any size; a tap switches between small and full. */
     private final class Resize implements OnTouchListener {
@@ -140,7 +176,7 @@ final class LivePreview extends LinearLayout {
                         speed.computeCurrentVelocity(1000);
                         float v = speed.getYVelocity();
                         speed.recycle(); speed = null;
-                        if (moving) finish(-v);
+                        if (moving) dropped(-v);
                     }
                     return moving;
                 default: return false;
@@ -148,11 +184,11 @@ final class LivePreview extends LinearLayout {
         }
     }
 
-    boolean whole() { return entry == null || shown >= tall; }
+    boolean whole() { return entry == null || pinned || shown >= tall; }
 
     /** Takes what it can of a list scroll: up makes the preview smaller, down gives it back. */
     int scroll(int dy) {
-        if (entry == null || dy == 0) return 0;
+        if (entry == null || pinned || dy == 0) return 0;
         stopSettling();
         int before = shown;
         size(shown - dy);
@@ -161,7 +197,7 @@ final class LivePreview extends LinearLayout {
 
     /** After a fling go all the way; a slow release stays exactly where it was left. */
     boolean finish(float upward) {
-        if (entry == null) return false;
+        if (entry == null || pinned) return false;
         if (Math.abs(upward) > 700 * getResources().getDisplayMetrics().density / 2) {
             boolean moved = upward > 0 ? shown > 0 : shown < tall;
             if (moved) settle(upward > 0 ? 0 : tall);
@@ -183,6 +219,9 @@ final class LivePreview extends LinearLayout {
     /** The picture keeps its layout and is only drawn smaller, so it follows the finger smoothly. */
     private void fit() {
         float part = tall == 0 ? 1 : shown / (float) tall;
+        // Pictures shrink as a whole; words keep their size and simply show fewer lines.
+        FileViewerActivity.QuickKind kind = entry == null ? null : FileViewerActivity.quickKind(entry.name);
+        if (kind != FileViewerActivity.QuickKind.IMAGE && kind != FileViewerActivity.QuickKind.VIDEO) part = 1;
         if (card != null) {
             card.setPivotX((stage.getWidth() > 0 ? stage.getWidth() : getResources().getDisplayMetrics().widthPixels) / 2f);
             card.setPivotY(0);
@@ -241,13 +280,15 @@ final class LivePreview extends LinearLayout {
         entry = next;
         QuickPreviewCard previous = card;
         FileEntry before = host.beside(next, -1), after = host.beside(next, 1);
-        // Sound has nothing to look at, so the list keeps that room.
-        int tall = FileViewerActivity.quickKind(next.name) == FileViewerActivity.QuickKind.AUDIO ? Math.min(height, dp(128)) : height;
-        boolean full = opening || shown >= this.tall;
-        this.tall = tall;
+        // Every file gets the same room, so the list under it never jumps.
+        tall = height;
         stopSettling();
         mini.setVisibility(GONE);
-        size(full ? tall : Math.min(shown, tall));
+        if (opening) {
+            float part = activity.getSharedPreferences("ui", 0).getFloat(PART, 1);
+            pinned = part < 1;
+            size(Math.round(tall * Math.max(0, Math.min(1, part))));
+        }
         card = QuickPreviewCard.docked(activity, theme, next, host.root(), worker, thumbnails,
                 getWidth() > 0 ? getWidth() : getResources().getDisplayMetrics().widthPixels, tall,
                 before == null ? null : () -> step(before, -1), after == null ? null : () -> step(after, 1));
@@ -261,13 +302,10 @@ final class LivePreview extends LinearLayout {
         detail.setText(place == null ? facts : activity.getString(R.string.ui_pair_inline,
                 activity.getString(R.string.live_preview_place, number(place[0]), number(place[1])), facts));
         if (opening) {
-            setVisibility(VISIBLE);
+            keepRows(() -> setVisibility(VISIBLE), next);
             setAlpha(0);
             setTranslationY(-dp(24));
             animate().alpha(1).translationY(0).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
-        } else if (direction == 0 && shown < tall / 3) {
-            // Tapping a file asks to see it.
-            settle(tall);
         } else if (direction != 0 && shown >= dp(56)) {
             card.setTranslationX(direction * dp(56));
             card.setAlpha(.2f);
@@ -307,7 +345,7 @@ final class LivePreview extends LinearLayout {
         stopSettling();
         release();
         animate().cancel();
-        setVisibility(GONE);
+        keepRows(() -> setVisibility(GONE), null);
     }
 
     void release() {

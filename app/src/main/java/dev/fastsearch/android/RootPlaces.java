@@ -49,6 +49,10 @@ final class RootPlaces {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newFixedThreadPool(2, task -> { Thread t = new Thread(task, "root-places"); t.setDaemon(true); return t; });
 
+    /** Coming back from a folder shows the page where it was left. */
+    static boolean back;
+    private static int leftAt;
+
     private RootPlaces(Activity activity, Consumer<String> open) { this.activity = activity; this.open = open; }
 
     static AppSheet page(Activity activity, Runnable again, Consumer<String> open) {
@@ -85,6 +89,10 @@ final class RootPlaces {
         android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(page);
+        int wanted = back ? leftAt : 0;
+        back = false;
+        leftAt = 0;
+        scroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> leftAt = y);
         sheet.content.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         LinearLayout state0 = style.row();
         style.inset(state0, 18, 18);
@@ -160,6 +168,7 @@ final class RootPlaces {
                     String box = new File(path).getName();
                     add(grid, style.tile(R.drawable.ic_container, path.startsWith("/data/user/") ? activity.getString(R.string.root_profile, box) : box, () -> go(sheet, path)));
                 }
+                if (wanted > 0) scroll.post(() -> scroll.scrollTo(0, wanted));
             });
         });
         homeSheet = sheet;
@@ -183,7 +192,14 @@ final class RootPlaces {
         cell.setMargins(gap, gap, gap, gap);
         grid.addView(tile, cell);
     }
-    private void go(AppSheet sheet, String path) { sheet.dismiss(); open.accept(path); }
+    private void go(AppSheet sheet, String path) {
+        File file = new File(path);
+        // A single file opens over this page; only folders have a list to show.
+        if (file.isFile()) { activity.startActivity(FileViewerActivity.intent(activity, null, file.getName(), path, file.length())); return; }
+        // The folder is up before this page goes, so nothing else shows between them.
+        open.accept(path);
+        ui.postDelayed(() -> { if (!activity.isDestroyed()) sheet.dismiss(); }, 80);
+    }
 
     /** Every installed app by name, so nobody has to know its package to find its folder. */
     private void apps() {

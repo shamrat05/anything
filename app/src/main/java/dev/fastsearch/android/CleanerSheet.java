@@ -509,6 +509,7 @@ final class CleanerSheet {
             }
             @Override public void open(FileEntry entry){Row row=rowOf(entry);if(row!=null)openPreview(row,null);}
             @Override public boolean root(){return false;}
+            @Override public android.widget.AbsListView list(){return files;}
         });
         LinearLayout.LayoutParams dock=new LinearLayout.LayoutParams(-1,-2);dock.bottomMargin=dp(6);
         sheet.content.addView(live,dock);

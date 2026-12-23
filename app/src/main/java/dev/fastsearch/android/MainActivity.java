@@ -325,6 +325,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         folderScope=saved==null?start.getString("scope"):saved.getString("scope");
         overviewVolumeRoot=saved==null?null:saved.getString("overviewVolumeRoot");
         rootHome=saved==null?start.getString("rootHome"):saved.getString("rootHome");
+        rootPlace=saved==null?null:saved.getString("rootPlace");beforeRoot=saved==null?null:saved.getBundle("beforeRoot");
         subtype=saved==null?null:saved.getString("subtype");
         subtypeCategory=Math.min(FILE_MANAGER,saved==null?prefs.getInt("filter",0):saved.getInt("filter",0));
         if(widgetLaunch){
@@ -582,6 +583,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     @Override protected void onSaveInstanceState(Bundle b){
         if(settingsScreen!=null){b.putString("settingsPage",settingsScreen.opened());b.putInt("settingsOffset",settingsScreen.offset());}
         b.putString("overviewVolumeRoot",overviewVolumeRoot);
+        b.putString("rootPlace",rootPlace);b.putBundle("beforeRoot",beforeRoot);
         b.putInt("layout",layoutMode);b.putInt("gridWidth",gridWidth);
         b.putInt("types",multiTypes);b.putString("query",storableQuery());b.putString("scope",folderScope);b.putString("rootHome",rootHome);b.putInt("sort",sort);
         b.putBoolean("descending",descending);b.putInt("filter",category.getSelectedItemPosition());
@@ -635,7 +637,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){handleBack();}
     private void handleBack(){if(itemActions!=null&&(itemActions.isOpen()||itemActions.isTracking())){itemActions.stop();return;}if(spotlightTour!=null){spotlightTour.close();return;}
-        if(selectionMode)clearSelection();else if(mapSearchResults)setStorageMap(false);
+        if(selectionMode)clearSelection();else if(livePreview!=null&&livePreview.isOpen())livePreview.hide();else if(mapSearchResults)setStorageMap(false);
+        else if(atRootPlace()&&query.length()>0)query.setText("");
         else if(canGoUp()&&!isDeviceCategory(category.getSelectedItemPosition()))backFolder();
         else if(query.length()>0)query.setText("");else finish();}
     private Bundle browseLocation(){if(browseRestore!=null)return new Bundle(browseRestore);
@@ -671,7 +674,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             .put("position",location.getInt("position")).put("top",location.getInt("top")).put("anchor",location.getString("anchor"))
             .put("rootHome",location.getString("rootHome"));
     }
-    private void saveBrowseLocation(){try{JSONArray history=new JSONArray();for(Bundle location:folderHistory)history.put(writeLocation(location));
+    private void saveBrowseLocation(){
+        // A folder of the Root tab is not where Files was left.
+        if(rootPlace!=null)return;
+        try{JSONArray history=new JSONArray();for(Bundle location:folderHistory)history.put(writeLocation(location));
         JSONObject saved=new JSONObject().put("root",index.isRootEnabled()).put("current",writeLocation(browseLocation())).put("history",history);
         prefs.edit().putString("browseLocation",saved.toString()).apply();
         }catch(org.json.JSONException ignored){/* Keep the previously saved location if serialization fails. */}}
@@ -924,15 +930,50 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private float railPart=-1;
     private int railColor;
     /** Shared storage keeps its own history and volume; anything else is only reachable as root. */
+    /** The folder the Root tab opened, and what the file list showed before it. */
+    private String rootPlace;
+    private Bundle beforeRoot;
+    private final Runnable restoreFiles=()->{
+        Bundle before=beforeRoot;rootPlace=null;beforeRoot=null;
+        if(before==null||isDestroyed()||workspaces.isEmpty())return;
+        workspaces.set(workspace,before);showWorkspace(workspace);
+    };
+    /** Folders of the Root tab use the same list as Files, but belong to Root: Back leads to its page. */
+    private void enterRootPlace(String path){
+        ui.removeCallbacks(restoreFiles);
+        if(rootPlace==null){saveCurrentWorkspace();if(!workspaces.isEmpty())beforeRoot=new Bundle(workspaces.get(workspace));}
+        rootPlace=null;
+        openDrawerFolder(path,!isInside(path,internalStoragePath()));
+        folderHistory.clear();rootPlace=folderScope;
+        updateSearchControls();updateRail();
+    }
+    private boolean atRootPlace(){
+        return rootPlace!=null&&isFileManager()&&!mapSearchResults&&(rootPlace.equals(folderScope)||!canLeaveFolder());
+    }
+    private void leaveRootPlace(){
+        clearSelection();if(livePreview!=null)livePreview.hide();
+        RootPlaces.back=true;showRootPlaces();
+        // Under the page, where the change is not seen.
+        ui.removeCallbacks(restoreFiles);ui.postDelayed(restoreFiles,320);
+    }
+    /** Another tab was chosen, so the list starts from that tab again. */
+    private void forgetRootPlace(){
+        ui.removeCallbacks(restoreFiles);
+        if(rootPlace==null)return;
+        rootPlace=null;beforeRoot=null;folderHistory.clear();browseRestore=null;
+        // chooseLocation then starts clean instead of leading back into the root folder.
+        rootHome="/";
+    }
     private void openPlace(String path){
         path=normalizeFolderPath(path);
         boolean shared=isInside(path,internalStoragePath())&&!path.contains("/Android/");
-        if(shared||index.isRootEnabled()){openDrawerFolder(path,!isInside(path,internalStoragePath()));return;}
+        if(shared&&!index.isRootEnabled()){openDrawerFolder(path,false);return;}
+        if(index.isRootEnabled()){enterRootPlace(path);return;}
         String wanted=path;
         AppSheet ask=new AppSheet(this,getString(R.string.root_turn_on));
         ask.content.addView(ask.text(getString(R.string.root_turn_on_detail),15,ask.theme.muted));
         ask.action(getString(R.string.root_not_now),false,false,null);
-        ask.action(getString(R.string.root_turn_on_do),true,false,()->{switchStorage(true);openDrawerFolder(normalizeFolderPath(wanted),!isInside(wanted,internalStoragePath()));});
+        ask.action(getString(R.string.root_turn_on_do),true,false,()->{switchStorage(true);enterRootPlace(normalizeFolderPath(wanted));});
         activeSheet=ask;ask.show();
     }
     private AppSheet toolsParent;
@@ -1067,6 +1108,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     }
     private boolean atOverviewVolume(){return !mapSearchResults&&folderScope!=null&&folderScope.equals(overviewVolumeRoot)&&isFolderView();}
     private void openDrawerFolder(String path,boolean root){
+        forgetRootPlace();
         if(mapSearchResults)setStorageMap(false);
         if(!storageMap&&!isFileManager())category.setSelection(FILE_MANAGER);
         chooseLocation(path,root);
@@ -1107,7 +1149,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         new AnythingDialog(this).setTitle(MainActivity.this.getString(R.string.home_start_location)).setSingleChoiceItems(choices,prefs.getInt("startLocation",2),(dialog,which)->{
             prefs.edit().putInt("startLocation",which).apply();dialog.dismiss();}).setNegativeButton(MainActivity.this.getString(R.string.home_cancel),null).show();
     }
-    private boolean canGoUp(){return atOverviewVolume()||(folderScope!=null&&!folderScope.equals(rootHome)
+    private boolean canGoUp(){return atRootPlace()||canLeaveFolder();}
+    private boolean canLeaveFolder(){return atOverviewVolume()||(folderScope!=null&&!folderScope.equals(rootHome)
             &&(!folderHistory.isEmpty()||parentFolder()!=null));}
     private String parentFolder(){
         if(folderScope==null||folderScope.equals(rootHome)||folderScope.equals(internalStoragePath())
@@ -1115,7 +1158,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         File parent=new File(folderScope).getParentFile();
         return parent==null?null:parent.getPath();
     }
-    private void backFolder(){if(!canGoUp())return;revealedPreviewPath=null;clearSelection();
+    private void backFolder(){if(!canGoUp())return;
+        if(atRootPlace()){leaveRootPlace();return;}
+        revealedPreviewPath=null;clearSelection();
         if(atOverviewVolume()){
             overviewVolumeRoot=null;
             updateSearchControls();
@@ -1329,15 +1374,17 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         actionsViewport.addView(toolActions,new FrameLayout.LayoutParams(-2,dp(48)));
         controls.addView(actionsViewport,new LinearLayout.LayoutParams(-2,dp(48)));root.addView(controls);
         selectionBar=row();selectionBar.setId(R.id.selection_bar);selectionBar.setBackgroundColor(CHROME);selectionBar.setVisibility(View.GONE);
+        selectionBar.setPadding(dp(4),0,dp(4),0);LinearLayout chosenActions=iconGroup();
         ImageButton close=icon(R.drawable.ic_close,MainActivity.this.getString(R.string.home_clear_selection));close.setOnClickListener(v->clearSelection());selectionBar.addView(close);
-        selectionCount=text("",14);selectionCount.setId(R.id.selection_count);selectionCount.setSingleLine();selectionBar.addView(selectionCount,new LinearLayout.LayoutParams(0,dp(48),1));
-        ImageButton select=icon(R.drawable.ic_select,MainActivity.this.getString(R.string.home_selection_options));select.setOnClickListener(this::selectionMenu);selectionBar.addView(select);
+        selectionCount=text("",15);selectionCount.setTypeface(getResources().getFont(R.font.inter_semibold));selectionCount.setGravity(Gravity.CENTER_VERTICAL);
+        selectionCount.setId(R.id.selection_count);selectionCount.setSingleLine();selectionBar.addView(selectionCount,new LinearLayout.LayoutParams(0,dp(48),1));
+        ImageButton select=icon(R.drawable.ic_select,MainActivity.this.getString(R.string.home_selection_options));select.setOnClickListener(this::selectionMenu);addGroupedIcon(chosenActions,select);
         if(getResources().getConfiguration().screenWidthDp>=360){
-            ImageButton share=icon(R.drawable.ic_share,MainActivity.this.getString(R.string.home_share_selected_files));share.setOnClickListener(v->shareSelection());selectionBar.addView(share);
+            ImageButton share=icon(R.drawable.ic_share,MainActivity.this.getString(R.string.home_share_selected_files));share.setOnClickListener(v->shareSelection());addGroupedIcon(chosenActions,share);
         }
-        ImageButton copy=icon(R.drawable.ic_copy,MainActivity.this.getString(R.string.home_copy_selected_files));copy.setOnClickListener(v->saveClipboard(false));selectionBar.addView(copy);
-        ImageButton cut=icon(R.drawable.ic_cut,MainActivity.this.getString(R.string.home_move_selected_files));cut.setOnClickListener(v->saveClipboard(true));selectionBar.addView(cut);
-        ImageButton delete=icon(R.drawable.ic_delete,MainActivity.this.getString(R.string.home_delete_selected_files));delete.setId(R.id.delete);delete.setOnClickListener(v->deleteSelection());selectionBar.addView(delete);root.addView(selectionBar);
+        ImageButton copy=icon(R.drawable.ic_copy,MainActivity.this.getString(R.string.home_copy_selected_files));copy.setOnClickListener(v->saveClipboard(false));addGroupedIcon(chosenActions,copy);
+        ImageButton cut=icon(R.drawable.ic_cut,MainActivity.this.getString(R.string.home_move_selected_files));cut.setOnClickListener(v->saveClipboard(true));addGroupedIcon(chosenActions,cut);
+        ImageButton delete=icon(R.drawable.ic_delete,MainActivity.this.getString(R.string.home_delete_selected_files));delete.setId(R.id.delete);delete.setOnClickListener(v->deleteSelection());addGroupedIcon(chosenActions,delete);selectionBar.addView(chosenActions);root.addView(selectionBar);
         progress=WaveBar.create(this);progress.setIndeterminate(true);
         root.addView(progress,new LinearLayout.LayoutParams(-1,dp(6)));progress.setVisibility(View.GONE);
         message=text("",12);message.setPadding(dp(12),dp(6),dp(12),dp(6));message.setBackgroundColor(theme.warning);message.setVisibility(View.GONE);root.addView(message);
@@ -1352,14 +1399,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         folderBar.addView(folderTrail,new LinearLayout.LayoutParams(0,dp(48),1));
         newFolderButton=icon(R.drawable.ic_new_folder,getString(R.string.home_new_folder));
         newFolderButton.setOnClickListener(v->createFolder());
-        folderBar.addView(newFolderButton);
+        addGroupedIcon(folderBar,newFolderButton);
         folderHistoryButton=icon(R.drawable.ic_history,MainActivity.this.getString(R.string.home_folder_history));
         folderHistoryButton.setOnClickListener(this::showFolderHistory);
-        folderBar.addView(folderHistoryButton);
+        addGroupedIcon(folderBar,folderHistoryButton);
         mapListButton=icon(R.drawable.ic_storage_map,MainActivity.this.getString(R.string.home_show_storage_map));
         mapListButton.setOnClickListener(v->{if(mapSearchResults)setStorageMap(false);else selectBrowseMode(storageMap?1:2);});
         mapListButton.setOnLongClickListener(v->{if(!storageMap)return false;showMapList(!mapList);return true;});
-        folderBar.addView(mapListButton);
+        addGroupedIcon(folderBar,mapListButton);
         root.addView(folderBar);
         folderOverview=text("",12);folderOverview.setTextColor(MUTED);
         folderOverview.setPadding(dp(12),dp(5),dp(12),dp(5));folderOverview.setVisibility(View.GONE);
@@ -1394,6 +1441,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             }
             @Override public void open(FileEntry entry){MainActivity.this.open(entry);}
             @Override public boolean root(){return index.isRootEnabled();}
+            @Override public AbsListView list(){return results;}
             @Override public boolean hasMore(){return true;}
             @Override public void more(FileEntry entry,View anchor){itemActions.begin(fileTarget(anchor,entry));}
             @Override public int[] place(FileEntry entry){
@@ -1469,6 +1517,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         pulseLayout.topMargin=dp(8);body.addView(refreshPulse,pulseLayout);
         category.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){}
             public void onItemSelected(AdapterView<?> p,View v,int position,long id){if(restoringWorkspace||position==subtypeCategory)return;
+                if(position!=FILE_MANAGER&&rootPlace!=null){forgetRootPlace();rootHome=null;folderScope=null;}
                 prefs.edit().putInt("filter",position).apply();
                 if(position!=0&&position!=FILE_MANAGER&&multiTypes!=0){multiTypes=0;prefs.edit().putInt("types",0).apply();}clearSelection();
                 if(position!=subtypeCategory){subtype=null;subtypeCategory=position;if(subtypePopup!=null)subtypePopup.dismiss();}
@@ -1553,6 +1602,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         model.putInt("types",multiTypes);model.putInt("layout",layoutMode);model.putInt("grid",gridWidth);
         model.putString("subtype",subtype);model.putString("overviewVolumeRoot",overviewVolumeRoot);model.putBoolean("map",storageMap);model.putBoolean("mapList",mapList);
         model.putBoolean("mapSearchResults",mapSearchResults);model.putBundle("resultMapReturn",resultMapReturn);
+        model.putString("rootPlace",rootPlace);model.putBundle("beforeRoot",beforeRoot);
         model.putParcelableArrayList("history",new ArrayList<>(folderHistory.subList(Math.max(0,folderHistory.size()-16),folderHistory.size())));
         workspaces.set(workspace,model);
     }
@@ -1717,6 +1767,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             readWorkspaceSearchOptions(model);updateSearchOptionsBadge();
             folderScope=model.getString("scope");rootHome=index.isRootEnabled()?model.getString("rootHome"):null;
             overviewVolumeRoot=model.getString("overviewVolumeRoot");
+            ui.removeCallbacks(restoreFiles);rootPlace=index.isRootEnabled()?model.getString("rootPlace"):null;beforeRoot=model.getBundle("beforeRoot");
             storageMap=model.getBoolean("map");mapList=model.getBoolean("mapList");
             mapSearchResults=storageMap&&model.getBoolean("mapSearchResults");resultMapReturn=model.getBundle("resultMapReturn");
             subtypeCategory=model.getInt("category");category.setSelection(subtypeCategory);
@@ -2788,7 +2839,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(text&&query.length()>0)query.setText("");else runSearch();
         saveBrowseLocation();
     }
-    private void switchStorage(boolean root){if(root==index.isRootEnabled())return;clearResultRows();clearSelection();rootHome=null;overviewVolumeRoot=null;folderHistory.clear();browseRestore=null;
+    private void switchStorage(boolean root){if(root==index.isRootEnabled())return;rootPlace=null;beforeRoot=null;clearResultRows();clearSelection();rootHome=null;overviewVolumeRoot=null;folderHistory.clear();browseRestore=null;
         folderScope=null;index.setRootEnabled(root);adapter.notifyDataSetChanged();if(isFileManager())folderScope=internalStoragePath();
         initialRequested=true;runSearch();saveBrowseLocation();startIndexing(true);}
     private void openFileSettings(){try{startActivity(new Intent(Build.VERSION.SDK_INT>=30?Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION:Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}catch(Exception failure){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}}
@@ -3837,10 +3888,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         ArrayList<FileEntry> comparison=ready&&count==2?actionSelection():null;
         String compareBytes=getString(R.string.compare_bytes_title),compareFolders=getString(R.string.compare_folders_title);
         if(comparison!=null&&comparison.size()==2){
-            if(comparison.get(0).directory&&comparison.get(1).directory)model.add(compareFolders).setIcon(R.drawable.ic_list);
+            if(comparison.get(0).directory&&comparison.get(1).directory)model.add(compareFolders).setIcon(R.drawable.ic_two_pane_files);
             else if(!comparison.get(0).directory&&!comparison.get(1).directory){
-                model.add("Compare files").setIcon(R.drawable.ic_list);
-                model.add(compareBytes).setIcon(R.drawable.ic_list);
+                model.add("Compare files").setIcon(R.drawable.ic_two_pane_files);
+                model.add(compareBytes).setIcon(R.drawable.ic_type_code);
             }
         }
         if(count==1&&selected!=null&&isSelected(selected)){
@@ -3849,7 +3900,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             if(storageMap)model.add("Open").setIcon(R.drawable.ic_file);
         }
         model.add("Select all results").setIcon(R.drawable.ic_select);
-        model.add("Invert selection").setIcon(R.drawable.ic_select);
+        model.add("Invert selection").setIcon(R.drawable.ic_refresh);
         model.add("Clear selection").setIcon(R.drawable.ic_close);
         MenuDialog parent=prepareNavigationMenu();
         MenuDialog[] shown=new MenuDialog[1];
@@ -4025,7 +4076,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     }
     private String railCurrent(String downloads){
         if(storageMap&&!mapSearchResults)return "map";
-        if(isFileManager())return downloads.equals(folderScope)?"downloads":"files";
+        if(isFileManager())return rootPlace!=null?"root":downloads.equals(folderScope)?"downloads":"files";
         int kind=category.getSelectedItemPosition();
         for(int i=0;i<RAIL_KINDS.length;i++)if(RAIL_KINDS[i]==kind)return RAIL_KIND_IDS[i];
         return showingRecent()?"recent":"search";
@@ -4667,7 +4718,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 handleFileHold(h.entry,h.root);
                 return true;
             });
-            int badge=dp(style==3?14:12);
+            int badge=dp(style==3?22:12);if(style==3)pictureFrame.corner(dp(7));
             h.picture.addView(h.check,new FrameLayout.LayoutParams(badge,badge,Gravity.END|Gravity.TOP));
             pictureFrame.marks(h.image,h.check);
             h.name=text("",14);h.name.setEllipsize(TextUtils.TruncateAt.MIDDLE);h.path=text("",11);h.path.setTextColor(MUTED);h.path.setSingleLine();h.path.setEllipsize(TextUtils.TruncateAt.MIDDLE);

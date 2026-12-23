@@ -133,6 +133,7 @@ final class FileBoard extends LinearLayout {
             @Override public void shown(FileEntry entry) { int at = indexOf(entry); if (at >= 0) grid.smoothScrollToPosition(at); rows.notifyDataSetChanged(); }
             @Override public void open(FileEntry entry) { activity.startActivity(FileViewerActivity.intent(activity, null, entry.name, entry.path(), entry.size)); }
             @Override public boolean root() { return host.root(); }
+            @Override public AbsListView list() { return grid; }
             @Override public void more(FileEntry entry, View anchor) { host.more(entry, anchor); }
             @Override public boolean hasMore() { return host.hasMore(); }
             @Override public int[] place(FileEntry entry) {
@@ -347,6 +348,7 @@ final class FileBoard extends LinearLayout {
         cell.check.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         int badge = dp(mode == GRID ? 22 : 16);
         cell.frame.addView(cell.check, new FrameLayout.LayoutParams(badge, badge, Gravity.END | Gravity.TOP));
+        if (mode == GRID) cell.frame.corner(dp(7));
         cell.frame.marks(cell.image, cell.check);
         cell.frame.setOnClickListener(view -> host.picture(cell.entry, view));
         cell.frame.setOnLongClickListener(view -> held(cell.entry, view, true));

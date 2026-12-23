@@ -178,6 +178,7 @@ final class StorageExplorer {
             }
             @Override public void open(FileEntry entry) { host.open(entry); }
             @Override public boolean root() { return index.isRootEnabled(); }
+            @Override public android.widget.AbsListView list() { return StorageExplorer.this.list(); }
             @Override public boolean hasMore() { return true; }
             @Override public void more(FileEntry entry, View anchor) { actions(entry, anchor); }
             @Override public int[] place(FileEntry entry) {
