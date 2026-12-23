@@ -53,7 +53,7 @@ final class VideoSoundtrackSheet {
         status=sheet.text(owner.getString(R.string.video_soundtrack_sheet_looking_for_audio),14,sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
-        progress=new ProgressBar(owner);
+        progress=new Controls.Busy(owner);
         sheet.content.addView(progress,new LinearLayout.LayoutParams(sheet.dp(28),sheet.dp(28)));
         options=new LinearLayout(owner);options.setOrientation(LinearLayout.VERTICAL);sheet.content.addView(options);
         sheet.action(owner.getString(R.string.video_soundtrack_sheet_cancel),false,false,null);
@@ -78,7 +78,7 @@ final class VideoSoundtrackSheet {
         });
     }
     private void makeOption(String path){
-        Button row=new Button(sheet.getContext(),null,android.R.attr.borderlessButtonStyle);
+        Button row=new Controls.Plain(sheet.getContext());
         row.setText(ZipDirectory.safeLabel(new File(path).getName()));row.setTextColor(sheet.theme.ink);
         row.setAllCaps(false);row.setSingleLine();row.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         row.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
@@ -87,7 +87,7 @@ final class VideoSoundtrackSheet {
             selected=path;next.setEnabled(true);
             for(int i=0;i<options.getChildCount();i++){
                 View item=options.getChildAt(i);item.setSelected(item==row);
-                item.setBackground(AppSheet.shape(item==row?sheet.theme.selected:sheet.theme.chrome,sheet.dp(10)));
+                item.setBackground(AppSheet.shape(item==row?sheet.theme.selected:sheet.theme.card,sheet.dp(20)));
             }
             status.setText(sheet.getContext().getString(R.string.polish_soundtrack_selected,ZipDirectory.safeLabel(new File(path).getName())));
         });
@@ -106,11 +106,11 @@ final class VideoSoundtrackSheet {
                     mixing=new LinearLayout(sheet.getContext());mixing.setOrientation(LinearLayout.VERTICAL);
                     if(prepared.video.tracks.size()>1){
                         if(VideoSoundtrack.canMix(prepared)){
-                            mixMode=new Switch(sheet.getContext());mixMode.setText(R.string.ui_mix_both_audio_tracks);mixMode.setMinHeight(sheet.dp(48));
+                            mixMode=new Controls.Toggle(sheet.getContext());mixMode.setText(R.string.ui_mix_both_audio_tracks);mixMode.setMinHeight(sheet.dp(48));
                             mixing.addView(mixMode);
                             TextView levels=sheet.text(VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_original_50_added_50),14,sheet.theme.ink);
                             mixing.addView(levels);
-                            balance=new SeekBar(sheet.getContext());balance.setMax(100);balance.setProgress(50);
+                            balance=new Controls.Slider(sheet.getContext());balance.setMax(100);balance.setProgress(50);
                             balance.setContentDescription(VideoSoundtrackSheet.this.app.getString(R.string.video_soundtrack_sheet_original_soundtrack_level_in_percent));
                             mixing.addView(balance,new LinearLayout.LayoutParams(-1,sheet.dp(48)));
                             balance.setVisibility(View.GONE);levels.setVisibility(View.GONE);

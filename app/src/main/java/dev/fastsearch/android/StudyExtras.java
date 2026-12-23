@@ -148,9 +148,16 @@ final class StudyExtras {
         }
     }
 
+    /** How far away a review is, in as few letters as possible. */
+    static String until(long due) {
+        long days = Math.round((StudyStore.day(due, 0) - StudyStore.day(System.currentTimeMillis(), 0)) / 86_400_000d);
+        return days <= 0 ? null : days < 31 ? days + "d" : days < 365 ? Math.round(days / 30.44) + "mo" : Math.round(days / 365.25) + "y";
+    }
     /** Reviews on each of the last seven days, newest last. */
     static final class Progress {
-        int cards, due, learned, streak;
+        int cards, due, learned, streak, kept = -1;
+        /** Reviews waiting on each of the next seven days; today includes what was missed. */
+        final int[] coming = new int[7];
         final int[] days = new int[7];
     }
     static View progress(Context context, UiTheme theme, Progress progress) {
@@ -178,8 +185,15 @@ final class StudyExtras {
         week.setBackground(ui.panel());
         ui.inset(week, 18, 18);
         week.addView(ui.title(context.getString(R.string.progress_week), 15));
-        week.addView(new Week(context, theme, progress.days), new LinearLayout.LayoutParams(-1, ui.dp(150)));
+        week.addView(new Week(context, theme, progress.days, false), new LinearLayout.LayoutParams(-1, ui.dp(150)));
         ui.add(page, week, 8);
+        LinearLayout next = ui.column();
+        next.setBackground(ui.panel());
+        ui.inset(next, 18, 18);
+        next.addView(ui.title(context.getString(R.string.progress_next_week), 15));
+        next.addView(new Week(context, theme, progress.coming, true), new LinearLayout.LayoutParams(-1, ui.dp(150)));
+        ui.add(page, next, 8);
+        if (progress.kept >= 0) ui.add(page, ui.notice(context.getString(R.string.progress_kept, progress.kept), context.getString(R.string.progress_kept_detail)), 8);
         return page;
     }
     private static final class Week extends View {
@@ -188,13 +202,13 @@ final class StudyExtras {
         private final String[] names = new String[7];
         private final int bar, quiet, ink, muted;
         private float grown = 1;
-        Week(Context context, UiTheme theme, int[] days) {
+        Week(Context context, UiTheme theme, int[] days, boolean ahead) {
             super(context);
             this.days = days;
-            bar = IconShape.solid(theme, IconShape.BLUE); quiet = theme.expressive ? theme.container : theme.line; ink = theme.ink; muted = theme.muted;
+            bar = IconShape.solid(theme, ahead ? IconShape.GREEN : IconShape.BLUE); quiet = theme.expressive ? theme.container : theme.line; ink = theme.ink; muted = theme.muted;
             paint.setTypeface(context.getResources().getFont(R.font.inter_medium));
             java.util.Calendar day = java.util.Calendar.getInstance();
-            day.add(java.util.Calendar.DAY_OF_YEAR, -6);
+            if (!ahead) day.add(java.util.Calendar.DAY_OF_YEAR, -6);
             java.text.SimpleDateFormat name = new java.text.SimpleDateFormat("EEEEE", java.util.Locale.getDefault());
             StringBuilder said = new StringBuilder();
             for (int i = 0; i < 7; i++) {

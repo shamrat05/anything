@@ -45,6 +45,19 @@ final class MediaStyle {
         bar.setPadding(Math.round(6 * density), 0, Math.round(6 * density), 0);
     }
 
+    /** The position in a track or video: a slim wave with an upright handle. */
+    WaveBar scrubber(SeekBar bar, float density) {
+        WaveBar wave = WaveBar.scrubber(accent, density);
+        bar.setProgressDrawable(wave);
+        GradientDrawable handle = shape(accent, 3 * density);
+        handle.setSize(Math.round(5 * density), Math.round(26 * density));
+        bar.setThumb(handle);
+        bar.setThumbOffset(0); bar.setSplitTrack(false); bar.setMaxHeight(Math.round(13 * density));
+        bar.setBackground(null);
+        bar.setPadding(Math.round(6 * density), 0, Math.round(6 * density), 0);
+        return wave;
+    }
+
     RippleDrawable key(int fill, float radius) {
         return new RippleDrawable(ColorStateList.valueOf(ink & 0x00FFFFFF | 0x33000000), shape(fill, radius), shape(Color.WHITE, radius));
     }

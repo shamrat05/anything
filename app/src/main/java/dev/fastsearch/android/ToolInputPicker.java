@@ -67,7 +67,8 @@ public final class ToolInputPicker extends Activity {
         AUDIO(R.string.picker_profile_audio,"aac m4a mp3 wav flac ogg opus amr aiff aif"),
         VIDEO(R.string.picker_profile_video,"mp4 m4v webm mkv mov avi 3gp"), PDF(R.string.picker_profile_pdf,"pdf"),
         ARCHIVE(R.string.picker_profile_archive,"zip jar cbz 7z rar tar gz bz2 xz"), TEXT(R.string.picker_profile_text,"txt md markdown json xml html css js ts java kt csv tsv"),
-        STUDY(R.string.picker_profile_study,"pdf csv tsv txt md studybak"), STUDY_DELIMITED(R.string.picker_profile_study_delimited,"csv tsv"),
+        STUDY(R.string.picker_profile_study,"pdf csv tsv txt md studybak apkg colpkg"), DECKS(R.string.picker_profile_study,"apkg colpkg csv tsv txt studybak"),
+        ANKI(R.string.picker_profile_study,"apkg colpkg"), STUDY_DELIMITED(R.string.picker_profile_study_delimited,"csv tsv"),
         CSV(R.string.picker_profile_csv,"csv"), TSV(R.string.picker_profile_tsv,"tsv"),
         STUDY_BACKUP(R.string.picker_profile_study_backup,"studybak"), ANY_FILE(R.string.picker_profile_any_file,"");
         final int label;
@@ -192,24 +193,7 @@ public final class ToolInputPicker extends Activity {
         for(String root:roots.keySet())if(contained(root,path))return root;
         return null;
     }
-    private static final class Row {
-        final String path,label,detail; final boolean folder; final FileEntry entry;
-        Row(String path,String label,boolean folder,String detail,FileEntry entry){
-            this.path=path;this.label=label;this.folder=folder;this.detail=detail;this.entry=entry;
-        }
-        Row(String path,String label,boolean folder){this(path,label,folder,null);}
-        Row(String path,String label,boolean folder,String detail){
-            this(path,label,folder,detail,null);
-        }
-    }
-    private String rowDetail(FileEntry entry,String place){
-        if(entry.directory)return place;
-        String when=entry.modified<=0?"":MainActivity.ago(this,entry.modified);
-        StringBuilder text=new StringBuilder(MainActivity.size(Math.max(0,entry.size)));
-        if(!when.isEmpty())text.append(" \u00b7 ").append(when);
-        if(place!=null)text.append(" \u00b7 ").append(place.substring(place.lastIndexOf(" / ")<0?0:place.lastIndexOf(" / ")+3));
-        return text.toString();
-    }
+    private static String place(String described){int cut=described.lastIndexOf(" / ");return cut<0?described:described.substring(cut+3);}
     static String fileExtension(String name){
         int dot=name.lastIndexOf('.');
         return dot>0&&dot<name.length()-1?name.substring(dot+1).toLowerCase(Locale.ROOT):"";
@@ -297,14 +281,10 @@ public final class ToolInputPicker extends Activity {
     }
 
     private final ExecutorService io=Executors.newSingleThreadExecutor();
-    private final java.util.concurrent.ThreadPoolExecutor thumbnails=new java.util.concurrent.ThreadPoolExecutor(
-            1,1,10,java.util.concurrent.TimeUnit.SECONDS,new java.util.concurrent.ArrayBlockingQueue<>(12),
-            new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
-    private final android.util.LruCache<String,Bitmap> thumbs=new android.util.LruCache<String,Bitmap>(3*1024*1024){
-        @Override protected int sizeOf(String path,Bitmap image){return image.getAllocationByteCount();}
-    };
     private final LinkedHashMap<String,Selection> selected=new LinkedHashMap<>();
-    private final ArrayList<Row> visible=new ArrayList<>();
+    private final ArrayList<FileEntry> visible=new ArrayList<>();
+    /** What a row says when its file name or kind is not enough: places by their name, search results by their folder. */
+    private final java.util.HashMap<String,String> titles=new java.util.HashMap<>(),details=new java.util.HashMap<>();
     private Future<?> loading;
     private UiTheme theme;
     private Profile profile;
@@ -316,14 +296,14 @@ public final class ToolInputPicker extends Activity {
     private ToolPickerResults.Sort ordering=ToolPickerResults.Sort.NAME;
     private PathTrail breadcrumb;
     private LinearLayout places;
-    private ThumbnailLoader pictures;
+    private FileBoard board;
+    private final ExecutorService looks=Executors.newSingleThreadExecutor();
     private TextView status;
     private Button confirm,androidFiles;
     private android.widget.ImageButton filters,sort;
     private MenuDialog filterSheet;
     private android.app.AlertDialog optionsDialog;
     private EditText search;
-    private Rows adapter;
     private final Runnable searchChanged=()->{
         if(folder==null&&search.getText().length()>0)allStorage=true;
         load(folder,false);
@@ -396,13 +376,15 @@ public final class ToolInputPicker extends Activity {
         ToolScreenStyle ui=new ToolScreenStyle(this,theme);
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(6),0,dp(8),0);
         header.addView(ui.back(this::up),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView title=ui.title(ToolInputPicker.this.getString(R.string.tool_input_picker_choose, getString(profile.label)),20);
-        title.setMaxLines(2);title.setPaddingRelative(dp(8),0,dp(8),0);
+        String asked=getString(profile.label);
+        TextView title=ui.title(asked.substring(0,1).toUpperCase(Locale.getDefault())+asked.substring(1),16);
+        title.setSingleLine();title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setPaddingRelative(dp(8),0,dp(8),0);
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         sort=ui.icon(R.drawable.ic_sort,getString(R.string.tool_input_picker_sort),this::openSort);header.addView(sort,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        android.widget.ImageButton layout=ui.icon(R.drawable.ic_list,getString(R.string.board_list),()->{});header.addView(layout,new LinearLayout.LayoutParams(dp(48),dp(48)));
         filters=ui.icon(R.drawable.ic_subtype,getString(R.string.tool_input_picker_filters),this::openFilters);header.addView(filters,new LinearLayout.LayoutParams(dp(48),dp(48)));
         header.setMinimumHeight(dp(56));panel.addView(header,new LinearLayout.LayoutParams(-1,-2));
-        search=new EditText(this);search.setSingleLine();search.setTextColor(theme.ink);search.setHintTextColor(theme.muted);
+        search=new Controls.Field(this);search.setSingleLine();search.setTextColor(theme.ink);search.setHintTextColor(theme.muted);
         search.setHint(ToolInputPicker.this.getString(R.string.tool_input_picker_search_files));search.setTextSize(14);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         search.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8192)});
@@ -430,28 +412,32 @@ public final class ToolInputPicker extends Activity {
         places=new LinearLayout(this);strip.addView(places);panel.addView(strip,new LinearLayout.LayoutParams(-1,-2));
         breadcrumb=new PathTrail(this,theme,path->{allStorage=false;load(path,true);},this::locations);
         LinearLayout.LayoutParams trail=new LinearLayout.LayoutParams(-1,dp(40));trail.setMarginStart(dp(8));panel.addView(breadcrumb,trail);
-        ListView list=new ListView(this);GroupedSurface.list(list,theme);
-        list.setPaddingRelative(dp(12),0,dp(12),0);list.setClipToPadding(false);
-        list.setDivider(null);list.setSelector(new android.graphics.drawable.ColorDrawable(0));list.setClipToOutline(false);
-        list.setBackground(null);
-        pictures=new ThumbnailLoader(this);
-        adapter=new Rows();list.setAdapter(adapter);list.setOnItemClickListener((parent,view,position,id)->choose(visible.get(position)));
-        root.body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        board=new FileBoard(this,theme,null,new FileBoard.Host(){
+            @Override public void open(FileEntry entry){choose(entry);}
+            @Override public boolean selected(FileEntry entry){return selected.containsKey(entry.path());}
+            @Override public boolean selectable(FileEntry entry){return !entry.directory;}
+            @Override public void select(FileEntry entry){choose(entry);}
+            @Override public String title(FileEntry entry){return titles.getOrDefault(entry.path(),entry.name);}
+            @Override public String detail(FileEntry entry){return details.get(entry.path());}
+            @Override public boolean visual(){return profile==Profile.SCAN_IMAGES||profile==Profile.PHOTOS||profile==Profile.JPEG_PNG||profile==Profile.VIDEO;}
+        }).preview(looks);
+        board.switchWith(layout);
+        root.body.addView(board,new LinearLayout.LayoutParams(-1,0,1));
         status=text("",13,theme.muted);status.setPaddingRelative(dp(14),dp(5),dp(14),dp(3));
-        status.setMaxLines(2);
+        status.setMinHeight(0);status.setMaxLines(2);
         status.setEllipsize(android.text.TextUtils.TruncateAt.END);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         root.body.addView(status,new LinearLayout.LayoutParams(-1,-2));
         confirm=button(ToolInputPicker.this.getString(R.string.tool_input_picker_use_selection),this::confirmSelection);
         confirm.setId(R.id.tool_picker_confirm);
-        confirm.setBackground(theme.primaryAction(dp(26)));confirm.setTextColor(theme.primaryInk());confirm.setTextSize(15);IconShape.springy(confirm);
+        confirm.setBackground(theme.primaryAction(dp(24)));confirm.setTextColor(theme.primaryInk());IconShape.springy(confirm);
         // One file needs no second tap: choosing it is the answer.
         if(limit==1)confirm.setVisibility(View.GONE);
         if(offerAndroidFiles){
             androidFiles=button(ToolInputPicker.this.getString(R.string.tool_input_picker_android_files),this::requestAndroidFiles);
             androidFiles.setId(R.id.tool_picker_android_files);
             androidFiles.setContentDescription(ToolInputPicker.this.getString(R.string.tool_input_picker_choose_from_android_files));
-            androidFiles.setBackground(AppSheet.shape(theme.expressive?theme.container:theme.card,dp(26)));IconShape.springy(androidFiles);
+            IconShape.springy(androidFiles);
         }
         root.addActions(confirm,androidFiles,theme.chrome);
         root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();root.requestApplyInsets();
@@ -473,8 +459,7 @@ public final class ToolInputPicker extends Activity {
         if(reset){resetSearch=true;search.setText("");resetSearch=false;}
         int request=++revision;
         if(loading!=null)loading.cancel(true);
-        thumbnails.getQueue().clear();thumbs.evictAll();
-        folder=next;navigating=true;visible.clear();adapter.notifyDataSetChanged();
+        folder=next;navigating=true;visible.clear();titles.clear();details.clear();
         syncControls();
         final boolean everywhere=allStorage;
         String root=rootFor(roots,next);
@@ -525,12 +510,12 @@ public final class ToolInputPicker extends Activity {
             runOnUiThread(()->{
                 if(closed||revision!=request)return;
                 navigating=false;
-                if(answer==null){status.setText(error);return;}
+                if(answer==null){status.setText(error);board.show(new ArrayList<>());return;}
                 for(FileEntry entry:answer.rows)
-                    visible.add(new Row(entry.path(),entry.name,entry.directory,rowDetail(entry,everywhere?describe(mounted,entry.parent):null),entry));
-                adapter.notifyDataSetChanged();
+                    {visible.add(entry);if(everywhere)details.put(entry.path(),place(describe(mounted,entry.parent)));}
+                board.show(new ArrayList<>(visible));
                 boolean hasFiles=false;
-                for(Row row:visible)if(!row.folder){hasFiles=true;break;}
+                for(FileEntry row:visible)if(!row.directory){hasFiles=true;break;}
                 String notice=limited&&!hasFiles?ToolInputPicker.this.getString(R.string.picker_limited_scan_of_readable_shared_folders_it_does_not)
                         :answer.partial&&!queryText.isEmpty()&&visible.size()>=100?(everywhere?ToolInputPicker.this.getString(R.string.picker_showing_some_shared_storage_matches_narrow_your_search):ToolInputPicker.this.getString(R.string.picker_showing_part_of_this_folder_narrow_your_search))
                         :"";
@@ -539,7 +524,8 @@ public final class ToolInputPicker extends Activity {
                     if(visible.isEmpty())notice=appendHint(notice,queryText.isEmpty()?ToolInputPicker.this.getString(R.string.picker_no_compatible_files):ToolInputPicker.this.getString(R.string.picker_no_matching_files));
                     if(offerAndroidFiles)notice=appendHint(notice,ToolInputPicker.this.getString(R.string.picker_if_a_file_is_missing_choose_it_from_android));
                 }
-                status.setText(notice);
+                board.quiet(visible.isEmpty()?notice:null);
+                status.setText(visible.isEmpty()?"":notice);
             });
         });
     }
@@ -689,20 +675,22 @@ public final class ToolInputPicker extends Activity {
     }
     private void showLocations(){
         folder=null;navigating=false;breadcrumb.setVisibility(View.GONE);showPlaces();
-        for(Map.Entry<String,String> volume:roots.entrySet())visible.add(new Row(volume.getKey(),volume.getValue(),true));
+        for(Map.Entry<String,String> volume:roots.entrySet())location(volume.getKey(),volume.getValue());
         String primary=primary();
         if(roots.containsKey(primary)){
-            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DOWNLOADS,ToolInputPicker.this.getString(R.string.picker_downloads),true));
-            visible.add(new Row(primary+"/"+Environment.DIRECTORY_PICTURES,ToolInputPicker.this.getString(R.string.picker_pictures),true));
-            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DCIM,ToolInputPicker.this.getString(R.string.picker_camera),true));
-            visible.add(new Row(primary+"/"+Environment.DIRECTORY_DOCUMENTS,ToolInputPicker.this.getString(R.string.picker_documents),true));
+            location(primary+"/"+Environment.DIRECTORY_DOWNLOADS,ToolInputPicker.this.getString(R.string.picker_downloads));
+            location(primary+"/"+Environment.DIRECTORY_PICTURES,ToolInputPicker.this.getString(R.string.picker_pictures));
+            location(primary+"/"+Environment.DIRECTORY_DCIM,ToolInputPicker.this.getString(R.string.picker_camera));
+            location(primary+"/"+Environment.DIRECTORY_DOCUMENTS,ToolInputPicker.this.getString(R.string.picker_documents));
         }
-        adapter.notifyDataSetChanged();status.setText(visible.isEmpty()?ToolInputPicker.this.getString(R.string.tool_input_picker_no_shared_storage_is_available):ToolInputPicker.this.getString(R.string.tool_input_picker_choose_a_location));
+        board.show(new ArrayList<>(visible));status.setText(visible.isEmpty()?ToolInputPicker.this.getString(R.string.tool_input_picker_no_shared_storage_is_available):ToolInputPicker.this.getString(R.string.tool_input_picker_choose_a_location));
     }
+    private void location(String path,String label){visible.add(new FileEntry(path,true,-1,0));titles.put(path,label);}
     private void locations(){allStorage=false;load(null,true);}
     private void up(){
-        if(picking)return;
-        if(allStorage){allStorage=false;load(folder,false);return;}
+        if(picking||board!=null&&board.closePreview())return;
+        // Recent files are where the picker begins, so going back from them leaves it.
+        if(allStorage){finish();return;}
         if(folder==null){if(!picking)finish();return;}
         String root=rootFor(roots,folder);
         if(folder.equals(root)||root==null)locations();else load(new File(folder).getParent(),true);
@@ -721,15 +709,15 @@ public final class ToolInputPicker extends Activity {
         if(Build.VERSION.SDK_INT>=33&&back!=null){getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(back);back=null;}
         super.onStop();
     }
-    private void choose(Row row){
+    private void choose(FileEntry row){
         if(navigating||picking||closed)return;
-        if(row.folder){allStorage=false;load(row.path,true);return;}
-        if(selected.remove(row.path)!=null){updateSelection();status.setText("");return;}
+        if(row.directory){allStorage=false;load(row.path(),true);return;}
+        if(selected.remove(row.path())!=null){updateSelection();status.setText("");return;}
         if(selected.size()>=limit&&limit>1){status.setText(R.string.ui_selection_limit_reached_remove_a_file_before_choosing_another);return;}
         picking=true;updateSelection();status.setText(R.string.ui_checking_this_file);
         io.submit(()->{
             Selection accepted=null;
-            try{accepted=capture(this,row.path,profile,null);}catch(Exception rejected){/* Show one stable inline error. */}
+            try{accepted=capture(this,row.path(),profile,null);}catch(Exception rejected){/* Show one stable inline error. */}
             Selection answer=accepted;
             runOnUiThread(()->{
                 if(closed)return;
@@ -750,102 +738,21 @@ public final class ToolInputPicker extends Activity {
         filters.setEnabled(!picking);sort.setEnabled(!picking);
         confirm.setText(selected.isEmpty()?(limit==1?ToolInputPicker.this.getString(R.string.tool_input_picker_use_file):ToolInputPicker.this.getString(R.string.tool_input_picker_use_selected_files))
                 :selected.size()==1?ToolInputPicker.this.getString(R.string.tool_input_picker_use_1_file):ToolInputPicker.this.getResources().getQuantityString(R.plurals.tool_input_picker_use_files, selected.size(), selected.size()));
-        adapter.notifyDataSetChanged();
+        board.refresh();
     }
     @Override protected void onDestroy(){
         closed=true;if(search!=null)search.removeCallbacks(searchChanged);
         if(filterSheet!=null)filterSheet.dismiss();
         if(optionsDialog!=null)optionsDialog.dismiss();
         if(loading!=null)loading.cancel(true);
-        if(pictures!=null)pictures.close();thumbnails.shutdownNow();thumbs.evictAll();io.shutdownNow();super.onDestroy();
+        if(board!=null)board.close();looks.shutdownNow();io.shutdownNow();super.onDestroy();
     }
     private TextView text(String label,int size,int color){
         TextView view=new TextView(this);view.setText(label);view.setTextColor(color);view.setTextSize(size);
         view.setGravity(Gravity.CENTER_VERTICAL);return view;
     }
     private Button button(String label,Runnable action){
-        Button view=new Button(this,null,android.R.attr.borderlessButtonStyle);view.setText(label);view.setTextColor(theme.ink);
-        view.setTextSize(13);view.setAllCaps(false);view.setPaddingRelative(dp(7),0,dp(7),0);view.setOnClickListener(v->action.run());return view;
+        Button view=new Controls.Key(this);view.setText(label);view.setOnClickListener(v->action.run());return view;
     }
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
-    private void thumbnail(Row row,ImageView icon){
-        Bitmap cached=thumbs.get(row.path);
-        if(cached!=null){icon.setImageBitmap(cached);return;}
-        int request=revision;
-        // Hold only a weak reference to the visible row while scrolling.
-        java.lang.ref.WeakReference<ImageView> target=new java.lang.ref.WeakReference<>(icon);
-        try{thumbnails.execute(()->{
-            Bitmap image=null;
-            try(ParcelFileDescriptor file=SafeFileAccess.openLocal(row.path)){
-                StructStat stat=Os.fstat(file.getFileDescriptor());
-                if(stat.st_size>0&&stat.st_size<=20L*1024*1024){
-                    BitmapFactory.Options options=new BitmapFactory.Options();
-                    options.inJustDecodeBounds=true;
-                    BitmapFactory.decodeFileDescriptor(file.getFileDescriptor(),null,options);
-                    if(options.outWidth>0&&options.outHeight>0&&(long)options.outWidth*options.outHeight<=120_000_000L){
-                        options.inJustDecodeBounds=false;options.inSampleSize=1;
-                        while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>128)options.inSampleSize*=2;
-                        image=BitmapFactory.decodeFileDescriptor(file.getFileDescriptor(),null,options);
-                    }
-                }
-            }catch(Exception|OutOfMemoryError unavailable){/* The labeled file icon remains when a preview cannot be decoded. */}
-            if(image!=null){
-                Bitmap ready=image;
-                runOnUiThread(()->{
-                    ImageView view=target.get();
-                    if(closed||revision!=request){ready.recycle();return;}
-                    thumbs.put(row.path,ready);
-                    if(view!=null&&row.path.equals(view.getTag()))view.setImageBitmap(ready);
-                });
-            }
-        });}catch(java.util.concurrent.RejectedExecutionException congested){/* Prefer scrolling to extra queued work. */}
-    }
-    private static final android.view.ViewOutlineProvider ROUND=new android.view.ViewOutlineProvider(){
-        @Override public void getOutline(View view,android.graphics.Outline outline){
-            outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),14*view.getResources().getDisplayMetrics().density);
-        }
-    };
-    private android.graphics.drawable.Drawable ring(){
-        android.graphics.drawable.GradientDrawable ring=AppSheet.shape(0,dp(14));ring.setStroke(dp(2),theme.muted);return ring;
-    }
-    private final class Rows extends BaseAdapter {
-        public int getCount(){return visible.size();}
-        public Object getItem(int position){return visible.get(position);}
-        public long getItemId(int position){return position;}
-        public View getView(int position,View convert,ViewGroup parent){
-            Row row=visible.get(position);
-            boolean checked=selected.containsKey(row.path);
-            LinearLayout view;ImageView icon;TextView label,path,indicator;
-            if(convert==null){
-                view=new LinearLayout(ToolInputPicker.this);view.setGravity(Gravity.CENTER_VERTICAL);
-                view.setMinimumHeight(dp(64));view.setPaddingRelative(dp(10),dp(6),dp(14),dp(6));
-                icon=new ImageView(ToolInputPicker.this);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);icon.setClipToOutline(true);
-                view.addView(icon,new LinearLayout.LayoutParams(dp(46),dp(46)));
-                LinearLayout titles=new LinearLayout(ToolInputPicker.this);titles.setOrientation(LinearLayout.VERTICAL);titles.setPaddingRelative(dp(12),0,dp(8),0);
-                label=text("",15,theme.ink);label.setTypeface(getResources().getFont(R.font.inter_medium));label.setSingleLine();label.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);titles.addView(label);
-                path=text("",12,theme.muted);path.setSingleLine(true);path.setEllipsize(android.text.TextUtils.TruncateAt.END);path.setPadding(0,dp(3),0,0);titles.addView(path);
-                view.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
-                indicator=text("",18,theme.primaryInk());indicator.setGravity(Gravity.CENTER);
-                view.addView(indicator,new LinearLayout.LayoutParams(dp(28),dp(28)));
-                view.setTag(new View[]{icon,label,path,indicator});
-            }else view=(LinearLayout)convert;
-            View[] parts=(View[])view.getTag();icon=(ImageView)parts[0];label=(TextView)parts[1];path=(TextView)parts[2];indicator=(TextView)parts[3];
-            int category=row.folder||row.entry==null?2:FileTypes.category(row.entry);
-            pictures.clearBinding(icon);icon.setImageTintList(null);icon.setBackground(null);icon.setOutlineProvider(null);
-            int glyph=row.folder?R.drawable.ic_folder:FileTypes.icon(category,fileExtension(row.label));
-            icon.setImageDrawable(IconShape.of(ToolInputPicker.this,theme,glyph,46));
-            if(!row.folder&&row.entry!=null&&(category==6||category==7||fileExtension(row.label).equals("pdf"))){
-                icon.setOutlineProvider(ROUND);
-                pictures.bind(icon,row.entry,dp(46),false);
-            }
-            label.setText(row.label);path.setText(row.detail);path.setVisibility(row.detail==null?View.GONE:View.VISIBLE);
-            indicator.setText(row.folder?"\u203a":checked?"\u2713":"");indicator.setTextColor(row.folder?theme.muted:theme.primaryInk());
-            indicator.setBackground(row.folder||limit==1?null:checked?theme.primaryAction(dp(14)):ring());
-            String spoken=row.detail==null?row.label:getString(R.string.picker_row_detail,row.label,row.detail);
-            view.setContentDescription(row.folder?getString(R.string.picker_row_folder,spoken):checked?getString(R.string.picker_row_selected,spoken):spoken);
-            view.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(theme.line),
-                    checked?AppSheet.shape(theme.selected,dp(20)):null,AppSheet.shape(-1,dp(20))));
-            view.setSelected(checked);return view;
-        }
-    }
 }

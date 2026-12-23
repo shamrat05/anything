@@ -49,12 +49,12 @@ final class FileCompareSheet {
         scope.setPadding(sheet.dp(4),0,sheet.dp(4),sheet.dp(8));
         header.addView(scope,new LinearLayout.LayoutParams(-1,-2));
 
-        ProgressBar progress=new ProgressBar(activity);progress.setIndeterminate(true);
+        ProgressBar progress=new Controls.Busy(activity);progress.setIndeterminate(true);
         LinearLayout.LayoutParams spinner=new LinearLayout.LayoutParams(sheet.dp(40),sheet.dp(40));
         spinner.gravity=android.view.Gravity.CENTER_HORIZONTAL;
         header.addView(progress,spinner);
         ListView changes=new ListView(activity);
-        changes.setDivider(null);changes.addHeaderView(header,null,false);changes.setAdapter(null);
+        GroupedSurface.list(changes,sheet.theme);changes.setSelector(android.R.color.transparent);changes.addHeaderView(header,null,false);changes.setAdapter(null);
         changes.setClipToPadding(false);changes.setPadding(0,0,0,sheet.dp(12));
         sheet.content.addView(changes,new LinearLayout.LayoutParams(-1,0,1));
         Button swap=sheet.action(activity.getString(R.string.file_compare_sheet_swap_sides),false,false,null);
@@ -228,6 +228,7 @@ final class FileCompareSheet {
         @Override public View getView(int position,View recycled,ViewGroup parent){
             ChangeView row=recycled instanceof ChangeView?(ChangeView)recycled:new ChangeView(sheet);
             row.bind(getItem(position),result.mode,reverse);
+            GroupedSurface.bind(row,sheet.theme,GroupedSurface.position(position,getCount()),false);
             return row;
         }
     }
@@ -236,7 +237,7 @@ final class FileCompareSheet {
         private final TextView title,left,right;
         ChangeView(AppSheet sheet){
             super(sheet.getContext());this.sheet=sheet;setOrientation(VERTICAL);
-            setPadding(sheet.dp(10),sheet.dp(7),sheet.dp(10),sheet.dp(8));
+            setPadding(sheet.dp(16),sheet.dp(10),sheet.dp(16),sheet.dp(10));
             title=sheet.text("",13,sheet.theme.accent);
             title.setTypeface(sheet.getContext().getResources().getFont(R.font.inter_medium));
             title.setTextIsSelectable(true);

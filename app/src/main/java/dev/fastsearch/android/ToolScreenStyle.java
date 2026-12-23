@@ -45,10 +45,11 @@ final class ToolScreenStyle {
         return view;
     }
     ImageButton back(Runnable action){
-        return icon(R.drawable.ic_back,context.getString(R.string.tool_screen_style_back),action);
+        ImageButton back=icon(R.drawable.ic_back,context.getString(R.string.tool_screen_style_back),action);
+        IconShape.quiet(back,theme,R.drawable.ic_back,theme.glyphInk());return back;
     }
     Button button(String label,boolean primary,Runnable action){
-        Button button=new Button(context);button.setAllCaps(false);button.setText(label);button.setTextSize(14);
+        Controls.Key button=new Controls.Key(context);if(primary)button.strong();button.setAllCaps(false);button.setText(label);button.setTextSize(14);
         button.setTypeface(context.getResources().getFont(R.font.inter_medium));
         button.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);button.setMinHeight(dp(48));button.setMinimumWidth(0);
         button.setTextColor(new ColorStateList(new int[][]{ {-android.R.attr.state_enabled},{} },
@@ -56,12 +57,12 @@ final class ToolScreenStyle {
         button.setBackground(ripple(primary?theme.primaryAction(dp(24)):shape(theme.expressive?theme.container:theme.card,Color.TRANSPARENT,24),24));IconShape.springy(button);
         inset(button,10,8);button.setOnClickListener(v->action.run());return button;
     }
-    /** An icon that takes its shape and colour while pressed, for bars. */
+    /** An icon in its own tinted shape, filled while pressed or switched on, for bars. */
     ImageButton icon(int glyph,String label,Runnable action){
         ImageButton button=new ImageButton(context);
         button.setImageResource(glyph);button.setContentDescription(label);button.setTooltipText(label);
-        button.setPadding(dp(12),dp(12),dp(12),dp(12));button.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        IconShape.quiet(button,theme,glyph,theme.glyphInk());
+        button.setPadding(dp(14),dp(14),dp(14),dp(14));button.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        IconShape.tonal(button,theme,glyph);
         button.setOnClickListener(v->{TouchFeedback.play(v,TouchFeedback.Cue.TAP);action.run();});return button;
     }
     android.widget.ImageView shape(android.graphics.drawable.Drawable drawable){
@@ -87,7 +88,7 @@ final class ToolScreenStyle {
         LinearLayout words=column();
         TextView name=text(title,16,theme.ink);name.setSingleLine();name.setEllipsize(android.text.TextUtils.TruncateAt.END);words.addView(name);
         if(detail!=null&&!detail.isEmpty()){
-            TextView more=text(detail,13,theme.muted);more.setSingleLine();more.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);words.addView(more);
+            TextView more=text(detail,13,theme.muted);if(detail.toString().indexOf('/')>=0){more.setSingleLine();more.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);}else{more.setMaxLines(2);more.setEllipsize(android.text.TextUtils.TruncateAt.END);}words.addView(more);
         }
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         if(badge!=null){
@@ -125,7 +126,7 @@ final class ToolScreenStyle {
         root.addView(header);return header;
     }
     void divider(LinearLayout layout){
-        View line=new View(context);line.setBackgroundColor(theme.line);
+        View line=new View(context);line.setBackgroundColor(theme.expressive?0:theme.line);
         line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);layout.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
     }
     LinearLayout notice(String title,String message){
@@ -135,7 +136,7 @@ final class ToolScreenStyle {
         return notice;
     }
     ProgressBar spinner(){
-        ProgressBar progress=new ProgressBar(context,null,android.R.attr.progressBarStyleSmall);
+        ProgressBar progress=new Controls.Busy(context,null,android.R.attr.progressBarStyleSmall);
         progress.setIndeterminateTintList(ColorStateList.valueOf(theme.accent));
         progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return progress;

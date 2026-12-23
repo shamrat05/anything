@@ -56,7 +56,7 @@ final class MediaEditSheet {
         intro.setPadding(0,0,0,sheet.dp(12));sheet.content.addView(intro);
         status=sheet.text(activity.getString(R.string.media_edit_sheet_checking_the_media_tracks),14,sheet.theme.muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
-        spinner=new ProgressBar(activity);
+        spinner=new Controls.Busy(activity);
         LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(sheet.dp(26),sheet.dp(26));
         size.topMargin=sheet.dp(8);sheet.content.addView(spinner,size);
         sheet.action(activity.getString(R.string.media_edit_sheet_cancel),false,false,null);
@@ -88,7 +88,7 @@ final class MediaEditSheet {
                     status.setText(sheet.getContext().getString(source.video?R.string.polish_media_video_cuts
                             :R.string.polish_media_audio_cuts,time(source.duration)));
                     fields=new LinearLayout(sheet.getContext());fields.setOrientation(LinearLayout.VERTICAL);sheet.content.addView(fields);
-                    split=new Switch(sheet.getContext());split.setText(R.string.ui_split_into_two_files);split.setMinHeight(sheet.dp(48));
+                    split=new Controls.Toggle(sheet.getContext());split.setText(R.string.ui_split_into_two_files);split.setMinHeight(sheet.dp(48));
                     fields.addView(split);
                     startLabel=label(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_start));start=timeField(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_detail_start),0);
                     endLabel=label(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_end));end=timeField(MediaEditSheet.this.app.getString(R.string.media_edit_sheet_detail_end),source.duration);
@@ -113,7 +113,7 @@ final class MediaEditSheet {
         return label;
     }
     private EditText timeField(String label,long us){
-        EditText field=new EditText(sheet.getContext());field.setSingleLine(true);field.setMinHeight(sheet.dp(48));
+        EditText field=new Controls.Field(sheet.getContext());field.setSingleLine(true);field.setMinHeight(sheet.dp(48));
         field.setTextColor(sheet.theme.ink);field.setHintTextColor(sheet.theme.muted);
         field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         field.setHint(label);field.setContentDescription(label);field.setText(time(us));

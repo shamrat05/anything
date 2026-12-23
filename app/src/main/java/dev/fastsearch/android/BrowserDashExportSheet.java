@@ -322,7 +322,7 @@ final class BrowserDashExportSheet implements AutoCloseable, Application.Activit
 
     private void addTracks(RadioGroup group, List<BrowserDashPlan.Track> tracks, boolean isVideo, Button review) {
         for (BrowserDashPlan.Track track : tracks) {
-            RadioButton button = new RadioButton(activity);
+            RadioButton button = new Controls.Choice(activity);
             button.setId(View.generateViewId());
             button.setText(trackLabel(track));
             button.setTextColor(sheet.theme.ink);
@@ -383,7 +383,7 @@ final class BrowserDashExportSheet implements AutoCloseable, Application.Activit
         status = sheet.text(activity.getString(message), 15, sheet.theme.ink);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
-        ProgressBar bar = new ProgressBar(activity);
+        ProgressBar bar = new Controls.Busy(activity);
         bar.setIndeterminate(true);
         bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sheet.dp(32), sheet.dp(32));
@@ -423,7 +423,7 @@ final class BrowserDashExportSheet implements AutoCloseable, Application.Activit
     }
 
     private EditText input(int label, String text, int maxLength, int inputType) {
-        EditText edit = new EditText(activity);
+        EditText edit = new Controls.Field(activity);
         edit.setId(View.generateViewId());
         edit.setSingleLine(true);
         edit.setInputType(inputType);

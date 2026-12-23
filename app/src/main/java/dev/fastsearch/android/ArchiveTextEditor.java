@@ -43,7 +43,7 @@ final class ArchiveTextEditor {
         TextView status = sheet.text(activity.getString(R.string.archive_text_editor_checking_the_archive), 13, sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
-        EditText editor = new EditText(activity);
+        EditText editor = new Controls.Field(activity);
         editor.setContentDescription(activity.getString(R.string.archive_text_editor_zip_text_content));
         editor.setTextColor(sheet.theme.ink);
         editor.setTypeface(Typeface.MONOSPACE);
@@ -55,7 +55,7 @@ final class ArchiveTextEditor {
         editor.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(ZipTextEditStage.MAX_TEXT_BYTES)});
         editor.setMinLines(7); editor.setMaxLines(12);
         editor.setPadding(sheet.dp(12), sheet.dp(8), sheet.dp(12), sheet.dp(8));
-        editor.setBackground(AppSheet.shape(sheet.theme.surface, sheet.dp(12)));
+        editor.setBackground(AppSheet.shape(sheet.theme.surface, sheet.dp(20)));
         editor.setVisibility(View.GONE);
         // Keep multiline edits scrollable without the sheet stealing a drag from the editor.
         editor.setOnTouchListener((view, motion) -> {

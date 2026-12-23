@@ -67,7 +67,7 @@ final class LivePreview extends LinearLayout {
 
         LinearLayout bar = new LinearLayout(activity);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        check = new CheckBox(activity);
+        check = new Controls.Tick(activity);
         check.setButtonTintList(new android.content.res.ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_checked}, new int[0]}, new int[]{theme.accent, theme.muted}));
         check.setOnClickListener(view -> {
@@ -95,6 +95,7 @@ final class LivePreview extends LinearLayout {
         words.setGravity(Gravity.CENTER_VERTICAL);
         words.setOnTouchListener(new Resize());
         words.setOnClickListener(view -> settle(shown < tall / 2 ? tall : 0));
+        words.setOnLongClickListener(view -> { if (entry != null) QuickPreviewCard.copyText(activity, activity.getString(R.string.file_properties_ui_file_path), entry.path()); return true; });
         bar.addView(words, new LayoutParams(0, -1, 1));
         if (host.hasMore()) {
             ImageButton[] more = new ImageButton[1];
@@ -219,8 +220,8 @@ final class LivePreview extends LinearLayout {
     private ImageButton icon(int resource, int label, Runnable action) {
         ImageButton button = new ImageButton(activity);
         button.setImageResource(resource);
-        IconShape.quiet(button, theme, resource, theme.glyphInk());
-        button.setPadding(dp(13), dp(13), dp(13), dp(13));
+        IconShape.tonal(button, theme, resource);
+        button.setPadding(dp(14), dp(14), dp(14), dp(14));
         button.setContentDescription(activity.getString(label));
         button.setTooltipText(activity.getString(label));
         button.setOnClickListener(view -> action.run());

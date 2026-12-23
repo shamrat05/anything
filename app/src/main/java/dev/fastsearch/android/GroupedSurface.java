@@ -48,12 +48,29 @@ final class GroupedSurface {
         }
         if(state.edges!=edges){
             state.edges=edges;
+            corners(row,state,edges);
+        }
+        colour(row,state,selected);
+    }
+    /** True for whole action rows; file rows and side-by-side cells keep their own corners. */
+    static boolean isRow(View row){
+        State state=(State)row.getTag(R.id.grouped_surface_state);
+        return state!=null&&row.getBackground()==state.background&&(state.edges&(FILE_ROW|HORIZONTAL))==0;
+    }
+    static void edges(View row,int edges){
+        State state=(State)row.getTag(R.id.grouped_surface_state);
+        if(state!=null&&state.edges!=edges){state.edges=edges;corners(row,state,edges);}
+    }
+    private static void corners(View row,State state,int edges){
+            UiTheme theme=state.theme;
             float radius=dp(row,theme.expressive?22:GROUP_EDGE_RADIUS_DP),inner=theme.expressive?dp(row,5):0;
             float[] corners=theme.expressive&&(edges&FILE_ROW)!=0?radii(dp(row,14),0,SINGLE):(edges&HORIZONTAL)!=0?horizontalRadii(radius,edges,(edges&RTL)!=0)
                     :radii(radius,inner,edges);
             state.fill.setCornerRadii(corners);state.mask.setCornerRadii(corners);
-        }
-        boolean file=(edges&FILE_ROW)!=0;
+    }
+    private static void colour(View row,State state,boolean selected){
+        UiTheme theme=state.theme;
+        boolean file=(state.edges&FILE_ROW)!=0;
         boolean outlined=file&&selected;
         if(state.outlined!=outlined){
             state.outlined=outlined;

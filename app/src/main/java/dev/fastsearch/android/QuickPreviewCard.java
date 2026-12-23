@@ -97,7 +97,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         setClipToOutline(true);
         setPaddingRelative(dp(12),dp(4),dp(12),dp(4));
         if(docked){setBackground(null);setPadding(0,0,0,0);}
-        previewHeight=docked?height:Math.max(dp(76),Math.min(dp(format==FileViewerActivity.QuickKind.AUDIO?120:422),height-dp(174)));
+        previewHeight=docked?height:Math.max(dp(76),Math.min(dp(format==FileViewerActivity.QuickKind.AUDIO?120:422),height-dp(126)));
 
         LinearLayout heading=row();
         back=icon(R.drawable.ic_back,context.getString(R.string.quick_preview_card_back_to_quick_preview),this::returnToPreview);
@@ -109,7 +109,10 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
         heading.addView(title,new LayoutParams(0,-2,1));
         heading.addView(icon(R.drawable.ic_close,context.getString(R.string.quick_preview_card_close_quick_preview),close));
-        if(!docked)addView(heading,new LayoutParams(-1,dp(48)));
+        if(!docked){
+            addView(heading,new LayoutParams(-1,dp(48)));
+            copies(title,context.getString(R.string.quick_preview_file_name),()->entry.name,entry.path());
+        }
 
         FrameLayout pages=new FrameLayout(context);
         LinearLayout document=new LinearLayout(context);
@@ -117,7 +120,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         document.setGravity(docked?Gravity.TOP:Gravity.BOTTOM);
 
         area=new FrameLayout(context);
-        area.setBackground(AppSheet.shape(theme.surface,dp(12)));
+        area.setBackground(AppSheet.shape(theme.surface,dp(20)));
         area.setClipToOutline(true);
         if(docked)area.setMinimumHeight(previewHeight);
         boolean text=format==FileViewerActivity.QuickKind.TEXT||format==FileViewerActivity.QuickKind.TABLE
@@ -157,7 +160,9 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(!docked&&!entry.parent.isEmpty()){
             TextView location=label(entry.path(),12,theme.muted);
             location.setPaddingRelative(dp(6),dp(1),dp(6),dp(8));
-            location.setTextIsSelectable(true);FileViewerActivity.simpleTextLayout(location);
+            android.graphics.drawable.Drawable mark=context.getDrawable(R.drawable.ic_copy).mutate();mark.setTint(theme.muted);mark.setBounds(0,0,dp(15),dp(15));
+            location.setCompoundDrawablesRelative(null,null,mark,null);location.setCompoundDrawablePadding(dp(8));location.setMinHeight(dp(40));location.setGravity(Gravity.CENTER_VERTICAL);
+            copies(location,context.getString(R.string.file_properties_ui_file_path),entry::path,entry.parent);
             document.addView(location,new LayoutParams(-1,-2));
         }
 
@@ -191,21 +196,20 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         addAction(commands,model,R.drawable.ic_delete,"Delete",action);
         more=icon(R.drawable.ic_more,context.getString(R.string.quick_preview_card_show_all_file_actions),this::toggleActions);
         commands.addView(more);
-        View separator=new View(context);separator.setBackgroundColor(theme.line);
+        View separator=new View(context);separator.setBackgroundColor(theme.expressive?0:theme.line);
         separator.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(separator,new LayoutParams(-1,dp(1)));
         addView(commands,new LayoutParams(-1,dp(48)));
 
-        LinearLayout foot=row();
-        Button filename=copyButton(context.getString(R.string.quick_preview_copy_filename),()->copy(context.getString(R.string.quick_preview_file_name),entry.name));
-        Button folder=copyButton(context.getString(R.string.quick_preview_copy_containing_folder),()->copy(context.getString(R.string.quick_preview_containing_folder),entry.parent));
-        folder.setEnabled(!entry.parent.isEmpty());
-        foot.addView(filename,new LayoutParams(0,-1,1));
-        LayoutParams folderSize=new LayoutParams(0,-1,1);folderSize.setMarginStart(dp(4));
-        foot.addView(folder,folderSize);
-        addView(foot,new LayoutParams(-1,dp(48)));
     }
 
+    /** The words themselves copy: a tap takes this text, holding takes the longer one. */
+    private void copies(TextView view,String label,java.util.function.Supplier<String> text,String held){
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,AppSheet.shape(Color.WHITE,dp(20))));
+        view.setTooltipText(null);
+        view.setOnClickListener(v->{if(!overflow)copy(label,text.get());});
+        view.setOnLongClickListener(v->{if(!overflow)copy(getContext().getString(R.string.file_properties_ui_file_path),held);return true;});
+    }
     boolean hasOverflow(){return overflow;}
 
     boolean returnToPreview(){
@@ -434,6 +438,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
                     status.setVisibility(GONE);
                     if(texture!=null)fitVideo(texture.getWidth(),texture.getHeight());
                     if(poster!=null&&texture!=null)poster.setVisibility(GONE);
+                    showControls();
                     beginPlayback();
                 }
                 public void sizeChanged(FilePreviewPlayer owner,int width,int height){
@@ -487,7 +492,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(texture==null||player==null||!ready||width<=0||height<=0)return;
         int videoWidth=player.getVideoWidth(),videoHeight=player.getVideoHeight();
         if(videoWidth<=0||videoHeight<=0)return;
-        float scale=Math.min((float)width/videoWidth,(float)height/videoHeight);
+        float scale=filled?Math.max((float)width/videoWidth,(float)height/videoHeight):Math.min((float)width/videoWidth,(float)height/videoHeight);
         android.graphics.Matrix matrix=new android.graphics.Matrix();
         matrix.setScale(videoWidth*scale/width,videoHeight*scale/height,width*.5f,height*.5f);
         texture.setTransform(matrix);
@@ -498,12 +503,21 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         String label=playing?QuickPreviewCard.this.getContext().getString(R.string.quick_preview_card_pause_quick_preview):QuickPreviewCard.this.getContext().getString(R.string.quick_preview_card_play_quick_preview);
         play.setContentDescription(label);play.setTooltipText(label);
         play.setImageResource(playing?R.drawable.ic_pause:R.drawable.ic_play);
-        FrameLayout.LayoutParams place=new FrameLayout.LayoutParams(dp(48),dp(48),
-                texture!=null?Gravity.BOTTOM|Gravity.END:Gravity.CENTER);
-        play.setLayoutParams(place);
-        play.setVisibility(VISIBLE);
+        play.setLayoutParams(new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.CENTER));
+        // The bar has its own key, so nothing stands in front of a playing video.
+        play.setVisibility(playing||controls!=null?GONE:VISIBLE);
+        if(controls!=null)controls.playing(playing);
     }
 
+    private PreviewControls controls;
+    private boolean filled;
+    private void showControls(){
+        if(controls!=null)area.removeView(controls);
+        controls=new PreviewControls(getContext(),theme,player,texture!=null,this::toggle,texture==null?null:()->{
+            filled=!filled;fitVideo(texture.getWidth(),texture.getHeight());return filled;
+        });
+        area.addView(controls,new FrameLayout.LayoutParams(-1,-1));
+    }
     private void mediaError() {
         if(closed)return;
         if(task!=null)task.cancel(true);
@@ -520,6 +534,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         mediaAttempt++;
         main.removeCallbacks(prepareTimeout);
         ready=false;preparing=false;
+        if(controls!=null){controls.close();area.removeView(controls);controls=null;}
         FilePreviewPlayer value=player;player=null;
         if(value!=null){try{value.release();}catch(RuntimeException ignored){}}
         if(texture!=null){texture.setSurfaceTextureListener(null);area.removeView(texture);texture=null;}
@@ -552,12 +567,15 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         if(closed||content.isEmpty())return;
         ClipData clip=ClipData.newPlainText(label,content);
         if(probeClipboard!=null){probeClipboard.accept(clip);return;}
-        ClipboardManager clipboard=app.getSystemService(ClipboardManager.class);
-        if(clipboard!=null){
-            clipboard.setPrimaryClip(clip);
-            if(Build.VERSION.SDK_INT<33)android.widget.Toast.makeText(getContext(),QuickPreviewCard.this.getContext().getString(R.string.quick_preview_card_copied, label),
-                    android.widget.Toast.LENGTH_SHORT).show();
-        }
+        copyText(getContext(),label,content);
+        TouchFeedback.play(this,TouchFeedback.Cue.DONE);
+    }
+    static void copyText(Context context,String label,String content){
+        ClipboardManager clipboard=context.getSystemService(ClipboardManager.class);
+        if(clipboard==null)return;
+        clipboard.setPrimaryClip(ClipData.newPlainText(label,content));
+        if(Build.VERSION.SDK_INT<33)android.widget.Toast.makeText(context,context.getString(R.string.quick_preview_card_copied, label),
+                android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void addTextAction(LinearLayout row,Menu menu,String label,Consumer<String> run) {
@@ -601,16 +619,16 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         button.setContentDescription(label);button.setTooltipText(label);button.setPadding(dp(13),dp(13),dp(13),dp(13));
         button.setLayoutParams(new LayoutParams(dp(48),dp(48)));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,
-                AppSheet.shape(Color.WHITE,dp(12))));
+                AppSheet.shape(Color.WHITE,dp(20))));
         button.setOnClickListener(v->{if(!closed)click.run();});return button;
     }
     private Button copyButton(String title,Runnable click) {
-        Button button=new Button(getContext());
+        Button button=new Controls.Key(getContext());
         button.setText(title);button.setAllCaps(false);button.setTextSize(12);button.setTextColor(theme.accent);
         button.setMinHeight(dp(48));button.setMinWidth(dp(48));button.setMinimumWidth(dp(48));
         button.setPadding(dp(12),dp(5),dp(12),dp(5));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,
-                AppSheet.shape(Color.WHITE,dp(10))));
+                AppSheet.shape(Color.WHITE,dp(20))));
         button.setOnClickListener(v->click.run());return button;
     }
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}

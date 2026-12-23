@@ -10,7 +10,7 @@ import java.util.Set;
 
 /** Bounded newest-first bookmarks with no network, automatic history, or persistence side effects. */
 final class BrowserBookmarks {
-    static final int MAX_BOOKMARKS = 64;
+    static final int MAX_BOOKMARKS = 5_000;
     private static final int MAX_URL_LENGTH = 8192;
     private static final int MAX_SAVED_LENGTH = MAX_BOOKMARKS * (MAX_URL_LENGTH + 1);
     private static final int MAX_INPUT_ROWS = MAX_BOOKMARKS * 4;

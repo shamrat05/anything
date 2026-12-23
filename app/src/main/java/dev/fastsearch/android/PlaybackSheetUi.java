@@ -1,18 +1,11 @@
 package dev.fastsearch.android;
 
 import android.content.res.ColorStateList;
-import android.graphics.Bitmap;
-import android.graphics.Color;
-import android.graphics.RenderEffect;
-import android.graphics.Shader;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
-import android.widget.FrameLayout;
+
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -22,47 +15,46 @@ import android.widget.TextView;
 final class PlaybackSheetUi {
     private final AppSheet sheet;
     private final LinearLayout body;
-    private final int ink,muted,accent,outline;
-    private final boolean dark;
+    private final int ink,muted,accent;
     private final MediaStyle style;
 
-    PlaybackSheetUi(AppSheet sheet,boolean video,Bitmap frame){
-        this.sheet=sheet;dark=video||sheet.theme.dark;
-        style=new MediaStyle(sheet.theme,video);ink=style.ink;
+    PlaybackSheetUi(AppSheet sheet){
+        this.sheet=sheet;
+        style=new MediaStyle(sheet.theme,false);ink=style.ink;
         muted=style.muted;
         accent=style.accent;
-        outline=style.edge;
-        ImageView backdrop=new ImageView(sheet.getContext());
-        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        if(frame!=null&&!frame.isRecycled()){
-            BitmapDrawable tint=new BitmapDrawable(sheet.getContext().getResources(),frame);
-            tint.setFilterBitmap(true);backdrop.setImageDrawable(tint);
-        }else backdrop.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{
-                androidx.core.graphics.ColorUtils.blendARGB(dark?0xff1a1a1d:0xffececf0,accent,.3f),dark?0xff1a1a1d:0xffececf0}));
-        if(Build.VERSION.SDK_INT>=31)backdrop.setRenderEffect(
-                RenderEffect.createBlurEffect(dp(44),dp(44),Shader.TileMode.CLAMP));
-        FrameLayout glass=new FrameLayout(sheet.getContext());
-        glass.setBackground(MediaStyle.shape(Color.TRANSPARENT,dp(26)));
-        glass.setClipToOutline(true);
-        glass.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-        GradientDrawable glaze=new GradientDrawable();glaze.setColor(style.panel);
-        glaze.setCornerRadius(dp(26));glaze.setStroke(dp(1),outline);
         body=new LinearLayout(sheet.getContext());body.setOrientation(LinearLayout.VERTICAL);
-        body.setPaddingRelative(dp(7),dp(7),dp(7),dp(7));body.setBackground(glaze);
-        glass.addView(body,new FrameLayout.LayoutParams(-1,-2));
-        sheet.content.addView(glass,new LinearLayout.LayoutParams(-1,-2));
+        sheet.content.addView(body,new LinearLayout.LayoutParams(-1,-2));
     }
+
+    /** One choice as its shape with a short name below, four beside each other. */
+    void tile(String label,int icon,int id,boolean on,Runnable action){
+        if(tiles==null||tiles.getChildCount()==4){
+            tiles=new LinearLayout(sheet.getContext());tiles.setWeightSum(4);
+            body.addView(tiles,new LinearLayout.LayoutParams(-1,-2));
+        }
+        LinearLayout tile=new LinearLayout(sheet.getContext());tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);tile.setId(id);tile.setPadding(dp(4),dp(10),dp(4),dp(8));
+        ImageView shape=new ImageView(sheet.getContext());shape.setImageDrawable(IconShape.of(sheet.getContext(),sheet.theme,icon,48));
+        shape.setDuplicateParentStateEnabled(true);shape.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tile.addView(shape,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView name=sheet.text(label,12,on?accent:ink);name.setGravity(Gravity.CENTER);name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(0,dp(6),0,0);
+        tile.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        tile.setActivated(on);tile.setFocusable(true);tile.setContentDescription(label);
+        tile.setOnClickListener(view->{TouchFeedback.play(view,TouchFeedback.Cue.TAP);action.run();});
+        IconShape.springy(tile);
+        tiles.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
+    }
+    private LinearLayout tiles;
 
     TextView readout(int icon,String caption){
         LinearLayout sample=new LinearLayout(sheet.getContext());
         sample.setGravity(Gravity.CENTER_VERTICAL);
         sample.setPaddingRelative(dp(8),dp(6),dp(8),dp(3));
-        ImageView glyph=new ImageView(sheet.getContext());glyph.setImageDrawable(icon(icon,accent,19));
+        ImageView glyph=new ImageView(sheet.getContext());glyph.setImageDrawable(IconShape.of(sheet.getContext(),sheet.theme,icon,44));
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        glyph.setPadding(dp(8),dp(8),dp(8),dp(8));
-        glyph.setBackground(MediaStyle.shape(style.tonal,dp(18)));
-        sample.addView(glyph,new LinearLayout.LayoutParams(dp(36),dp(36)));
+        sample.addView(glyph,new LinearLayout.LayoutParams(dp(44),dp(44)));
         TextView label=sheet.text(caption,13,muted);
         LinearLayout.LayoutParams labelSize=new LinearLayout.LayoutParams(0,-2,1);
         labelSize.setMarginStart(dp(9));labelSize.setMarginEnd(dp(6));sample.addView(label,labelSize);
@@ -101,7 +93,7 @@ final class PlaybackSheetUi {
     }
 
     void option(String label,int icon,int id,boolean subpage,boolean selected,Runnable action){
-        Button option=new Button(sheet.getContext());option.setId(id);
+        Button option=new Controls.Key(sheet.getContext());option.setId(id);
         format(option,false,selected);
         option.setText(label);
         option.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);

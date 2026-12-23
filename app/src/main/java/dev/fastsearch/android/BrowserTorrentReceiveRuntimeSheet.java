@@ -607,7 +607,7 @@ final class BrowserTorrentReceiveRuntimeSheet {
         private String size(long count) { return Formatter.formatFileSize(activity, count); }
 
         private Button button(String label, Runnable action) {
-            Button result = new Button(activity);
+            Button result = new Controls.Key(activity);
             result.setAllCaps(false);
             result.setMinHeight(sheet.dp(48));
             result.setText(label);
@@ -620,7 +620,7 @@ final class BrowserTorrentReceiveRuntimeSheet {
         }
 
         private CheckBox confirm(String label) {
-            CheckBox row = new CheckBox(activity);
+            CheckBox row = new Controls.Tick(activity);
             row.setText(label);
             row.setTextColor(sheet.theme.ink);
             row.setMinHeight(sheet.dp(48));
@@ -629,7 +629,7 @@ final class BrowserTorrentReceiveRuntimeSheet {
         }
 
         private EditText input(String hint, int type, int maximum) {
-            EditText field = new EditText(activity);
+            EditText field = new Controls.Field(activity);
             field.setInputType(type);
             field.setSingleLine(true);
             field.setTextColor(sheet.theme.ink);

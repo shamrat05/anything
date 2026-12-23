@@ -18,7 +18,7 @@ import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
+
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -420,7 +420,7 @@ final class CleanerSheet {
         resultControls=new LinearLayout(activity);
         resultControls.setGravity(Gravity.CENTER_VERTICAL);
         resultControls.setVisibility(View.GONE);
-        resultSearch=new EditText(activity);
+        resultSearch=new Controls.Field(activity);
         resultSearch.setSingleLine();resultSearch.setTextSize(14);
         resultSearch.setHint(R.string.cleaner_search_results);
         resultSearch.setContentDescription(activity.getString(R.string.cleaner_search_results));
@@ -455,7 +455,7 @@ final class CleanerSheet {
         selectionStatus.setPaddingRelative(dp(8),dp(2),dp(8),dp(6));
         selectionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         foot.addView(selectionStatus,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout buttons=new LinearLayout(activity);buttons.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout buttons=new LinearLayout(activity);buttons.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
         clearExtras=toolIcon(R.drawable.ic_close,activity.getString(R.string.cleaner_sheet_clear_selection),()->{
             duplicateReview.clear();selectedFiles.clear();duplicateChoicesChanged();
         });
@@ -465,14 +465,15 @@ final class CleanerSheet {
         selectExtras=DesignSystem.action(activity,sheet.theme,false);
         selectExtras.setText(R.string.cleaner_smart_select);selectExtras.setSingleLine();
         selectExtras.setOnClickListener(v->showSmartSelect());
-        buttons.addView(selectExtras,new LinearLayout.LayoutParams(0,dp(50),1));
+        buttons.addView(selectExtras,new LinearLayout.LayoutParams(-2,dp(52)));
         removeSelected=DesignSystem.action(activity,sheet.theme,true);
         removeSelected.setSingleLine();
         removeSelected.setOnClickListener(v->{
             if(mode==Mode.DUPLICATES)reviewDuplicateSelection();
             else reviewOrdinarySelection(selectedOrdinary());
         });
-        LinearLayout.LayoutParams removing=new LinearLayout.LayoutParams(0,dp(50),1);removing.setMarginStart(dp(8));
+        ((Controls.Key)removeSelected).worded();
+        LinearLayout.LayoutParams removing=new LinearLayout.LayoutParams(-2,dp(50));removing.setMarginStart(dp(8));
         buttons.addView(removeSelected,removing);
         foot.addView(buttons,new LinearLayout.LayoutParams(-1,-2));
         foot.setVisibility(View.GONE);
@@ -2131,7 +2132,7 @@ final class CleanerSheet {
             else {
                 row=new LinearLayout(activity);row.setGravity(Gravity.CENTER_VERTICAL);
                 ImageView icon=new ImageView(activity);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                icon.setBackground(AppSheet.shape(sheet.theme.card,dp(8)));
+                icon.setBackground(AppSheet.shape(sheet.theme.card,dp(14)));
                 icon.setClipToOutline(true);
                 row.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));
                 LinearLayout labels=new LinearLayout(activity);labels.setOrientation(LinearLayout.VERTICAL);
@@ -2148,7 +2149,7 @@ final class CleanerSheet {
                 size.setTag("cleanerFileSize");size.setSingleLine();
                 size.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
                 row.addView(size,new LinearLayout.LayoutParams(-2,-2));
-                CheckBox check=new CheckBox(activity);check.setFocusable(false);check.setFocusableInTouchMode(false);
+                CheckBox check=new Controls.Tick(activity);check.setFocusable(false);check.setFocusableInTouchMode(false);
                 check.setButtonTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
                         new int[]{sheet.theme.accent,sheet.theme.muted}));
                 row.addView(check,new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -2246,7 +2247,7 @@ final class CleanerSheet {
                 keep.setPadding(dp(6),dp(2),dp(6),dp(2));keep.setBackground(AppSheet.shape(sheet.theme.keyActionFill(),dp(6)));
                 FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);
                 badge.setMargins(dp(6),dp(6),dp(6),0);addView(keep,badge);
-                select=new CheckBox(activity);
+                select=new Controls.Tick(activity);
                 select.setShadowLayer(0,0,0,0);
                 addView(select,new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP|Gravity.END));
                 setFocusable(true);
@@ -2305,7 +2306,7 @@ final class CleanerSheet {
 
     private EditText field(AppSheet panel,String title,String hint,String value,int cap,boolean multiline) {
         panel.content.addView(panel.text(title,13,panel.theme.muted));
-        EditText input=new EditText(activity);input.setText(value);input.setTextSize(14);input.setHint(hint);
+        EditText input=new Controls.Field(activity);input.setText(value);input.setTextSize(14);input.setHint(hint);
         input.setContentDescription(title);input.setSingleLine(!multiline);
         if(multiline){input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);input.setMaxLines(4);}
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(cap)});
@@ -2314,9 +2315,8 @@ final class CleanerSheet {
     }
     private Spinner choice(AppSheet panel,String title,String[] values,int value) {
         panel.content.addView(panel.text(title,13,panel.theme.muted));
-        Spinner control=new Spinner(activity);
-        ArrayAdapter<String> adapter=new ArrayAdapter<>(activity,android.R.layout.simple_spinner_dropdown_item,values);
-        control.setAdapter(adapter);control.setSelection(value);
+        Spinner control=new Controls.Picker(activity);
+        control.setAdapter(Controls.options(activity,values));control.setSelection(value);
         control.setContentDescription(title);
         panel.content.addView(control,new LinearLayout.LayoutParams(-1,dp(48)));return control;
     }
@@ -2334,7 +2334,7 @@ final class CleanerSheet {
     }
 
     private Button button(String title,int icon,Runnable action) {
-        Button button=new Button(activity);
+        Button button=new Controls.Key(activity);
         button.setAllCaps(false);button.setText(title);button.setTextColor(sheet.theme.ink);button.setTextSize(13);
         button.setTypeface(activity.getResources().getFont(R.font.inter_medium));
         button.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
@@ -2347,7 +2347,7 @@ final class CleanerSheet {
         button.setBackground(background(Color.TRANSPARENT));button.setOnClickListener(v->action.run());return button;
     }
     private RippleDrawable background(int fill) {
-        return new RippleDrawable(ColorStateList.valueOf(sheet.theme.line),AppSheet.shape(fill,dp(10)),null);
+        return new RippleDrawable(ColorStateList.valueOf(sheet.theme.line),AppSheet.shape(fill,dp(24)),null);
     }
     private int dp(int value){return sheet.dp(value);}
     private String fileSize(FileEntry entry){return entry.size<0?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_size_unknown):MainActivity.size(entry.size);}

@@ -133,12 +133,12 @@ final class FolderPathDialog {
         this(context,index,title,initial,normalize,opened,dismissed,locations,allowed,showHidden,allowTyped,allowRootListing,null);
     }
 
-    // Non-null capacity paths opt only the File Manager's Go to folder into the compact layout.
+    // Every caller gets the same chooser; capacity paths add the space of each volume.
     FolderPathDialog(Context context, FileIndex index, String title, String initial, UnaryOperator<String> normalize,
                      Consumer<String> opened, Runnable dismissed, Map<String, String> locations,
                      Predicate<String> allowed, boolean showHidden, boolean allowTyped, boolean allowRootListing,
                      Map<String,String> capacityPaths) {
-        compact = capacityPaths != null;
+        compact = true;
         this.allowRootListing=allowRootListing;
         this.context = context;
         this.index = index;
@@ -188,7 +188,7 @@ final class FolderPathDialog {
         location.setContentDescription(context.getString(R.string.folder_path_dialog_current_folder, (current == null ? "unset" : current)));
         if (!compact) toolbar.addView(location, new LinearLayout.LayoutParams(0, dp(48), 1));
         if (allowTyped) {
-            mode = compact ? compactButton(context.getString(R.string.folder_path_dialog_detail_enter_path), false) : new Button(context);
+            mode = compact ? compactButton(context.getString(R.string.folder_path_dialog_detail_enter_path), false) : new Controls.Key(context);
             if (!compact) { mode.setText(R.string.ui_type_path); mode.setAllCaps(false); }
             mode.setOnClickListener(v -> displayMode(!typed));
         } else mode = null;
@@ -208,7 +208,7 @@ final class FolderPathDialog {
         }
         content.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
 
-        path = new EditText(context);
+        path = new Controls.Field(context);
         path.setHint(context.getString(R.string.folder_path_dialog_absolute_directory_path));
         path.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         path.setSingleLine(true);
@@ -219,7 +219,7 @@ final class FolderPathDialog {
             parentButton.setRotation(-90f);
             up = parentButton;
         } else {
-            Button parentButton = new Button(context);
+            Button parentButton = new Controls.Key(context);
             parentButton.setText(R.string.browser_torrent_review_parent);
             parentButton.setAllCaps(false);
             parentButton.setOnClickListener(v -> browseParent.run());
@@ -267,8 +267,10 @@ final class FolderPathDialog {
 
         if (compact) {
             addLocationRows(roots, capacityPaths);
-            openFolder = compactButton(context.getString(R.string.folder_path_dialog_detail_open_folder), true);
-            LinearLayout.LayoutParams lower = new LinearLayout.LayoutParams(-1, dp(48));
+            openFolder = compactButton(context.getString(capacityPaths == null ? R.string.folder_path_dialog_use_current_folder : R.string.folder_path_dialog_detail_open_folder), true);
+            openFolder.setPadding(dp(22), 0, dp(22), 0);
+            LinearLayout.LayoutParams lower = new LinearLayout.LayoutParams(-2, dp(48));
+            lower.gravity = Gravity.END;
             lower.topMargin = dp(8);
             content.addView(openFolder, lower);
             dialog = new Dialog(context);
@@ -292,6 +294,7 @@ final class FolderPathDialog {
             dialog = new AnythingDialog(context).setTitle(title).setView(content)
                     .setPositiveButton(context.getString(R.string.folder_path_dialog_use_current_folder), null).setNegativeButton(context.getString(R.string.folder_path_dialog_cancel), null).create();
         }
+        FocusRing.install(dialog.getWindow(), theme);
         dialog.setOnDismissListener(ignored -> {
             clearCompactBack();
             closed = true;
@@ -341,18 +344,19 @@ final class FolderPathDialog {
     }
 
     void offerStorageOverview(Runnable action) {
-        overview = new Button(context);
+        overview = new Controls.Key(context).worded();
         overview.setText(R.string.ui_storage_overview);
         overview.setAllCaps(false);
         overview.setOnClickListener(view -> { dismiss();action.run(); });
-        content.addView(overview,1,new LinearLayout.LayoutParams(-1,dp(48)));
+        LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-2,dp(48));place.gravity=Gravity.END;
+        content.addView(overview,1,place);
     }
 
     /** Opt-in for Cleaner and Duplicate Finder only. This reads the filename index, not the disk. */
     FolderPathDialog withIndexedSizes() {
         if(sizeSort!=null)return this;
         sortLabels=context.getResources().getStringArray(R.array.folder_scope_sort_options);
-        sizeSort=new Button(context);
+        sizeSort=new Controls.Key(context).worded();
         sizeSort.setText(R.string.folder_scope_sort);
         sizeSort.setAllCaps(false);
         sizeSort.setMinWidth(dp(48));sizeSort.setMinimumWidth(dp(48));
@@ -453,7 +457,7 @@ final class FolderPathDialog {
 
     private RippleDrawable ripple(int fill) {
         return new RippleDrawable(ColorStateList.valueOf(theme.line),
-                AppSheet.shape(fill, dp(7)), AppSheet.shape(Color.WHITE, dp(7)));
+                AppSheet.shape(fill, dp(18)), AppSheet.shape(Color.WHITE, dp(18)));
     }
 
     private String normalize(String input) {
@@ -562,7 +566,8 @@ final class FolderPathDialog {
     }
 
     private Button compactButton(String label, boolean primary) {
-        Button button = new Button(context);
+        Controls.Key button = new Controls.Key(context);
+        if (primary) button.strong();
         button.setText(label);
         button.setAllCaps(false);
         button.setTextSize(14);
@@ -572,13 +577,13 @@ final class FolderPathDialog {
                 new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
                 new int[]{theme.muted, primary ? theme.primaryInk() : theme.ink}));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
-                primary ? theme.primaryAction(dp(10)) : outline(theme.surface, theme.line), null));
+                primary ? theme.primaryAction(dp(24)) : AppSheet.shape(theme.expressive ? theme.container : theme.skeleton, dp(24)), null));
         return button;
     }
 
     private GradientDrawable outline(int fill, int stroke) {
-        GradientDrawable drawable = AppSheet.shape(fill, dp(10));
-        drawable.setStroke(dp(1), stroke);
+        GradientDrawable drawable = AppSheet.shape(theme.expressive ? theme.container : fill, dp(24));
+        if (stroke != theme.line) drawable.setStroke(dp(2), stroke);
         return drawable;
     }
 
@@ -591,7 +596,7 @@ final class FolderPathDialog {
         content.addView(locationScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         for (Map.Entry<String,String> root : roots.entrySet()) {
             String folder = root.getKey();
-            if (!capacityPaths.containsKey(folder) && !"/".equals(folder)) continue;
+            if (capacityPaths != null && !capacityPaths.containsKey(folder) && !"/".equals(folder)) continue;
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -607,7 +612,7 @@ final class FolderPathDialog {
             arrow.setBounds(0, 0, dp(16), dp(16));
             label.setCompoundDrawablesRelative(null, null, arrow, null);
             row.addView(label, new LinearLayout.LayoutParams(-1, -2));
-            String capacity = capacityPaths.get(folder);
+            String capacity = capacityPaths == null ? null : capacityPaths.get(folder);
             if (capacity != null) {
                 TextView details = text(FolderPathDialog.this.context.getString(R.string.folder_path_dialog_checking_space), 12);
                 details.setTextColor(theme.muted);

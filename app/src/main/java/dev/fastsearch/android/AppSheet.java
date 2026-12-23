@@ -56,14 +56,19 @@ final class AppSheet extends Dialog {
         heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         ImageButton close=closeButton=new ImageButton(activity);close.setImageResource(R.drawable.ic_close);close.setContentDescription(activity.getText(R.string.app_sheet_close));
         close.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));close.setBackground(DesignSystem.iconSurface(activity,theme,false));close.setPadding(dp(14),dp(14),dp(14),dp(14));close.setOnClickListener(v->{if(userClose==null)dismiss();else userClose.run();});
-        heading.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));panel.addView(heading);
+        // A whole page is left by the arrow at its start, a panel by the cross at its end.
+        if(reader){close.setImageResource(R.drawable.ic_back);heading.addView(close,0,new LinearLayout.LayoutParams(dp(48),dp(48)));label.setPaddingRelative(dp(8),0,0,0);}
+        else heading.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        panel.addView(heading);
         content=new LinearLayout(activity);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(0,dp(4),0,dp(10));
         if(reader){
             panel.setBackgroundColor(theme.surface);
             panel.setPadding(dp(12),dp(4),dp(12),dp(8));
             panel.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         }else{
-            ScrollView scroll=new EdgeFastScroll.Document(activity){@Override protected void onMeasure(int width,int height){int maximum=(int)(getResources().getDisplayMetrics().heightPixels*.55f);if(View.MeasureSpec.getMode(height)!=View.MeasureSpec.UNSPECIFIED)maximum=Math.min(maximum,View.MeasureSpec.getSize(height));super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(maximum,View.MeasureSpec.AT_MOST));}};
+            ScrollView scroll=new EdgeFastScroll.Document(activity){@Override protected void onMeasure(int width,int height){int maximum=(int)(getResources().getDisplayMetrics().heightPixels*.66f);if(View.MeasureSpec.getMode(height)!=View.MeasureSpec.UNSPECIFIED)maximum=Math.min(maximum,View.MeasureSpec.getSize(height));super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(maximum,View.MeasureSpec.AT_MOST));}};
+            // The last row fades while there is more below it.
+            scroll.setVerticalFadingEdgeEnabled(true);scroll.setFadingEdgeLength(dp(28));scroll.setVerticalScrollBarEnabled(false);
             scroll.setFillViewport(false);scroll.addView(content);scrollBody=scroll;panel.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
         }
         actions=new LinearLayout(activity);actions.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);panel.addView(actions);
@@ -132,7 +137,7 @@ final class AppSheet extends Dialog {
     void allowWrappingTitle(int closeDescription){
         titleLabel.setMaxLines(Integer.MAX_VALUE);
         titleLabel.setEllipsize(null);
-        titleLabel.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+        titleLabel.setTypeface(getContext().getResources().getFont(R.font.inter_medium));
         titleLabel.setMinimumHeight(dp(DesignSystem.TOUCH_MIN_DP));
         titleLabel.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         closeButton.setContentDescription(getContext().getText(closeDescription));
@@ -163,39 +168,99 @@ final class AppSheet extends Dialog {
         // Moving between tabs must not slide or dim whole windows.
         if(window!=null){window.setWindowAnimations(0);window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);}
     }
-    void headerLead(View action){heading.addView(action,0,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+    void headerLead(View action){heading.addView(action,0,new LinearLayout.LayoutParams(dp(48),dp(48)));leadShown(action,action.getVisibility()==View.VISIBLE);}
+    /** A page inside a page has one arrow: the one that goes back a step takes the place of the one that leaves. */
+    void leadShown(View action,boolean show){action.setVisibility(show?View.VISIBLE:View.GONE);if(reader)closeButton.setVisibility(show?View.GONE:View.VISIBLE);}
     void retitle(String title){titleLabel.setText(title);}
-    void headerAction(View action){heading.addView(action,heading.getChildCount()-1);}
+    void headerAction(View action){heading.addView(action,heading.getChildCount()-(reader?0:1));}
     TextView text(String value,int size,int color){TextView text=new TextView(getContext());text.setText(value);text.setTextSize(size);text.setTextColor(color);text.setGravity(Gravity.CENTER_VERTICAL);text.setTypeface(getContext().getResources().getFont(R.font.inter));return text;}
     Button action(String label,boolean primary,boolean destructive,Runnable action){
-        Button button=new Button(getContext());
+        // A caller may give the button its own work later, so any listener makes it worth showing.
+        boolean[] built={false};
+        Controls.Key button=new Controls.Key(getContext()){
+            @Override public void setOnClickListener(View.OnClickListener work){super.setOnClickListener(work);if(action==null&&built!=null&&built[0]){built[0]=false;spare.remove(this);setVisibility(View.VISIBLE);actions.setVisibility(View.VISIBLE);}}
+        };
+        if(action==null)spare.add(button);
+        // What cannot be taken back is said in words.
+        if(destructive)button.worded();
+        if(primary)button.strong();
         button.setText(label);button.setAllCaps(false);button.setTextSize(14);
-        button.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+        button.setTypeface(getContext().getResources().getFont(R.font.inter_medium));
         button.setMinHeight(dp(DesignSystem.TOUCH_MIN_DP));button.setMinimumHeight(dp(DesignSystem.TOUCH_MIN_DP));
-        button.setPaddingRelative(dp(10),dp(7),dp(10),dp(7));button.setGravity(Gravity.CENTER);
+        button.setPaddingRelative(dp(20),dp(7),dp(20),dp(7));button.setMinWidth(dp(96));button.setGravity(Gravity.CENTER);
         button.setStateListAnimator(null);
         int fill=primary?(destructive?0xFFBD3046:theme.keyActionFill()):theme.expressive?theme.container:Color.TRANSPARENT;
         int ink=primary?(destructive?Color.WHITE:theme.keyActionInk()):theme.ink;
         int[] disabled={-android.R.attr.state_enabled};
-        int radius=dp(DesignSystem.ACTION_RADIUS_DP);
+        int radius=dp(24);
         button.setTextColor(new ColorStateList(new int[][]{disabled,new int[0]},new int[]{theme.muted,ink}));
         android.graphics.drawable.StateListDrawable backgrounds=new android.graphics.drawable.StateListDrawable();
         backgrounds.addState(disabled,shape(theme.skeleton,radius));
         backgrounds.addState(new int[0],shape(fill,radius));
         button.setBackground(new RippleDrawable(pressTint(ink),backgrounds,shape(Color.WHITE,radius)));
-        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,-2,1);
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-2,-2);
         if(actions.getChildCount()>0)layout.setMarginStart(dp(8));
         actions.addView(button,layout);
         button.setOnClickListener(v->{dismiss();if(action!=null)action.run();});
+        built[0]=true;
+        if(isShowing())actions.post(this::hideSpare);
         return button;
     }
 
+    /** "Done" and "Cancel" only repeat the close button at the top, so they are left out while it is there. */
+    private final java.util.ArrayList<View> spare=new java.util.ArrayList<>();
+    private void hideSpare(){
+        if(userClose!=null||closeButton.getVisibility()!=View.VISIBLE)return;
+        for(View one:spare)one.setVisibility(View.GONE);
+        boolean any=false;
+        for(int i=0;i<actions.getChildCount();i++)any|=actions.getChildAt(i).getVisibility()==View.VISIBLE;
+        if(!any)actions.setVisibility(View.GONE);
+    }
+    /** Buttons are as wide as their words; when a language needs more than one line they share it equally. */
+    private void fitActions(){
+        int room=Math.min(getContext().getResources().getDisplayMetrics().widthPixels-dp(24),reader?Integer.MAX_VALUE:dp(560))-dp(32),wanted=0,count=actions.getChildCount();
+        for(int i=0;i<count;i++){
+            View child=actions.getChildAt(i);
+            if(!(child instanceof Button)||!(child.getLayoutParams() instanceof LinearLayout.LayoutParams)||child.getLayoutParams().width!=-2)return;
+            if(child.getVisibility()!=View.GONE&&ActionIcon.of(((Button)child).getText())==0)
+                wanted+=Math.max(dp(96),Math.round(((Button)child).getPaint().measureText(((Button)child).getText().toString()))+dp(40))+dp(8);
+            else wanted+=dp(72);
+        }
+        if(count==0||wanted<=room)return;
+        for(int i=0;i<count;i++){
+            Button button=(Button)actions.getChildAt(i);LinearLayout.LayoutParams place=(LinearLayout.LayoutParams)button.getLayoutParams();
+            place.width=0;place.weight=1;button.setMinWidth(0);button.setMinimumWidth(0);button.setPaddingRelative(dp(10),dp(7),dp(10),dp(7));button.setLayoutParams(place);
+        }
+    }
     private static ColorStateList pressTint(int ink){
         return ColorStateList.valueOf((ink&0x00FFFFFF)|0x2E000000);
     }
-    @Override public void show(){super.show();Window window=getWindow();if(window!=null){
+    @Override public void show(){
+        hideSpare();
+        if(actions.getOrientation()==LinearLayout.HORIZONTAL){actions.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);fitActions();}
+        super.show();Window window=getWindow();FocusRing.install(window,theme);content.post(()->Controls.join(content));if(window!=null){
         if(reader){window.setLayout(-1,-1);return;}
-        PanelPlace.apply(window,dp(560));}}
+        PanelPlace.apply(window,dp(560));}
+        content.post(this::startInside);}
+    /** With a remote or a keyboard the first useful thing is selected, not the close button. A sheet that begins with a field is ready to type in. */
+    private void startInside(){
+        if(!isShowing())return;
+        View now=getCurrentFocus();
+        for(View at=now;at!=null;at=at.getParent() instanceof View?(View)at.getParent():null)if(at==content||at==actions)return;
+        View first=first(content);
+        if(first instanceof android.widget.EditText){
+            first.requestFocus();
+            int typing=getWindow()==null?0:getWindow().getAttributes().softInputMode&android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE;
+            if(typing!=android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN&&typing!=android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN&&(getContext().getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_TYPE_MASK)!=android.content.res.Configuration.UI_MODE_TYPE_TELEVISION)
+                getContext().getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(first,0);
+        }else if(!content.isInTouchMode()&&!content.requestFocus(View.FOCUS_DOWN))actions.requestFocus(View.FOCUS_DOWN);
+    }
+    private static View first(View view){
+        if(view.getVisibility()!=View.VISIBLE)return null;
+        if(view instanceof android.widget.EditText||view.isClickable()&&!(view instanceof android.view.ViewGroup&&((android.view.ViewGroup)view).getChildCount()>20))return view;
+        if(view instanceof android.view.ViewGroup)for(int i=0;i<((android.view.ViewGroup)view).getChildCount();i++){View found=first(((android.view.ViewGroup)view).getChildAt(i));if(found!=null)return found;}
+        return null;
+    }
     int dp(float value){return Math.round(value*getContext().getResources().getDisplayMetrics().density);}
     static GradientDrawable shape(int color,float radius){GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(ExpressivePalette.corner(radius));return shape;}
 }

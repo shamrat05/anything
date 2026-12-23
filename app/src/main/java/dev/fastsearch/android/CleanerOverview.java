@@ -114,7 +114,7 @@ final class CleanerOverview extends ScrollView {
         share.topMargin = dp(8);
         words.addView(line.share, share);
         view.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-        line.busy = new ProgressBar(activity, null, android.R.attr.progressBarStyleSmall);
+        line.busy = new Controls.Busy(activity, null, android.R.attr.progressBarStyleSmall);
         line.busy.setIndeterminateTintList(ColorStateList.valueOf(theme.accent));
         line.busy.setVisibility(GONE);
         view.addView(line.busy, new LinearLayout.LayoutParams(dp(18), dp(18)));

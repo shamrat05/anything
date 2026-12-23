@@ -37,7 +37,7 @@ public final class WidgetToolsConfigureActivity extends Activity {
         panel.content.addView(panel.text(getString(R.string.widget_tools_config_intro),14,panel.theme.ink));
         TextView selected=panel.text(getString(R.string.widget_tools_config_shortcut,label),13,panel.theme.muted);
         selected.setPadding(0,panel.dp(10),0,panel.dp(4));panel.content.addView(selected);
-        capacity=new CheckBox(this);
+        capacity=new Controls.Tick(this);
         capacity.setMinHeight(panel.dp(48));
         capacity.setText(R.string.widget_tools_config_show_storage);capacity.setTextColor(panel.theme.ink);
         capacity.setButtonTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
@@ -45,7 +45,7 @@ public final class WidgetToolsConfigureActivity extends Activity {
         capacity.setChecked(saved==null?WidgetToolsProvider.showStorage(this,id):saved.getBoolean("showStorage"));
         panel.content.addView(capacity);
         panel.content.addView(panel.text(getString(R.string.widget_tools_config_storage_help),13,panel.theme.muted));
-        studyCount=new CheckBox(this);
+        studyCount=new Controls.Tick(this);
         studyCount.setMinHeight(panel.dp(48));
         studyCount.setText(R.string.widget_tools_config_show_study_count);studyCount.setTextColor(panel.theme.ink);
         studyCount.setButtonTintList(capacity.getButtonTintList());

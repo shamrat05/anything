@@ -47,7 +47,7 @@ final class MediaAppendSheet {
         status=sheet.text(activity.getString(R.string.media_append_sheet_looking_for_video_clips),14,sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
-        progress=new ProgressBar(activity);
+        progress=new Controls.Busy(activity);
         sheet.content.addView(progress,new LinearLayout.LayoutParams(sheet.dp(28),sheet.dp(28)));
         choices=new LinearLayout(activity);choices.setOrientation(LinearLayout.VERTICAL);
         sheet.content.addView(choices);
@@ -74,7 +74,7 @@ final class MediaAppendSheet {
     private void pick(List<String> files){
         status.setText(R.string.ui_both_clips_must_be_matching_h_264_video_without_audio);
         for(String path:files){
-            Button row=new Button(sheet.getContext(),null,android.R.attr.borderlessButtonStyle);
+            Button row=new Controls.Plain(sheet.getContext());
             row.setText(ZipDirectory.safeLabel(new File(path).getName()));row.setTextColor(sheet.theme.ink);
             row.setAllCaps(false);row.setSingleLine();row.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
             row.setMinHeight(sheet.dp(48));row.setGravity(android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.START);
@@ -82,7 +82,7 @@ final class MediaAppendSheet {
                 selected=path;action.setEnabled(true);
                 for(int i=0;i<choices.getChildCount();i++){
                     View item=choices.getChildAt(i);item.setActivated(item==row);
-                    item.setBackground(AppSheet.shape(item==row?sheet.theme.selected:sheet.theme.chrome,sheet.dp(10)));
+                    item.setBackground(AppSheet.shape(item==row?sheet.theme.selected:sheet.theme.card,sheet.dp(20)));
                 }
                 status.setText(sheet.getContext().getString(R.string.polish_append_second,
                        ZipDirectory.safeLabel(new File(path).getName())));

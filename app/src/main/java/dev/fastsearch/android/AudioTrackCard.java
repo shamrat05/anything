@@ -34,8 +34,8 @@ final class AudioTrackCard extends FrameLayout implements AutoCloseable {
         FrameLayout.LayoutParams below=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
         below.leftMargin=below.rightMargin=dp(32);addView(artist,below);
         int tone=theme.keyActionFill();
-        coverPlate=new CookieShape(androidx.core.graphics.ColorUtils.blendARGB(theme.expressive?theme.container:theme.dark?0xFF1D1D20:0xFFE6E6EA,tone,.14f),8);
-        note=context.getDrawable(R.drawable.ic_audio).mutate();note.setTint(theme.glyphInk());
+        coverPlate=new CookieShape(androidx.core.graphics.ColorUtils.blendARGB(theme.expressive?theme.container:theme.dark?0xFF1D1D20:0xFFE6E6EA,tone,theme.dark?.34f:.26f),8);
+        note=context.getDrawable(R.drawable.ic_audio).mutate();note.setTint(androidx.core.graphics.ColorUtils.blendARGB(tone,theme.dark?0xFFFFFFFF:0xFF101418,theme.dark?.35f:.3f));
     }
     private final TextView artist;
     private final CookieShape coverPlate;

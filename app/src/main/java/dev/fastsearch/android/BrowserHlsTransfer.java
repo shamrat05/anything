@@ -50,6 +50,8 @@ final class BrowserHlsTransfer {
             this.observedPlaylist=observedPlaylist;
         }
         Response withBody(InputStream wrapped){return new Response(head,wrapped,this,finalAddress);}
+        /** Every byte of the answer was read, so its connection may be used again. */
+        void finish(){if(owner instanceof StreamLinks.Lent)((StreamLinks.Lent)owner).finished=true;else if(owner instanceof Response)((Response)owner).finish();}
         @Override public void close()throws IOException{owner.close();}
     }
 
@@ -136,8 +138,7 @@ final class BrowserHlsTransfer {
         String vary=head.get("vary");
         if(vary!=null)for(String field:vary.split(",",-1)){
             String name=field.trim().toLowerCase(java.util.Locale.ROOT);
-            if(!"origin".equals(name)&&!"user-agent".equals(name)
-                    &&!"accept".equals(name)&&!"accept-encoding".equals(name))
+            if(!"origin".equals(name)&&!BrowserDownloadProtocol.plainVariation(name))
                 throw BrowserDownloadProtocol.reject("The fragmented HLS response varies by unsupported request state.");
         }
     }

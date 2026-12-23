@@ -38,7 +38,7 @@ final class ToolDock extends LinearLayout {
     ToolDock(Context context, UiTheme theme) {
         super(context);
         this.theme = theme;
-        setGravity(Gravity.CENTER_VERTICAL);
+        setGravity(Gravity.CENTER);
         setPadding(dp(12), dp(6), dp(12), dp(10));
         setClipToPadding(false);
         setClipChildren(false);
@@ -49,7 +49,9 @@ final class ToolDock extends LinearLayout {
         strip.setClipToOutline(true);
         row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(6), 0, dp(6), 0);
+        row.setPadding(dp(10), 0, dp(10), 0);
+        strip.setHorizontalFadingEdgeEnabled(true);
+        strip.setFadingEdgeLength(dp(18));
         strip.addView(row, new FrameLayout.LayoutParams(-2, -1));
         addView(strip, new LayoutParams(0, dp(68), 1));
         end = new FrameLayout(context);
@@ -61,6 +63,10 @@ final class ToolDock extends LinearLayout {
     void show(Item primary, List<Item> next) {
         boolean unchanged = next.size() == items.size() && (primary == null ? main == null : primary.same(main));
         for (int i = 0; unchanged && i < next.size(); i++) unchanged = next.get(i).same(items.get(i));
+        // A few steps stand together in the middle; only a full row needs the whole width.
+        boolean full = next.size() > 3;
+        LayoutParams room = (LayoutParams) strip.getLayoutParams();
+        if (room.weight > 0 != full) { room.width = full ? 0 : -2; room.weight = full ? 1 : 0; strip.setLayoutParams(room); }
         items = new ArrayList<>(next);
         main = primary;
         if (unchanged) return;
@@ -75,7 +81,7 @@ final class ToolDock extends LinearLayout {
             LinearLayout cell = new LinearLayout(getContext());
             cell.setOrientation(VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setMinimumWidth(dp(64));
+            cell.setMinimumWidth(dp(full ? 64 : 82));
             cell.setPadding(dp(5), dp(5), dp(5), dp(4));
             ImageView icon = mark(item.icon, 36);
             cell.addView(icon, new LayoutParams(dp(36), dp(36)));
@@ -93,7 +99,7 @@ final class ToolDock extends LinearLayout {
             row.addView(cell, new LayoutParams(-2, -1, 1));
             if (!before.contains(item.label)) enter(cell, i);
         }
-        strip.setVisibility(items.isEmpty() ? INVISIBLE : VISIBLE);
+        strip.setVisibility(items.isEmpty() ? GONE : VISIBLE);
         end.removeAllViews();
         if (main == null) return;
         ImageView button = new ImageView(getContext());

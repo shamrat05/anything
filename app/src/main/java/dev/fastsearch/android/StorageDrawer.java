@@ -30,7 +30,7 @@ import android.widget.TextView;
 
 /** The navigation panel: free space first, then the three views, cleaning, and places to go. */
 final class StorageDrawer extends Dialog {
-    private static final int TOUCH_DP=48, ICON_DP=32, ICON_GAP_DP=13, ROW_SIDE_DP=12;
+    private static final int TOUCH_DP=48, ICON_DP=30, ICON_GAP_DP=10, ROW_SIDE_DP=8;
     private static final int CONTENT_MAX_DP=336, DISMISS_MIN_DP=56;
     private final Activity owner;
     private final UiTheme theme;
@@ -130,7 +130,7 @@ final class StorageDrawer extends Dialog {
         settingsButton.setVisibility(View.GONE);
         footerRow.addView(settingsButton,new LinearLayout.LayoutParams(dp(TOUCH_DP),dp(TOUCH_DP)));
         surface.addView(footerRow,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.START));
-        setContentView(surface);setCanceledOnTouchOutside(false);
+        setContentView(surface);setCanceledOnTouchOutside(false);FocusRing.install(getWindow(),theme);
 
         Window window=getWindow();
         if(window!=null){
@@ -458,22 +458,22 @@ final class StorageDrawer extends Dialog {
     }
     private int raised(){return theme.expressive?theme.card:theme.dark?0xFF1E1E1E:0xFFF1F1F1;}
     void section(String text){
-        TextView header=label(text,13,theme.muted);
+        TextView header=label(text,12,theme.muted);
         header.setTypeface(owner.getResources().getFont(R.font.inter_medium));
-        header.setPaddingRelative(dp(ROW_SIDE_DP),dp(20),dp(8),dp(6));
+        header.setPaddingRelative(dp(ROW_SIDE_DP),dp(14),dp(8),dp(4));
         if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);
         items.addView(header,new LinearLayout.LayoutParams(-1,-2));grid=null;
     }
     private android.widget.GridLayout grid;
     private TextView row(String text,int icon,boolean selected,Runnable action){
-        TextView row=label(text,15,selected?theme.accent:theme.ink);
+        TextView row=label(text,14,theme.ink);
         row.setTypeface(owner.getResources().getFont(R.font.inter_medium));
         row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        row.setPaddingRelative(dp(ROW_SIDE_DP),dp(4),dp(8),dp(4));
-        row.setSelected(selected);row.setMinHeight(dp(TOUCH_DP));row.setMinWidth(dp(TOUCH_DP));
+        row.setPaddingRelative(dp(ROW_SIDE_DP),dp(4),dp(6),dp(4));
+        row.setSelected(selected);row.setMinHeight(dp(TOUCH_DP));
         row.setMaxLines(2);row.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        withIcon(row,icon,selected?theme.accent:theme.muted);
-        row.setBackground(ripple(selected?raised():Color.TRANSPARENT,theme.ink,14));
+        withIcon(row,icon,theme.muted);IconShape.springy(row);
+        row.setBackground(ripple(selected?IconShape.container(theme,IconShape.tone(owner,icon)):Color.TRANSPARENT,theme.ink,16));
         row.setFocusable(true);row.setOnClickListener(view->closeThen(action));pickable.add(row);
         return row;
     }
@@ -481,49 +481,26 @@ final class StorageDrawer extends Dialog {
     void mode(String text,String key,int icon,boolean selected,Runnable callback){
         if(modes==null){
             modes=new LinearLayout(owner);
-            modes.setPadding(dp(4),dp(4),dp(4),dp(4));
-            modes.setBackground(AppSheet.shape(raised(),dp(26)));
-            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.topMargin=dp(8);
+            modes.setPadding(dp(3),dp(3),dp(3),dp(3));
+            modes.setBackground(AppSheet.shape(raised(),dp(24)));
+            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.setMargins(0,dp(10),0,dp(4));
             items.addView(modes,place);
         }
         int ink=selected?theme.keyActionInk():theme.ink;
-        modes.addView(tile(text,key,icon,selected?theme.keyActionFill():Color.TRANSPARENT,ink,ink,22,true,selected,callback),
-                new LinearLayout.LayoutParams(0,dp(72),1));
+        TextView part=label(text,13,ink);
+        part.setTypeface(owner.getResources().getFont(R.font.inter_medium));part.setSingleLine();part.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        Drawable mark=owner.getDrawable(icon).mutate();mark.setTint(ink);mark.setBounds(0,0,dp(18),dp(18));
+        part.setCompoundDrawablesRelative(mark,null,null,null);part.setCompoundDrawablePadding(dp(6));
+        LinearLayout cell=new LinearLayout(owner);cell.setGravity(Gravity.CENTER);cell.setPadding(dp(8),0,dp(8),0);
+        cell.addView(part,new LinearLayout.LayoutParams(-2,-2));
+        cell.setBackground(ripple(selected?theme.keyActionFill():Color.TRANSPARENT,ink,21));
+        cell.setSelected(selected);cell.setFocusable(true);cell.setContentDescription(key);IconShape.springy(cell);
+        cell.setOnClickListener(view->closeThen(callback));pickable.add(cell);actions.put(key,cell);
+        // A longer word gets more of the width.
+        modes.addView(cell,new LinearLayout.LayoutParams(-2,dp(42),1));
     }
-    /** Cleaning tools share one row of two equal tiles. */
-    void tool(String text,int icon,Runnable callback){
-        if(tools==null){
-            tools=new LinearLayout(owner);
-            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.topMargin=dp(8);
-            items.addView(tools,place);
-        }
-        LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,dp(56),1);
-        if(tools.getChildCount()>0)size.setMarginStart(dp(8));
-        tools.addView(tile(text,text,icon,raised(),theme.ink,theme.accent,24,false,false,callback),size);
-    }
-    private View tile(String text,String key,int icon,int fill,int ink,int glyph,int radius,boolean stacked,boolean selected,Runnable callback){
-        LinearLayout tile=new LinearLayout(owner);
-        tile.setOrientation(stacked?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
-        tile.setGravity(stacked?Gravity.CENTER:Gravity.CENTER_VERTICAL);
-        if(!stacked)tile.setPaddingRelative(dp(9),0,dp(8),0);
-        android.widget.ImageView mark=new android.widget.ImageView(owner);
-        boolean plain=stacked&&glyph!=0;
-        if(plain){mark.setImageResource(icon);mark.setImageTintList(ColorStateList.valueOf(glyph));}
-        else{mark.setImageDrawable(IconShape.of(owner,theme,icon,38));mark.setDuplicateParentStateEnabled(true);if(!stacked)fill=IconShape.card(theme,IconShape.tone(owner,icon));}
-        IconShape.springy(tile);
-        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        tile.addView(mark,new LinearLayout.LayoutParams(dp(plain?24:38),dp(plain?24:38)));
-        TextView name=label(text,stacked?13:14,ink);
-        name.setTypeface(owner.getResources().getFont(R.font.inter_medium));
-        name.setMaxLines(plain?1:2);if(stacked){name.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);name.setGravity(Gravity.CENTER);}name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        if(stacked)name.setPadding(0,dp(6),0,0);else name.setPaddingRelative(dp(10),0,0,0);
-        tile.addView(name,new LinearLayout.LayoutParams(-2,-2));
-        tile.setBackground(ripple(fill,ink,radius));
-        tile.setSelected(selected);tile.setFocusable(true);tile.setContentDescription(key);
-        tile.setOnClickListener(view->closeThen(callback));
-        pickable.add(tile);actions.put(key,tile);
-        return tile;
-    }
+    /** Cleaning sits with the other entries, first in line. */
+    void tool(String text,int icon,Runnable callback){action(text,icon,false,callback);}
     /** The rail beside the menu closes it on a strict tap and never turns a drag into a click. */
     private final class BlankDismissTarget extends View {
         private float downX,downY;
@@ -559,19 +536,18 @@ final class StorageDrawer extends Dialog {
         @Override public boolean performClick(){return super.performClick();}
     }
 
+    /** Two short entries side by side, without a card around each. */
     void action(String text,int icon,boolean selected,Runnable callback){
         if(grid==null){
-            grid=new android.widget.GridLayout(owner);grid.setColumnCount(3);
-            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.setMargins(-dp(3),0,-dp(3),0);
-            items.addView(grid,place);
+            grid=new android.widget.GridLayout(owner);grid.setColumnCount(2);
+            items.addView(grid,new LinearLayout.LayoutParams(-1,-2));
         }
-        int tone=IconShape.tone(owner,icon);
-        View entry=tile(text,text,icon,selected?IconShape.container(theme,tone):IconShape.card(theme,tone),theme.ink,0,22,true,selected,callback);
-        entry.setMinimumHeight(dp(88));entry.setPadding(dp(4),dp(11),dp(4),dp(9));
+        TextView entry=row(text,icon,selected,callback);
+        entry.setContentDescription(text);actions.put(text,entry);
         android.widget.GridLayout.LayoutParams cell=new android.widget.GridLayout.LayoutParams(
                 android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED,android.widget.GridLayout.FILL),
                 android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED,1f));
-        cell.width=0;cell.setMargins(dp(3),dp(3),dp(3),dp(3));grid.addView(entry,cell);
+        cell.width=0;cell.setMargins(dp(1),dp(1),dp(1),dp(1));grid.addView(entry,cell);
     }
     private LinearLayout feed;
     /** Fills in below the places once it has been read, so the panel itself never waits for it. */
@@ -579,13 +555,17 @@ final class StorageDrawer extends Dialog {
         if(feed==null){feed=new LinearLayout(owner);feed.setOrientation(LinearLayout.VERTICAL);items.addView(feed,new LinearLayout.LayoutParams(-1,-2));}
         for(int i=0;i<feed.getChildCount();i++)pickable.remove(feed.getChildAt(i));
         feed.removeAllViews();
-        ToolScreenStyle style=new ToolScreenStyle(owner,theme);
         for(int i=0;i<today.size();i++){
             TodayFeed.Item item=today.get(i);
-            LinearLayout row=style.row(item.icon,item.title,item.detail,()->closeThen(item.open));
-            row.setMinimumHeight(dp(60));row.setPaddingRelative(dp(12),dp(8),dp(12),dp(8));
-            GroupedSurface.bind(row,theme,GroupedSurface.position(i,today.size()),false);
-            style.add(feed,row,3);pickable.add(row);
+            android.text.SpannableStringBuilder words=new android.text.SpannableStringBuilder(item.title);
+            if(item.detail!=null&&!item.detail.isEmpty()){
+                int from=words.length();words.append("  ").append(item.detail);
+                words.setSpan(new android.text.style.ForegroundColorSpan(theme.muted),from,words.length(),0);
+                words.setSpan(new android.text.style.RelativeSizeSpan(.86f),from,words.length(),0);
+            }
+            TextView row=row("",item.icon,false,item.open);
+            row.setText(words);row.setSingleLine();row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            feed.addView(row,new LinearLayout.LayoutParams(-1,-2));
         }
     }
     /** Pinned beside Settings, always within reach. */
@@ -605,31 +585,25 @@ final class StorageDrawer extends Dialog {
     Volume volume(String text,boolean selected,Runnable callback){
         boolean hero=heroPending;heroPending=false;
         LinearLayout volume=new LinearLayout(owner);volume.setOrientation(LinearLayout.VERTICAL);
-        volume.setPaddingRelative(dp(18),dp(hero?16:12),dp(18),dp(16));
-        volume.setBackground(ripple(IconShape.card(theme,hero?IconShape.BLUE:IconShape.TEAL),theme.ink,28));IconShape.springy(volume);
+        volume.setPaddingRelative(dp(ROW_SIDE_DP),dp(hero?6:8),dp(ROW_SIDE_DP),dp(10));
+        volume.setBackground(ripple(Color.TRANSPARENT,theme.ink,16));IconShape.springy(volume);
         volume.setSelected(selected);volume.setFocusable(true);
         volume.setOnClickListener(view->closeThen(callback));pickable.add(volume);actions.put(text,volume);
-        TextView name=label(text,hero?14:15,hero?theme.muted:theme.ink);
-        name.setTypeface(owner.getResources().getFont(R.font.inter_medium));
-        volume.addView(name,new LinearLayout.LayoutParams(-1,-2));
-        TextView free=label("",hero?40:13,hero?theme.ink:theme.muted);
-        free.setSingleLine();
-        if(hero){
-            free.setTypeface(owner.getResources().getFont(R.font.inter_semibold));
-            free.setLetterSpacing(-.035f);free.setPadding(0,dp(6),0,0);
-            // Holds its line from the first frame, so nothing below it jumps.
-            free.setMinHeight(dp(54));
-        }else free.setPadding(0,dp(4),0,0);
-        volume.addView(free,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout line=new LinearLayout(owner);line.setGravity(Gravity.BOTTOM);line.setBaselineAligned(true);
+        TextView free=label(hero?"":text,hero?22:14,theme.ink);
+        free.setTypeface(owner.getResources().getFont(hero?R.font.inter_semibold:R.font.inter_medium));free.setSingleLine();
+        if(hero){free.setLetterSpacing(-.02f);free.setMinHeight(dp(30));}
+        line.addView(free,new LinearLayout.LayoutParams(0,-2,1));
+        TextView detail=label(owner.getString(R.string.storage_drawer_checking_space),12,theme.muted);detail.setSingleLine();
+        detail.setPaddingRelative(dp(8),0,0,0);
+        line.addView(detail,new LinearLayout.LayoutParams(-2,-2));
+        volume.addView(line,new LinearLayout.LayoutParams(-1,-2));
+        volume.setContentDescription(text);
         Gauge gauge=new Gauge(owner,theme);
-        LinearLayout.LayoutParams track=new LinearLayout.LayoutParams(-1,dp(hero?10:5));track.topMargin=dp(10);
+        LinearLayout.LayoutParams track=new LinearLayout.LayoutParams(-1,dp(hero?8:5));track.topMargin=dp(8);
         volume.addView(gauge,track);
-        TextView detail=label(owner.getString(R.string.storage_drawer_checking_space),13,theme.muted);
-        detail.setPadding(0,dp(9),0,0);
-        if(hero)volume.addView(detail,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);if(!hero)place.topMargin=dp(6);
-        items.addView(volume,place);
-        return new Volume(free,hero?detail:null,gauge);
+        items.addView(volume,new LinearLayout.LayoutParams(-1,-2));
+        return new Volume(hero?free:null,detail,gauge);
     }
     private boolean heroPending=true;
 
@@ -661,15 +635,10 @@ final class StorageDrawer extends Dialog {
         private final TextView free,detail;
         private final Gauge gauge;
         Volume(TextView free,TextView detail,Gauge gauge){this.free=free;this.detail=detail;this.gauge=gauge;}
-        void unavailable(String text){(detail==null?free:detail).setText(text);}
+        void unavailable(String text){detail.setText(text);}
         void update(String amount,String used,float fraction){
-            if(detail==null)free.setText(used);
-            else{
-                android.text.SpannableString line=new android.text.SpannableString(amount);
-                int unit=0;while(unit<amount.length()&&(Character.isDigit(amount.charAt(unit))||amount.charAt(unit)=='.'||amount.charAt(unit)==','))unit++;
-                line.setSpan(new android.text.style.RelativeSizeSpan(.46f),unit,amount.length(),0);
-                free.setText(line);detail.setText(used);
-            }
+            if(free!=null)free.setText(amount);
+            detail.setText(used);
             gauge.set(Math.max(0,Math.min(1,fraction)));
         }
     }

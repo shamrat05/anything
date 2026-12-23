@@ -174,10 +174,14 @@ final class LocalVideoSubtitles implements AutoCloseable {
     }
     private void row(AppSheet sheet,String label,boolean dismiss,Runnable run){
         Button button=action(sheet,label,()->{if(dismiss)sheet.dismiss();run.run();});
-        sheet.content.addView(button,new LinearLayout.LayoutParams(-1,dp(48)));
+        button.setGravity(android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.START);
+        button.setPaddingRelative(dp(16),0,dp(16),0);button.setMinHeight(dp(52));
+        GroupedSurface.bind(button,sheet.theme,GroupedSurface.SINGLE,false);
+        LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,dp(52));place.bottomMargin=dp(2);
+        sheet.content.addView(button,place);
     }
     private Button action(AppSheet sheet,String label,Runnable run){
-        Button button=new Button(owner);button.setAllCaps(false);button.setTextColor(sheet.theme.ink);
+        Button button=new Controls.Key(owner);button.setAllCaps(false);button.setTextColor(sheet.theme.ink);
         button.setText(label);button.setTextSize(14);button.setSingleLine(true);
         button.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);button.setOnClickListener(view->run.run());
         return button;

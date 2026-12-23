@@ -223,7 +223,7 @@
     <string name="browser_interface_no_matching_tabs">"Подходящих вкладок нет."</string>
     <string name="browser_interface_bookmarks">"Закладки"</string>
     <string name="browser_interface_saved_pages">"Сохранённые страницы"</string>
-    <string name="browser_interface_video_downloads">"Загрузки видео"</string>
+    <string name="browser_interface_video_downloads">Видео на странице</string>
     <string name="browser_interface_pin_site">"Закрепить сайт"</string>
     <string name="browser_interface_site_pinned">"Сайт закреплён."</string>
     <string name="browser_interface_review_redirect">"Проверить заблокированный редирект"</string>
@@ -300,7 +300,7 @@
     <string name="browser_interface_no_https_app">"Нет приложения для открытия этой HTTPS-ссылки."</string>
     <string name="browser_interface_bookmarks_empty">"Закладок пока нет. Сохраните страницу, чтобы быстро находить её здесь."</string>
     <string name="browser_interface_bookmark_all">"Добавить все вкладки в закладки"</string>
-    <string name="browser_interface_bookmark_save">"Сохранить страницу"</string>
+    <string name="browser_interface_bookmark_save">"Добавить закладку"</string>
     <string name="browser_interface_bookmark_saved">"Закладка сохранена"</string>
     <string name="browser_interface_reopen_tab_review">"Вернуть закрытую вкладку?"</string>
     <string name="browser_interface_reopen_tab_detail">"Адрес откроется как новая страница. История, формы и состояние старой вкладки не восстановятся."</string>
@@ -1028,7 +1028,7 @@
     <string name="ui_include_optional_diagnostics">"Приложить диагностику"</string>
     <string name="ui_inspection_is_busy_reopen_this_panel_to_retry">"Идёт другая проверка. Закройте и снова откройте эту панель."</string>
     <string name="ui_keep_extension">"Сохранять расширение"</string>
-    <string name="ui_live_battery_samples_every_2_s">"Показатели батареи в реальном времени (каждые 2 с)"</string>
+    <string name="ui_live_battery_samples_every_2_s">"Показания вживую"</string>
     <string name="ui_loading_index">"Загрузка индекса"</string>
     <string name="ui_loading_read_only_preview">"Загрузка предпросмотра (только чтение)…"</string>
     <string name="ui_locations">"Расположения"</string>
@@ -3042,7 +3042,7 @@
     <string name="picker_camera">"Камера"</string>
     <string name="picker_documents">"Документы"</string>
     <string name="picker_profile_jpeg_png">"JPEG или PNG"</string>
-    <string name="picker_profile_scan_images">"Фото для сканирования"</string>
+    <string name="picker_profile_scan_images">"фото"</string>
     <string name="picker_profile_audio">"Аудио"</string>
     <string name="picker_profile_video">"Видео"</string>
     <string name="picker_profile_pdf">"PDF"</string>
@@ -4760,7 +4760,7 @@
     <string name="pane_drag_hint">"Удерживайте значок и перетащите его на другую панель. Нажмите на значок, чтобы выбрать."</string>
     <string name="tools_documents">"Документы"</string>
     <string name="tools_files">"Файлы и интернет"</string>
-    <string name="tools_phone">"Этот телефон"</string>
+    <string name="tools_phone">"Это устройство"</string>
     <string name="settings_back">"Назад к настройкам"</string>
     <string name="settings_section_app">"Внешний вид и отклик"</string>
     <string name="settings_colors">"Цвета и значок"</string>
@@ -5169,4 +5169,398 @@
     <string name="tools_browser">"Браузер"</string>
     <string name="search_ignore_case">"Не учитывать регистр"</string>
     <string name="search_clear_rules">"Сбросить правила поиска"</string>
+    <string name="board_list">Список
+</string>
+    <string name="board_compact">Компактный список
+</string>
+    <string name="board_grid">Сетка
+</string>
+    <string name="board_layout">Вид: %1$s
+</string>
+    <string name="board_selected">выбрано
+</string>
+    <string name="access_title">Доступ
+</string>
+    <string name="access_reading">Чтение…
+</string>
+    <string name="access_hidden">Android не показывает доступ к этому объекту. Включите root, чтобы увидеть его.
+</string>
+    <string name="access_app_writes">Anything может читать и изменять
+</string>
+    <string name="access_app_reads">Anything может читать, но не изменять
+</string>
+    <string name="access_app_none">Открыть может только root
+</string>
+    <string name="access_owner">Владелец · %1$s
+</string>
+    <string name="access_group">Группа · %1$s
+</string>
+    <string name="access_others">Все остальные
+</string>
+    <string name="access_read">Чтение
+</string>
+    <string name="access_write">Запись
+</string>
+    <string name="access_run">Запуск
+</string>
+    <string name="access_enter">Открытие
+</string>
+    <string name="access_yes">да
+</string>
+    <string name="access_no">нет
+</string>
+    <string name="preview_seek">Позиция
+</string>
+    <string name="preview_fill">Заполнить
+</string>
+    <string name="preview_fit">Показать целиком
+</string>
+    <string name="preview_back_ten">10 с назад
+</string>
+    <string name="preview_forward_ten">10 с вперёд
+</string>
+    <string name="preview_double_speed">Скорость 2×
+</string>
+    <string name="preview_gestures">Нажмите для паузы. Дважды сбоку — переход на 10 секунд. Удерживайте для двойной скорости.
+</string>
+    <string name="settings_group_look">Вид
+</string>
+    <string name="settings_group_blocking">Блокировка
+</string>
+    <string name="settings_group_pages">Страницы
+</string>
+    <string name="settings_group_data">Данные
+</string>
+    <string name="settings_group_files">Файлы
+</string>
+    <string name="settings_group_speed">Скорость
+</string>
+    <string name="settings_group_when">Когда загружать
+</string>
+    <string name="settings_group_finish">До завершения
+</string>
+    <string name="settings_group_torrents">Торренты
+</string>
+    <string name="player_rotate">Повернуть
+</string>
+    <string name="study_count_new">Новые: %1$d
+</string>
+    <string name="study_count_learning">Изучаются: %1$d
+</string>
+    <string name="study_count_review">К повторению: %1$d
+</string>
+    <string name="study_all_decks">Все колоды
+</string>
+    <string name="study_wake_card">Снова учить эту карточку
+</string>
+    <string name="study_rest_card">Приостановить карточку
+</string>
+    <string name="study_deck_color">Цвет колоды
+</string>
+    <string name="study_new_a_day">Новых карточек в день: %1$d
+</string>
+    <string name="study_goal">Помнить %1$d%%
+</string>
+    <string name="study_save_anki">Сохранить как колоду Anki
+</string>
+    <string name="study_save_anki_detail">Карточки, картинки, звуки и прогресс
+</string>
+    <string name="study_needs_files">Сначала разрешите доступ к файлам
+</string>
+    <string name="study_underline">Подчёркнутый
+</string>
+    <string name="study_text_color">Цвет текста
+</string>
+    <string name="study_no_color">Без цвета
+</string>
+    <string name="study_blank">Скрыть как пропуск
+</string>
+    <string name="study_picture">Картинка
+</string>
+    <string name="study_tags">Метки
+</string>
+    <string name="study_keep_progress">Сохранить прогресс и даты
+</string>
+    <string name="study_anki_found">Карточки: %1$s. Картинки и звуки: %2$s.
+</string>
+    <string name="study_anki_more">И ещё %1$s
+</string>
+    <string name="study_added_skipped">Добавлено карточек: %1$d. Уже есть: %2$d.
+</string>
+    <string name="study_new_deck_named">Новая колода: %1$s
+</string>
+    <string name="study_swap_sides">Поменять стороны местами
+</string>
+    <string name="progress_next_week">Следующие семь дней
+</string>
+    <string name="progress_kept">Вспомнили: %1$d%%
+</string>
+    <string name="progress_kept_detail">Ответы за последние 30 дней
+</string>
+    <string name="stream_quality">Качество
+</string>
+    <string name="stream_language">Звук
+</string>
+    <string name="stream_subtitles">Субтитры
+</string>
+    <string name="stream_auto">Автоматически
+</string>
+    <string name="stream_off">Выключены
+</string>
+    <string name="stream_one_quality">У этого видео одно качество.
+</string>
+    <string name="browser_search_bookmarks">Поиск закладок
+</string>
+    <string name="browser_bookmarks_none">Здесь появятся страницы, добавленные в закладки.
+</string>
+    <string name="browser_history_older">Более ранние страницы
+</string>
+    <string name="browser_open_new_tab">Открыть в новой вкладке
+</string>
+    <string name="browser_bookmark_rename">Переименовать
+</string>
+    <string name="browser_bookmark_remove">Удалить закладку
+</string>
+    <string name="browser_bookmark_removed">Закладка удалена.
+</string>
+    <string name="browser_history_remove">Удалить из истории
+</string>
+    <string name="browser_clear_range">За какое время
+</string>
+    <string name="browser_clear_hour">Последний час
+</string>
+    <string name="browser_clear_day">Последние 24 часа
+</string>
+    <string name="browser_clear_week">Последние 7 дней
+</string>
+    <string name="browser_clear_month">Последние 4 недели
+</string>
+    <string name="browser_clear_all">Всё время
+</string>
+    <string name="browser_clear_history">История
+</string>
+    <string name="browser_clear_places">Места остановки видео
+</string>
+    <string name="browser_clear_cookies">Файлы cookie и входы на сайты
+</string>
+    <string name="browser_clear_cache">Кешированные страницы
+</string>
+    <string name="browser_clear_tabs">Открытые вкладки
+</string>
+    <string name="browser_clear_note">У файлов cookie, кеша и вкладок нет дат, поэтому они всегда очищаются полностью.
+</string>
+    <string name="sync_title">Синхронизация
+</string>
+    <string name="sync_hero">Одинаково на всех устройствах
+</string>
+    <string name="sync_hero_detail">Закладки, история, вкладки, заметки, колоды и настройки. Всё шифруется вашей кодовой фразой до отправки, поэтому сервер ничего не может прочитать.
+</string>
+    <string name="sync_nextcloud">Открытый код, бесплатно у многих провайдеров
+</string>
+    <string name="sync_webdav">ownCloud, NAS или любой другой сервер
+</string>
+    <string name="sync_webdav_title">Сервер WebDAV
+</string>
+    <string name="sync_webdav_address">Адрес ваших файлов
+</string>
+    <string name="sync_webdav_note">Если провайдер предлагает пароль приложения, используйте его.
+</string>
+    <string name="sync_folder">Папка на этом устройстве
+</string>
+    <string name="sync_folder_detail">Для Syncthing и других программ, копирующих папки
+</string>
+    <string name="sync_folder_note">Anything хранит зашифрованные файлы в этой папке. Пусть Syncthing или другая программа копирует её на остальные устройства.
+</string>
+    <string name="sync_folder_wrong">Укажите папку в общем хранилище
+</string>
+    <string name="sync_find">Ещё нет аккаунта?
+</string>
+    <string name="sync_find_detail">Найти бесплатного провайдера Nextcloud
+</string>
+    <string name="sync_server">Ваш Nextcloud
+</string>
+    <string name="sync_server_detail">Адрес, по которому вы открываете его в браузере.
+</string>
+    <string name="sync_server_hint">cloud.example.com
+</string>
+    <string name="sync_server_wrong">Введите адрес, например cloud.example.com
+</string>
+    <string name="sync_next">Далее
+</string>
+    <string name="sync_again">Повторить
+</string>
+    <string name="sync_connecting">Подключение
+</string>
+    <string name="sync_locking">Создание ключа
+</string>
+    <string name="sync_approve">Подтвердите устройство
+</string>
+    <string name="sync_approve_detail">Отсканируйте код телефоном или войдите здесь. Anything не видит ваш пароль.
+</string>
+    <string name="sync_approve_code">Код для входа
+</string>
+    <string name="sync_approve_here">Войти на этом устройстве
+</string>
+    <string name="sync_user">Имя пользователя
+</string>
+    <string name="sync_password">Пароль
+</string>
+    <string name="sync_passphrase">Придумайте кодовую фразу
+</string>
+    <string name="sync_passphrase_detail">Её нужно ввести один раз на каждом устройстве. Восстановить её не может никто, даже провайдер.
+</string>
+    <string name="sync_passphrase_hint">Кодовая фраза
+</string>
+    <string name="sync_passphrase_short">Не менее 10 символов
+</string>
+    <string name="sync_suggest">Предложить надёжную
+</string>
+    <string name="sync_suggest_detail">Случайная, её невозможно угадать
+</string>
+    <string name="sync_kept">Фраза записана
+</string>
+    <string name="sync_start">Начать
+</string>
+    <string name="sync_unlock">Введите кодовую фразу
+</string>
+    <string name="sync_unlock_detail">В этом аккаунте уже есть ваши данные. Их откроет фраза с другого устройства.
+</string>
+    <string name="sync_unlock_action">Открыть
+</string>
+    <string name="sync_now">Синхронизировать
+</string>
+    <string name="sync_running">Синхронизация идёт
+</string>
+    <string name="sync_stopped">Синхронизация ждёт
+</string>
+    <string name="sync_ready">Готово к работе
+</string>
+    <string name="sync_done">Всё синхронизировано
+</string>
+    <string name="sync_locked_note">Шифруется до отправки
+</string>
+    <string name="sync_what">Что синхронизировать
+</string>
+    <string name="sync_pages">Закладки, история и вкладки
+</string>
+    <string name="sync_notes">Заметки
+</string>
+    <string name="sync_study">Колоды и успехи
+</string>
+    <string name="sync_settings">Оформление и настройки браузера
+</string>
+    <string name="sync_devices">Другие устройства
+</string>
+    <string name="sync_first_device">Настройте синхронизацию с той же фразой на других устройствах.
+</string>
+    <string name="sync_no_tabs">Нет открытых страниц.
+</string>
+    <string name="sync_remove_device">Удалить устройство
+</string>
+    <string name="sync_remove_device_detail">Его копия удаляется с сервера
+</string>
+    <string name="sync_off">Отключить на этом устройстве
+</string>
+    <string name="sync_off_detail">Здесь ничего не удаляется
+</string>
+    <string name="sync_off_note">Данные останутся здесь и на других устройствах. Копия этого устройства на сервере удаляется.
+</string>
+    <string name="failure_more_a_card_side_exceeds_4_096_characters">Сторона карточки длиннее 4096 символов.
+</string>
+    <string name="failure_more_another_device_uses_a_newer_version_update_anything_here">На другом устройстве более новая версия. Обновите Anything здесь.
+</string>
+    <string name="failure_more_expected_a_delimiter_or_end_of_record_after_closing_quote">После закрывающих кавычек ожидался разделитель или конец записи.
+</string>
+    <string name="failure_more_import_at_most_50_000_cards_at_once">За один раз можно импортировать не более 50 000 карточек.
+</string>
+    <string name="failure_more_no_nextcloud_was_found_at_this_address">По этому адресу Nextcloud не найден.
+</string>
+    <string name="failure_more_no_webdav_storage_was_found_at_this_address">По этому адресу нет хранилища WebDAV.
+</string>
+    <string name="failure_more_quotes_inside_an_unquoted_field_are_not_supported">Кавычки внутри поля без кавычек не поддерживаются.
+</string>
+    <string name="failure_more_sign_in_to_sync_again_on_this_device">Войдите в синхронизацию на этом устройстве заново.
+</string>
+    <string name="failure_more_study_supports_up_to_1_000_decks">Поддерживается до 1000 колод.
+</string>
+    <string name="failure_more_sync_did_not_finish">Синхронизация не завершилась.
+</string>
+    <string name="failure_more_the_compressed_data_is_damaged">Сжатые данные повреждены.
+</string>
+    <string name="failure_more_the_data_is_larger_than_allowed">Данные больше допустимого размера.
+</string>
+    <string name="failure_more_the_header_must_be_front_and_back">Заголовок должен быть front и back.
+</string>
+    <string name="failure_more_the_passphrase_is_not_right">Неверная кодовая фраза.
+</string>
+    <string name="failure_more_the_second_back_field_is_missing">Нет второго поля с обратной стороной.
+</string>
+    <string name="failure_more_the_server_closed_the_connection">Сервер закрыл соединение.
+</string>
+    <string name="failure_more_the_server_could_not_be_reached">Сервер недоступен.
+</string>
+    <string name="failure_more_the_server_did_not_accept_the_sign_in">Сервер не принял вход.
+</string>
+    <string name="failure_more_the_server_sent_anything_to_another_address">Сервер указал другой адрес, поэтому ничего не отправлено.
+</string>
+    <string name="failure_more_the_server_s_answer_could_not_be_read">Не удалось прочитать ответ сервера.
+</string>
+    <string name="failure_more_the_source_exceeds_16_mib_split_it_into_smaller_files">Файл больше 16 МиБ. Разделите его на части.
+</string>
+    <string name="failure_more_the_sync_folder_is_not_available">Папка синхронизации недоступна.
+</string>
+    <string name="failure_more_the_sync_folder_was_removed_from_the_server_set_up_sync_a">Папка синхронизации удалена с сервера. Настройте синхронизацию заново.
+</string>
+    <string name="failure_more_there_is_no_space_for_the_pictures_and_sounds_of_this_dec">Нет места для картинок и звуков этой колоды.
+</string>
+    <string name="failure_more_there_is_no_space_to_open_this_deck">Нет места, чтобы открыть эту колоду.
+</string>
+    <string name="failure_more_there_is_no_space_to_save_this_deck">Нет места, чтобы сохранить эту колоду.
+</string>
+    <string name="failure_more_this_anki_deck_could_not_be_read">Не удалось прочитать эту колоду Anki.
+</string>
+    <string name="failure_more_this_card_type_could_not_be_read">Не удалось прочитать этот тип карточек.
+</string>
+    <string name="failure_more_this_deck_exceeds_the_16_mib_text_copy_limit">Колода больше 16 МиБ, предела текстовой копии.
+</string>
+    <string name="failure_more_this_deck_exceeds_the_50_000_card_export_limit">В колоде больше 50 000 карточек, предел экспорта.
+</string>
+    <string name="failure_more_this_deck_would_exceed_100_000_cards_no_cards_imported">В колоде стало бы больше 100 000 карточек. Ничего не импортировано.
+</string>
+    <string name="failure_more_this_device_cannot_decrypt_files">Устройство не может расшифровать файлы.
+</string>
+    <string name="failure_more_this_device_cannot_encrypt_files">Устройство не может зашифровать файлы.
+</string>
+    <string name="failure_more_this_device_could_not_keep_the_key_safe">Устройство не смогло надёжно сохранить ключ.
+</string>
+    <string name="failure_more_this_file_already_exists">Такой файл уже есть.
+</string>
+    <string name="failure_more_this_file_could_not_be_encrypted">Не удалось зашифровать файл.
+</string>
+    <string name="failure_more_this_file_is_damaged">Файл повреждён.
+</string>
+    <string name="failure_more_this_file_is_incomplete">Файл неполный.
+</string>
+    <string name="failure_more_this_file_is_too_large">Файл слишком большой.
+</string>
+    <string name="failure_more_this_is_not_an_anki_deck">Это не колода Anki.
+</string>
+    <string name="failure_more_this_sync_folder_was_not_made_by_anything">Эта папка синхронизации создана не в Anything.
+</string>
+    <string name="failure_more_unclosed_quotes">Кавычки не закрыты.
+</string>
+    <string name="failure_more_use_exactly_two_columns_front_and_back">Нужны ровно две колонки: лицевая и обратная сторона.
+</string>
+    <string name="failure_more_your_storage_on_the_server_is_full">На сервере закончилось место.
+</string>
+    <string name="failure_more_certificate">Сертификату сервера нельзя доверять, поэтому ничего не отправлено.
+</string>
+    <string name="failure_more_connection_lost">Соединение прервалось. Синхронизация продолжится с того же места.
+</string>
+    <string name="sync_just_now">Только что
+</string>
+    <string name="sync_erase">Удалить и всё, что есть на сервере
+</string>
+    <string name="sync_erasing">Удаление
+</string>
 </resources>

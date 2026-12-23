@@ -66,14 +66,14 @@ final class SubdlSubtitleLabPanel implements AutoCloseable {
         sheet.action(owner.getString(R.string.subdl_subtitle_lab_panel_close),false,false,null);
     }
     private EditText entry(String hint,int type){
-        EditText value=new EditText(owner);value.setHint(hint);value.setSingleLine();value.setInputType(type);
+        EditText value=new Controls.Field(owner);value.setHint(hint);value.setSingleLine();value.setInputType(type);
         value.setTextColor(sheet.theme.ink);value.setHintTextColor(sheet.theme.muted);value.setSaveEnabled(false);
         value.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         value.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(160)});
         sheet.content.addView(value,new android.widget.LinearLayout.LayoutParams(-1,-2));return value;
     }
     private Button button(String text,Runnable command){
-        Button value=new Button(owner);value.setText(text);value.setAllCaps(false);value.setTextColor(sheet.theme.ink);
+        Button value=new Controls.Key(owner);value.setText(text);value.setAllCaps(false);value.setTextColor(sheet.theme.ink);
         value.setMinHeight(sheet.dp(48));value.setMaxLines(2);
         value.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         value.setOnClickListener(view->command.run());

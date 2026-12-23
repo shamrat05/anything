@@ -235,11 +235,11 @@ final class DualPaneManager {
     }
 
     private Button action(String name, Runnable run) {
-        Button button = new Button(activity);
+        Button button = new Controls.Key(activity);
         button.setText(name); button.setAllCaps(false); button.setTextColor(theme.ink);
         button.setMinimumWidth(0); button.setMinWidth(0);
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),
-                AppSheet.shape(theme.card, dp(12)), AppSheet.shape(Color.WHITE, dp(12))));
+                AppSheet.shape(theme.card, dp(20)), AppSheet.shape(Color.WHITE, dp(20))));
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, dp(48), 1);
         layout.setMargins(dp(3), 0, dp(3), 0);
         transferActions.addView(button, layout);
@@ -251,8 +251,8 @@ final class DualPaneManager {
         ImageButton button = new ImageButton(activity);
         button.setContentDescription(label); button.setTooltipText(label);
         button.setImageResource(image);
-        button.setPadding(dp(13), dp(13), dp(13), dp(13));
-        IconShape.quiet(button, theme, image, theme.glyphInk());
+        button.setPadding(dp(14), dp(14), dp(14), dp(14));
+        IconShape.tonal(button, theme, image);
         button.setOnClickListener(v -> run.run());
         return button;
     }
@@ -352,6 +352,8 @@ final class DualPaneManager {
         model.add("Storage locations").setIcon(R.drawable.ic_locations);
         model.add(mirror).setIcon(R.drawable.ic_two_pane_files).setEnabled(current.ready&&!current.path.equals(other.path));
         model.add(order).setIcon(R.drawable.ic_sort);
+        String look=activity.getString(R.string.board_layout,activity.getString(current.board.mode()==FileBoard.GRID?R.string.board_grid:current.board.mode()==FileBoard.COMPACT?R.string.board_compact:R.string.board_list));
+        model.add(look).setIcon(R.drawable.ic_grid);
         model.add("Refresh").setIcon(R.drawable.ic_refresh);
         String all=current.entries.size()>FileClipboard.MAX_ITEMS
                 ?activity.getString(R.string.dual_limit,FileClipboard.MAX_ITEMS):anchor.getContext().getString(R.string.dual_pane_manager_select_all);
@@ -362,6 +364,7 @@ final class DualPaneManager {
             if(all.equals(choice)){current.selectAll();return;}
             if(folder.equals(choice)){newFolder(current);return;}
             if(mirror.equals(choice)){synchronizeOther();return;}
+            if(look.equals(choice)){current.board.choose(current.board.mode()==FileBoard.LIST?FileBoard.COMPACT:current.board.mode()==FileBoard.COMPACT?FileBoard.GRID:FileBoard.LIST);left.board.sync();right.board.sync();return;}
             if(order.equals(choice)){sort=(sort+1)%SORTS.length;activity.getSharedPreferences("ui",0).edit().putInt("paneSort",sort).apply();left.resort();right.resort();return;}
             switch(choice){
                 case "Storage locations":chooseLocation(current);break;
@@ -396,7 +399,7 @@ final class DualPaneManager {
         layout.setImageResource(stacked ? R.drawable.ic_panes_side : R.drawable.ic_panes_stacked);
         describe(layout, activity.getString(stacked ? R.string.pane_side_by_side : R.string.pane_stacked));
         split.arrange(stacked, share);
-        left.adapter.notifyDataSetChanged(); right.adapter.notifyDataSetChanged();
+        left.fill(); right.fill();
         render();
     }
     private void keepLayout() {
@@ -446,8 +449,8 @@ final class DualPaneManager {
 
     private void clearSelection() {
         if (preparing || FileOperationService.getState().running) return;
-        left.selected.clear(); left.adapter.notifyDataSetChanged();
-        right.selected.clear(); right.adapter.notifyDataSetChanged();
+        left.selected.clear(); left.fill();
+        right.selected.clear(); right.fill();
         notice = ""; render();
     }
 
@@ -742,9 +745,10 @@ final class DualPaneManager {
         final PathTrail trail;
         final ImageButton up;
         final Map<String, int[]> places = new java.util.HashMap<>();
-        final ListView list;
+        final android.widget.GridView list;
+        final FileBoard board;
+        private final View emptyView;
         final Button retry;
-        final BrowserRows adapter = new BrowserRows();
         final Map<String, FileEntry> selected = new LinkedHashMap<>();
         final ArrayList<String> history = new ArrayList<>(), future = new ArrayList<>();
         String path;
@@ -787,19 +791,28 @@ final class DualPaneManager {
             emptyBody.setPadding(dp(12), dp(8), dp(12), dp(8));
             empty = sheet.text("", 14, theme.muted); empty.setGravity(Gravity.CENTER);
             emptyBody.addView(empty, new LinearLayout.LayoutParams(-1, -2));
-            retry = new Button(activity); retry.setText(R.string.ui_retry); retry.setAllCaps(false);
+            retry = new Controls.Key(activity); retry.setText(R.string.ui_retry); retry.setAllCaps(false);
             retry.setMinHeight(dp(48)); retry.setMinWidth(dp(72)); retry.setTextColor(theme.ink); retry.setOnClickListener(v -> refresh());
             emptyBody.addView(retry, new LinearLayout.LayoutParams(-2, -2));
             panel.addView(emptyBody, new LinearLayout.LayoutParams(-1, 0, 1));
-            list = new ListView(activity);
-            list.setAdapter(adapter); list.setItemsCanFocus(true);
-            list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener(){
-                @Override public void onScrollStateChanged(android.widget.AbsListView view,int state){thumbnails.setFlinging(state==SCROLL_STATE_FLING);}
-                @Override public void onScroll(android.widget.AbsListView view,int first,int visible,int total){appOwnerBadges.viewportChanged();thumbnails.viewportChanged();}
+            board = new FileBoard(activity, theme, thumbnails, new FileBoard.Host() {
+                @Override public void open(FileEntry entry) { if (!ready) return; focus(); if (!selected.isEmpty()) toggle(entry); else if (entry.directory) go(entry.path()); else openFile(Pane.this, entry); }
+                @Override public void picture(FileEntry entry, View view) { toggle(entry); }
+                @Override public boolean hold(FileEntry entry, View view, boolean picture) { if (picture) return carry(Pane.this, view, entry); showFileMenu(Pane.this, view, entry); return true; }
+                @Override public boolean selected(FileEntry entry) { return selected.containsKey(entry.path()); }
+                @Override public boolean root() { return useRoot; }
+                @Override public void moved() { appOwnerBadges.viewportChanged(); }
+                @Override public boolean hasMore() { return selected.isEmpty(); }
+                @Override public void more(FileEntry entry, View anchor) { if (ready) { focus(); showFileMenu(Pane.this, anchor, entry); } }
+                @Override public void bound(FileEntry entry, View row, ImageView corner) {
+                    row.setForeground(null);
+                    CharSequence plain = row.getContentDescription();
+                    appOwnerBadges.bind(row, entry, value -> { AppOwnerBadges.present(corner, theme, value); row.setContentDescription(AppOwnerBadges.describe(activity, plain.toString(), value)); });
+                }
             });
-            GroupedSurface.list(list,theme);
-            panel.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
-            list.setEmptyView(emptyBody);
+            list = board.grid;
+            panel.addView(board, new LinearLayout.LayoutParams(-1, 0, 1));
+            emptyView = emptyBody;
             panel.setOnDragListener((view, event) -> dragged(event));
         }
 
@@ -812,12 +825,12 @@ final class DualPaneManager {
         }
 
         void focus() { if (active != this) { active = this; rememberState(); render(); } }
-        void resort() { if (ready) { ArrayList<FileEntry> next = new ArrayList<>(entries); next.sort(order()); entries = next; adapter.notifyDataSetChanged(); list.setSelection(0); } }
+        void resort() { if (ready) { ArrayList<FileEntry> next = new ArrayList<>(entries); next.sort(order()); entries = next; fill(); list.setSelection(0); } }
 
         private void stillReading() {
             if (!loading || closed) return;
             entries = Collections.emptyList();
-            adapter.notifyDataSetChanged();
+            fill();
         }
 
         private boolean dragged(android.view.DragEvent event) {
@@ -959,13 +972,13 @@ final class DualPaneManager {
                             selected.clear(); selected.putAll(remaining);
                         }
                         empty.setText(ready ? DualPaneManager.this.activity.getString(R.string.dual_pane_manager_no_items_in_this_folder) : problem);
-                        retry.setVisibility(ready ? View.GONE : View.VISIBLE); adapter.notifyDataSetChanged(); render();
+                        retry.setVisibility(ready ? View.GONE : View.VISIBLE); fill(); render();
                         int[] place = places.get(next);
-                        if (!same) list.setSelectionFromTop(place == null ? 0 : place[0], place == null ? 0 : place[1]);
+                        if (!same) list.setSelection(place == null ? 0 : place[0]);
                     });
                 });
             } catch (RejectedExecutionException ending) {
-                loading = false; main.removeCallbacks(slow); entries = Collections.emptyList(); adapter.notifyDataSetChanged(); empty.setText(R.string.ui_file_access_is_busy); retry.setVisibility(View.VISIBLE); render();
+                loading = false; main.removeCallbacks(slow); entries = Collections.emptyList(); fill(); empty.setText(R.string.ui_file_access_is_busy); retry.setVisibility(View.VISIBLE); render();
             }
         }
 
@@ -973,10 +986,10 @@ final class DualPaneManager {
             if (!ready || preparing || opening || FileOperationService.getState().running
                     || entries.isEmpty() || entries.size() > FileClipboard.MAX_ITEMS) return;
             focus(); Pane other = this == left ? right : left;
-            other.selected.clear(); other.adapter.notifyDataSetChanged();
+            other.selected.clear(); other.fill();
             selected.clear();
             for (FileEntry entry : entries) selected.put(entry.path(), entry);
-            notice = ""; adapter.notifyDataSetChanged(); render();
+            notice = ""; fill(); render();
         }
 
         private void toggle(FileEntry entry) {
@@ -984,114 +997,17 @@ final class DualPaneManager {
             focus(); Pane other = this == left ? right : left;
             if (selected.remove(entry.path()) == null) {
                 if (selected.size() >= FileClipboard.MAX_ITEMS) { notice = activity.getResources().getQuantityString(R.plurals.dual_select_max,FileClipboard.MAX_ITEMS,FileClipboard.MAX_ITEMS); render(); return; }
-                other.selected.clear(); other.adapter.notifyDataSetChanged();
+                other.selected.clear(); other.fill();
                 selected.put(entry.path(), entry);
             }
-            notice = ""; adapter.notifyDataSetChanged(); render();
+            notice = ""; fill(); render();
         }
 
-        private final class BrowserRows extends BaseAdapter {
-            private final ColorStateList choiceTint = new ColorStateList(
-                    new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
-                    new int[]{theme.accent, theme.muted});
-
-            @Override public int getCount() { return entries.size(); }
-            @Override public FileEntry getItem(int position) { return entries.get(position); }
-            @Override public long getItemId(int position) { return position; }
-            @Override public View getView(int position, View recycled, ViewGroup parent) {
-                LinearLayout row, item;
-                TextView title, detail;
-                ImageButton more;
-                ImageView picture, badge, ownerMark;
-                CheckBox checked;
-                if (recycled == null) {
-                    row = new LinearLayout(activity); row.setGravity(Gravity.CENTER_VERTICAL);
-                    item = new LinearLayout(activity); item.setGravity(Gravity.CENTER_VERTICAL);
-                    item.setPadding(dp(6), 0, dp(2), 0); item.setMinimumHeight(dp(56));
-                    item.setClipChildren(false);
-                    android.widget.FrameLayout artwork=new android.widget.FrameLayout(activity);
-                    artwork.setClipChildren(false);
-                    picture = new ImageView(activity);
-                    picture.setId(R.id.file_icon);
-                    picture.setClipToOutline(true);
-                    picture.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                        @Override public void getOutline(View view, android.graphics.Outline outline) { outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(9)); }
-                    });
-                    picture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    artwork.addView(picture,new android.widget.FrameLayout.LayoutParams(-1,-1));
-                    badge=new ImageView(activity);
-                    badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    badge.setImageDrawable(FileSelectionMark.create(activity,theme));
-                    android.widget.FrameLayout.LayoutParams badgeLayout=new android.widget.FrameLayout.LayoutParams(dp(16),dp(16),Gravity.END|Gravity.TOP);
-                    badgeLayout.setMarginEnd(-dp(3));badgeLayout.topMargin=-dp(3);
-                    artwork.addView(badge,badgeLayout);
-                    ownerMark=AppOwnerBadges.overlay(activity);
-                    android.widget.FrameLayout.LayoutParams ownerLayout=new android.widget.FrameLayout.LayoutParams(dp(14),dp(14),Gravity.END|Gravity.BOTTOM);
-                    ownerLayout.setMarginEnd(-dp(2));ownerLayout.bottomMargin=-dp(2);artwork.addView(ownerMark,ownerLayout);
-                    item.addView(artwork, new LinearLayout.LayoutParams(dp(38), dp(38)));
-                    title = sheet.text("", 14, theme.ink);
-                    title.setSingleLine(); title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-                    title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    detail = sheet.text("", 11, theme.muted);
-                    detail.setSingleLine(); detail.setEllipsize(TextUtils.TruncateAt.END);
-                    detail.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    LinearLayout words = new LinearLayout(activity); words.setOrientation(LinearLayout.VERTICAL);
-                    words.addView(title, new LinearLayout.LayoutParams(-1, -2)); words.addView(detail, new LinearLayout.LayoutParams(-1, -2));
-                    LinearLayout.LayoutParams wordsLayout = new LinearLayout.LayoutParams(0, -2, 1); wordsLayout.setMarginStart(dp(10));
-                    item.addView(words, wordsLayout);
-                    checked = new CheckBox(activity);
-                    checked.setId(R.id.file_selection_mark);
-                    checked.setButtonTintList(choiceTint);
-                    row.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
-                    row.addView(checked, new LinearLayout.LayoutParams(dp(44), dp(48)));
-                    more = icon(R.drawable.ic_more, activity.getString(R.string.menu_more_actions), () -> { });
-                    more.setPadding(dp(11), dp(13), dp(11), dp(13)); more.setAlpha(.8f);
-                    row.addView(more, new LinearLayout.LayoutParams(dp(44), dp(48)));
-                } else {
-                    row = (LinearLayout) recycled; item = (LinearLayout) row.getChildAt(0);
-                    checked = (CheckBox) row.getChildAt(1);
-                    android.widget.FrameLayout artwork=(android.widget.FrameLayout)item.getChildAt(0);
-                    picture = (ImageView) artwork.getChildAt(0);badge=(ImageView)artwork.getChildAt(1);ownerMark=(ImageView)artwork.getChildAt(2);
-                    LinearLayout words = (LinearLayout) item.getChildAt(1);
-                    title = (TextView) words.getChildAt(0); detail = (TextView) words.getChildAt(1);
-                    more = (ImageButton) row.getChildAt(2);
-                }
-                FileEntry entry = getItem(position);
-                boolean picked = selected.containsKey(entry.path());
-                GroupedSurface.fileRow(row,theme,GroupedSurface.position(position,getCount()),picked);
-                row.setActivated(picked);
-                badge.setVisibility(picked?View.VISIBLE:View.INVISIBLE);
-                thumbnails.bind(picture, entry, dp(38), useRoot);
-                View grip = (View) picture.getParent();
-                grip.setOnClickListener(view -> toggle(entry));
-                grip.setOnLongClickListener(view -> carry(Pane.this, view, entry));
-                grip.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                String when = entry.modified > 0 ? android.text.format.DateUtils.formatDateTime(activity, entry.modified,
-                        android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH) : "";
-                String facts = entry.directory ? when : MainActivity.size(entry.size) + (when.isEmpty() || !split.stacked() ? "" : "  ·  " + when);
-                detail.setText(facts); detail.setVisibility(facts.isEmpty() ? View.GONE : View.VISIBLE);
-                row.setForeground(null);
-                boolean choosing = !selected.isEmpty();
-                checked.setVisibility(choosing ? View.VISIBLE : View.GONE);
-                more.setVisibility(choosing ? View.GONE : View.VISIBLE);
-                more.setContentDescription(activity.getString(R.string.menu_more_actions) + ", " + entry.name);
-                more.setOnClickListener(view -> { if (ready) { focus(); showFileMenu(Pane.this, view, entry); } });
-                title.setText(entry.name);
-                String description=activity.getString(entry.directory?R.string.dual_open:R.string.dual_preview,entry.name);
-                item.setContentDescription(description);
-                appOwnerBadges.bind(item,entry,value->{
-                    AppOwnerBadges.present(ownerMark,theme,value);
-                    item.setContentDescription(AppOwnerBadges.describe(activity,description,value));
-                });
-                item.setFocusable(true);
-                item.setOnClickListener(view -> { if (!ready) return; focus(); if (!selected.isEmpty()) toggle(entry); else if (entry.directory) go(entry.path()); else openFile(Pane.this, entry); });
-                item.setOnLongClickListener(view -> { showFileMenu(Pane.this,view,entry); return true; });
-                checked.setChecked(picked);
-                checked.setContentDescription(checked.getContext().getString(picked?R.string.pane_deselect_item:R.string.pane_select_item,entry.name));
-                checked.setOnClickListener(view -> { toggle(entry); checked.setChecked(selected.containsKey(entry.path())); });
-                checked.setOnLongClickListener(view -> { showFileMenu(Pane.this,view,entry); return true; });
-                return row;
-            }
+        /** Rows and the message for none of them. */
+        private void fill() {
+            board.show(entries);
+            emptyView.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
+            board.setVisibility(entries.isEmpty() ? View.GONE : View.VISIBLE);
         }
     }
 }

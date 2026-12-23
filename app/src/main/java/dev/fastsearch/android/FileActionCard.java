@@ -62,7 +62,8 @@ final class FileActionCard extends LinearLayout {
         this.theme = theme;
         this.action = action;
         setOrientation(VERTICAL);
-        setBackground(outline(DesignSystem.chromeTint(context,theme.chrome,DesignSystem.COMPACT_GLASS_OPACITY), 16));
+        // The page may show through a panel in the older look; the studio look keeps panels solid.
+        setBackground(theme.expressive?rounded(theme.sheet,28):outline(DesignSystem.chromeTint(context,theme.chrome,DesignSystem.COMPACT_GLASS_OPACITY), 16));
         setClipToOutline(true);
 
         // The host constrains a single outer ScrollView after the finger is released.
@@ -114,13 +115,10 @@ final class FileActionCard extends LinearLayout {
         actions.setOrientation(VERTICAL);
         addView(actions, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
+        // Name, facts and place read as one block. A tap on the name or the path copies it.
         metadata = text(12, theme.muted);
-        metadata.setPaddingRelative(dp(9),dp(7),dp(9),dp(7));
-        metadata.setCompoundDrawablePadding(dp(7));
-        metadata.setBackground(rounded(GroupedSurface.fill(theme,false),10));
-        LayoutParams footer = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        footer.topMargin = dp(4);
-        addView(metadata, footer);
+        metadata.setPaddingRelative(dp(6),0,dp(6),dp(2));
+        identity.addView(metadata,1,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
     }
 
     /** Rebind during a drag without replacing the view tree or executing menu items. */
@@ -133,19 +131,12 @@ final class FileActionCard extends LinearLayout {
             path.setText(entry.parent.isEmpty() ? FileActionCard.this.getContext().getString(R.string.file_action_card_file_location_unavailable) : entry.path());
             name.setContentDescription(FileActionCard.this.getContext().getString(R.string.file_action_card_copy_filename, entry.name));
             path.setContentDescription(entry.parent.isEmpty()?FileActionCard.this.getContext().getString(R.string.file_action_card_file_location_unavailable):FileActionCard.this.getContext().getString(R.string.file_action_card_copy_full_path, entry.path()));
-            Drawable fileIcon=UiTheme.fileGlyph(getContext(),entry);
-            if(fileIcon!=null){
-                fileIcon=fileIcon.mutate();
-                fileIcon.setTint(theme.glyphInk());
-                fileIcon.setBounds(0,0,dp(17),dp(17));
-            }
-            metadata.setCompoundDrawablesRelative(fileIcon,null,null,null);
             updateDetails(entry,null);
             bound = entry;
         }
 
         close.setEnabled(!tracking);
-        enableCopy(name,!tracking,true);
+        enableCopy(name,!tracking,false);
         enableCopy(path,!tracking&&!entry.parent.isEmpty(),!entry.parent.isEmpty());
         int count = 0;
         for (int i = 0; model != null && i < model.size(); i++) {
@@ -189,7 +180,7 @@ final class FileActionCard extends LinearLayout {
     void footer(View view){
         LayoutParams place=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
         place.topMargin=dp(4);place.bottomMargin=dp(2);
-        addView(view,indexOfChild(metadata),place);
+        addView(view,place);
     }
 
     void hideStandaloneClose(){close.setVisibility(GONE);}
@@ -204,8 +195,8 @@ final class FileActionCard extends LinearLayout {
 
     private void copyControl(TextView view,boolean wholePath){
         view.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        view.setMinHeight(dp(48));
-        view.setPaddingRelative(dp(3),dp(3),dp(3),dp(3));
+        view.setMinHeight(dp(wholePath?36:40));
+        view.setPaddingRelative(dp(6),dp(3),dp(6),dp(3));
         view.setCompoundDrawablePadding(dp(6));
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,rounded(0xffffffff,9)));
         view.setTooltipText(wholePath?view.getContext().getString(R.string.file_action_card_copy_full_path_2):view.getContext().getString(R.string.file_action_card_copy_filename_2));
@@ -255,7 +246,7 @@ final class FileActionCard extends LinearLayout {
     }
 
     private final class Slot {
-        final Button button = new Button(getContext());
+        final Button button = new Controls.Key(getContext()).worded();
         String label;
         boolean available;
         int icon;

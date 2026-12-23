@@ -47,7 +47,7 @@ final class AppLanguage {
         AppSheet sheet=new AppSheet(owner,owner.getString(R.string.app_language_title));
         RadioGroup choices=new RadioGroup(owner);
         for(Locale value:languages(owner)){
-            RadioButton choice=new RadioButton(owner);
+            RadioButton choice=new Controls.Choice(owner);
             choice.setId(View.generateViewId());
             choice.setTag(value);
             choice.setText(label(owner,value));

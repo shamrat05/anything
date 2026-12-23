@@ -221,7 +221,7 @@ final class ImageEditorSheet {
     private void chooseSize(){
         if(!usable())return;
         int maximum=info.maxEdge(state.edit);
-        EditText size=new EditText(activity);size.setSingleLine();size.setInputType(InputType.TYPE_CLASS_NUMBER);
+        EditText size=new Controls.Field(activity);size.setSingleLine();size.setInputType(InputType.TYPE_CLASS_NUMBER);
         size.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});
         size.setHint(activity.getString(R.string.polish_image_size_hint,maximum));
         java.text.NumberFormat digits=java.text.NumberFormat.getIntegerInstance(
@@ -280,7 +280,7 @@ final class ImageEditorSheet {
         for(int i=0;i<4;i++){
             final int at=i;
             labels[i]=caption("");content.addView(labels[i]);
-            SeekBar bar=new SeekBar(activity);
+            SeekBar bar=new Controls.Slider(activity);
             bar.setContentDescription(activity.getString(R.string.polish_image_percent,activity.getString(names[i]),values[i]/10.0));
             bar.setMinimumHeight(sheet.dp(46));content.addView(bar);
             bar.setMax(975);bar.setProgress(values[i]);
@@ -308,7 +308,7 @@ final class ImageEditorSheet {
     private void toneChange(ImageEditPlan.Edit value){set(new State(value,state.format),!sliderTracking);}
     private void slider(LinearLayout parent,int title,int minimum,int maximum,int current,String suffix,IntConsumer change){
         TextView name=caption(activity.getString(R.string.polish_image_slider,activity.getString(title),current,suffix));parent.addView(name);
-        SeekBar bar=new SeekBar(activity);bar.setMax(maximum-minimum);bar.setProgress(current-minimum);
+        SeekBar bar=new Controls.Slider(activity);bar.setMax(maximum-minimum);bar.setProgress(current-minimum);
         bar.setContentDescription(activity.getString(R.string.polish_image_slider,activity.getString(title),current,suffix));
         bar.setMinimumHeight(sheet.dp(46));parent.addView(bar);toolInputs.add(bar);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -460,7 +460,7 @@ final class ImageEditorSheet {
         at.addView(value,params);toolInputs.add(value);return value;
     }
     private Button button(String label,Runnable action){
-        Button value=new Button(activity);
+        Button value=new Controls.Key(activity);
         value.setAllCaps(false);value.setText(label);value.setTextSize(13);
         value.setMinHeight(sheet.dp(48));value.setMinimumHeight(sheet.dp(48));
         value.setMinWidth(0);value.setMinimumWidth(0);value.setPadding(sheet.dp(6),sheet.dp(4),sheet.dp(6),sheet.dp(4));
@@ -473,7 +473,7 @@ final class ImageEditorSheet {
         button.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},
                 new int[]{sheet.theme.muted,selected?sheet.theme.primaryInk():sheet.theme.ink}));
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(sheet.theme.line),
-                selected?sheet.theme.primaryAction(sheet.dp(12)):AppSheet.shape(sheet.theme.card,sheet.dp(12)),
-                AppSheet.shape(Color.WHITE,sheet.dp(12))));
+                selected?sheet.theme.primaryAction(sheet.dp(24)):AppSheet.shape(sheet.theme.card,sheet.dp(24)),
+                AppSheet.shape(Color.WHITE,sheet.dp(24))));
     }
 }

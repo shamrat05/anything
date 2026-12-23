@@ -212,7 +212,7 @@ final class StorageExplorer {
         notice.setGravity(Gravity.CENTER);
         notice.setPadding(dp(24), dp(28), dp(24), dp(12));
         sheet.content.addView(notice);
-        build = new android.widget.Button(activity);
+        build = new Controls.Key(activity);
         build.setText(R.string.explorer_build);
         build.setAllCaps(false);
         build.setTextColor(theme.keyActionInk());
@@ -757,8 +757,8 @@ final class StorageExplorer {
     private ImageButton icon(int resource, int label, Runnable action) {
         ImageButton button = new ImageButton(activity);
         button.setImageResource(resource);
-        IconShape.quiet(button, theme, resource, theme.glyphInk());
-        button.setPadding(dp(13), dp(13), dp(13), dp(13));
+        IconShape.tonal(button, theme, resource);
+        button.setPadding(dp(14), dp(14), dp(14), dp(14));
         button.setScaleType(ImageView.ScaleType.FIT_CENTER);
         button.setContentDescription(activity.getString(label));
         button.setTooltipText(activity.getString(label));
@@ -791,7 +791,7 @@ final class StorageExplorer {
         final TextView name = text(15, theme.ink, R.font.inter_medium), size = text(14, theme.ink, R.font.inter_semibold);
         final TextView facts = text(12, theme.muted, R.font.inter), part = text(12, theme.muted, R.font.inter);
         final ShareBar bar = new ShareBar(activity);
-        final CheckBox check = new CheckBox(activity);
+        final CheckBox check = new Controls.Tick(activity);
 
         Holder() {
             view.setGravity(Gravity.CENTER_VERTICAL);

@@ -33,6 +33,11 @@ final class WaveBar extends Drawable implements Animatable {
         bar.setMinimumHeight(0);
         return bar;
     }
+    /** Follows a track or a video: it travels while playing and lies flat while paused. */
+    static WaveBar scrubber(int color, float density) { WaveBar bar = new WaveBar(color, density, false); bar.scrub = true; return bar; }
+    private boolean scrub, moving;
+    private float lift;
+    void moving(boolean on) { if (moving == on) return; moving = on; invalidateSelf(); }
     private WaveBar(int color, float density, boolean endless) {
         this.color = color; this.density = density; this.endless = endless;
         paint.setStyle(Paint.Style.STROKE);
@@ -58,13 +63,20 @@ final class WaveBar extends Drawable implements Animatable {
             return;
         }
         float wanted = getLevel() / 10_000f;
-        if (shown < 0 || !moves()) shown = wanted;
+        if (shown < 0 || scrub || !moves()) shown = wanted;
         shown += (wanted - shown) * Math.min(1, Math.max(1, now - last) / 140f);
+        if (scrub) {
+            float aim = moving ? 1 : 0, step = Math.min(1, Math.max(1, now - last) / 260f);
+            lift = moves() ? lift + Math.max(-step, Math.min(step, aim - lift)) : aim;
+            swing *= lift;
+        }
         last = now;
-        boolean arriving = Math.abs(wanted - shown) > .002f;
-        if (!arriving) shown = wanted;
+        boolean arriving = scrub ? moves() && (moving || lift > 0) : Math.abs(wanted - shown) > .002f;
+        if (!arriving || scrub) shown = wanted;
         float end = left + wide * shown;
-        if (end + line * 1.8f < left + wide) canvas.drawLine(end + line * 1.8f, middle, left + wide, middle, paint);
+        float gap = scrub ? line * 2.4f : line * 1.8f;
+        if (end + gap < left + wide) canvas.drawLine(end + gap, middle, left + wide, middle, paint);
+        if (scrub && (end -= gap) < left + line) return;
         paint.setColor(color);
         if (shown > 0) wave(canvas, left, end, middle, shown >= 1 ? 0 : swing, now);
         if (arriving) invalidateSelf();

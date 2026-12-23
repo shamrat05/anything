@@ -133,7 +133,7 @@ final class SettingsScreen {
         back.setOnClickListener(view -> home());
         sheet.headerLead(back);
 
-        search = new EditText(activity);
+        search = new Controls.Field(activity);
         search.setHint(R.string.browser_workspace_settings_search);
         search.setSingleLine();
         search.setTextSize(16);
@@ -205,7 +205,7 @@ final class SettingsScreen {
     private void fill() {
         list.removeAllViews();
         boolean top = page == null;
-        back.setVisibility(top ? View.GONE : View.VISIBLE);
+        sheet.leadShown(back, !top);
         search.setVisibility(top ? View.VISIBLE : View.GONE);
         sheet.retitle(top ? activity.getString(R.string.anything_settings_title) : page.title);
         if (!top) { fillPage(page.rows); return; }
@@ -309,15 +309,12 @@ final class SettingsScreen {
     }
     private View toggle(Row model) {
         LinearLayout row = line(model.icon, model.label, null);
-        Switch control = new Switch(activity);
+        Switch control = new Controls.Toggle(activity);
         control.setChecked(model.on.getAsBoolean());
         control.setClickable(false);
         control.setFocusable(false);
         control.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int tone = IconShape.tone(activity, model.icon);
-        int[][] states = {{android.R.attr.state_checked}, {}};
-        control.setThumbTintList(new ColorStateList(states, new int[]{IconShape.solid(theme, tone), theme.muted}));
-        control.setTrackTintList(new ColorStateList(states, new int[]{IconShape.solid(theme, tone), theme.muted}));
+
         row.addView(control);
         row.setFocusable(true);
         describe(row, model.label, control);
@@ -344,14 +341,13 @@ final class SettingsScreen {
         LinearLayout box = column();
         LinearLayout top = line(model.icon, model.label, model.name.apply(model.current.getAsInt()));
         TextView detail = top.findViewWithTag("detail");
-        SeekBar bar = new SeekBar(activity);
+        SeekBar bar = new Controls.Slider(activity);
         bar.setContentDescription(model.label);
         bar.setMax((model.most - model.least) / model.step);
         bar.setProgress((model.current.getAsInt() - model.least) / model.step);
         int color = IconShape.solid(theme, IconShape.tone(activity, model.icon));
         bar.setProgressTintList(ColorStateList.valueOf(color));
         bar.setThumbTintList(ColorStateList.valueOf(color));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(theme.muted));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seek, int at, boolean user) {
                 detail.setText(model.name.apply(model.least + at * model.step));

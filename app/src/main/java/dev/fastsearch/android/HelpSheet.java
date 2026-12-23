@@ -69,7 +69,7 @@ final class HelpSheet {
                 && activity.getResources().getConfiguration().fontScale <= 1.15f;
         for (int i = 0; i < titles.length; i++) {
             final int page = i;
-            Button tab = new Button(activity);
+            Button tab = new Controls.Key(activity).worded();
             tab.setAllCaps(false);
             tab.setText(titles[i]);
             tab.setContentDescription(descriptions[i]);
@@ -276,7 +276,7 @@ final class HelpSheet {
         ui.hero(body, R.drawable.ic_message, SupportReaderUi.VIOLET, R.string.help_surface_report,
                 R.string.help_surface_report_title, R.string.help_surface_report_description);
         if (description == null) {
-            description = new EditText(activity);
+            description = new Controls.Field(activity);
             description.setHint(HelpSheet.this.activity.getString(R.string.help_sheet_steps_expected_result_and_actual_result));
             description.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -289,7 +289,7 @@ final class HelpSheet {
             description.setBackground(ui.field(SupportReaderUi.VIOLET));
             description.setPaddingRelative(sheet.dp(12), sheet.dp(12), sheet.dp(12), sheet.dp(12));
             description.setGravity(Gravity.TOP | Gravity.START);
-            include = new CheckBox(activity);
+            include = new Controls.Tick(activity);
             include.setText(R.string.ui_include_optional_diagnostics);
             include.setTextColor(sheet.theme.ink);
             include.setMinHeight(sheet.dp(48));
@@ -348,7 +348,7 @@ final class HelpSheet {
     }
 
     private Button button(String label, int icon, boolean primary) {
-        Button button = new Button(activity);
+        Button button = new Controls.Key(activity);
         button.setAllCaps(false);
         button.setText(label);
         button.setTextSize(14);

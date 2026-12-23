@@ -15,7 +15,7 @@ final class NewFolderSheet {
     static AppSheet show(Activity activity, String parent, String shownParent, boolean root, Executor worker, Runnable created) {
         AppSheet sheet = new AppSheet(activity, activity.getString(R.string.home_new_folder));
         sheet.content.addView(sheet.text(shownParent, 13, sheet.theme.muted));
-        EditText name = new EditText(activity);
+        EditText name = new Controls.Field(activity);
         name.setSingleLine();
         name.setHint(R.string.home_new_folder);
         name.setContentDescription(activity.getString(R.string.home_new_folder));

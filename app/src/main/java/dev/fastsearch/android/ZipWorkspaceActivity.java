@@ -272,7 +272,7 @@ public final class ZipWorkspaceActivity extends Activity {
         }
         AppSheet ask = new AppSheet(this, getString(R.string.zip_new));
         ask.content.addView(ask.text(getString(R.string.zip_make_count, files.size(), MainActivity.size(bytes)), 14, theme.muted));
-        EditText wanted = new EditText(this);
+        EditText wanted = new Controls.Field(this);
         wanted.setSingleLine();
         wanted.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         wanted.setText(files.size() == 1 ? ToolOutput.base(files.get(0).name) : new File(files.get(0).path).getParentFile().getName());
@@ -377,7 +377,7 @@ public final class ZipWorkspaceActivity extends Activity {
         heading.setText(label.substring(label.lastIndexOf('/') + 1));
         results.removeAllViews();
         body.removeAllViews();
-        input = new EditText(this);
+        input = new Controls.Field(this);
         input.setGravity(Gravity.START | Gravity.TOP);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);

@@ -15,7 +15,7 @@ final class FileItemMenu {
         menu.add(pane?"Copy to other pane":"Copy").setEnabled(transfer);
         menu.add(pane?"Move to other pane":"Move").setEnabled(transfer);
         menu.add("Properties");
-        menu.add("Copy path");
+
         menu.add("Select items");
         if(!entry.directory)menu.add("Open with");
         ConnectedToolRoutes.add(menu,anchor.getContext(),entry);

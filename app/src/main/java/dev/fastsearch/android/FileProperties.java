@@ -35,7 +35,7 @@ final class FileProperties {
         summary.setGravity(Gravity.CENTER_VERTICAL);
         summary.setPaddingRelative(sheet.dp(12),sheet.dp(10),sheet.dp(12),sheet.dp(10));
         GradientDrawable plate = AppSheet.shape(theme.selected,sheet.dp(14));
-        plate.setStroke(sheet.dp(1),theme.line);
+
         summary.setBackground(plate);
         ImageView icon = new ImageView(host);
         icon.setImageTintList(null);
@@ -72,12 +72,8 @@ final class FileProperties {
         boolean canCopy = path != null && !path.isEmpty();
         LinearLayout location = field(sheet,host.getString(R.string.file_properties_location),canCopy ? path : host.getString(R.string.file_properties_unavailable));
         if (canCopy) {
-            TextView copy = sheet.text(host.getString(R.string.file_properties_copy_path),13,theme.accent);
-            copy.setMinHeight(sheet.dp(48));
-            copy.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-            copy.setPaddingRelative(sheet.dp(6),0,sheet.dp(6),0);
-            copy.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line),null,
-                    AppSheet.shape(theme.surface,sheet.dp(8))));
+            android.widget.Button copy = new Controls.Key(host);
+            copy.setText(R.string.file_properties_copy_path);
             copy.setOnClickListener(v -> {
                 ClipboardManager clipboard = host.getSystemService(ClipboardManager.class);
                 if (clipboard == null) return;
@@ -87,6 +83,7 @@ final class FileProperties {
             location.addView(copy,new LinearLayout.LayoutParams(-2,-2));
         }
         sheet.content.addView(location,new LinearLayout.LayoutParams(-1,-2));
+        access(host,sheet,canCopy?path:null,fileIndex==null?FileIndex.get(host).isRootEnabled():fileIndex.isRootEnabled());
         LinearLayout association=field(sheet,host.getString(R.string.file_properties_associated_app),"");
         association.setVisibility(android.view.View.GONE);
         sheet.content.addView(association,new LinearLayout.LayoutParams(-1,-2));
@@ -128,11 +125,60 @@ final class FileProperties {
         return sheet;
     }
 
+    /** Who can read, change and run it: a small table that says yes or no without knowing the letters. */
+    private static void access(Activity host,AppSheet sheet,String path,boolean root){
+        if(path==null||!path.startsWith("/"))return;
+        UiTheme theme=sheet.theme;
+        LinearLayout card=field(sheet,host.getString(R.string.access_title),host.getString(R.string.access_reading));
+        LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-1,-2);place.topMargin=sheet.dp(4);
+        sheet.content.addView(card,place);
+        TextView line=(TextView)card.getChildAt(1);
+        boolean folder=new java.io.File(path).isDirectory();
+        Thread look=new Thread(()->{
+            FileAccess found=FileAccess.read(path,root);
+            host.runOnUiThread(()->{
+                if(!sheet.isShowing()||host.isDestroyed())return;
+                if(found==null){line.setText(R.string.access_hidden);return;}
+                line.setText(host.getString(found.writes?R.string.access_app_writes:found.reads?R.string.access_app_reads:R.string.access_app_none));
+                String[] who={host.getString(R.string.access_owner,found.owner),host.getString(R.string.access_group,found.group),host.getString(R.string.access_others)};
+                int[] what={R.string.access_read,R.string.access_write,folder?R.string.access_enter:R.string.access_run};
+                for(int person=-1;person<3;person++){
+                    LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(sheet.dp(person<0?26:34));
+                    TextView name=sheet.text(person<0?found.letters()+"  "+found.octal():who[person],person<0?12:14,person<0?theme.muted:theme.ink);
+                    name.setSingleLine();name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setTextIsSelectable(person<0);
+                    row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+                    StringBuilder spoken=new StringBuilder(name.getText());
+                    for(int right=0;right<3;right++){
+                        LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(sheet.dp(50),person<0?-2:sheet.dp(24));
+                        if(person<0){TextView title=sheet.text(host.getString(what[right]),11,theme.muted);title.setGravity(Gravity.CENTER);row.addView(title,cell);continue;}
+                        boolean yes=found.may(person,right);
+                        ImageView mark=new ImageView(host);mark.setImageResource(yes?R.drawable.ic_check:R.drawable.ic_close);
+                        int tone=IconShape.solid(theme,yes?IconShape.GREEN:right==1?IconShape.BLUE:IconShape.BLUE);
+                        mark.setImageTintList(ColorStateList.valueOf(yes?IconShape.onSolid(theme,IconShape.GREEN):theme.muted));
+                        mark.setBackground(yes?AppSheet.shape(tone,sheet.dp(12)):null);mark.setAlpha(yes?1f:.5f);
+                        mark.setPadding(sheet.dp(4),sheet.dp(4),sheet.dp(4),sheet.dp(4));
+                        android.widget.FrameLayout hold=new android.widget.FrameLayout(host);
+                        hold.addView(mark,new android.widget.FrameLayout.LayoutParams(sheet.dp(24),sheet.dp(24),Gravity.CENTER));row.addView(hold,cell);
+                        spoken.append(", ").append(host.getString(what[right])).append(' ').append(host.getString(yes?R.string.access_yes:R.string.access_no));
+                    }
+                    if(person>=0)row.setContentDescription(spoken);
+                    card.addView(row,new LinearLayout.LayoutParams(-1,-2));
+                }
+                if(!found.label.isEmpty()){
+                    TextView label=sheet.text(found.label,11,theme.muted);label.setTextIsSelectable(true);label.setPadding(0,sheet.dp(4),0,0);card.addView(label);
+                }
+            });
+        },"file-access");
+        look.setDaemon(true);
+        // The table needs an open sheet to land in.
+        card.post(look::start);
+    }
+
     private static LinearLayout field(AppSheet sheet,String label,String value) {
         LinearLayout field = new LinearLayout(sheet.getContext());
         field.setOrientation(LinearLayout.VERTICAL);
         field.setPaddingRelative(sheet.dp(12),sheet.dp(7),sheet.dp(12),sheet.dp(6));
-        field.setBackground(AppSheet.shape(sheet.theme.surface,sheet.dp(10)));
+        field.setBackground(AppSheet.shape(sheet.theme.surface,sheet.dp(20)));
         TextView caption = sheet.text(label,12,sheet.theme.muted);
         caption.setPadding(0,0,0,sheet.dp(3));
         field.addView(caption);

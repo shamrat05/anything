@@ -50,7 +50,7 @@ final class AudioJoinSheet {
         status=sheet.text(text(R.string.audio_join_searching),14,sheet.theme.muted);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sheet.content.addView(status);
-        progress=new ProgressBar(activity);
+        progress=new Controls.Busy(activity);
         LinearLayout.LayoutParams spinner=new LinearLayout.LayoutParams(sheet.dp(28),sheet.dp(28));
         spinner.topMargin=sheet.dp(8);sheet.content.addView(progress,spinner);
         choices=new LinearLayout(activity);choices.setOrientation(LinearLayout.VERTICAL);
@@ -94,7 +94,7 @@ final class AudioJoinSheet {
         });
     }
     private void addChoice(String path){
-        Button row=new Button(sheet.getContext(),null,android.R.attr.borderlessButtonStyle);
+        Button row=new Controls.Plain(sheet.getContext());
         row.setText(label(path));row.setTextColor(sheet.theme.ink);row.setAllCaps(false);
         row.setSingleLine();row.setEllipsize(TextUtils.TruncateAt.MIDDLE);row.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         row.setMinHeight(sheet.dp(48));row.setMinimumHeight(sheet.dp(48));
@@ -102,7 +102,7 @@ final class AudioJoinSheet {
             second=path;
             for(int i=0;i<choices.getChildCount();i++){
                 View item=choices.getChildAt(i);item.setSelected(item==row);
-                item.setBackground(AppSheet.shape(item==row?sheet.theme.selected:sheet.theme.chrome,sheet.dp(10)));
+                item.setBackground(AppSheet.shape(item==row?sheet.theme.selected:sheet.theme.card,sheet.dp(20)));
             }
             action.setEnabled(true);status.setText(text(R.string.audio_join_selected,label(second)));
         });

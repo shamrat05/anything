@@ -209,7 +209,7 @@
     <string name="browser_fresh_source_result">Fresh public response, shown as text</string>
     <string name="browser_fresh_source_unavailable">Could not read a supported public HTML response.</string>
     <!-- browser_interface -->
-    <string name="browser_interface_search_address">Search Google or enter a URL</string>
+    <string name="browser_interface_search_address">Search or enter a link</string>
     <string name="browser_interface_show_controls">Show browser controls</string>
     <string name="browser_interface_reopen_go">Tap Go to reopen this tab.</string>
     <string name="browser_interface_pinned_type">Pinned</string>
@@ -238,7 +238,7 @@
     <string name="browser_interface_no_matching_tabs">No matching tabs.</string>
     <string name="browser_interface_bookmarks">Bookmarks</string>
     <string name="browser_interface_saved_pages">Saved pages</string>
-    <string name="browser_interface_video_downloads">Video downloads</string>
+    <string name="browser_interface_video_downloads">Videos on this page</string>
     <string name="browser_interface_pin_site">Pin this site</string>
     <string name="browser_interface_site_pinned">Site pinned.</string>
     <string name="browser_interface_review_redirect">Review blocked redirect</string>
@@ -315,7 +315,7 @@
     <string name="browser_interface_no_https_app">No app could open this HTTPS link.</string>
     <string name="browser_interface_bookmarks_empty">No bookmarks yet. Save a page to find it here later.</string>
     <string name="browser_interface_bookmark_all">Bookmark all open pages</string>
-    <string name="browser_interface_bookmark_save">Save page</string>
+    <string name="browser_interface_bookmark_save">Add bookmark</string>
     <string name="browser_interface_bookmark_saved">Bookmark saved</string>
     <string name="browser_interface_reopen_tab_review">Reopen closed tab?</string>
     <string name="browser_interface_reopen_tab_detail">Opens this address as a fresh page. The old tab’s history, forms and page state won’t return.</string>
@@ -1067,7 +1067,7 @@
     <string name="ui_include_optional_diagnostics">Include optional diagnostics</string>
     <string name="ui_inspection_is_busy_reopen_this_panel_to_retry">Inspection is busy. Reopen this panel to retry.</string>
     <string name="ui_keep_extension">Keep extension</string>
-    <string name="ui_live_battery_samples_every_2_s">Live battery samples (every 2 s)</string>
+    <string name="ui_live_battery_samples_every_2_s">Live readings</string>
     <string name="ui_loading_index">Loading index</string>
     <string name="ui_loading_read_only_preview">Loading read-only preview…</string>
     <string name="ui_locations">Locations</string>
@@ -3156,7 +3156,7 @@
     <string name="picker_camera" tools:ignore="MissingTranslation">"Camera"</string>
     <string name="picker_documents" tools:ignore="MissingTranslation">"Documents"</string>
     <string name="picker_profile_jpeg_png" tools:ignore="MissingTranslation">"JPEG or PNG"</string>
-    <string name="picker_profile_scan_images" tools:ignore="MissingTranslation">"Scan photos"</string>
+    <string name="picker_profile_scan_images" tools:ignore="MissingTranslation">"photos"</string>
     <string name="picker_profile_audio" tools:ignore="MissingTranslation">"Audio"</string>
     <string name="picker_profile_video" tools:ignore="MissingTranslation">"Video"</string>
     <string name="picker_profile_pdf" tools:ignore="MissingTranslation">"PDF"</string>
@@ -5037,7 +5037,7 @@
     <string name="pane_top" tools:ignore="MissingTranslation">"Top"</string>
     <string name="tools_documents" tools:ignore="MissingTranslation">"Documents"</string>
     <string name="tools_files" tools:ignore="MissingTranslation">"Files and web"</string>
-    <string name="tools_phone" tools:ignore="MissingTranslation">"This phone"</string>
+    <string name="tools_phone" tools:ignore="MissingTranslation">"This device"</string>
     <string name="settings_about" tools:ignore="MissingTranslation">"About and reset"</string>
     <string name="settings_access" tools:ignore="MissingTranslation">"Access"</string>
     <string name="settings_back" tools:ignore="MissingTranslation">"Back to settings"</string>
@@ -5446,4 +5446,201 @@
     <string name="tools_browser" tools:ignore="MissingTranslation">"Browser"</string>
     <string name="search_clear_rules" tools:ignore="MissingTranslation">"Clear match rules"</string>
     <string name="search_ignore_case" tools:ignore="MissingTranslation">"Ignore capital letters"</string>
+    <string name="board_list">List</string>
+    <string name="board_compact">Compact list</string>
+    <string name="board_grid">Grid</string>
+    <string name="board_layout">View: %1$s</string>
+    <string name="board_selected">selected</string>
+    <string name="access_title">Access</string>
+    <string name="access_reading">Reading…</string>
+    <string name="access_hidden">Android does not show the access of this item. Turn on root to see it.</string>
+    <string name="access_app_writes">Anything can read and change this</string>
+    <string name="access_app_reads">Anything can read this, not change it</string>
+    <string name="access_app_none">Only root can open this</string>
+    <string name="access_owner">Owner · %1$s</string>
+    <string name="access_group">Group · %1$s</string>
+    <string name="access_others">Everyone else</string>
+    <string name="access_read">Read</string>
+    <string name="access_write">Write</string>
+    <string name="access_run">Run</string>
+    <string name="access_enter">Open</string>
+    <string name="access_yes">yes</string>
+    <string name="access_no">no</string>
+    <string name="preview_seek">Position</string>
+    <string name="preview_fill">Fill the preview</string>
+    <string name="preview_fit">Show all</string>
+    <string name="preview_back_ten">10 s back</string>
+    <string name="preview_forward_ten">10 s ahead</string>
+    <string name="preview_double_speed">2× speed</string>
+    <string name="preview_gestures">Tap to pause. Tap twice at a side to jump 10 seconds. Hold for double speed.</string>
+    <string name="settings_group_look">Look</string>
+    <string name="settings_group_blocking">Blocking</string>
+    <string name="settings_group_pages">Pages</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_group_files">Files</string>
+    <string name="settings_group_speed">Speed</string>
+    <string name="settings_group_when">When to download</string>
+    <string name="settings_group_finish">Until it is done</string>
+    <string name="settings_group_torrents">Torrents</string>
+    <string name="player_rotate">Rotate</string>
+    <string name="study_count_new">New: %1$d</string>
+    <string name="study_count_learning">Learning: %1$d</string>
+    <string name="study_count_review">To review: %1$d</string>
+    <string name="study_all_decks">All decks</string>
+    <string name="study_wake_card">Study this card again</string>
+    <string name="study_rest_card">Pause this card</string>
+    <string name="study_deck_color">Deck colour</string>
+    <string name="study_new_a_day">New cards a day: %1$d</string>
+    <string name="study_goal">Remember %1$d%%</string>
+    <string name="study_save_anki">Save as Anki deck</string>
+    <string name="study_save_anki_detail">Cards, pictures, sounds and progress</string>
+    <string name="study_needs_files">Allow access to files first</string>
+    <string name="study_underline">Underline</string>
+    <string name="study_text_color">Text colour</string>
+    <string name="study_no_color">No colour</string>
+    <string name="study_blank">Hide as a blank</string>
+    <string name="study_picture">Picture</string>
+    <string name="study_tags">Tags</string>
+    <string name="study_keep_progress">Keep progress and due dates</string>
+    <string name="study_anki_found">Cards: %1$s. Pictures and sounds: %2$s.</string>
+    <string name="study_anki_more">And %1$s more</string>
+    <string name="study_added_skipped">Cards added: %1$d. Already here: %2$d.</string>
+    <string name="study_new_deck_named">New deck: %1$s</string>
+    <string name="study_swap_sides">Swap front and back</string>
+    <string name="progress_next_week">Next seven days</string>
+    <string name="progress_kept">%1$d%% remembered</string>
+    <string name="progress_kept_detail">Answers in the last 30 days</string>
+    <string name="stream_quality">Quality</string>
+    <string name="stream_language">Sound</string>
+    <string name="stream_subtitles">Subtitles</string>
+    <string name="stream_auto">Automatic</string>
+    <string name="stream_off">Off</string>
+    <string name="stream_one_quality">This video comes in one quality.</string>
+    <string name="browser_search_bookmarks">Search bookmarks</string>
+    <string name="browser_bookmarks_none">Pages you bookmark appear here.</string>
+    <string name="browser_history_older">Older pages</string>
+    <string name="browser_open_new_tab">Open in a new tab</string>
+    <string name="browser_bookmark_rename">Rename</string>
+    <string name="browser_bookmark_remove">Remove bookmark</string>
+    <string name="browser_bookmark_removed">Bookmark removed.</string>
+    <string name="browser_history_remove">Remove from history</string>
+    <string name="browser_clear_range">How far back</string>
+    <string name="browser_clear_hour">Last hour</string>
+    <string name="browser_clear_day">Last 24 hours</string>
+    <string name="browser_clear_week">Last 7 days</string>
+    <string name="browser_clear_month">Last 4 weeks</string>
+    <string name="browser_clear_all">All time</string>
+    <string name="browser_clear_history">History</string>
+    <string name="browser_clear_places">Where videos were left</string>
+    <string name="browser_clear_cookies">Cookies and sign-ins</string>
+    <string name="browser_clear_cache">Cached pages</string>
+    <string name="browser_clear_tabs">Open tabs</string>
+    <string name="browser_clear_note">Cookies, cached pages and tabs have no dates, so they are always cleared completely.</string>
+    <string name="sync_title">Sync</string>
+    <string name="sync_hero">The same on every device</string>
+    <string name="sync_hero_detail">Bookmarks, history, tabs, notes, decks and settings. Everything is locked with your passphrase before it leaves this device, so the server can never read it.</string>
+    <string name="sync_nextcloud">Open source, free at many providers</string>
+    <string name="sync_webdav">ownCloud, a NAS or any other server</string>
+    <string name="sync_webdav_title">WebDAV server</string>
+    <string name="sync_webdav_address">Address of your files</string>
+    <string name="sync_webdav_note">Use an app password if your provider offers one.</string>
+    <string name="sync_folder">A folder on this device</string>
+    <string name="sync_folder_detail">For Syncthing and other apps that copy folders</string>
+    <string name="sync_folder_note">Anything keeps its locked files in this folder. Let Syncthing or another app copy it to your other devices.</string>
+    <string name="sync_folder_wrong">Choose a folder in shared storage</string>
+    <string name="sync_find">No account yet?</string>
+    <string name="sync_find_detail">Find a free Nextcloud provider</string>
+    <string name="sync_server">Your Nextcloud</string>
+    <string name="sync_server_detail">The address you use to open it in a browser.</string>
+    <string name="sync_server_hint">cloud.example.com</string>
+    <string name="sync_server_wrong">Enter an address such as cloud.example.com</string>
+    <string name="sync_next">Next</string>
+    <string name="sync_again">Try again</string>
+    <string name="sync_connecting">Connecting</string>
+    <string name="sync_locking">Making the key</string>
+    <string name="sync_approve">Approve this device</string>
+    <string name="sync_approve_detail">Scan this with a phone, or sign in here. Anything never sees your password.</string>
+    <string name="sync_approve_code">Sign-in code</string>
+    <string name="sync_approve_here">Sign in on this device</string>
+    <string name="sync_user">User name</string>
+    <string name="sync_password">Password</string>
+    <string name="sync_passphrase">Choose a passphrase</string>
+    <string name="sync_passphrase_detail">You enter it once on every device. Nobody can recover it, not even your provider.</string>
+    <string name="sync_passphrase_hint">Passphrase</string>
+    <string name="sync_passphrase_short">Use at least 10 characters</string>
+    <string name="sync_suggest">Suggest a strong one</string>
+    <string name="sync_suggest_detail">Random and impossible to guess</string>
+    <string name="sync_kept">I wrote it down</string>
+    <string name="sync_start">Start</string>
+    <string name="sync_unlock">Enter your passphrase</string>
+    <string name="sync_unlock_detail">This account already has your data. The passphrase from your other device opens it.</string>
+    <string name="sync_unlock_action">Unlock</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_running">Syncing</string>
+    <string name="sync_stopped">Sync is waiting</string>
+    <string name="sync_ready">Ready</string>
+    <string name="sync_done">Everything is up to date</string>
+    <string name="sync_locked_note">Locked before it leaves this device</string>
+    <string name="sync_what">What to sync</string>
+    <string name="sync_pages">Bookmarks, history and tabs</string>
+    <string name="sync_notes">Notes</string>
+    <string name="sync_study">Decks and progress</string>
+    <string name="sync_settings">Look and browser settings</string>
+    <string name="sync_devices">Other devices</string>
+    <string name="sync_first_device">Set up sync with the same passphrase on your other devices.</string>
+    <string name="sync_no_tabs">No open pages.</string>
+    <string name="sync_remove_device">Remove this device</string>
+    <string name="sync_remove_device_detail">Its copy is deleted from the server</string>
+    <string name="sync_off">Turn off on this device</string>
+    <string name="sync_off_detail">Nothing is deleted here</string>
+    <string name="sync_off_note">Your data stays on this device and on the others. This device\'s copy on the server is deleted.</string>
+    <string name="failure_more_a_card_side_exceeds_4_096_characters">A card side exceeds 4,096 characters.</string>
+    <string name="failure_more_another_device_uses_a_newer_version_update_anything_here">Another device uses a newer version. Update Anything here.</string>
+    <string name="failure_more_expected_a_delimiter_or_end_of_record_after_closing_quote">Expected a delimiter or end of record after closing quotes.</string>
+    <string name="failure_more_import_at_most_50_000_cards_at_once">Import at most 50,000 cards at once.</string>
+    <string name="failure_more_no_nextcloud_was_found_at_this_address">No Nextcloud was found at this address.</string>
+    <string name="failure_more_no_webdav_storage_was_found_at_this_address">No WebDAV storage was found at this address.</string>
+    <string name="failure_more_quotes_inside_an_unquoted_field_are_not_supported">Quotes inside an unquoted field are not supported.</string>
+    <string name="failure_more_sign_in_to_sync_again_on_this_device">Sign in to sync again on this device.</string>
+    <string name="failure_more_study_supports_up_to_1_000_decks">Study supports up to 1,000 decks.</string>
+    <string name="failure_more_sync_did_not_finish">Sync did not finish.</string>
+    <string name="failure_more_the_compressed_data_is_damaged">The compressed data is damaged.</string>
+    <string name="failure_more_the_data_is_larger_than_allowed">The data is larger than allowed.</string>
+    <string name="failure_more_the_header_must_be_front_and_back">The header must be front and back.</string>
+    <string name="failure_more_the_passphrase_is_not_right">The passphrase is not right.</string>
+    <string name="failure_more_the_second_back_field_is_missing">The second (back) field is missing.</string>
+    <string name="failure_more_the_server_closed_the_connection">The server closed the connection.</string>
+    <string name="failure_more_the_server_could_not_be_reached">The server could not be reached.</string>
+    <string name="failure_more_the_server_did_not_accept_the_sign_in">The server did not accept the sign-in.</string>
+    <string name="failure_more_the_server_sent_anything_to_another_address">The server answered with a different address, so nothing was sent.</string>
+    <string name="failure_more_the_server_s_answer_could_not_be_read">The server\'s answer could not be read.</string>
+    <string name="failure_more_the_source_exceeds_16_mib_split_it_into_smaller_files">The source exceeds 16 MiB. Split it into smaller files.</string>
+    <string name="failure_more_the_sync_folder_is_not_available">The sync folder is not available.</string>
+    <string name="failure_more_the_sync_folder_was_removed_from_the_server_set_up_sync_a">The sync folder was removed from the server. Set up sync again.</string>
+    <string name="failure_more_there_is_no_space_for_the_pictures_and_sounds_of_this_dec">There is no space for the pictures and sounds of this deck.</string>
+    <string name="failure_more_there_is_no_space_to_open_this_deck">There is no space to open this deck.</string>
+    <string name="failure_more_there_is_no_space_to_save_this_deck">There is no space to save this deck.</string>
+    <string name="failure_more_this_anki_deck_could_not_be_read">This Anki deck could not be read.</string>
+    <string name="failure_more_this_card_type_could_not_be_read">This card type could not be read.</string>
+    <string name="failure_more_this_deck_exceeds_the_16_mib_text_copy_limit">This deck exceeds the 16 MiB text copy limit.</string>
+    <string name="failure_more_this_deck_exceeds_the_50_000_card_export_limit">This deck exceeds the 50,000-card export limit.</string>
+    <string name="failure_more_this_deck_would_exceed_100_000_cards_no_cards_imported">This deck would exceed 100,000 cards. No cards imported.</string>
+    <string name="failure_more_this_device_cannot_decrypt_files">This device cannot decrypt files.</string>
+    <string name="failure_more_this_device_cannot_encrypt_files">This device cannot encrypt files.</string>
+    <string name="failure_more_this_device_could_not_keep_the_key_safe">This device could not keep the key safe.</string>
+    <string name="failure_more_this_file_already_exists">This file already exists.</string>
+    <string name="failure_more_this_file_could_not_be_encrypted">This file could not be encrypted.</string>
+    <string name="failure_more_this_file_is_damaged">This file is damaged.</string>
+    <string name="failure_more_this_file_is_incomplete">This file is incomplete.</string>
+    <string name="failure_more_this_file_is_too_large">This file is too large.</string>
+    <string name="failure_more_this_is_not_an_anki_deck">This is not an Anki deck.</string>
+    <string name="failure_more_this_sync_folder_was_not_made_by_anything">This sync folder was not made by Anything.</string>
+    <string name="failure_more_unclosed_quotes">Unclosed quotes.</string>
+    <string name="failure_more_use_exactly_two_columns_front_and_back">Use exactly two columns: front and back.</string>
+    <string name="failure_more_your_storage_on_the_server_is_full">Your storage on the server is full.</string>
+    <string name="failure_more_certificate">The server\'s certificate is not trusted, so nothing was sent.</string>
+    <string name="failure_more_connection_lost">The connection was lost. Sync continues where it stopped.</string>
+    <string name="sync_just_now">Just now</string>
+    <string name="sync_erase">Also erase everything on the server</string>
+    <string name="sync_erasing">Erasing</string>
 </resources>

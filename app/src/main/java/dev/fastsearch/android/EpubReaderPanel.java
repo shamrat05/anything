@@ -42,7 +42,7 @@ final class EpubReaderPanel extends LinearLayout {
         appearance=owner.getSharedPreferences("ui",0);palette=appearance.getInt("epubPalette",0);font=appearance.getInt("epubFont",0);
         setOrientation(VERTICAL);
         bookTitle=label(page.title,18);
-        bookTitle.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        bookTitle.setTypeface(getResources().getFont(R.font.inter_semibold));
         bookTitle.setMaxLines(2);bookTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(Build.VERSION.SDK_INT>=28)bookTitle.setAccessibilityHeading(true);
         bookTitle.setPadding(dp(16),dp(12),dp(16),0);addView(bookTitle,new LayoutParams(-1,-2));
@@ -74,14 +74,14 @@ final class EpubReaderPanel extends LinearLayout {
         addView(scroll,new LayoutParams(-1,0,1));
         LinearLayout dock=new LinearLayout(owner);dock.setGravity(Gravity.CENTER_VERTICAL);
         dock.setPadding(dp(6),0,dp(6),dp(4));
-        Button back=button(owner.getString(R.string.epub_reader_panel_previous),()->jump.accept(page.index-1));back.setEnabled(page.index>0);
+        View back=tool(R.drawable.ic_viewer_previous,R.string.epub_reader_panel_previous,()->jump.accept(page.index-1));back.setEnabled(page.index>0);
         back.setContentDescription(owner.getString(R.string.epub_reader_panel_previous_chapter));
-        Button contents=button(owner.getString(R.string.epub_reader_panel_contents),this::contents);contents.setContentDescription(owner.getString(R.string.epub_reader_panel_chapter_contents));
-        Button next=button(owner.getString(R.string.epub_reader_panel_next),()->jump.accept(page.index+1));next.setEnabled(page.index+1<page.chapters.size());
+        View contents=tool(R.drawable.ic_list,R.string.epub_reader_panel_contents,this::contents);contents.setContentDescription(owner.getString(R.string.epub_reader_panel_chapter_contents));
+        View next=tool(R.drawable.ic_viewer_next,R.string.epub_reader_panel_next,()->jump.accept(page.index+1));next.setEnabled(page.index+1<page.chapters.size());
         next.setContentDescription(owner.getString(R.string.epub_reader_panel_next_chapter));
         dock.addView(back,new LayoutParams(0,dp(50),1));dock.addView(contents,new LayoutParams(0,dp(50),1));
+        dock.addView(tool(R.drawable.ic_options,R.string.epub_reader_panel_reading_appearance,this::style),new LayoutParams(0,dp(50),1));
         dock.addView(next,new LayoutParams(0,dp(50),1));addView(dock,new LayoutParams(-1,-2));
-        Button style=button(owner.getString(R.string.epub_reader_panel_reading_appearance),this::style);addView(style,new LayoutParams(-1,dp(48)));
         applyAppearance();
     }
     private void appendParagraph(LinearLayout story,int from,int to,int size){
@@ -105,7 +105,7 @@ final class EpubReaderPanel extends LinearLayout {
         AppSheet sheet=new AppSheet(owner,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contents),true);
         activeSheet.accept(sheet);
         ListView chapters=new ListView(owner);
-        chapters.setDividerHeight(dp(1));
+        GroupedSurface.list(chapters,sheet.theme);chapters.setSelector(android.R.color.transparent);
         chapters.setAdapter(new BaseAdapter(){
             @Override public int getCount(){return page.chapters.size();}
             @Override public Object getItem(int i){return page.chapters.get(i);}
@@ -116,6 +116,7 @@ final class EpubReaderPanel extends LinearLayout {
                 String title=page.chapters.get(i).title;
                 row.setText(i==page.index?owner.getString(R.string.release_selected_chapter,title):title);
                 row.setContentDescription(row.getContext().getString(R.string.epub_reader_panel_chapter, (i+1), title, (i==page.index?", current chapter":"")));
+                GroupedSurface.bind(row,sheet.theme,GroupedSurface.position(i,getCount()),i==page.index);
                 return row;
             }
         });
@@ -131,18 +132,22 @@ final class EpubReaderPanel extends LinearLayout {
         Button less=button(EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_smaller_text),()->resize.accept(-1)),more=button(EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_larger_text),()->resize.accept(1));
         size.addView(less,new LayoutParams(0,dp(50),1));size.addView(more,new LayoutParams(0,dp(50),1));
         sheet.content.addView(size);
-        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_font_system_sans_serif),()->setFont(0));
-        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_font_serif),()->setFont(1));
-        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contrast_follow_app),()->setPalette(0));
-        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contrast_light),()->setPalette(1));
-        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contrast_sepia),()->setPalette(2));
-        option(sheet,EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_contrast_dark),()->setPalette(3));
+        options(sheet,font,this::setFont,R.string.epub_reader_panel_font_system_sans_serif,R.string.epub_reader_panel_font_serif);
+        options(sheet,palette,this::setPalette,R.string.epub_reader_panel_contrast_follow_app,R.string.epub_reader_panel_contrast_light,
+                R.string.epub_reader_panel_contrast_sepia,R.string.epub_reader_panel_contrast_dark);
         sheet.action(EpubReaderPanel.this.getContext().getString(R.string.epub_reader_panel_done),true,false,null);sheet.show();
     }
-    private void option(AppSheet sheet,String caption,Runnable run){
-        Button choice=button(caption,run);choice.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        sheet.content.addView(choice,new LayoutParams(-1,dp(48)));
+    private void options(AppSheet sheet,int chosen,IntConsumer pick,int... names){
+        android.widget.RadioGroup group=new android.widget.RadioGroup(owner);
+        for(int i=0;i<names.length;i++){
+            android.widget.RadioButton choice=new Controls.Choice(owner);choice.setText(names[i]);choice.setId(View.generateViewId());
+            group.addView(choice,new LayoutParams(-1,-2));
+            if(i==chosen)group.check(choice.getId());
+            int value=i;choice.setOnClickListener(view->pick.accept(value));
+        }
+        LayoutParams place=new LayoutParams(-1,-2);place.topMargin=dp(10);sheet.content.addView(group,place);
     }
+    private View tool(int icon,int name,Runnable action){return new ToolScreenStyle(owner,theme).icon(icon,owner.getString(name),action);}
     private void setFont(int value){font=value;appearance.edit().putInt("epubFont",value).apply();applyAppearance();}
     private void setPalette(int value){palette=value;appearance.edit().putInt("epubPalette",value).apply();applyAppearance();}
     private void applyAppearance(){
@@ -157,10 +162,11 @@ final class EpubReaderPanel extends LinearLayout {
         tintButtons(this,ink);
     }
     private static void tintButtons(View view,int ink){
+        if(view instanceof android.widget.ImageButton){((ImageView)view).setImageTintList(android.content.res.ColorStateList.valueOf(ink));view.setAlpha(view.isEnabled()?1f:.4f);return;}
         if(view instanceof Button){Button b=(Button)view;b.setTextColor(ink);b.setAlpha(b.isEnabled()?1f:.4f);return;}
         if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)tintButtons(group.getChildAt(i),ink);}
     }
     private TextView label(String value,int size){TextView label=new TextView(owner);label.setTextSize(size);label.setText(value);return label;}
-    private Button button(String name,Runnable action){Button button=new Button(owner);button.setText(name);button.setAllCaps(false);button.setOnClickListener(view->action.run());return button;}
+    private Button button(String name,Runnable action){Button button=new Controls.Key(owner);button.setText(name);button.setAllCaps(false);button.setOnClickListener(view->action.run());return button;}
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
 }

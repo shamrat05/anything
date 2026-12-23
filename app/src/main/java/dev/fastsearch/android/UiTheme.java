@@ -189,7 +189,18 @@ final class UiTheme {
         return theme;
     }
     PopupMenu popup(Context context,View anchor){return new PopupMenu(new ContextThemeWrapper(context,dark?R.style.DarkPopupTheme:R.style.LightPopupTheme),anchor);}
-    void bars(Activity activity){activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(surface));activity.getWindow().setStatusBarColor(chrome);activity.getWindow().setNavigationBarColor(surface);
+    /** Watched from a sofa and moved through with a remote. */
+    static boolean television(Context context){return context.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+            &&context.getResources().getConfiguration().screenWidthDp>context.getResources().getConfiguration().screenHeightDp;}
+    void bars(Activity activity){FocusRing.install(activity.getWindow(),this);
+        if(television(activity)&&!(activity instanceof BrowserPlaybackActivity)){
+            // Many televisions cut off the outer edge of the picture.
+            float density=activity.getResources().getDisplayMetrics().density;int side=Math.round(28*density),top=Math.round(16*density);
+            View content=activity.findViewById(android.R.id.content);
+            if(content!=null)content.setPadding(side,top,side,top);
+            // A remote moves to a field and presses it to type; opening a screen never brings up the keyboard.
+            activity.getWindow().setSoftInputMode(activity.getWindow().getAttributes().softInputMode&~android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE|android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        }activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(surface));activity.getWindow().setStatusBarColor(chrome);activity.getWindow().setNavigationBarColor(surface);
         int flags=activity.getWindow().getDecorView().getSystemUiVisibility();
         flags=dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
         if(Build.VERSION.SDK_INT>=27)flags=dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;

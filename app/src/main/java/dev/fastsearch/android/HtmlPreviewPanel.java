@@ -388,7 +388,7 @@ final class HtmlPreviewPanel extends LinearLayout {
         row.setPadding(dp(8),0,dp(8),0);row.setBackgroundColor(theme.chrome);return row;
     }
     private Button button(String title,String description,Runnable action){
-        Button button=new Button(getContext());button.setAllCaps(false);button.setText(title);
+        Button button=new Controls.Key(getContext());button.setAllCaps(false);button.setText(title);
         button.setContentDescription(description);button.setTextSize(13);button.setMinWidth(dp(48));
         button.setPadding(dp(3),0,dp(3),0);button.setOnClickListener(view->action.run());
         select(button,false);return button;
@@ -407,22 +407,22 @@ final class HtmlPreviewPanel extends LinearLayout {
         b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         b.setPadding(dp(14),dp(14),dp(14),dp(14));
         b.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(theme.line),null,AppSheet.shape(0xffffffff,dp(12))));
+                android.content.res.ColorStateList.valueOf(theme.line),null,AppSheet.shape(0xffffffff,dp(24))));
         b.setOnClickListener(view->action.run());
         return b;
     }
     private void modeSelection(Button b,boolean active){
         b.setSelected(active);b.setTextColor(active?theme.accent:theme.ink);
         android.graphics.drawable.Drawable pill=new android.graphics.drawable.InsetDrawable(
-                AppSheet.shape(active?theme.selected:android.graphics.Color.TRANSPARENT,dp(10)),
+                AppSheet.shape(active?theme.selected:android.graphics.Color.TRANSPARENT,dp(24)),
                 dp(2),dp(9),dp(2),dp(9));
         b.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(theme.line),pill,AppSheet.shape(0xffffffff,dp(12))));
+                android.content.res.ColorStateList.valueOf(theme.line),pill,AppSheet.shape(0xffffffff,dp(24))));
         b.setPaddingRelative(dp(11),0,dp(11),0);
     }
     private void select(Button button,boolean active){
         button.setSelected(active);button.setTextColor(active?theme.accent:theme.ink);
-        button.setBackground(AppSheet.shape(active?theme.selected:theme.chrome,dp(10)));
+        button.setBackground(AppSheet.shape(active?theme.selected:theme.chrome,dp(24)));
     }
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
 }

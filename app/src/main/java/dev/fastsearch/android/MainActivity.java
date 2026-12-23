@@ -522,7 +522,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         });
     }
     @Override protected void onStart(){
-        super.onStart();thumbnails.resume();appOwnerBadges.resume();index.addListener(this);FileOperationService.addListener(operationListener);
+        super.onStart();SyncVault.now(this);thumbnails.resume();appOwnerBadges.resume();index.addListener(this);FileOperationService.addListener(operationListener);
         onChanged(index.getState());updateClipboard();checkUpdates();
         if(isFolderView()&&!searchRunning)updateFiles();
         try{
@@ -607,7 +607,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(carrySelection)b.putStringArrayList("selectedPaths",marked);
     }
     private boolean mainResumed;
-    @Override protected void onResume(){super.onResume();mainResumed=true;if(tabRail!=null)tabRail.recentre();if(pageRail!=null&&pageRail.isAttachedToWindow())pageRail.recentre();if(today!=null)today.resume();if(settingsScreen!=null)settingsScreen.refresh();if(waitingPermission){waitingPermission=false;
+    /** Another screen may have changed the shared layout meanwhile. */
+    private void followLayout(){
+        int view=prefs.getInt("view",0),wide=Math.max(72,Math.min(240,prefs.getInt("gridWidth",112)));
+        if(results==null||view==layoutMode&&wide==gridWidth)return;
+        layoutMode=view;gridWidth=wide;activeLayout=-1;replaceResults();
+    }
+    @Override protected void onResume(){super.onResume();mainResumed=true;followLayout();if(tabRail!=null)tabRail.recentre();if(pageRail!=null&&pageRail.isAttachedToWindow())pageRail.recentre();if(today!=null)today.resume();if(settingsScreen!=null)settingsScreen.refresh();if(waitingPermission){waitingPermission=false;
         boolean scopeSwitch=indexScopePermission;indexScopePermission=false;
         if(scopeSwitch&&FileIndex.hasAccess(this))startIndexing(true);
         else if(isDeviceCategory(category.getSelectedItemPosition()))runSearch();else if(isFolderView())updateFiles();else if(FileIndex.hasAccess(this))startIndexing();}}
@@ -1076,9 +1082,12 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     }
     private void chooseStartLocation(){String[] labels={MainActivity.this.getString(R.string.home_internal_storage),MainActivity.this.getString(R.string.home_root),MainActivity.this.getString(R.string.home_last_location)};
         ArrayAdapter<String> choices=new ArrayAdapter<String>(this,android.R.layout.select_dialog_singlechoice,labels){
+            private void look(android.widget.CheckedTextView row){row.setTypeface(getResources().getFont(R.font.inter));row.setTextSize(15);row.setTextColor(theme.ink);row.setCheckMarkDrawable(null);
+                row.setCompoundDrawablesRelativeWithIntrinsicBounds(Controls.choiceMark(MainActivity.this,theme),null,null,null);row.setCompoundDrawablePadding(dp(12));}
             @Override public boolean areAllItemsEnabled(){return false;}
             @Override public boolean isEnabled(int position){return position!=1||index.isRootEnabled();}
             @Override public View getView(int position,View recycled,ViewGroup parent){View row=super.getView(position,recycled,parent);
+                if(row instanceof android.widget.CheckedTextView)look((android.widget.CheckedTextView)row);
                 row.setEnabled(isEnabled(position));row.setAlpha(isEnabled(position)?1f:.38f);return row;}
         };
         new AnythingDialog(this).setTitle(MainActivity.this.getString(R.string.home_start_location)).setSingleChoiceItems(choices,prefs.getInt("startLocation",2),(dialog,which)->{
@@ -1263,6 +1272,16 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 showCategories(this);return true;
             }
         };
+        {
+            // The same arrow the other pickers have, without a box in the bar.
+            android.graphics.drawable.Drawable arrow=getDrawable(R.drawable.ic_chevron_right).mutate();arrow.setTint(theme.muted);
+            android.graphics.drawable.RotateDrawable down=new android.graphics.drawable.RotateDrawable();
+            down.setDrawable(arrow);down.setFromDegrees(90);down.setToDegrees(90);down.setLevel(1);
+            android.graphics.drawable.LayerDrawable face=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{down});
+            face.setLayerSize(0,dp(18),dp(18));face.setLayerGravity(0,Gravity.END|Gravity.CENTER_VERTICAL);face.setLayerInsetEnd(0,dp(3));
+            category.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(theme.line),face,background(Color.WHITE,24)));
+            category.setPaddingRelative(0,0,dp(22),0);
+        }
         category.setId(R.id.category);category.setContentDescription(MainActivity.this.getString(R.string.home_search_category));
         category.setAdapter(new CategoryAdapter());category.setTooltipText(MainActivity.this.getString(R.string.home_hold_to_choose_file_types));
         category.setOnLongClickListener(v->{chooseTypes();return true;});controls.addView(category,new LinearLayout.LayoutParams(0,dp(48),1));
@@ -1338,7 +1357,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         mapLegend.addView(mapSizeKey,new LinearLayout.LayoutParams(0,dp(48),1));
         mapLayoutToggle=text(MainActivity.this.getString(R.string.home_list),12);mapLayoutToggle.setGravity(Gravity.CENTER);
         mapLayoutToggle.setFocusable(true);
-        mapLayoutToggle.setBackground(new android.graphics.drawable.InsetDrawable(background(theme.card,8),dp(2),dp(10),dp(2),dp(10)));
+        mapLayoutToggle.setBackground(new android.graphics.drawable.InsetDrawable(background(theme.card,14),dp(2),dp(10),dp(2),dp(10)));
         mapLayoutToggle.setOnClickListener(v->{showMapList(!mapList);saveBrowseLocation();});
         mapLegend.addView(mapLayoutToggle,new LinearLayout.LayoutParams(dp(64),dp(48)));
         folderPlaces=new FolderPlaces(this,theme,this::jumpToFolder);
@@ -1373,7 +1392,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         dockPlace.setMargins(dp(8),0,dp(8),dp(6));
         root.addView(livePreview,dockPlace);
         View resultsDivider=new View(this);
-        resultsDivider.setBackgroundColor(theme.line);
+        resultsDivider.setBackgroundColor(theme.expressive?0:theme.line);
         resultsDivider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         root.addView(resultsDivider,new LinearLayout.LayoutParams(-1,dp(1)));
         body=new PullRefreshLayout(this,theme,new PullRefreshLayout.Host(){
@@ -1427,7 +1446,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(max,MeasureSpec.AT_MOST));
             }
         };
-        mapDetails.setBackground(background(theme.card,10));mapDetails.setElevation(dp(3));mapDetails.setVisibility(View.GONE);
+        mapDetails.setBackground(background(theme.card,20));mapDetails.setElevation(dp(3));mapDetails.setVisibility(View.GONE);
         mapDetails.addView(mapSelection,new ScrollView.LayoutParams(-1,-2));
         FrameLayout.LayoutParams detailsParams=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
         detailsParams.setMargins(dp(6),0,dp(6),dp(5));body.addView(mapDetails,detailsParams);
@@ -1594,13 +1613,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         workspaceTabs.removeAllViews();activeTabRule=null;if(workspaces.size()<2)return;
         for(int i=0;i<workspaces.size();i++){
             final int position=i;
-            LinearLayout tile=row();tile.setBackground(background(theme.card,12));
+            LinearLayout tile=row();tile.setBackground(background(theme.card,20));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(48));lp.setMarginEnd(dp(6));workspaceTabs.addView(tile,lp);
-            Button tab=new Button(this);tab.setAllCaps(false);tab.setText(workspaceLabel(i));tab.setTextSize(12);tab.setMaxWidth(dp(150));
+            Button tab=new Controls.Key(this).worded();tab.setAllCaps(false);tab.setText(workspaceLabel(i));tab.setTextSize(12);tab.setMaxWidth(dp(150));
             tab.setSingleLine();tab.setEllipsize(TextUtils.TruncateAt.END);tab.setPadding(dp(8),0,dp(8),0);
             tab.setMinimumWidth(0);tab.setMinWidth(0);tab.setSelected(i==workspace);tab.setTextColor(i==workspace?theme.primaryInk():INK);
             tab.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(theme.line),
-                    background(i==workspace?theme.primaryFill():theme.card,12),background(Color.WHITE,12)));
+                    background(i==workspace?theme.primaryFill():theme.card,20),background(Color.WHITE,20)));
             FrameLayout tabSlot=new FrameLayout(this);
             tabSlot.addView(tab,new FrameLayout.LayoutParams(-2,dp(48)));
             if(i==workspace){
@@ -1648,7 +1667,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 switch(event.getAction()){
                     case android.view.DragEvent.ACTION_DRAG_STARTED:return workspaceDrag>=0;
                     case android.view.DragEvent.ACTION_DRAG_ENTERED:
-                        if(workspaceDrag!=position)view.setForeground(background(0x303293ff,12));return true;
+                        if(workspaceDrag!=position)view.setForeground(background(0x303293ff,20));return true;
                     case android.view.DragEvent.ACTION_DRAG_EXITED:
                     case android.view.DragEvent.ACTION_DRAG_ENDED:
                         view.setForeground(null);return true;
@@ -1717,6 +1736,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(skeleton!=null)skeleton.setStyle(next==3?LoadingSkeleton.GRID:LoadingSkeleton.LIST);
         if(next==3){GridView grid=new EdgeFastScroll.Grid(this);grid.setNumColumns(GridView.AUTO_FIT);grid.setColumnWidth(dp(gridWidth));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
             grid.setHorizontalSpacing(dp(6));grid.setVerticalSpacing(dp(6));grid.setPadding(dp(8),dp(6),dp(8),dp(6));results=grid;}
+        else if(getResources().getConfiguration().screenWidthDp>=840){
+            // Tablets and televisions: rows side by side instead of one line across the whole screen.
+            GridView grid=new EdgeFastScroll.Grid(this);grid.setNumColumns(Math.max(2,getResources().getConfiguration().screenWidthDp/420));
+            grid.setHorizontalSpacing(dp(6));grid.setSelector(new android.graphics.drawable.ColorDrawable(0));grid.setPadding(dp(6),0,dp(6),0);grid.setClipToPadding(false);results=grid;}
         else{ListView list=new EdgeFastScroll.List(this);GroupedSurface.list(list,theme);
             list.setPadding(dp(6),0,dp(6),0);list.setClipToPadding(false);results=list;}
         java.util.function.IntFunction<String> label=p->{
@@ -1901,7 +1924,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                         :UiTheme.fileGlyph(MainActivity.this,FileTypes.categoryOfExtension(choice.extension),choice.extension);
                 if(mark!=null)mark.setBounds(0,0,dp(14),dp(14));
                 label.setCompoundDrawablesRelative(mark,null,null,null);label.setCompoundDrawablePadding(dp(5));
-                label.setTextColor(checked?theme.glyphInk():INK);cell.setBackground(background(checked?theme.selected:theme.card,8));
+                label.setTextColor(checked?theme.glyphInk():INK);cell.setBackground(background(checked?theme.selected:theme.card,18));
                 cell.setActivated(checked);
                 String spoken=seeMore?getString(R.string.home_more_extensions,label.getText()):
                         getResources().getQuantityString(R.plurals.home_extension_files,(int)Math.min(Integer.MAX_VALUE,position==0?total:choice.count),label.getText(),value.getText());
@@ -2133,6 +2156,10 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 .group(getString(R.string.settings_pages))
                 .toggle(R.drawable.ic_type_code,getString(R.string.browser_workspace_enable_javascript),()->web.getBoolean("browserJavaScript",true),on->web.edit().putBoolean("browserJavaScript",on).apply())
                 .toggle(R.drawable.ic_workspaces,getString(R.string.browser_workspace_keep_toolbar),()->web.getBoolean("keepBrowserToolbar",true),on->web.edit().putBoolean("keepBrowserToolbar",on).apply()));
+        SyncVault vault=new SyncVault(this);
+        Runnable sync=()->new SyncSheet(this,null).show();
+        pages.add(new SettingsScreen.Page("sync",look,R.drawable.ic_refresh,getString(R.string.sync_title),()->vault.on()?vault.where():onOff(false))
+                .open(R.drawable.ic_refresh,getString(R.string.sync_title),()->vault.on()?vault.where():getString(R.string.sync_hero),sync));
         boolean root=index.isRootEnabled();
         String[] starts=root?names(R.string.home_internal_storage,R.string.home_root,R.string.home_last_location):names(R.string.home_internal_storage,R.string.home_last_location);
         String[] scopes=menuNames("Shared storage","Root folders");
@@ -2411,7 +2438,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         int[] labels={R.string.home_action_color_default,R.string.home_action_color_gold,
                 R.string.home_action_color_blue,R.string.home_action_color_sage,R.string.home_action_color_graphite};
         for(int option=0;option<labels.length;option++){
-            RadioButton choice=new RadioButton(this);
+            RadioButton choice=new Controls.Choice(this);
             choice.setId(View.generateViewId());
             choice.setTag(option);
             choice.setText(labels[option]);
@@ -2444,7 +2471,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         RadioGroup choices=new RadioGroup(this);
         LauncherAppearance current=LauncherAppearance.current(this);
         for(LauncherAppearance appearance:LauncherAppearance.values()){
-            RadioButton choice=new RadioButton(this);
+            RadioButton choice=new Controls.Choice(this);
             choice.setId(View.generateViewId());
             choice.setTag(appearance);
             choice.setText(appearance.label);
@@ -2671,8 +2698,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         String folder=scoped?new File(folderScope).getName():"";
         boolean rootFolder="/".equals(folderScope),internalFolder=scoped&&internalStoragePath().equals(folderScope);
         android.content.res.Configuration viewport=getResources().getConfiguration();
-        boolean shortHint=viewport.screenWidthDp>0&&(viewport.screenWidthDp<=340
-                ||viewport.screenWidthDp<=380&&viewport.fontScale>=1.2f);
+        // The folder's name is right below the field, so a narrow screen only says what the field does.
+        boolean shortHint=viewport.screenWidthDp>0&&viewport.screenWidthDp<480;
         query.setHint(shortHint?MainActivity.this.getString(R.string.home_search_hint):!scoped?(mapSearchResults?MainActivity.this.getString(R.string.home_search_mapped_files):MainActivity.this.getString(R.string.home_search_hint))
                 :rootFolder?MainActivity.this.getString(R.string.home_search_root):internalFolder?MainActivity.this.getString(R.string.home_search_internal_storage):MainActivity.this.getString(R.string.home_search_in, folder));
         query.setContentDescription(scoped?MainActivity.this.getString(R.string.home_search_in, folderScope):mapSearchResults?MainActivity.this.getString(R.string.home_search_mapped_files):BuildConfig.SMS_ENABLED?MainActivity.this.getString(R.string.home_search_files_apps_contacts_and_sms):MainActivity.this.getString(R.string.home_search_files_apps_and_contacts));
@@ -2830,7 +2857,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private void updateSection(int position){
         if(sectionLabel==null||results==null)return;
         boolean canSelect=gridCanSelect(), hasSection=!isFolderView()&&!adapter.items.isEmpty();
-        int top=hasSection||status.getVisibility()==View.VISIBLE?dp(24):0;
+        // The folder line above already counts what is here; the strip returns for searches and work in progress.
+        boolean counted=isFolderView()&&!mapSearchResults&&!storageMap&&!searchRunning&&query.length()==0&&!adapter.items.isEmpty();
+        int top=hasSection||status.getVisibility()==View.VISIBLE&&!counted?dp(24):0;
         resultStrip.setVisibility(top>0?View.VISIBLE:View.GONE);
         sectionLabel.setVisibility(hasSection?View.VISIBLE:View.GONE);
         boolean offerSelection=canSelect&&!selectionMode;
@@ -3880,7 +3909,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         destinationLabel.setPadding(0,dp(12),0,0);
         content.addView(destinationLabel);
         LinearLayout navigation=row();
-        EditText destination=new EditText(this);
+        EditText destination=new Controls.Field(this);
         destination.setSingleLine();destination.setTextSize(14);
         destination.setContentDescription(MainActivity.this.getString(R.string.home_destination_folder));
         String initial=storageMap&&!mapSearchResults?mapScope():folderScope!=null?folderScope:Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath();
@@ -4191,6 +4220,22 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             activeSheet=DeviceDetails.open(this,result,closed->{if(activeSheet==closed)activeSheet=null;});
         }
         }catch(Exception failure){showError(FailureText.display(MainActivity.this, failure.getMessage()));}}
+    private String accessFolder;
+    private Map<String,String> accessLines=Collections.emptyMap();
+    /** Outside shared storage a row says who may read, write and run it, read once for the whole folder. */
+    private String accessOf(FileEntry entry){
+        String folder=folderScope;
+        if(folder==null||!isFileManager()||storageMap||!index.isRootEnabled()||!entry.parent.equals(folder)
+                ||isInside(folder,internalStoragePath())&&!folder.contains("/Android/"))return null;
+        if(!folder.equals(accessFolder)){
+            accessFolder=folder;accessLines=Collections.emptyMap();
+            submitFileAction(()->{
+                Map<String,String> found=FileAccess.folder(folder);
+                ui.post(()->{if(!isDestroyed()&&folder.equals(accessFolder)){accessLines=found;adapter.notifyDataSetChanged();}});
+            });
+        }
+        return accessLines.get(entry.path());
+    }
     private void properties(FileEntry e){FileProperties.show(this,e,e.path(),index);}
     private void copyPath(String value){getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(MainActivity.this.getString(R.string.home_file_path),value));haptic(results);toast(MainActivity.this.getString(R.string.home_path_copied));}
     private String indexCount(int resource,long count){
@@ -4211,7 +4256,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private List<String> stored(String key){ArrayList<String> values=new ArrayList<>();try{JSONArray json=new JSONArray(prefs.getString(key,"[]"));for(int i=0;i<json.length();i++)values.add(json.getString(i));}catch(Exception ignored){}return values;}
     private void addQuery(String key,String value){List<String> values=stored(key);values.remove(value);values.add(0,value);if(values.size()>50)values=values.subList(0,50);prefs.edit().putString(key,new JSONArray(values).toString()).apply();}
     private void saveHistory(){if(query==null||hasIncomingSearch())return;String value=query.getText().toString().trim();prefs.edit().putString("query",value).apply();if(!value.isEmpty())addQuery("history",value);refreshHistory();}
-    private void refreshHistory(){query.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_dropdown_item_1line,stored("history")));}
+    private void refreshHistory(){query.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,stored("history")){
+        @Override public View getView(int at,View old,ViewGroup parent){TextView line=(TextView)super.getView(at,old,parent);line.setTypeface(getResources().getFont(R.font.inter));line.setTextSize(15);line.setTextColor(theme.ink);line.setPaddingRelative(dp(18),0,dp(18),0);return line;}});}
     private void chooseQuery(String title,String key){List<String> values=stored(key);if(values.isEmpty()){toast(MainActivity.this.getString(R.string.home_no_saved_searches));return;}new AnythingDialog(this).setTitle(title).setItems(values.toArray(new String[0]),(d,n)->query.setText(values.get(n)))
         .setNeutralButton(key.equals("history")?MainActivity.this.getString(R.string.home_clear_history):MainActivity.this.getString(R.string.home_clear_saved),(d,w)->{prefs.edit().remove(key).apply();if(key.equals("history"))query.setText("");refreshHistory();}).setNegativeButton(MainActivity.this.getString(R.string.home_close),null).show();}
     private static String format(long n){return String.format(Locale.getDefault(),"%,d",n);}
@@ -4427,13 +4473,13 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     private final class CategoryAdapter extends BaseAdapter {
         public int getCount(){return FILE_MANAGER+1;}public Object getItem(int p){return p==FILE_MANAGER?MainActivity.this.getString(R.string.home_file_manager):categoryLabels[p];}public long getItemId(int p){return p;}
         public View getView(int p,View reuse,ViewGroup parent){return make(p,reuse,false);}public View getDropDownView(int p,View reuse,ViewGroup parent){return make(p,reuse,true);}
-        private View make(int p,View reuse,boolean dropdown){LinearLayout r;if(reuse==null){r=row();r.setPadding(dp(6),0,dp(6),0);ImageView i=new ImageView(MainActivity.this);i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);r.addView(i,new LinearLayout.LayoutParams(dp(32),dp(32)));TextView label=text("",14);label.setPadding(dp(10),0,dp(2),0);label.setSingleLine();label.setEllipsize(TextUtils.TruncateAt.END);r.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));r.setTag(new Object[]{i,label});}else r=(LinearLayout)reuse;
+        private View make(int p,View reuse,boolean dropdown){LinearLayout r;if(reuse==null){r=row();r.setPadding(dp(4),0,0,0);ImageView i=new ImageView(MainActivity.this);i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);r.addView(i,new LinearLayout.LayoutParams(dp(32),dp(32)));TextView label=text("",14);label.setPadding(dp(10),0,dp(2),0);label.setSingleLine();label.setEllipsize(TextUtils.TruncateAt.END);r.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));r.setTag(new Object[]{i,label});}else r=(LinearLayout)reuse;
             Object[] h=(Object[])r.getTag();ImageView mark=(ImageView)h[0];TextView label=(TextView)h[1];
             mark.setImageDrawable(IconShape.of(MainActivity.this,theme,categoryGlyph(p),32));mark.setVisibility(View.VISIBLE);
-            label.setPaddingRelative(dp(8),0,dp(2),0);
+            label.setPaddingRelative(dp(8),0,0,0);
             label.setText(!dropdown&&p==FILE_MANAGER?MainActivity.this.getString(R.string.home_files):!dropdown&&p==0&&multiTypes!=0?typeLabel():(String)getItem(p));
             r.setBackgroundColor(dropdown?theme.surface:Color.TRANSPARENT);
-            boolean narrow=!dropdown&&category.getWidth()>0&&category.getWidth()<dp(150)&&label.getPaint().measureText(label.getText().toString())>category.getWidth()-dp(82);
+            boolean narrow=!dropdown&&category.getWidth()>0&&category.getWidth()<dp(150)&&label.getPaint().measureText(label.getText().toString())>category.getWidth()-dp(66);
             label.setVisibility(narrow?View.GONE:View.VISIBLE);r.setContentDescription(label.getText());return r;}
     }
     private static final class Holder {
@@ -4501,7 +4547,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             }
             if(e!=null){h.name.setText(e.name);if (activeLayout==1) {
                     // In one folder every row has the same parent, so say what the item is instead.
-                    if(isFileManager()&&!storageMap&&e.parent.equals(folderScope)){
+                    String access=accessOf(e);
+                    if(access!=null){FolderFacts.clear(h.path);h.path.setText(access);}
+                    else if(isFileManager()&&!storageMap&&e.parent.equals(folderScope)){
                         if(e.directory){if(folderFacts==null)folderFacts=new FolderFacts(getApplicationContext());folderFacts.bind(h.path,e);}
                         else{FolderFacts.clear(h.path);h.path.setText(StorageMapView.typeLabel(MainActivity.this,e));}
                     }else{FolderFacts.clear(h.path);h.path.setText(displayFolderPath(e.parent));}
@@ -4558,6 +4606,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             h.check.setImageDrawable(FileSelectionMark.create(MainActivity.this,theme));
             h.check.setContentDescription(MainActivity.this.getString(R.string.home_deselect_file));
             h.check.setVisibility(View.INVISIBLE);
+            // A remote or keyboard moves by whole rows; the picture stays a touch target.
+            h.picture.setFocusable(false);
             h.picture.setOnClickListener(v -> {
                 if (h.entry == null) openDevice(h.device);
                 else if (!longPressConsumed) {

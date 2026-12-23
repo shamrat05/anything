@@ -12,7 +12,7 @@ import java.util.Objects;
 
 /** Bounded strict two-column card interchange, independent of Android. */
 public final class StudyText {
-    public static final int MAX_ROWS=2000, MAX_FIELD=4096, MAX_BYTES=2*1024*1024;
+    public static final int MAX_ROWS=50_000, MAX_FIELD=4096, MAX_BYTES=16*1024*1024;
     private StudyText(){}
     public static final class Card {
         public final String front,back;
@@ -39,7 +39,7 @@ public final class StudyText {
         return decodeRecords(utf8(data),separator,header);
     }
     private static String utf8(byte[] data)throws IOException{
-        if(data.length>MAX_BYTES)throw new IOException("The source exceeds 2 MiB. Split it into smaller files.");
+        if(data.length>MAX_BYTES)throw new IOException("The source exceeds 16 MiB. Split it into smaller files.");
         if(data.length>=4&&data[0]=='P'&&data[1]=='K'&&(data[2]==3&&data[3]==4
                 ||data[2]==5&&data[3]==6||data[2]==7&&data[3]==8))
             throw new IOException("Choose a UTF-8 CSV or TSV card file, not an archive.");
@@ -77,7 +77,7 @@ public final class StudyText {
                     }else{
                         try{cards.add(new Card(front,field.toString()));}
                         catch(IOException invalid){throw at(row,invalid.getMessage());}
-                        if(cards.size()>MAX_ROWS)throw at(row,"Import at most 2,000 cards at once.");
+                        if(cards.size()>MAX_ROWS)throw at(row,"Import at most 50,000 cards at once.");
                     }
                 }
                 front=null;field.setLength(0);state=START;row++;
@@ -96,13 +96,13 @@ public final class StudyText {
     private static IOException at(int row,String issue){return new IOException("Record "+row+": "+issue);}
     public static byte[] exportTsv(List<Card> cards)throws IOException{
         if(cards.isEmpty())throw new IOException("This deck has no cards to export.");
-        if(cards.size()>MAX_ROWS)throw new IOException("This deck exceeds the 2,000-card export limit.");
+        if(cards.size()>MAX_ROWS)throw new IOException("This deck exceeds the 50,000-card export limit.");
         byte[] header="front\tback\n".getBytes(StandardCharsets.UTF_8);
         java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();out.write(header,0,header.length);
         for(Card c:cards){
             if(Thread.currentThread().isInterrupted())throw new IOException("Export canceled.");
             byte[] row=(quotes(c.front)+'\t'+quotes(c.back)+'\n').getBytes(StandardCharsets.UTF_8);
-            if(out.size()+row.length>MAX_BYTES)throw new IOException("This deck exceeds the 2 MiB text copy limit.");
+            if(out.size()+row.length>MAX_BYTES)throw new IOException("This deck exceeds the 16 MiB text copy limit.");
             out.write(row,0,row.length);
         }
         return out.toByteArray();

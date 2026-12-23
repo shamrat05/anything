@@ -96,7 +96,7 @@ final class HexInspectionSheet {
         dump.setPaddingRelative(sheet.dp(8),sheet.dp(8),sheet.dp(8),sheet.dp(8));
         across.addView(dump,new HorizontalScrollView.LayoutParams(-2,-2));
         codeScroll.addView(across,new android.widget.ScrollView.LayoutParams(-1,-2));
-        codeScroll.setBackground(AppSheet.shape(sheet.theme.surface,sheet.dp(12)));
+        codeScroll.setBackground(AppSheet.shape(sheet.theme.surface,sheet.dp(20)));
         content.addView(codeScroll,new LinearLayout.LayoutParams(-1,0,1));
 
         previous=button(activity.getString(R.string.hex_inspection_sheet_previous_page),()->load(Math.max(0,page-HexInspection.PAGE_BYTES),null));
@@ -252,7 +252,7 @@ final class HexInspectionSheet {
         LinearLayout row=new LinearLayout(owner);row.setGravity(Gravity.CENTER_VERTICAL);return row;
     }
     private EditText input(String description,String hint,int cap){
-        EditText field=new EditText(owner);field.setContentDescription(description);field.setHint(hint);
+        EditText field=new Controls.Field(owner);field.setContentDescription(description);field.setHint(hint);
         field.setTextSize(14);field.setSingleLine(true);field.setSelectAllOnFocus(true);
         field.setTextColor(sheet.theme.ink);field.setHintTextColor(sheet.theme.muted);
         field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -261,7 +261,7 @@ final class HexInspectionSheet {
         return field;
     }
     private Button button(String label,Runnable action){
-        Button button=new Button(owner);button.setAllCaps(false);button.setText(label);
+        Button button=new Controls.Key(owner);button.setAllCaps(false);button.setText(label);
         button.setMinWidth(0);button.setMinimumWidth(0);button.setPaddingRelative(sheet.dp(5),0,sheet.dp(5),0);
         button.setTextColor(android.content.res.ColorStateList.valueOf(sheet.theme.accent));
         button.setOnClickListener(v->action.run());return button;

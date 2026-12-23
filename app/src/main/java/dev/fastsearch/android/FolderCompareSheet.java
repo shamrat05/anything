@@ -38,11 +38,11 @@ final class FolderCompareSheet {
         header.addView(summary);
         TextView limits=sheet.text(activity.getString(R.string.compare_folders_limits),12,sheet.theme.muted);
         limits.setPadding(0,0,0,sheet.dp(8));header.addView(limits);
-        ProgressBar progress=new ProgressBar(activity);
+        ProgressBar progress=new Controls.Busy(activity);
         LinearLayout.LayoutParams indicator=new LinearLayout.LayoutParams(sheet.dp(36),sheet.dp(36));
         indicator.gravity=android.view.Gravity.CENTER_HORIZONTAL;header.addView(progress,indicator);
         ListView list=new ListView(activity);
-        list.addHeaderView(header,null,false);list.setDivider(null);
+        list.addHeaderView(header,null,false);GroupedSurface.list(list,sheet.theme);list.setSelector(android.R.color.transparent);
         list.setAdapter((android.widget.ListAdapter)null);
         sheet.content.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         Button close=sheet.action(activity.getString(R.string.compare_bytes_cancel),true,false,null);
@@ -96,7 +96,8 @@ final class FolderCompareSheet {
             @Override public boolean isEnabled(int position){return false;}
             @Override public View getView(int position,View convert,android.view.ViewGroup parent){
                 TextView row=convert instanceof TextView?(TextView)convert:sheet.text("",14,sheet.theme.ink);
-                row.setText(getItem(position));row.setPadding(sheet.dp(8),sheet.dp(8),sheet.dp(8),sheet.dp(8));
+                row.setText(getItem(position));row.setPadding(sheet.dp(16),sheet.dp(10),sheet.dp(16),sheet.dp(10));
+                GroupedSurface.bind(row,sheet.theme,GroupedSurface.position(position,getCount()),false);
                 return row;
             }
         });

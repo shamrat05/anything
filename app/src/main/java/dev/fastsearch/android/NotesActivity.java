@@ -97,7 +97,7 @@ public final class NotesActivity extends Activity {
         hideKeyboard();
         body.removeAllViews();
         title.setText(bin ? R.string.notes_deleted : R.string.notes_title);
-        search = new EditText(this);
+        search = new Controls.Field(this);
         search.setHint(R.string.notes_search);
         search.setText(wanted);
         search.setSingleLine();
@@ -287,7 +287,7 @@ public final class NotesActivity extends Activity {
     }
     private void askNotebook(java.util.function.Consumer<String> made) {
         AppSheet sheet = new AppSheet(this, getString(R.string.notes_notebook));
-        EditText field = new EditText(this);
+        EditText field = new Controls.Field(this);
         field.setSingleLine();
         field.setHint(R.string.notes_notebook_name);
         field.setTextColor(theme.ink);
@@ -334,7 +334,7 @@ public final class NotesActivity extends Activity {
         LinearLayout sheet = ui.column();
         ui.inset(sheet, 22, 4);
         String now = ToolOutput.base(open.getName());
-        name = new EditText(this);
+        name = new Controls.Field(this);
         name.setBackground(null);
         name.setPadding(0, dp(8), 0, dp(4));
         name.setHint(R.string.notes_name);

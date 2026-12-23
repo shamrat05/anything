@@ -40,7 +40,7 @@ final class ToolSurface {
     }
 
     Button action(String label,boolean primary,Runnable pressed){
-        Button button=new Button(context);
+        Controls.Key button=new Controls.Key(context);if(primary)button.strong();
         button.setText(label);button.setAllCaps(false);button.setTextSize(13);
         button.setTypeface(context.getResources().getFont(R.font.inter_medium));
         button.setTextColor(stateColors(primary?theme.keyActionInk():theme.ink));

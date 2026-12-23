@@ -63,7 +63,7 @@ final class RootPlaces {
     }
     void work(Runnable task) { run(task); }
     static EditText search(Activity activity, AppSheet sheet, ToolScreenStyle style, int hint) {
-        EditText search = new EditText(activity);
+        EditText search = new Controls.Field(activity);
         search.setHint(hint);
         search.setSingleLine();
         search.setTextSize(16);
@@ -172,7 +172,7 @@ final class RootPlaces {
         heading.setPaddingRelative(style.dp(6), style.dp(16), 0, style.dp(4));
         into.addView(heading);
         GridLayout grid = new GridLayout(activity);
-        grid.setColumnCount(3);
+        grid.setColumnCount(Math.max(3, activity.getResources().getConfiguration().screenWidthDp / 130));
         into.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         return grid;
     }

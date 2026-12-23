@@ -148,7 +148,7 @@ public final class PcmWavEditorActivity extends Activity {
                             :getString(mode==MIX?R.string.wav_mix_detail:R.string.wav_join_detail),this::pickSecond),0);
             if(mode==MIX){
                 TextView weights=ui.text(balanceLabel(),14,theme.ink);ui.inset(weights,8,0);ui.add(options,weights,14);
-                balance=new android.widget.SeekBar(this);balance.setMax(100);balance.setProgress(firstPercent);
+                balance=new Controls.Slider(this);balance.setMax(100);balance.setProgress(firstPercent);
                 balance.setContentDescription(PcmWavEditorActivity.this.getString(R.string.pcm_wav_editor_first_wav_level_in_percent));
                 balance.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
                     @Override public void onProgressChanged(android.widget.SeekBar bar,int progress,boolean fromUser){
@@ -218,7 +218,7 @@ public final class PcmWavEditorActivity extends Activity {
     private EditText timeInput(LinearLayout line,String label,String value){
         LinearLayout box=column();ui.inset(box,18,10);box.setBackground(AppSheet.shape(theme.card,dp(22)));
         box.addView(ui.text(label,12,theme.muted));
-        EditText field=new EditText(this);field.setContentDescription(label);field.setTextColor(theme.ink);field.setTextSize(17);
+        EditText field=new Controls.Field(this);field.setContentDescription(label);field.setTextColor(theme.ink);field.setTextSize(17);
         field.setBackground(null);field.setPadding(0,dp(2),0,0);
         field.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         field.setKeyListener(android.text.method.DigitsKeyListener.getInstance(java.util.Locale.US,false,true));

@@ -57,7 +57,7 @@ final class SmaliCodePane extends LinearLayout {
         findPanel.setPadding(dp(12),0,dp(8),dp(6));
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        find = new EditText(context);
+        find = new Controls.Field(context);
         find.setSingleLine(true);
         find.setTextSize(16);
         find.setTextColor(theme.ink);
@@ -284,7 +284,7 @@ final class SmaliCodePane extends LinearLayout {
         super.onDetachedFromWindow();
     }
     private Button arrow(Context context,String glyph,String label,int color,Runnable tap) {
-        Button button = new Button(context);
+        Button button = new Controls.Key(context);
         button.setText(glyph); button.setTextSize(20); button.setTextColor(color);
         button.setContentDescription(label); button.setBackground(null); button.setPadding(0,0,0,0);
         button.setOnClickListener(v -> tap.run());

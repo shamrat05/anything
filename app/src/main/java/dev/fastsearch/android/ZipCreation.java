@@ -36,7 +36,7 @@ final class ZipCreation {
         String base = chosen.size() == 1 ? first.name : new File(first.parent).getName();
         int dot = first.directory || chosen.size() > 1 ? -1 : base.lastIndexOf('.');
         String folder = first.parent.startsWith("/data/media/") ? "/storage/emulated/" + first.parent.substring(12) : first.parent;
-        EditText name = new EditText(activity);
+        EditText name = new Controls.Field(activity);
         name.setSingleLine();
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         name.setText(activity.getString(R.string.zip_create_name, dot > 0 ? base.substring(0, dot) : base));

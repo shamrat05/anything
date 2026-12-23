@@ -82,8 +82,12 @@ final class CloudDocuments {
     private final LinearLayout results;
     private final ToolDock dock;
     private boolean inFolder,mayDisconnect,mayRefresh,mayAllow,mayCreate,maySave;
-    private final ListView list;
-    private final FolderRows rows;
+    private final FileBoard board;
+    private List<FolderRow> shown=Collections.emptyList();
+    private Consumer<Integer> chosen=position->{};
+    private java.util.function.IntPredicate held=position->false;
+    private final android.util.LruCache<String,android.graphics.Bitmap> art=new android.util.LruCache<>(80);
+    private final ExecutorService artist=java.util.concurrent.Executors.newSingleThreadExecutor();
     private final List<Item> stack=new ArrayList<>();
     private Uri tree;
     private boolean closed,remembered,sessionWrite,mutating;
@@ -108,18 +112,17 @@ final class CloudDocuments {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);summary.addView(status);
         SheetSpacing.below(summary,0,sheet.content);
         android.widget.FrameLayout area=new android.widget.FrameLayout(activity);
-        list=new ListView(activity);
-        list.setDivider(null);list.setDividerHeight(ui.dp(6));
-        android.graphics.drawable.GradientDrawable focusedRow=AppSheet.shape(Color.TRANSPARENT,ui.dp(14));
-        focusedRow.setStroke(ui.dp(1),sheet.theme.selectionLine());
-        android.graphics.drawable.StateListDrawable selector=new android.graphics.drawable.StateListDrawable();
-        selector.addState(new int[]{android.R.attr.state_focused},focusedRow);
-        selector.addState(new int[0],new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        list.setDrawSelectorOnTop(true);list.setSelector(selector);
-        list.setClipToPadding(false);list.setPadding(0,0,0,ui.dp(4));
-        rows=new FolderRows();
-        list.setAdapter(rows);
-        area.addView(list,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        board=new FileBoard(activity,sheet.theme,null,new FileBoard.Host(){
+            @Override public void open(dev.fastsearch.core.FileEntry entry){chosen.accept(at(entry));}
+            @Override public boolean hold(dev.fastsearch.core.FileEntry entry,View view,boolean picture){return held.test(at(entry));}
+            @Override public String title(dev.fastsearch.core.FileEntry entry){return shown.get(at(entry)).name;}
+            @Override public String detail(dev.fastsearch.core.FileEntry entry){return shown.get(at(entry)).summary;}
+            @Override public boolean art(dev.fastsearch.core.FileEntry entry,ImageView view,int edge){paint(shown.get(at(entry)),view,edge);return true;}
+        });
+        android.widget.ImageButton layout=new android.widget.ImageButton(activity);
+        IconShape.tonal(layout,sheet.theme,R.drawable.ic_list);layout.setPadding(ui.dp(13),ui.dp(13),ui.dp(13),ui.dp(13));
+        board.switchWith(layout);sheet.headerAction(layout);
+        area.addView(board,new android.widget.FrameLayout.LayoutParams(-1,-1));
         android.widget.ScrollView emptyScroll=new android.widget.ScrollView(activity);
         emptyScroll.setFillViewport(true);emptyScroll.setVisibility(View.GONE);
         area.addView(emptyScroll,new android.widget.FrameLayout.LayoutParams(-1,-1));
@@ -133,13 +136,14 @@ final class CloudDocuments {
         emptyTitle=ui.text("",18,sheet.theme.ink,true);emptyTitle.setGravity(Gravity.CENTER);
         emptyTitle.setPadding(0,ui.dp(16),0,ui.dp(3));emptyState.addView(emptyTitle);
         emptyDetail=ui.text("",13,sheet.theme.muted,false);emptyDetail.setGravity(Gravity.CENTER);emptyState.addView(emptyDetail);
-        list.setEmptyView(emptyScroll);
+        nothing=emptyScroll;
         sheet.content.addView(area,new LinearLayout.LayoutParams(-1,0,1));
         sheet.content.addView(dock,new LinearLayout.LayoutParams(-1,-2));
         sheet.setBackNavigation(this::back);
         sheet.setOnDismissListener(dialog->{
             closed=true;uploadTarget=null;editTarget=null;cancel();
             if(localCopySignal!=null)localCopySignal.cancel();
+            artist.shutdownNow();board.close();
             dismissed.accept(sheet);
         });
     }
@@ -267,7 +271,8 @@ final class CloudDocuments {
             return ()->{
                 stack.set(stack.size()-1,named);
                 List<FolderRow> labels=new ArrayList<>();
-                for(Item item:found.children)labels.add(new FolderRow(item.label(activity),rowDetail(item),rowIcon(item),item.folder()));
+                for(Item item:found.children)labels.add(new FolderRow(item.label(activity),rowDetail(item),rowIcon(item),item.folder(),item.size,item.modified,
+                        (item.flags&Document.FLAG_SUPPORTS_THUMBNAIL)==0?null:DocumentsContract.buildDocumentUriUsingTree(granted,item.id)));
                 String note=found.providerError?activity.getString(R.string.cloud_the_provider_couldn_t_finish_loading_tap_refresh)
                         :found.limited?activity.getResources().getQuantityString(R.plurals.cloud_limited,MAX_ROWS,MAX_ROWS)
                         :found.loading?activity.getString(R.string.cloud_provider_is_still_loading_tap_refresh)
@@ -289,11 +294,11 @@ final class CloudDocuments {
                     }else details(item,DocumentsContract.buildDocumentUriUsingTree(granted,item.id),writable&&complete,
                             mayCreate&&CloudDocumentActions.editableText(item));
                 });
-                list.setOnItemLongClickListener((p,v,position,id)->{
+                held=position->{
                     Item item=found.children.get(position);
                     if(mutating||!writable||!complete||!CloudDocumentActions.renameable(item))return false;
                     renameItem(item);return true;
-                });
+                };
             };
         });
     }
@@ -453,7 +458,7 @@ final class CloudDocuments {
 
     private void showDraft(Uri root,Item parent,Item source,ProviderTextDraft draft){
         if(closed)return;
-        EditText body=new EditText(activity);
+        EditText body=new Controls.Field(activity);
         body.setSaveEnabled(false);
         body.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 |android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -600,60 +605,45 @@ final class CloudDocuments {
     private String rowDetail(Item item){
         if(item.folder())return CloudDocuments.this.activity.getString(R.string.cloud_documents_folder);
         if(item.virtual())return CloudDocuments.this.activity.getString(R.string.cloud_documents_provider_document);
-        return item.size<0?CloudDocuments.this.activity.getString(R.string.cloud_documents_file):MainActivity.size(item.size)+(item.modified>0?" \u00b7 "+MainActivity.ago(activity,item.modified):"");
+        return CloudDocuments.this.activity.getString(R.string.cloud_documents_file);
     }
     private void showRows(List<FolderRow> values,Consumer<Integer> chosen){
-        rows.values=values;rows.notifyDataSetChanged();
-        list.setOnItemLongClickListener(null);
-        list.setOnItemClickListener((parent,view,position,id)->chosen.accept(position));
+        shown=values;this.chosen=chosen;held=position->false;
+        List<dev.fastsearch.core.FileEntry> entries=new ArrayList<>();
+        // Rows are found again by number: a provider may use one name twice.
+        for(int i=0;i<values.size();i++){FolderRow row=values.get(i);entries.add(new dev.fastsearch.core.FileEntry("/"+i+"/"+row.name.replace('/','_'),row.folder,row.size,row.modified));}
+        board.show(entries);
+        nothing.setVisibility(values.isEmpty()?View.VISIBLE:View.GONE);board.setVisibility(values.isEmpty()?View.GONE:View.VISIBLE);
+    }
+    private View nothing;
+    private static int at(dev.fastsearch.core.FileEntry entry){return Integer.parseInt(entry.parent.substring(1));}
+    /** The provider's own small picture, asked for once and only while its row is on the screen. */
+    private void paint(FolderRow row,ImageView view,int edge){
+        view.setImageTintList(null);
+        view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        view.setImageDrawable(IconShape.of(activity,sheet.theme,row.folder?R.drawable.ic_folder:row.icon,Math.min(72,Math.round(edge*.8f/activity.getResources().getDisplayMetrics().density))));
+        if(row.picture==null)return;
+        String key=row.picture+"@"+edge;view.setTag(key);
+        android.graphics.Bitmap ready=art.get(key);
+        if(ready!=null){view.setScaleType(ImageView.ScaleType.CENTER_CROP);view.setImageBitmap(ready);return;}
+        try{artist.execute(()->{
+            if(!key.equals(view.getTag()))return;
+            android.graphics.Bitmap found=null;
+            try{found=DocumentsContract.getDocumentThumbnail(resolver,row.picture,new android.graphics.Point(edge,edge),null);}
+            catch(Exception|OutOfMemoryError none){/* The kind of file stays. */}
+            android.graphics.Bitmap picture=found;
+            if(picture!=null)activity.runOnUiThread(()->{art.put(key,picture);if(!closed&&key.equals(view.getTag())){view.setScaleType(ImageView.ScaleType.CENTER_CROP);view.setImageBitmap(picture);}});
+        });}catch(java.util.concurrent.RejectedExecutionException ended){/* The sheet is closing. */}
     }
     private static final class FolderRow {
         final String name,summary;
         final int icon;
         final boolean folder;
-        FolderRow(String name,String summary,int icon,boolean folder){
-            this.name=name;this.summary=summary;this.icon=icon;this.folder=folder;
-        }
-    }
-    private final class FolderRows extends BaseAdapter {
-        List<FolderRow> values=Collections.emptyList();
-        @Override public int getCount(){return values.size();}
-        @Override public FolderRow getItem(int position){return values.get(position);}
-        @Override public long getItemId(int position){return position;}
-        @Override public View getView(int position,View old,ViewGroup parent){
-            FolderRow model=getItem(position);
-            RowView row=old instanceof RowView?(RowView)old:new RowView();
-            row.icon.setImageTintList(null);
-            row.icon.setImageDrawable(IconShape.of(activity,sheet.theme,model.folder?R.drawable.ic_folder:model.icon,44));
-            row.title.setText(model.name);row.subtitle.setText(model.summary);
-            row.chevron.setVisibility(model.folder?View.VISIBLE:View.INVISIBLE);
-            // Keep the ListView responsible for selection and long-press; expose one complete label.
-            row.setContentDescription(model.name);
-            if(android.os.Build.VERSION.SDK_INT>=30)row.setStateDescription(model.summary);
-            row.setBackground(AppSheet.shape(sheet.theme.card,ui.dp(24)));
-            return row;
-        }
-    }
-    private final class RowView extends LinearLayout {
-        final ImageView icon,chevron;
-        final TextView title,subtitle;
-        RowView(){
-            super(activity);setGravity(Gravity.CENTER_VERTICAL);setMinimumHeight(ui.dp(64));
-            setPaddingRelative(ui.dp(12),ui.dp(6),ui.dp(12),ui.dp(6));
-            icon=ui.icon(R.drawable.ic_type_file,Color.TRANSPARENT);
-            addView(icon,new LinearLayout.LayoutParams(ui.dp(44),ui.dp(44)));
-            LinearLayout labels=ui.column();labels.setPaddingRelative(ui.dp(10),0,ui.dp(8),0);
-            if(android.os.Build.VERSION.SDK_INT>=30)labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            title=ui.text("",15,sheet.theme.ink,true);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
-            title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            subtitle=ui.text("",12,sheet.theme.muted,false);
-            labels.addView(title);labels.addView(subtitle);addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-            chevron=ui.icon(R.drawable.ic_chevron_right,sheet.theme.muted);
-            addView(chevron,new LinearLayout.LayoutParams(ui.dp(18),ui.dp(18)));
-        }
-        @Override public void onRtlPropertiesChanged(int direction){
-            super.onRtlPropertiesChanged(direction);
-            if(chevron!=null)chevron.setScaleX(direction==View.LAYOUT_DIRECTION_RTL?-1:1);
+        final long size,modified;
+        final Uri picture;
+        FolderRow(String name,String summary,int icon,boolean folder){this(name,summary,icon,folder,-1,0,null);}
+        FolderRow(String name,String summary,int icon,boolean folder,long size,long modified,Uri picture){
+            this.name=name;this.summary=summary;this.icon=icon;this.folder=folder;this.size=size;this.modified=modified;this.picture=picture;
         }
     }
     private Item currentFolder(){return stack.isEmpty()?null:stack.get(stack.size()-1);}
@@ -690,7 +680,7 @@ final class CloudDocuments {
     private interface Named {void accept(String name)throws IOException;}
     private void askName(String title,String message,String initial,String action,Named selected){
         if(closed||mutating)return;
-        EditText input=new EditText(activity);input.setSingleLine(true);input.setContentDescription(CloudDocuments.this.activity.getString(R.string.cloud_documents_name));input.setText(initial);
+        EditText input=new Controls.Field(activity);input.setSingleLine(true);input.setContentDescription(CloudDocuments.this.activity.getString(R.string.cloud_documents_name));input.setText(initial);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setSelectAllOnFocus(true);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
@@ -781,7 +771,7 @@ final class CloudDocuments {
             catch(IOException|RuntimeException unavailable){
                 done=()->{
                     status.setText(R.string.ui_couldn_t_read_this_location);
-                    if(tree!=null&&rows.getCount()==0)showEmpty(CloudDocuments.this.activity.getString(R.string.cloud_documents_folder_unavailable),
+                    if(tree!=null&&shown.isEmpty())showEmpty(CloudDocuments.this.activity.getString(R.string.cloud_documents_folder_unavailable),
                             CloudDocuments.this.activity.getString(R.string.cloud_documents_check_provider_access_tap_refresh_or_go_up));
                     else status.setText(R.string.ui_couldn_t_read_this_location_check_provider_access_and_try);
                 };

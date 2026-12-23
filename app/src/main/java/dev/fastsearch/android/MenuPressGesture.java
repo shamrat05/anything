@@ -15,7 +15,6 @@ final class MenuPressGesture {
     interface Host {
         View hit(MotionEvent event);
         boolean inside(MotionEvent event);
-        boolean scrollable();
         boolean nativeTouch(MotionEvent event);
         void pick(View target);
     }
@@ -40,7 +39,7 @@ final class MenuPressGesture {
             public boolean inside(MotionEvent e) {
                 return e.getX()>=0&&e.getX()<list.getWidth()&&e.getY()>=0&&e.getY()<list.getHeight();
             }
-            public boolean scrollable(){return list.canScrollVertically(-1)||list.canScrollVertically(1);}
+
             public boolean nativeTouch(MotionEvent e){return nativeTouch.apply(e);}
             public View hit(MotionEvent e){
                 int pos=inside(e)?list.pointToPosition((int)e.getX(),(int)e.getY()):AdapterView.INVALID_POSITION;
@@ -64,13 +63,9 @@ final class MenuPressGesture {
             View target=host.hit(event);
             if (!enabled(target)) return host.nativeTouch(event);
             startX=event.getX();startY=event.getY();
-            if (host.scrollable()) {
-                mode=WAIT;
-                return host.nativeTouch(event);
-            }
-            mode=TRACK;
-            highlight(target);
-            return true;
+            // A quick flick never picks what it happens to end on, whether or not there is more to scroll to.
+            mode=WAIT;
+            return host.nativeTouch(event);
         }
         if (mode==IDLE) return host.nativeTouch(event);
         if (action==MotionEvent.ACTION_CANCEL || action==MotionEvent.ACTION_POINTER_DOWN) {

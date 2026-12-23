@@ -211,7 +211,7 @@ final class SmartSelect {
         row.setPaddingRelative(0, dp(6), dp(8), dp(6));
         row.setBackground(new android.graphics.drawable.RippleDrawable(
                 ColorStateList.valueOf(sheet.theme.ink & 0x00FFFFFF | 0x1F000000), null, AppSheet.shape(-1, dp(14))));
-        CheckBox tick = new CheckBox(activity);
+        CheckBox tick = new Controls.Tick(activity);
         tick.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{sheet.theme.accent, sheet.theme.muted}));
         tick.setClickable(false);
@@ -294,7 +294,7 @@ final class SmartSelect {
         for (int i = 0; i < parts.length; i++) {
             parts[i].setSelected(i == chosen);
             parts[i].setTextColor(i == chosen ? sheet.theme.keyActionInk() : sheet.theme.ink);
-            parts[i].setBackground(i == chosen ? AppSheet.shape(sheet.theme.keyActionFill(), dp(12)) : null);
+            parts[i].setBackground(i == chosen ? AppSheet.shape(sheet.theme.keyActionFill(), dp(20)) : null);
         }
     }
 

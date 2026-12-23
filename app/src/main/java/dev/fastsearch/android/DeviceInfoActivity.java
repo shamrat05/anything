@@ -85,13 +85,10 @@ public final class DeviceInfoActivity extends Activity {
         eta=ui.text("",14,theme.ink,true);eta.setGravity(Gravity.END);glance.addView(eta,new LinearLayout.LayoutParams(-2,-2));
         page.add(battery,glance,0);
         charge=WaveBar.create(this);charge.setMax(100);page.add(battery,charge,12);
-        live=new Switch(this);
+        live=new Controls.Toggle(this);
         live.setText(R.string.ui_live_battery_samples_every_2_s);live.setTextColor(theme.ink);live.setTextSize(14);
         live.setTypeface(getResources().getFont(R.font.inter_medium));live.setPaddingRelative(dp(6),dp(5),dp(6),dp(5));
-        live.setSwitchPadding(dp(12));live.setSwitchMinWidth(dp(42));live.setMinHeight(dp(48));live.setSaveEnabled(false);
-        int[][] checked={{android.R.attr.state_checked},{}};
-        live.setTrackDrawable(switchTrack(checked,new int[]{theme.selectionLine(),theme.searchOutline()}));
-        live.setThumbDrawable(switchThumb(checked,new int[]{Color.WHITE,theme.dark?theme.ink:theme.chrome}));
+        live.setMinHeight(dp(48));live.setSaveEnabled(false);
         battery.addView(live,new LinearLayout.LayoutParams(-1,-2));
         trendPanel=column();
         trendPanel.setVisibility(View.GONE);
@@ -328,14 +325,6 @@ public final class DeviceInfoActivity extends Activity {
     }
     private LinearLayout column(){return ui.column();}
     private TextView text(String label,int size,int color){return ui.text(label,size,color,false);}
-    private android.graphics.drawable.GradientDrawable switchTrack(int[][] states,int[] tones){
-        android.graphics.drawable.GradientDrawable track=AppSheet.shape(tones[0],dp(12));
-        track.setColor(new ColorStateList(states,tones));track.setSize(dp(42),dp(22));return track;
-    }
-    private android.graphics.drawable.GradientDrawable switchThumb(int[][] states,int[] tones){
-        android.graphics.drawable.GradientDrawable thumb=AppSheet.shape(tones[0],dp(9));
-        thumb.setSize(dp(18),dp(18));thumb.setColor(new ColorStateList(states,tones));
-        thumb.setStroke(dp(1),theme.line);return thumb;
-    }
+
     private int dp(int value){return ui.dp(value);}
 }

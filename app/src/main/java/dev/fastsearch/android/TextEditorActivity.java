@@ -83,10 +83,8 @@ public final class TextEditorActivity extends Activity {
         LinearLayout heading=new LinearLayout(this);
         heading.setBackgroundColor(theme.chrome);heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.setPadding(dp(4),dp(2),dp(10),dp(2));
-        ImageButton back=new ImageButton(this);
-        back.setImageResource(R.drawable.ic_back);back.setColorFilter(theme.ink);
-        back.setBackgroundResource(android.R.drawable.list_selector_background);
-        back.setContentDescription(TextEditorActivity.this.getString(R.string.text_editor_back_to_preview));back.setOnClickListener(v->closeEditor());
+        ImageButton back=new ToolScreenStyle(this,theme).back(this::closeEditor);
+        back.setContentDescription(TextEditorActivity.this.getString(R.string.text_editor_back_to_preview));
         heading.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout label=new LinearLayout(this);label.setOrientation(LinearLayout.VERTICAL);
         TextView title=label(TextEditorActivity.this.getString(R.string.text_editor_edit_text),16,theme.ink);title.setTypeface(getResources().getFont(R.font.inter_semibold));
@@ -95,15 +93,14 @@ public final class TextEditorActivity extends Activity {
         filename.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         label.addView(title);label.addView(filename);
         heading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-        save=new Button(this);save.setAllCaps(false);save.setText(R.string.audio_join_save);save.setEnabled(false);
-        save.setTextColor(theme.accent);save.setPadding(dp(12),0,dp(12),0);
-        save.setBackground(AppSheet.shape(theme.selected,dp(12)));
+        save=new Controls.Key(this);save.setAllCaps(false);save.setText(R.string.audio_join_save);save.setEnabled(false);
+        save.setTextColor(new android.content.res.ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{theme.muted,theme.primaryInk()}));save.setPadding(dp(18),0,dp(18),0);
+        save.setBackground(theme.primaryAction(dp(24)));
         save.setOnClickListener(v->pickDestination());
         heading.addView(save,new LinearLayout.LayoutParams(-2,dp(48)));
         column.addView(heading);
-        View divider=new View(this);divider.setBackgroundColor(theme.line);
-        column.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
-        edit=new EditText(this);edit.setSaveEnabled(false);edit.setEnabled(false);
+
+        edit=new Controls.Field(this);edit.setSaveEnabled(false);edit.setEnabled(false);
         edit.setContentDescription(TextEditorActivity.this.getString(R.string.text_editor_file_contents));edit.setTextSize(15);edit.setTextColor(theme.ink);
         edit.setGravity(Gravity.TOP|Gravity.START);edit.setBackgroundColor(theme.surface);
         edit.setPadding(dp(16),dp(12),dp(16),dp(12));edit.setLineSpacing(dp(2),1);

@@ -297,7 +297,7 @@ public final class PdfToWordActivity extends Activity {
         fields.addView(info);
         if(hasUnsavedCorrections())
             fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_a_successful_new_draft_will_replace_your_unsaved),13,theme.muted));
-        EditText input=new EditText(this);input.setSingleLine(true);
+        EditText input=new Controls.Field(this);input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
         input.setHint(PdfToWordActivity.this.getString(R.string.pdf_to_word_page_or_range));input.setContentDescription(PdfToWordActivity.this.getString(R.string.pdf_to_word_page_or_range));
@@ -305,13 +305,11 @@ public final class PdfToWordActivity extends Activity {
                 :!ocr&&sourcePages<=PdfSelectableText.MAX_PAGES&&sourcePages>1?"1-"+sourcePages:"1");
         input.selectAll();fields.addView(input);
         OfflineOcr.Language[] languages=OfflineOcr.Language.values();
-        android.widget.Spinner language=new android.widget.Spinner(this);
+        android.widget.Spinner language=new Controls.Picker(this);
         if(ocr){
             String[] labels=new String[languages.length];
             for(int i=0;i<labels.length;i++)labels[i]=languages[i].label;
-            android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_item,labels);
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            language.setAdapter(adapter);language.setMinimumHeight(dp(48));language.setContentDescription(PdfToWordActivity.this.getString(R.string.pdf_to_word_recognition_language));
+            language.setAdapter(Controls.options(this,labels));language.setMinimumHeight(dp(48));language.setContentDescription(PdfToWordActivity.this.getString(R.string.pdf_to_word_recognition_language));
             fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_recognition_language),14,theme.ink));fields.addView(language);
             fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_runs_on_this_device_review_text_for_mistakes),13,theme.muted));
         }
@@ -480,7 +478,7 @@ public final class PdfToWordActivity extends Activity {
         final int at=page;
         LinearLayout fields=column();fields.setPadding(dp(20),dp(8),dp(20),dp(8));
         fields.addView(text(PdfToWordActivity.this.getString(R.string.pdf_to_word_rearrange_or_correct_this_page_for_the_word),14,theme.muted));
-        EditText input=new EditText(this);input.setMinLines(3);input.setMaxLines(9);
+        EditText input=new Controls.Field(this);input.setMinLines(3);input.setMaxLines(9);
         input.setGravity(android.view.Gravity.TOP|android.view.Gravity.START);
         input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(PdfSelectableText.MAX_CHARS+1)});

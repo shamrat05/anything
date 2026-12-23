@@ -15,6 +15,8 @@ final class SearchAccentWash extends View {
     private static final int SPECK_COUNT=30;
     private final float density;
     private final int color;
+    /** The studio look has a clean field: no specks, and the glint only while typing. */
+    private final boolean plain;
     private final Paint outlinePaint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint speckPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path outline=new Path();
@@ -33,6 +35,7 @@ final class SearchAccentWash extends View {
         super(context);
         density=getResources().getDisplayMetrics().density;
         color=theme.glyphInk();
+        plain=theme.expressive;
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setFocusable(false);
         setClickable(false);
@@ -144,8 +147,10 @@ final class SearchAccentWash extends View {
             canvas.translate(getWidth(),0f);
             canvas.scale(-1f,1f);
         }
-        outlinePaint.setAlpha(Math.round(32f+49f*focusLevel+24f*typingLevel));
+        if(plain&&focusLevel==0f){canvas.restoreToCount(save);return;}
+        outlinePaint.setAlpha(Math.round((plain?0f:32f)+49f*focusLevel+24f*typingLevel));
         canvas.drawPath(outline,outlinePaint);
+        if(plain){canvas.restoreToCount(save);return;}
         float strength=27f+48f*focusLevel+26f*typingLevel;
         for(int i=0;i<specks.length;i+=4){
             speckPaint.setAlpha(Math.round(strength*specks[i+3]));

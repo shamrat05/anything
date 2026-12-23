@@ -205,7 +205,8 @@ final class MenuDialog extends Dialog {
             }else leading.setImageDrawable(IconShape.of(getContext(),theme,menuResource(text,titles.get(titles.size()-1)),38));
             mark.setImageResource(item.hasSubMenu()?R.drawable.ic_chevron_right:R.drawable.ic_check);
             mark.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));
-            mark.setVisibility(tiles?View.GONE:item.hasSubMenu()||active?View.VISIBLE:View.INVISIBLE);
+            // Two narrow columns keep the space for the words; one column keeps its marks in line.
+            mark.setVisibility(tiles?View.GONE:item.hasSubMenu()||active?View.VISIBLE:columns>1?View.GONE:View.INVISIBLE);
             if(tiles)setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(theme.line),
                     rounded(destructive?(danger&0x00FFFFFF)|0x1F000000:GroupedSurface.fill(theme,active),16),rounded(Color.WHITE,16)));
             setEnabled(enabled);setActivated(active);setAlpha(enabled?1f:.45f);
@@ -313,7 +314,7 @@ final class MenuDialog extends Dialog {
         if(android.animation.ValueAnimator.areAnimatorsEnabled())animateFromAnchor(content);
     }
     private Button footerButton(String label,Runnable click){
-        Button button=new Button(getContext());button.setAllCaps(false);button.setText(label);
+        Button button=new Controls.Key(getContext());button.setAllCaps(false);button.setText(label);
         button.setTypeface(medium);button.setTextColor(theme.ink);button.setTextSize(13);
         button.setMinWidth(0);button.setMinimumWidth(0);button.setStateListAnimator(null);
         button.setBackground(rowFeedback());button.setOnClickListener(view->click.run());return button;

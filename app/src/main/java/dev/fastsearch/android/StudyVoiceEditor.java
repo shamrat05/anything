@@ -103,7 +103,7 @@ final class StudyVoiceEditor implements AutoCloseable {
         parent.addView(permission,new LinearLayout.LayoutParams(-1,dp(48)));
 
         reviewBox=new LinearLayout(owner);reviewBox.setOrientation(LinearLayout.VERTICAL);
-        review=new EditText(owner);
+        review=new Controls.Field(owner);
         review.setTextColor(theme.ink);review.setHintTextColor(theme.muted);
         review.setHint(str(R.string.study_voice_review_field));review.setContentDescription(str(R.string.study_voice_review_field));
         review.setSaveEnabled(false);review.setFreezesText(false);
@@ -224,7 +224,7 @@ final class StudyVoiceEditor implements AutoCloseable {
     private String str(int id){return owner.getString(id);}
     private int dp(float value){return Math.round(value*owner.getResources().getDisplayMetrics().density);}
     private Button button(String title,UiTheme theme,Runnable click){
-        Button button=new Button(owner);button.setText(title);button.setTextColor(theme.accent);
+        Button button=new Controls.Key(owner);button.setText(title);button.setTextColor(theme.accent);
         button.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);button.setAllCaps(false);
         button.setMinHeight(dp(48));button.setOnClickListener(v->click.run());return button;
     }

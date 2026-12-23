@@ -233,12 +233,12 @@ final class SpotlightTour {
             v.setTypeface(activity.getResources().getFont(font));return v;
         }
         private Button button(String text,boolean primary,Runnable action){
-            Button button=new Button(activity);button.setAllCaps(false);button.setText(text);
+            Button button=new Controls.Key(activity);button.setAllCaps(false);button.setText(text);
             button.setTextSize(12);button.setPadding(dp(8),0,dp(8),0);button.setMinimumWidth(0);button.setMinWidth(0);
             button.setMinHeight(dp(48));button.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
             button.setTextColor(primary?(theme.dark?theme.surface:Color.WHITE):theme.ink);
             button.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(theme.line),
-                    AppSheet.shape(primary?theme.accent:Color.TRANSPARENT,dp(10)),AppSheet.shape(Color.WHITE,dp(10))));
+                    AppSheet.shape(primary?theme.accent:Color.TRANSPARENT,dp(24)),AppSheet.shape(Color.WHITE,dp(24))));
             button.setOnClickListener(v->action.run());return button;
         }
         void updateSafeArea(){

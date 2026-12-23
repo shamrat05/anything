@@ -32,6 +32,8 @@ final class CleanerDuplicates {
         private boolean within(String path,String root){return path.equals(root)||path.startsWith(root+"/");}
         @Override public boolean eligible(FileEntry entry){
             String path=entry.parent;
+            // Android keeps its own bookkeeping there; the same small file in each folder is not a wasted copy.
+            if(path.endsWith("/.thumbnails"))return false;
             if(within(path,primary))return publicFolder(path,primary.length());
             if(backing!=null&&within(path,backing))return publicFolder(path,backing.length());
             if(!path.startsWith("/storage/"))return false;

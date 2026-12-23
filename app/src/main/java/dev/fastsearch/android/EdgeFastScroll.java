@@ -187,7 +187,23 @@ final class EdgeFastScroll {
         IntFunction<String> labels = p -> String.valueOf(p + 1);
         private final EdgeFastScroll edge = rows(this, p -> labels.apply(p));
         Grid(Context context) { super(context); }
+        /** Takes over once a second finger lands; the grid sees the touch end there. */
+        android.view.ScaleGestureDetector pinch;
+        private boolean pinching;
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
+            if (pinch != null) {
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) pinching = false;
+                pinch.onTouchEvent(e);
+                if (action == MotionEvent.ACTION_POINTER_DOWN && !pinching) {
+                    pinching = true;
+                    MotionEvent stop = MotionEvent.obtain(e);
+                    stop.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(stop);
+                    stop.recycle();
+                }
+                if (pinching) return true;
+            }
             return edge.handle(e, super::dispatchTouchEvent) || super.dispatchTouchEvent(e);
         }
         @Override protected void onDetachedFromWindow() { edge.clear(); super.onDetachedFromWindow(); }

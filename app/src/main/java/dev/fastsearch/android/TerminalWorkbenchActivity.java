@@ -141,7 +141,7 @@ public final class TerminalWorkbenchActivity extends Activity {
 
     private View inputBar(){
         LinearLayout bar=ui.row();ui.inset(bar,12,8);
-        line=new EditText(this);line.setHint(R.string.term_hint);line.setTextSize(15);line.setTypeface(Typeface.MONOSPACE);
+        line=new Controls.Field(this);line.setHint(R.string.term_hint);line.setTextSize(15);line.setTypeface(Typeface.MONOSPACE);
         line.setTextColor(theme.ink);line.setHintTextColor(theme.muted);line.setSingleLine();
         line.setBackground(AppSheet.shape(theme.card,dp(26)));line.setPaddingRelative(dp(18),0,dp(18),0);
         line.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);

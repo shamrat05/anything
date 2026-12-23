@@ -184,6 +184,8 @@ final class NoteStore {
         while (safe.startsWith(".")) safe = safe.substring(1);
         return safe.length() > 60 ? safe.substring(0, 60).trim() : safe;
     }
+    /** A free name next to a note, for a second version of it. */
+    static File beside(File file) { return free(file.getParentFile(), ToolOutput.base(file.getName()), extension(file)); }
     private static File free(File folder, String name, String extension) {
         File file = new File(folder, name + extension);
         for (int copy = 2; file.exists(); copy++) file = new File(folder, name + " (" + copy + ")" + extension);

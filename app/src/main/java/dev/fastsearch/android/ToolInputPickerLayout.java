@@ -37,18 +37,17 @@ final class ToolInputPickerLayout extends LinearLayout {
     LinearLayout addActions(Button primary,Button secondary,int surface){
         if(actions!=null)throw new IllegalStateException("Picker actions already installed.");
         actions=new LinearLayout(getContext());
-        actions.setOrientation(HORIZONTAL);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setBaselineAligned(false);
+        actions.setOrientation(HORIZONTAL);actions.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);actions.setBaselineAligned(false);
         actions.setBackgroundColor(surface);
         actions.setPaddingRelative(dp(12),dp(4),dp(12),dp(6));
-        addAction(primary,false);
-        if(secondary!=null)addAction(secondary,true);
+        if(secondary!=null)addAction(secondary,false);
+        addAction(primary,secondary!=null);
         addView(actions,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         return actions;
     }
 
     private void addAction(Button action,boolean secondary){
-        // Width must be 0 with a weight, not MATCH_PARENT on both children of a horizontal row.
-        LayoutParams position=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        LayoutParams position=new LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
         if(secondary)position.setMarginStart(dp(8));
         action.setMinWidth(0);action.setMinimumWidth(0);
         action.setMinHeight(dp(48));action.setMinimumHeight(dp(48));

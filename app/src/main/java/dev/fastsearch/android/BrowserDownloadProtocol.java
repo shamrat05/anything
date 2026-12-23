@@ -122,6 +122,22 @@ final class BrowserDownloadProtocol {
         return capturedRequest(supplied,playback,range,offset,-1,tag,false);
     }
 
+    /** Part of a video for playing. Unlike a download it is never joined with older bytes, so it needs no tag. */
+    static byte[] streamRequest(URI supplied,PlaybackContext playback,long from,long last)throws IOException{
+        URI uri=capturedAddress(supplied);
+        if(uri==null||last>=0&&last<from)throw reject("Unsafe captured media request.");
+        String whole=new String(capturedRequest(uri,playback,false,0,-1,null,false),StandardCharsets.US_ASCII);
+        return whole.replace("Connection: close\r\n",(from<0?"":"Range: bytes="+from+"-"+(last<0?"":last)+"\r\n")+"Connection: keep-alive\r\n").getBytes(StandardCharsets.US_ASCII);
+    }
+    /** Bytes that follow, or -1 when the server sends the whole file instead. */
+    static long streamPart(Head head,long from)throws IOException{
+        if(head.status!=206)return -1;
+        Matcher match=RANGE.matcher(head.get("content-range")==null?"":head.get("content-range"));
+        if(!match.matches()||number(match.group(1))!=from)throw reject("The server returned the wrong bytes. Nothing was appended.");
+        validateResponseHeaders(head,false,true);
+        return number(match.group(2))-from+1;
+    }
+
     static byte[] capturedMetadataRequest(URI supplied,PlaybackContext playback)throws IOException{
         return capturedRequest(supplied,playback,false,0,-1,null,true);
     }
@@ -391,11 +407,16 @@ final class BrowserDownloadProtocol {
         if(vary!=null){
             for(String field:vary.split(",")){
                 String name=field.trim().toLowerCase(Locale.ROOT);
-                if(!"accept".equals(name)&&!"accept-encoding".equals(name)&&!"user-agent".equals(name)
-                        &&!(variesByOrigin&&"origin".equals(name)))
+                if(!plainVariation(name)&&!(variesByOrigin&&"origin".equals(name)))
                     throw reject("This server does not provide an unambiguous public file.");
             }
         }
+    }
+    /** Request details that Anything sends the same way every time, or never sends. Cookies and sign-in are not among them. */
+    static boolean plainVariation(String name){
+        return "accept".equals(name)||"accept-encoding".equals(name)||"user-agent".equals(name)
+                ||"access-control-request-headers".equals(name)||"access-control-request-method".equals(name)
+                ||"access-control-request-private-network".equals(name);
     }
 
     /** Decode a small public playlist only; never use this path for partial or resumable files. */

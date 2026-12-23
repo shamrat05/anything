@@ -62,7 +62,7 @@ final class RootWorkspace {
             for (String line : lines) {
                 String[] parts = line.split("\\|", 4);
                 if (parts.length < 4) continue;
-                android.widget.Switch on = new android.widget.Switch(activity);
+                android.widget.Switch on = new Controls.Toggle(activity);
                 on.setChecked(parts[1].equals("on"));
                 on.setEnabled(!parts[1].equals("remove"));
                 on.setContentDescription(parts[3]);

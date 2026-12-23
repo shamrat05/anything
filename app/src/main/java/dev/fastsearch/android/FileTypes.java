@@ -29,7 +29,7 @@ final class FileTypes {
                 case "txt": return R.drawable.ic_type_text;
                 case "xls": case "xlsx": case "ods": case "csv": return R.drawable.ic_type_sheet;
                 case "ppt": case "pptx": case "odp": return R.drawable.ic_type_slides;
-                case "epub": case "mobi": case "azw": case "azw3": case "fb2": return R.drawable.ic_type_book;
+                case "epub": case "mobi": case "azw": case "azw3": case "fb2": case "apkg": case "colpkg": case "studybak": return R.drawable.ic_type_book;
                 case "html": case "htm": case "xhtml": return R.drawable.ic_type_web;
                 case "json": case "xml": case "css": case "js": case "java": case "kt":
                 case "py": case "yaml": case "yml": case "toml": case "rs": case "go":

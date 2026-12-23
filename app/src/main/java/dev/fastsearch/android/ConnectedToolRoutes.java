@@ -43,7 +43,7 @@ final class ConnectedToolRoutes {
             StudyActivity.fromFile(context,entry.path(),identity);
     }
     private static ToolInputPicker.Profile studyProfile(Context context,String path){
-        for(ToolInputPicker.Profile profile:new ToolInputPicker.Profile[]{ToolInputPicker.Profile.TSV,
+        for(ToolInputPicker.Profile profile:new ToolInputPicker.Profile[]{ToolInputPicker.Profile.ANKI,ToolInputPicker.Profile.TSV,
                 ToolInputPicker.Profile.STUDY_BACKUP})
             if(ToolInputPicker.offer(context,path,profile))return profile;
         return null;

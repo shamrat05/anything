@@ -37,19 +37,16 @@ final class DesignSystem {
         view.setTextColor(secondary ? theme.muted : theme.ink);
         view.setTextSize(secondary ? CAPTION_SP : BODY_SP);
         // System fallback is needed for scripts not covered by the bundled Inter font.
-        view.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        view.setTypeface(context.getResources().getFont(R.font.inter));
         return view;
     }
 
-    interface LegacyChromeOwner {}
-
-    // Unknown owners retain the original chrome. Scanner surfaces and the picker it opens
-    // intentionally stay on the old styling, even if their widgets use themed wrappers.
+    // Only a window that belongs to a screen can float over it.
     static boolean allowsFloatingChrome(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
         for (int i = 0; i < 12 && context instanceof ContextWrapper; i++) {
             if (context instanceof Activity) {
-                return !(context instanceof LegacyChromeOwner || context instanceof ToolInputPicker);
+                return true;
             }
             context = ((ContextWrapper) context).getBaseContext();
         }
@@ -101,10 +98,11 @@ final class DesignSystem {
     }
 
     static Button action(Context context, UiTheme theme, boolean primary) {
-        Button button = new Button(context);
+        Controls.Key button = new Controls.Key(context);
+        if (primary) button.strong();
         button.setAllCaps(false);
         button.setTextSize(BODY_SP);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setTypeface(context.getResources().getFont(R.font.inter_medium));
         button.setMinHeight(dp(context, TOUCH_MIN_DP));
         button.setMinimumHeight(dp(context, TOUCH_MIN_DP));
         button.setGravity(Gravity.CENTER);
@@ -137,7 +135,7 @@ final class DesignSystem {
             setOrientation(VERTICAL);
             setPadding(0, dp(context, SPACE_SMALL_DP), 0, dp(context, SPACE_SMALL_DP));
             View divider = new View(context);
-            divider.setBackgroundColor(theme.line);
+            divider.setBackgroundColor(theme.expressive ? 0 : theme.line);
             divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(divider, new LayoutParams(-1, dp(context, 1)));
             summary = body(context, theme, true);
@@ -146,7 +144,9 @@ final class DesignSystem {
             summaryLayout.topMargin = dp(context, SPACE_MEDIUM_DP);
             addView(summary, summaryLayout);
             primary = action(context, theme, true);
-            LayoutParams actionLayout = new LayoutParams(-1, -2);
+            LayoutParams actionLayout = new LayoutParams(-2, -2);
+            actionLayout.gravity = Gravity.END;
+            primary.setMinWidth(dp(context, 120));
             actionLayout.topMargin = dp(context, SPACE_MEDIUM_DP);
             addView(primary, actionLayout);
         }

@@ -27,7 +27,7 @@ final class ArchiveIntegrityDialog {
         AppSheet sheet=new AppSheet(owner,owner.getString(R.string.archive_integrity_dialog_test_archive_integrity));
         CancellationSignal cancel=new CancellationSignal();
         Future<?>[] pending=new Future<?>[1];
-        ProgressBar progress=new ProgressBar(owner);
+        ProgressBar progress=new Controls.Busy(owner);
         progress.setIndeterminate(true);
         TextView status=sheet.text(owner.getString(R.string.archive_integrity_dialog_checking, ZipDirectory.safeLabel(name)),14,sheet.theme.ink);
         status.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);

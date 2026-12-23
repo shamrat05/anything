@@ -87,8 +87,11 @@ final class IconShape extends Drawable {
             case "workspaces": case "navigation_home": case "grid": case "type_contact": case "subtype": return BLUE;
             case "alarm": case "cut": case "steps": return ORANGE;
             case "torch": case "pencil": return AMBER;
-            case "news": case "calculator": return BLUE;
-            case "bold": case "italic": case "strike": return VIOLET;
+            case "news": case "calculator": case "viewer_replay10": case "viewer_forward10": case "viewer_next": case "viewer_previous": return BLUE;
+            case "viewer_fit": case "media_fill": case "media_stretch": case "media_rotate": case "close": return VIOLET;
+            case "settings_quick_preview": case "open_full": return CYAN;
+            case "bold": case "italic": case "strike": case "underline": case "blank": return VIOLET;
+            case "palette": return PINK;
             case "undo": case "redo": return TEAL;
             case "calendar": return RED;
             case "note": return AMBER;
@@ -177,6 +180,11 @@ final class IconShape extends Drawable {
     static IconShape of(Context context, UiTheme theme, int resource, float sizeDp) {
         return new IconShape(context, theme, context.getDrawable(resource), tone(context, resource), sizeDp);
     }
+    static IconShape toned(Context context, UiTheme theme, int resource, int tone, float sizeDp) {
+        IconShape shape = new IconShape(context, theme, resource == 0 ? null : context.getDrawable(resource), tone, sizeDp);
+        shape.resting |= resource == 0;
+        return shape;
+    }
     static IconShape of(Context context, UiTheme theme, Drawable icon, float sizeDp) {
         return new IconShape(context, theme, icon, tone(context, icon), sizeDp);
     }
@@ -196,6 +204,26 @@ final class IconShape extends Drawable {
         button.setBackground(shape);
         int[][] states = {{android.R.attr.state_pressed}, {android.R.attr.state_activated}, {}};
         button.setImageTintList(new ColorStateList(states, new int[]{onSolid(theme, tone), onSolid(theme, tone), glyph(theme, tone)}));
+    }
+    /** The same over a picture or a video, where the colours stay the dark ones in every theme. */
+    static void tonal(ImageButton button, UiTheme theme, int resource, boolean night, float sizeDp) {
+        int tone = tone(button.getContext(), resource);
+        IconShape shape = night && !theme.dark ? new IconShape(button.getContext(), null, night(theme, tone), SHAPE[tone], sizeDp)
+                : new IconShape(button.getContext(), theme, null, tone, sizeDp);
+        shape.resting = true;
+        button.setBackground(shape);
+        int[][] states = {{android.R.attr.state_pressed}, {android.R.attr.state_activated}, {}};
+        button.setImageTintList(new ColorStateList(states, new int[]{shape.onSolid, shape.onSolid, shape.glyph}));
+    }
+    private static int[] night(UiTheme theme, int tone) {
+        int base = theme.iconTone(BASE[tone]);
+        return new int[]{blend(base, 0xFF1B1E24, .24f), base, blend(base, 0xFFFFFFFF, .72f), Color.luminance(base) > .3f ? 0xFF14171C : 0xFFFFFFFF};
+    }
+    /** An action by itself: quiet, or already filled when it is the main one. */
+    static IconShape act(Context context, UiTheme theme, int resource, boolean strong) {
+        int tone = tone(context, resource);
+        int solid = solid(theme, tone), on = onSolid(theme, tone);
+        return new IconShape(context, context.getDrawable(resource), new int[]{strong ? solid : container(theme, tone), solid, strong ? on : glyph(theme, tone), on}, SHAPE[tone], 46);
     }
     /** Cards and tiles give a little under the finger and spring back. */
     static void springy(View view) {
@@ -222,15 +250,15 @@ final class IconShape extends Drawable {
     private ValueAnimator change;
 
     private IconShape(Context context, UiTheme theme, Drawable icon, int tone, float sizeDp) {
+        this(context, icon, new int[]{container(theme, tone), solid(theme, tone), glyph(theme, tone), onSolid(theme, tone)}, SHAPE[tone], sizeDp);
+    }
+    private IconShape(Context context, Drawable icon, int[] colors, int shape, float sizeDp) {
         this.icon = icon == null ? null : icon.getConstantState() == null ? icon.mutate()
                 : icon.getConstantState().newDrawable(context.getResources(), context.getTheme()).mutate();
         if (this.icon != null) this.icon.clearColorFilter();
         quiet = icon == null;
-        rest = container(theme, tone);
-        solid = solid(theme, tone);
-        glyph = glyph(theme, tone);
-        onSolid = onSolid(theme, tone);
-        shape = SHAPE[tone];
+        rest = colors[0]; solid = colors[1]; glyph = colors[2]; onSolid = colors[3];
+        this.shape = shape;
         size = Math.round(sizeDp * context.getResources().getDisplayMetrics().density);
     }
 

@@ -16,7 +16,7 @@ final class MenuDragScroll extends ScrollView {
         super(context);
         gesture=new MenuPressGesture(context,new MenuPressGesture.Host() {
             public boolean inside(MotionEvent e) {return e.getX()>=0&&e.getX()<getWidth()&&e.getY()>=0&&e.getY()<getHeight();}
-            public boolean scrollable(){return canScrollVertically(-1)||canScrollVertically(1);}
+
             public boolean nativeTouch(MotionEvent e){return MenuDragScroll.super.dispatchTouchEvent(e);}
             public View hit(MotionEvent e){
                 if(!inside(e))return null;

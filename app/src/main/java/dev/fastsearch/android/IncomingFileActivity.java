@@ -51,11 +51,11 @@ public final class IncomingFileActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(theme.chrome);
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_VERTICAL);content.setPadding(dp(23),dp(24),dp(23),dp(24));
-        title=new TextView(this);title.setText(R.string.browser_transfer_ui_open_anything);title.setTextSize(24);title.setTextColor(theme.ink);
+        title=new TextView(this);title.setTypeface(getResources().getFont(R.font.inter_semibold));title.setText(R.string.browser_transfer_ui_open_anything);title.setTextSize(24);title.setTextColor(theme.ink);
         title.setMaxLines(3);title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
         content.addView(title,new LinearLayout.LayoutParams(-1,-2));
-        detail=new TextView(this);detail.setTextSize(15);detail.setTextColor(theme.muted);detail.setPadding(0,dp(12),0,dp(14));
+        detail=new TextView(this);detail.setTypeface(getResources().getFont(R.font.inter));detail.setTextSize(15);detail.setTextColor(theme.muted);detail.setPadding(0,dp(12),0,dp(14));
         detail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(detail,new LinearLayout.LayoutParams(-1,-2));
         buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.VERTICAL);
@@ -93,9 +93,11 @@ public final class IncomingFileActivity extends Activity {
         finish();
     }
     private void addButton(String label,Runnable callback){
-        Button button=new Button(this);button.setAllCaps(false);button.setText(label);button.setMinHeight(dp(48));
-        button.setOnClickListener(view->callback.run());
-        buttons.addView(button,new LinearLayout.LayoutParams(-1,-2));
+        ToolScreenStyle style=new ToolScreenStyle(this,theme);
+        String close=getString(R.string.incoming_file_ui_close);
+        int icon=label.equals(close)?R.drawable.ic_close:label.equals(getString(R.string.incoming_file_ui_locate_in_anything))?R.drawable.ic_folder
+                :label.equals(getString(R.string.incoming_file_ui_search_by_name))?R.drawable.ic_search:R.drawable.ic_preview_focus;
+        style.add(buttons,style.row(icon,label,null,callback),6);
     }
     private <T> void run(CancellationSignal workerSignal,Callable<T> action,Consumer<T> receive){
         int request=++serial;signal=workerSignal;

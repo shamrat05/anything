@@ -102,17 +102,13 @@ public final class DexViewerActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackgroundColor(theme.chrome);
-        Button back = new Button(this);
-        back.setText("‹"); back.setTextSize(28); back.setAllCaps(false); back.setTextColor(theme.accent);
-        back.setContentDescription(DexViewerActivity.this.getString(R.string.dex_viewer_back)); back.setBackground(null); back.setMinWidth(dp(52)); back.setMinHeight(dp(52));
-        back.setOnClickListener(v -> handleBack());
-        bar.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        bar.addView(new ToolScreenStyle(this,theme).back(this::handleBack), new LinearLayout.LayoutParams(dp(48), dp(48)));
         heading = label(DexViewerActivity.this.getString(R.string.dex_viewer_dex_classes), 20, theme.ink);
         heading.setTypeface(getResources().getFont(R.font.inter_semibold));
         heading.setMaxLines(1); heading.setEllipsize(TextUtils.TruncateAt.END);
         if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
         bar.addView(heading,new LinearLayout.LayoutParams(0, -2, 1));
-        findCode = new Button(this);
+        findCode = new Controls.Key(this);
         findCode.setAllCaps(false); findCode.setTextColor(theme.accent); findCode.setBackground(null);
         findCode.setText(R.string.ui_find); findCode.setContentDescription(DexViewerActivity.this.getString(R.string.dex_viewer_find_in_smali));
         findCode.setMinWidth(dp(54)); findCode.setMinHeight(dp(48));
@@ -131,7 +127,7 @@ public final class DexViewerActivity extends Activity {
         referenceButton=toolbarAction(DexViewerActivity.this.getString(R.string.dex_viewer_ui_refs),DexViewerActivity.this.getString(R.string.dex_viewer_ui_open_smali_references),this::chooseReference);
         bar.addView(referenceButton,new LinearLayout.LayoutParams(-2,dp(56)));
         screen.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        search = new EditText(this);
+        search = new Controls.Field(this);
         search.setSingleLine(); search.setHint(DexViewerActivity.this.getString(R.string.dex_viewer_find_a_class)); search.setTextSize(16);
         search.setTextColor(theme.ink); search.setHintTextColor(theme.muted);
         search.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -145,8 +141,8 @@ public final class DexViewerActivity extends Activity {
         screen.addView(status, new LinearLayout.LayoutParams(-1,-2));
         content = new FrameLayout(this);
         screen.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
-        classList = new ListView(this);
-        classList.setDividerHeight(dp(1)); classList.setFastScrollEnabled(true);
+        classList = new EdgeFastScroll.List(this);
+        GroupedSurface.list(classList,theme); classList.setSelector(android.R.color.transparent); classList.setPadding(dp(12),0,dp(12),dp(12)); classList.setClipToPadding(false);
         adapter = new ClassAdapter();
         classList.setAdapter(adapter); classList.setOnItemClickListener((p, v, pos, id) -> openClass(adapter.items.get(pos)));
         if (saved != null) {
@@ -376,7 +372,7 @@ public final class DexViewerActivity extends Activity {
     }
 
     private Button toolbarAction(String label,String contentDescription,Runnable click) {
-        Button button=new Button(this);
+        Button button=new Controls.Key(this);
         button.setAllCaps(false); button.setTextColor(theme.accent); button.setBackground(null);
         button.setText(label); button.setContentDescription(contentDescription);
         button.setMaxWidth(dp(120)); button.setSingleLine(); button.setEllipsize(TextUtils.TruncateAt.END);
@@ -489,7 +485,7 @@ public final class DexViewerActivity extends Activity {
 
     private void showSpinner() {
         content.removeAllViews();
-        ProgressBar progress = new ProgressBar(this);
+        ProgressBar progress = new Controls.Busy(this);
         content.addView(progress, new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER));
     }
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -583,6 +579,7 @@ public final class DexViewerActivity extends Activity {
             DexInspector.Item item = getItem(position);
             ((TextView) row.getChildAt(0)).setText(item.name);
             ((TextView) row.getChildAt(1)).setText(item.dex);
+            GroupedSurface.bind(row,theme,GroupedSurface.position(position,getCount()),false);
             return row;
         }
     }

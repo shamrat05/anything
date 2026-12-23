@@ -84,7 +84,7 @@ final class BrowserTorrentReviewSheet {
         if (!canShow(activity)) return false;
         AppSheet sheet = new AppSheet(activity, activity.getString(R.string.browser_torrent_review_magnet_title));
         add(sheet, activity.getString(R.string.browser_torrent_review_only), true);
-        EditText edit = new EditText(activity);
+        EditText edit = new Controls.Field(activity);
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         edit.setHint(R.string.browser_torrent_review_magnet_hint);
@@ -351,7 +351,7 @@ final class BrowserTorrentReviewSheet {
                 }
                 int id = folder.files.get(i - folders.size());
                 BrowserTorrentIntake.FileEntry file = model.torrent.files.get(id);
-                CheckBox box = new CheckBox(activity);
+                CheckBox box = new Controls.Tick(activity);
                 box.setTextColor(sheet.theme.ink);
                 box.setMinHeight(sheet.dp(48));
                 box.setText(activity.getString(R.string.browser_torrent_review_file,
@@ -397,7 +397,7 @@ final class BrowserTorrentReviewSheet {
     }
 
     private static Button button(Activity activity, String label, Runnable click) {
-        Button result = new Button(activity);
+        Button result = new Controls.Key(activity);
         result.setAllCaps(false);
         result.setText(label);
         result.setOnClickListener(view -> click.run());

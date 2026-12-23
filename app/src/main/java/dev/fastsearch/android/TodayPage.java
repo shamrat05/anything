@@ -144,7 +144,7 @@ final class TodayPage {
     // ---- to do
 
     private void tasks(LinearLayout card) {
-        EditText add = new EditText(activity);
+        EditText add = new Controls.Field(activity);
         add.setHint(R.string.today_task_add);
         add.setSingleLine();
         add.setTextSize(16);
@@ -176,7 +176,7 @@ final class TodayPage {
     private void fillTasks(LinearLayout list, List<NoteStore.Task> open) {
         list.removeAllViews();
         for (NoteStore.Task task : open) {
-            android.widget.CheckBox box = new android.widget.CheckBox(activity);
+            android.widget.CheckBox box = new Controls.Tick(activity);
             box.setText(task.text);
             box.setTextSize(16);
             box.setTextColor(theme.ink);
@@ -364,7 +364,7 @@ final class TodayPage {
     private interface Typed { void done(URI address, String text); }
     private void askAddress(int title, int hint, Typed typed) {
         AppSheet ask = new AppSheet(activity, activity.getString(title));
-        EditText field = new EditText(activity);
+        EditText field = new Controls.Field(activity);
         field.setSingleLine();
         field.setHint(hint);
         field.setTextColor(theme.ink);
@@ -554,7 +554,7 @@ final class TodayPage {
         ui.add(ask.content, ui.row(R.drawable.ic_news, activity.getString(R.string.today_news_own), null, () -> { ask.dismiss(); askAddress(R.string.today_news_own, R.string.today_news_own_hint, (address, text) -> {
             if (address == null) say(activity.getString(R.string.today_bad_address)); else setNews(address.toASCIIString());
         }); }), 6);
-        android.widget.Switch auto = new android.widget.Switch(activity);
+        android.widget.Switch auto = new Controls.Toggle(activity);
         auto.setText(R.string.today_news_auto);
         auto.setTextColor(theme.ink);
         auto.setTextSize(15);
@@ -601,7 +601,7 @@ final class TodayPage {
                 up.setEnabled(i > 0);
                 up.setAlpha(i > 0 ? 1 : .25f);
                 row.addView(up, new LinearLayout.LayoutParams(dp(48), dp(48)));
-                android.widget.Switch on = new android.widget.Switch(activity);
+                android.widget.Switch on = new Controls.Toggle(activity);
                 on.setText(name);
                 on.setTextSize(16);
                 on.setTextColor(theme.ink);
@@ -618,7 +618,7 @@ final class TodayPage {
             }
         };
         fill[0].run();
-        android.widget.Switch start = new android.widget.Switch(activity);
+        android.widget.Switch start = new Controls.Toggle(activity);
         start.setText(R.string.today_start);
         start.setTextSize(16);
         start.setTextColor(theme.ink);

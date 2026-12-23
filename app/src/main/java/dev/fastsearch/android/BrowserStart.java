@@ -21,7 +21,9 @@ import java.util.function.Consumer;
 final class BrowserStart extends ScrollView {
     static final int GOOGLE = 0, START = 1;
     static final URI HOME = URI.create("https://www.google.com/");
-    private static final int MAX_SITES = 12, COLUMNS = 4;
+    private static final int ROWS = 3;
+    /** As many tiles side by side as the screen has room for, from four on a phone to ten on a television. */
+    private int columns = 4;
 
     private final Activity activity;
     private final UiTheme theme;
@@ -54,6 +56,7 @@ final class BrowserStart extends ScrollView {
 
     void show(boolean privateWindow, URI pending, List<URI> bookmarks, List<URI> visited) {
         page.removeAllViews();
+        columns = Math.max(4, Math.min(10, (activity.getResources().getConfiguration().screenWidthDp - 36) / 96));
         TextView title = text(activity.getString(privateWindow ? R.string.browser_private_title : R.string.browser_start_title), 26, theme.ink);
         title.setTypeface(activity.getResources().getFont(R.font.inter_medium));
         page.addView(title);
@@ -74,17 +77,17 @@ final class BrowserStart extends ScrollView {
         Set<String> hosts = new LinkedHashSet<>();
         LinearLayout row = null;
         for (URI site : pages) {
-            if (site.getHost() == null || home(site.toString()) || hosts.size() >= MAX_SITES || !hosts.add(site.getHost())) continue;
+            if (site.getHost() == null || home(site.toString()) || hosts.size() >= columns * (columns > 6 ? 2 : ROWS) || !hosts.add(site.getHost())) continue;
             if (hosts.size() == 1) {
                 TextView label = text(activity.getString(heading), 13, theme.muted);
                 label.setPadding(dp(4), dp(26), 0, dp(10));
                 if (android.os.Build.VERSION.SDK_INT >= 28) label.setAccessibilityHeading(true);
                 page.addView(label);
             }
-            if ((hosts.size() - 1) % COLUMNS == 0) page.addView(row = new LinearLayout(activity), space(row == null ? 0 : 6));
+            if ((hosts.size() - 1) % columns == 0) page.addView(row = new LinearLayout(activity), space(row == null ? 0 : 6));
             row.addView(site(site), new LinearLayout.LayoutParams(0, -2, 1));
         }
-        for (int i = hosts.size(); row != null && i % COLUMNS != 0; i++) row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1));
+        for (int i = hosts.size(); row != null && i % columns != 0; i++) row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1));
     }
 
     /** A letter tile: site icons would mean contacting every saved site just to draw this page. */
@@ -127,6 +130,33 @@ final class BrowserStart extends ScrollView {
         }
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
         @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    /** The same tile as a picture for rows in a list. */
+    static final class Letter extends android.graphics.drawable.Drawable {
+        private final Blob blob;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final String letter;
+        private final int size;
+        Letter(Activity activity, UiTheme theme, String site, float sizeDp) {
+            int tone = 1 + Math.floorMod(site.hashCode(), 9);
+            blob = new Blob(IconShape.shape(tone), IconShape.container(theme, tone));
+            letter = site.isEmpty() ? "" : site.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+            size = Math.round(sizeDp * activity.getResources().getDisplayMetrics().density);
+            paint.setColor(IconShape.glyph(theme, tone)); paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            paint.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
+        }
+        @Override public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect box = getBounds();
+            blob.setBounds(box); blob.draw(canvas);
+            paint.setTextSize(box.height() * .4f);
+            canvas.drawText(letter, box.exactCenterX(), box.exactCenterY() - (paint.ascent() + paint.descent()) / 2, paint);
+        }
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override public void setAlpha(int alpha) { blob.setAlpha(alpha); paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { blob.setColorFilter(filter); paint.setColorFilter(filter); }
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
