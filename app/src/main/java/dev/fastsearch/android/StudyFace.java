@@ -119,7 +119,7 @@ final class StudyFace extends WebView {
         // The usual white page takes the colour of this app's card; a colour that a deck chose itself stays.
         boolean plain = !Pattern.compile("\\.card[^{]*\\{[^}]*background(-color)?\\s*:(?!\\s*(white|#fff(fff)?)\\b)", Pattern.CASE_INSENSITIVE).matcher(css).find();
         String page = "<!DOCTYPE html><html class=\"mobile android" + (theme.dark ? " night_mode" : "") + "\"><head><meta name=\"viewport\" content=\"width=device-width\"><base href=\"" + ROOT + "\"><style>"
-                + "html{overflow-wrap:break-word;min-height:300px}body{margin:0;padding:26px 18px;box-sizing:border-box}img,video{max-width:100%;height:auto}hr{border:0;border-top:1px solid;opacity:.25;margin:18px 0}math{font-size:1.1em}math[display=block]{margin:.6em 0;overflow-x:auto}"
+                + "html{overflow-wrap:break-word;min-height:" + least + "px;display:grid;grid-template-columns:minmax(0,1fr);align-content:center}body{margin:0;padding:26px 18px;box-sizing:border-box}img,video{max-width:100%;height:auto}hr{border:0;border-top:1px solid;opacity:.25;margin:18px 0}math{font-size:1.1em}math[display=block]{margin:.6em 0;overflow-x:auto}"
                 + ".cloze{font-weight:bold;color:blue}.night_mode .cloze{color:lightblue}.hint summary{opacity:.7;padding:8px}"
                 + ".anyplay{display:inline-block;width:44px;height:44px;line-height:44px;border-radius:16px;text-align:center;text-decoration:none;font-size:18px;margin:6px;color:" + on + ";background:" + accent + "}"
                 + "</style><style>" + css.replace("</", "<\\/") + "</style>" + (plain ? "<style>body.card{background:transparent!important" + (theme.dark ? ";color:" + ink : "") + "}</style>" : "")
@@ -128,6 +128,9 @@ final class StudyFace extends WebView {
         loadDataWithBaseURL(ROOT, page, "text/html", "UTF-8", null);
         play();
     }
+    private int least = 300;
+    /** How tall the card is at least, in dp; a short text stands in its middle. */
+    void least(int height) { least = height; }
     private void play() {
         if (player != null) { player.release(); player = null; }
         String name = queue.poll();

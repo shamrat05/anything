@@ -187,6 +187,11 @@ final class SyncSheet {
         ui.add(sheet.content, ui.text(text(R.string.sync_folder_note), 14, sheet.theme.muted), 0);
         EditText path = field(sheet, R.string.sync_folder, InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         path.setText(folder.getPath());
+        // A vault that another app already copied here is what this device should join.
+        new Thread(() -> {
+            File found = present(android.os.Environment.getExternalStorageDirectory(), 3);
+            if (found != null) activity.runOnUiThread(() -> { if (path.getText().toString().equals(folder.getPath())) path.setText(found.getPath()); });
+        }, "sync-folder").start();
         sheet.action(text(R.string.sync_next), true, false, null).setOnClickListener(view -> {
             String chosen = path.getText().toString().trim();
             if (!chosen.startsWith("/storage/") && !chosen.startsWith("/sdcard/")) { path.setError(text(R.string.sync_folder_wrong)); return; }
@@ -196,6 +201,15 @@ final class SyncSheet {
         sheet.show();
     }
 
+    private static File present(File folder, int depth) {
+        if (depth < 3 && new File(folder, "vault.json").isFile()) return folder;
+        File[] inside = depth == 0 ? null : folder.listFiles();
+        if (inside != null) for (File next : inside) if (next.isDirectory() && !next.getName().startsWith(".") && !next.getName().equals("Android")) {
+            File found = present(next, depth - 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
     private void connect(String address, String user, String password, Runnable again) {
         wait(R.string.sync_connecting, () -> SyncVault.exists(SyncVault.place(address, user, password)), exists -> passphrase(address, user, password, exists), again);
     }

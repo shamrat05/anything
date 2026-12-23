@@ -79,7 +79,7 @@ public final class PdfWorkbookActivity extends Activity {
         ScrollView vertical=new ScrollView(this);
         review=new LinearLayout(this);review.setOrientation(LinearLayout.VERTICAL);ui.inset(review,14,8);vertical.addView(review);
         content.addView(vertical,new LinearLayout.LayoutParams(-1,0,1));
-        dock=new ToolDock(this,theme);content.addView(dock,new LinearLayout.LayoutParams(-1,-2));
+        dock=new ToolDock(this,theme);dock.setVisibility(View.GONE);content.addView(dock,new LinearLayout.LayoutParams(-1,-2));
         setContentView(content);
         if(android.os.Build.VERSION.SDK_INT<35){
             status.setText(R.string.ui_pdf_table_conversion_needs_android_15_or_newer_with_pdf);working.setVisibility(View.GONE);return;

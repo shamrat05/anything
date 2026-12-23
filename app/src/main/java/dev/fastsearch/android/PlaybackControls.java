@@ -162,7 +162,36 @@ final class PlaybackControls extends android.widget.MediaController {
     void toggleFromGesture(){toggle();}
     private void toggle(){if(media==null||!isEnabled())return;if(media.isPlaying())media.pause();else media.start();show();}
     private void skip(int delta){if(media==null)return;media.seekTo(Math.max(0,Math.min(media.getDuration(),media.getCurrentPosition()+delta)));show();}
+    private int aim=-1;private long aimed;
+    /** Seeking with keys: ten seconds a press, further and further while it is held. */
+    private boolean steer(KeyEvent event,int way){
+        if(media==null||!isEnabled())return false;
+        if(event.getAction()!=KeyEvent.ACTION_DOWN)return true;
+        int held=event.getRepeatCount();
+        if(held%4!=0)return true;
+        long now=android.os.SystemClock.uptimeMillis();
+        int from=aim>=0&&now-aimed<1200?aim:media.getCurrentPosition(),length=media.getDuration();
+        aim=Math.max(0,from+way*(held<8?10_000:held<24?30_000:60_000));
+        if(length>0)aim=Math.min(Math.max(0,length-1000),aim);
+        aimed=now;media.seekTo(aim);show();
+        return true;
+    }
+    /** Keys of a remote while the picture is alone on the screen. True when nothing else should happen. */
+    boolean remote(KeyEvent event){
+        int key=event.getKeyCode();boolean down=event.getAction()==KeyEvent.ACTION_DOWN;
+        boolean side=key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT,middle=key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER;
+        if(isShowing()||media==null||!isEnabled()||!side&&!middle)return false;
+        if(!down)return true;
+        if(side){steer(event,key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);seek.requestFocus();}
+        else if(event.getRepeatCount()==0){toggle();play.requestFocus();swallow=key;}
+        return true;
+    }
+    private int swallow;
     @Override public boolean dispatchKeyEvent(KeyEvent event){int key=event.getKeyCode();
+        if(key==swallow){if(event.getAction()==KeyEvent.ACTION_UP)swallow=0;return true;}
+        if(seek!=null&&seek.isFocused()&&(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT)&&steer(event,key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1))return true;
+        if((key==KeyEvent.KEYCODE_MEDIA_FAST_FORWARD||key==KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD)&&steer(event,1))return true;
+        if((key==KeyEvent.KEYCODE_MEDIA_REWIND||key==KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD)&&steer(event,-1))return true;
         if(key==KeyEvent.KEYCODE_BACK){if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)back.run();return true;}
         if(key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE||key==KeyEvent.KEYCODE_HEADSETHOOK||key==KeyEvent.KEYCODE_SPACE){if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)toggle();return true;}
         if(media!=null&&(key==KeyEvent.KEYCODE_MEDIA_PLAY||key==KeyEvent.KEYCODE_MEDIA_PAUSE||key==KeyEvent.KEYCODE_MEDIA_STOP)){

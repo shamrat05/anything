@@ -492,6 +492,7 @@ public class BrowserActivity extends Activity {
         actions.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));
         downloadChrome.addView(actions,new LinearLayout.LayoutParams(-2,dp(48)));
         ImageButton add=iconButton(getString(R.string.browser_workspace_add_download),R.drawable.ic_plus,true,v->showAddDownload());
+        add.setImageDrawable(null);add.setBackground(IconShape.act(this,theme,R.drawable.ic_plus,true));add.setPadding(0,0,0,0);
         downloadChrome.addView(add,new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(downloadChrome,new LinearLayout.LayoutParams(-1,dp(54)));
     }
@@ -3671,8 +3672,8 @@ public class BrowserActivity extends Activity {
         BrowserTab tab=active;
         boolean empty=emptyTab(tab);
         if(empty)startPage.show(privateWindow(),tab.pendingLink,privateWindow()?Collections.emptyList():bookmarks(),privateWindow()?Collections.emptyList():uris(library().suggest("",60)));
-        startPage.setVisibility(empty?View.VISIBLE:View.GONE);
-        if(!empty||privateWindow()||tab.pendingLink!=null||homeMode()!=BrowserStart.GOOGLE)return;
+        startPage.setVisibility(empty&&!showingQueue?View.VISIBLE:View.GONE);
+        if(!empty||showingQueue||privateWindow()||tab.pendingLink!=null||homeMode()!=BrowserStart.GOOGLE)return;
         // Posted so a link that opened this tab, or a restored address, always goes first.
         main.post(()->{
             if(isDestroyed()||active!=tab||showingQueue||!emptyTab(tab)||tab.pendingLink!=null||address.hasFocus()||web==null)return;
@@ -3835,6 +3836,8 @@ public class BrowserActivity extends Activity {
     }
 
     private static String tabAddress(BrowserTab tab){
+        // The start page is no page of a site, so the field is empty there and offers its hint.
+        if(emptyTab(tab))return "";
         return tab.pendingLink==null?(BrowserStart.home(tab.loadedAddress)?"":tab.loadedAddress):tab.pendingLink.toASCIIString();
     }
 
@@ -5579,6 +5582,7 @@ public class BrowserActivity extends Activity {
         leaveWebFullscreen(true,false);closeFind();showControls();
         if(showingQueue!=enabled){closeHlsReview();leaveAddress();chromeGeneration++;}
         showingQueue=enabled;queue.setVisibility(enabled?View.VISIBLE:View.GONE);
+        if(enabled&&startPage!=null)startPage.setVisibility(View.GONE);
         addressChrome.setVisibility(enabled?View.GONE:View.VISIBLE);
         downloadChrome.setVisibility(enabled?View.VISIBLE:View.GONE);
         progress.setVisibility(View.GONE);

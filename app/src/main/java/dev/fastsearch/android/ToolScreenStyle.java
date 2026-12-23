@@ -92,8 +92,10 @@ final class ToolScreenStyle {
         }
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         if(badge!=null){
-            TextView count=text(badge,13,IconShape.onSolid(theme,IconShape.AMBER));count.setGravity(Gravity.CENTER);inset(count,10,4);
-            count.setBackground(shape(IconShape.solid(theme,IconShape.AMBER),Color.TRANSPARENT,14));
+            // Only a number stands out; a time or a size is said quietly.
+            boolean number=badge.length()<5&&!badge.isEmpty()&&Character.isDigit(badge.charAt(0));
+            TextView count=text(badge,13,number?IconShape.onSolid(theme,IconShape.AMBER):theme.muted);count.setGravity(Gravity.CENTER);inset(count,10,4);
+            if(number)count.setBackground(shape(IconShape.solid(theme,IconShape.AMBER),Color.TRANSPARENT,14));
             LinearLayout.LayoutParams at=new LinearLayout.LayoutParams(-2,-2);at.setMarginStart(dp(10));row.addView(count,at);
         }
         pressable(row,title+(detail==null?"":", "+detail)+(badge==null?"":", "+badge),action);return row;

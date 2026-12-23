@@ -24,7 +24,8 @@ final class GroupedSurface {
     }
     static void list(ListView list,UiTheme theme){
         list.setDivider(new ColorDrawable(theme.expressive?0:theme.surface));
-        list.setDividerHeight(dp(list,theme.expressive?0:1));
+        // Rows with rounded inner corners need a gap between them, or the corners look like nicks.
+        list.setDividerHeight(dp(list,theme.expressive?2:1));
     }
     static void actionCell(View cell,UiTheme theme,int index,int count,boolean rtl){
         bind(cell,theme,position(index,count)|HORIZONTAL|(rtl?RTL:0),false);

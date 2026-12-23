@@ -221,6 +221,9 @@ final class Controls {
             view.setMinHeight(dp(view, 56)); view.setMinimumHeight(dp(view, 56));
             view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             boolean lead = !(view instanceof Switch);
+            // The mark and the words stand where the icon and the words of the rows above and below stand.
+            if (view instanceof Tick) ((Tick) view).box.wide(dp(view, 60));
+            else if (view instanceof Choice) ((Choice) view).box.wide(dp(view, 60));
             view.setPaddingRelative(lead && view.getLayoutDirection() == View.LAYOUT_DIRECTION_LTR || view.getCompoundDrawablesRelative()[0] != null ? dp(view, 12) : dp(view, 16), dp(view, 8), dp(view, 14), dp(view, 8));
             GroupedSurface.bind(view, UiTheme.resolve(view.getContext()), GroupedSurface.SINGLE, false);
         }

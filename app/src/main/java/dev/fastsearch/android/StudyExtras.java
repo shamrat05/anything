@@ -272,7 +272,8 @@ final class StudyExtras {
             time.setFontFeatureSettings("tnum");
             time.setGravity(Gravity.CENTER);
             dial.addView(time, new android.widget.FrameLayout.LayoutParams(-1, -1));
-            LayoutParams place = new LayoutParams(ui.dp(264), ui.dp(264));
+            int wide = ui.dp(Math.min(264, Math.max(170, getResources().getConfiguration().screenHeightDp - 320)));
+            LayoutParams place = new LayoutParams(wide, wide);
             place.topMargin = ui.dp(20);
             addView(dial, place);
             lengths = ui.row();

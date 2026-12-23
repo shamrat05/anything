@@ -26,6 +26,7 @@ final class AnythingDialog extends AlertDialog.Builder {
     }
 
     private static void dress(AlertDialog dialog,View decor){
+        dialog.getWindow().setElevation(0);
         UiTheme theme=UiTheme.resolve(dialog.getContext());float density=decor.getResources().getDisplayMetrics().density;
         fields(decor,theme,density);
         android.widget.ListView list=dialog.getListView();
@@ -84,8 +85,8 @@ final class AnythingDialog extends AlertDialog.Builder {
         int side=Math.round(18*density);
         GradientDrawable shape=AppSheet.shape(fill,Math.round(22*density));
         int icon=ActionIcon.of(button.getText());
-        // Deleting and removing keep their words; everything else is said by its picture.
-        if(icon!=0&&icon!=R.drawable.ic_delete){picture(button,theme,icon,strong,density);return;}
+        // Deleting is a red bin; the title above it says what goes.
+        if(icon!=0){picture(button,theme,icon,strong,density);return;}
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(text&0x00FFFFFF|0x24000000),shape,null));
         button.setAllCaps(false);button.setPadding(side,0,side,0);button.setMinHeight(Math.round(44*density));
         // A disabled button keeps its shape and fades its label.

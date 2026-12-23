@@ -180,7 +180,7 @@ public final class BrowserPlaybackActivity extends Activity {
         root.addView(toolbar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
         controls = new PlaybackControls(this, true, this::handleBack, null, this::chooseSpeed, this::nextShape,
-                () -> { fullscreen = !fullscreen; showChrome(); }, this::chooseTracks, () -> {});
+                () -> { fullscreen = !fullscreen; showChrome(); }, this::chooseTracks, this::liftSubtitles);
         controls.setAnchorView(anchor);
         controls.setMediaPlayer(new Transport());
         controls.setEnabled(false);
@@ -290,21 +290,31 @@ public final class BrowserPlaybackActivity extends Activity {
         keepChrome();
     }
 
+    private boolean waiting;
     private void keepChrome() {
+        waiting = true;
         anchor.removeCallbacks(hideChrome);
-        anchor.postDelayed(hideChrome, 3500);
+        anchor.postDelayed(hideChrome, anchor.isInTouchMode() ? 3500 : 5000);
+    }
+    /** Subtitles stand above the controls while those are there. */
+    private void liftSubtitles() {
+        View words = video.getSubtitleView();
+        if (words != null) words.animate().translationY(controls.isShowing() ? -dp(132) : 0).setDuration(160).start();
     }
 
     private void hideChromeWhilePlaying() {
         android.view.accessibility.AccessibilityManager access = getSystemService(android.view.accessibility.AccessibilityManager.class);
         boolean reading = access != null && access.isTouchExplorationEnabled();
-        View focus = getCurrentFocus();
-        boolean remote = focus != null && !focus.isInTouchMode() && focus != anchor;
-        if (player != null && player.isPlaying() && !controls.isScrubbing() && !reading && !remote) hideChrome();
-        else if (player != null && player.isPlaying()) keepChrome();
+        // Every key press starts the wait again, so a resting remote clears the screen like a resting finger does.
+        // Loading counts as playing: a slow connection must not hold the controls on the screen.
+        waiting = false;
+        boolean going = player != null && player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED && player.getPlaybackState() != Player.STATE_IDLE;
+        if (going && player.isPlaying() && !controls.isScrubbing() && !reading) hideChrome();
+        else if (going) keepChrome();
     }
 
     private void hideChrome() {
+        waiting = false;
         anchor.removeCallbacks(hideChrome);
         toolbar.setVisibility(View.GONE);
         controls.hide();
@@ -342,7 +352,13 @@ public final class BrowserPlaybackActivity extends Activity {
         int key = event.getKeyCode();
         boolean steer = key == android.view.KeyEvent.KEYCODE_DPAD_CENTER || key == android.view.KeyEvent.KEYCODE_ENTER
                 || key >= android.view.KeyEvent.KEYCODE_DPAD_UP && key <= android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
+        if (controls != null && (key == android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || key == android.view.KeyEvent.KEYCODE_MEDIA_REWIND || key == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                || key == android.view.KeyEvent.KEYCODE_MEDIA_PLAY || key == android.view.KeyEvent.KEYCODE_MEDIA_PAUSE || key == android.view.KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD || key == android.view.KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD)) {
+            keepChrome();
+            return controls.dispatchKeyEvent(event);
+        }
         if (steer && controls != null) {
+            if (controls.remote(event)) { showChrome(); return true; }
             if (!controls.isShowing()) {
                 if (event.getAction() == android.view.KeyEvent.ACTION_UP) { showChrome(); controls.playTarget().requestFocus(); }
                 return true;
@@ -410,7 +426,11 @@ public final class BrowserPlaybackActivity extends Activity {
         @Override public int getDuration() { return duration(); }
         @Override public int getCurrentPosition() { return player == null ? 0 : (int) player.getCurrentPosition(); }
         @Override public void seekTo(int target) { if (player != null) player.seekTo(target); keepChrome(); }
-        @Override public boolean isPlaying() { return player != null && player.isPlaying(); }
+        @Override public boolean isPlaying() {
+            // While it loads, the button still offers "pause", and pressing it does pause.
+            int state = player == null ? Player.STATE_IDLE : player.getPlaybackState();
+            return player != null && player.getPlayWhenReady() && (state == Player.STATE_READY || state == Player.STATE_BUFFERING);
+        }
         @Override public int getBufferPercentage() { return player == null ? 0 : player.getBufferedPercentage(); }
         @Override public boolean canPause() { return true; }
         @Override public boolean canSeekBackward() { return true; }
@@ -434,14 +454,14 @@ public final class BrowserPlaybackActivity extends Activity {
                 showChrome();
             }
             @Override public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_READY) { mends = 0; message.setVisibility(View.GONE); controls.setEnabled(true); controls.speed(speed); }
+                if (state == Player.STATE_READY) { mends = 0; message.setVisibility(View.GONE); if (!controls.isEnabled() && !controls.isInTouchMode()) controls.post(() -> controls.playTarget().requestFocus()); controls.setEnabled(true); controls.speed(speed); }
                 controls.playbackChanged();
             }
             @Override public void onIsPlayingChanged(boolean playing) {
                 video.setKeepScreenOn(playing);
                 updatePictureInPicture();
                 controls.playbackChanged();
-                if (playing) keepChrome(); else if (player != null && !player.getPlayWhenReady()) showChrome();
+                if (playing) { if (!waiting && controls.isShowing()) keepChrome(); } else if (player != null && !player.getPlayWhenReady()) showChrome();
             }
             @Override public void onTracksChanged(Tracks tracks) {
                 backgroundAudio.setVisibility(tracks.isTypeSelected(C.TRACK_TYPE_AUDIO) ? View.VISIBLE : View.GONE);

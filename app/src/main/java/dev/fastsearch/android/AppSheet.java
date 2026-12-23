@@ -238,7 +238,9 @@ final class AppSheet extends Dialog {
     @Override public void show(){
         hideSpare();
         if(actions.getOrientation()==LinearLayout.HORIZONTAL){actions.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);fitActions();}
-        super.show();Window window=getWindow();FocusRing.install(window,theme);content.post(()->Controls.join(content));if(window!=null){
+        super.show();Window window=getWindow();FocusRing.install(window,theme);
+        // The dimmed page behind already sets the sheet apart; a shadow would only be cut off at the window's edge.
+        if(window!=null)window.setElevation(0);content.post(()->Controls.join(content));if(window!=null){
         if(reader){window.setLayout(-1,-1);return;}
         PanelPlace.apply(window,dp(560));}
         content.post(this::startInside);}
@@ -248,12 +250,19 @@ final class AppSheet extends Dialog {
         View now=getCurrentFocus();
         for(View at=now;at!=null;at=at.getParent() instanceof View?(View)at.getParent():null)if(at==content||at==actions)return;
         View first=first(content);
-        if(first instanceof android.widget.EditText){
+        // A long list with a search field on top is there to be read first.
+        if(first instanceof android.widget.EditText&&(!content.isInTouchMode()||pressable(content)<6)){
             first.requestFocus();
             int typing=getWindow()==null?0:getWindow().getAttributes().softInputMode&android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE;
             if(typing!=android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN&&typing!=android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN&&(getContext().getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_TYPE_MASK)!=android.content.res.Configuration.UI_MODE_TYPE_TELEVISION)
                 getContext().getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(first,0);
         }else if(!content.isInTouchMode()&&!content.requestFocus(View.FOCUS_DOWN))actions.requestFocus(View.FOCUS_DOWN);
+    }
+    private static int pressable(View view){
+        if(view.getVisibility()!=View.VISIBLE)return 0;
+        int count=view.isClickable()&&!(view instanceof android.widget.EditText)?1:0;
+        if(view instanceof android.view.ViewGroup)for(int i=0;i<((android.view.ViewGroup)view).getChildCount();i++)count+=pressable(((android.view.ViewGroup)view).getChildAt(i));
+        return count;
     }
     private static View first(View view){
         if(view.getVisibility()!=View.VISIBLE)return null;

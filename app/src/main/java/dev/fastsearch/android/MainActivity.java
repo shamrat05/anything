@@ -618,6 +618,12 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(scopeSwitch&&FileIndex.hasAccess(this))startIndexing(true);
         else if(isDeviceCategory(category.getSelectedItemPosition()))runSearch();else if(isFolderView())updateFiles();else if(FileIndex.hasAccess(this))startIndexing();}}
     @Override protected void onPause(){mainResumed=false;super.onPause();}
+    /** The menu key of a remote opens the same menu as the three dots. */
+    @Override public boolean onKeyUp(int key,android.view.KeyEvent event){
+        View more=findViewById(R.id.overflow);
+        if(key==android.view.KeyEvent.KEYCODE_MENU&&more!=null&&more.isShown()&&!event.isCanceled()){more.performClick();return true;}
+        return super.onKeyUp(key,event);
+    }
     // Android 13+ uses the registered platform callback; this handles Android 8-12.
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){handleBack();}
@@ -1278,9 +1284,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             android.graphics.drawable.RotateDrawable down=new android.graphics.drawable.RotateDrawable();
             down.setDrawable(arrow);down.setFromDegrees(90);down.setToDegrees(90);down.setLevel(1);
             android.graphics.drawable.LayerDrawable face=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{down});
-            face.setLayerSize(0,dp(18),dp(18));face.setLayerGravity(0,Gravity.END|Gravity.CENTER_VERTICAL);face.setLayerInsetEnd(0,dp(3));
+            face.setLayerSize(0,dp(18),dp(18));face.setLayerGravity(0,Gravity.END|Gravity.CENTER_VERTICAL);face.setLayerInsetEnd(0,dp(1));
             category.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(theme.line),face,background(Color.WHITE,24)));
-            category.setPaddingRelative(0,0,dp(22),0);
+            category.setPaddingRelative(0,0,dp(19),0);
         }
         category.setId(R.id.category);category.setContentDescription(MainActivity.this.getString(R.string.home_search_category));
         category.setAdapter(new CategoryAdapter());category.setTooltipText(MainActivity.this.getString(R.string.home_hold_to_choose_file_types));
@@ -1418,7 +1424,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         }
         setMapSizeBand(StorageMapData.UNKNOWN);
         resultStrip=row();resultStrip.setGravity(Gravity.CENTER_VERTICAL);
-        resultStrip.setBackgroundColor(theme.surface);resultStrip.setElevation(dp(2));
+        resultStrip.setBackgroundColor(theme.surface);
         sectionLabel=text("",11);sectionLabel.setId(R.id.result_section);sectionLabel.setSingleLine();sectionLabel.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         sectionLabel.setTextColor(MUTED);sectionLabel.setPaddingRelative(dp(12),0,dp(4),0);
         sectionLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);sectionLabel.setVisibility(View.GONE);
@@ -1931,7 +1937,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 cell.setContentDescription(checked?getString(R.string.home_marked,spoken):spoken);return cell;}
         });
         int height=Math.min(rowHeight*((count+columns-1)/columns)+dp(8),(int)(getResources().getDisplayMetrics().heightPixels*.45f));
-        PopupWindow window=new PopupWindow(grid,width,height,true);window.setBackgroundDrawable(background(theme.card,14));window.setElevation(dp(8));
+        PopupWindow window=new PopupWindow(grid,width,height,true);window.setBackgroundDrawable(background(theme.card,14));window.setElevation(dp(5));
         window.setOutsideTouchable(true);window.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);subtypePopup=window;
         window.setOnDismissListener(()->{if(subtypePopup==window)subtypePopup=null;});
         grid.setOnItemClickListener((parent,view,position,id)->{window.dismiss();if(more&&position==count-1){showSubtypes(true);return;}
@@ -2822,7 +2828,11 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(entriesChanged||changed){lastEntries=next.entries;
             if(!searchRunning&&!isDeviceCategory(category.getSelectedItemPosition())&&(!isFolderView()||entriesChanged)
                     &&!applyingLiveRootDelta())updateFiles();}
-        if(next.loaded&&!next.scanning&&!initialRequested){initialRequested=true;checkUpdates();}
+        if(next.loaded&&!next.scanning&&!initialRequested){
+            initialRequested=true;checkUpdates();
+            // With access already given there is nothing to ask: the first index builds itself.
+            if(next.entries.isEmpty()&&next.lastScanMillis==0&&FileIndex.hasAccess(this))startIndexing();
+        }
         updateEmpty();}
     /** Like the refresh button, except that a pull never stops a scan that is already running. */
     private void refreshFromPull(){
@@ -2999,6 +3009,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(!rowsHeld||isDestroyed())return;
         rowsHeld=false;clearResultRows();adapter.notifyDataSetChanged();replaceResults();updateEmpty();displayFolderOverview();
     };
+    private AbsListView settling;
     private void holdRows(){
         provisionalSearchKey=null;
         if(rowsHeld)return;
@@ -3152,12 +3163,15 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             if(kind<9&&!reuse&&!reuseRoot&&!map){SearchQuery matcher=SearchQuery.compile(input,opts);Comparator<FileEntry> cmp=comparator(field,reverse);
                 String scopePrefix=scope==null?null:scope.endsWith("/")?scope:scope+"/";
                 int passes=!manager&&matcher.hasTypoFallback()?2:1;
+                File storage=new File(internalStoragePath());String storageName=storage.getName(),storageParent=storage.getParent();
                 for(int pass=0;pass<passes&&matchesInOrder.isEmpty();pass++){
                     boolean fuzzy=pass!=0;
                     int inspected=0;
                     for(int i=0;i<candidates.size();i++){if((i&511)==0&&(Thread.currentThread().isInterrupted()||sequence.get()!=ticket))return;
                         FileEntry e=candidates.get(i);if(!includeHidden&&e.hidden)continue;
                         if(suppressGenerated&&e.generatedThumbnail())continue;
+                        // The storage itself is not a find; as a result it would read "0".
+                        if(!manager&&e.directory&&e.parent.equals(storageParent)&&e.name.equals(storageName))continue;
                         if(!manager&&scopePrefix!=null&&!e.parent.equals(scope)&&!e.parent.startsWith(scopePrefix))continue;
                         if(!rootOverview&&!matchesType(e,kind,types))continue;
                         if(fuzzy){
@@ -3207,7 +3221,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             ui.post(()->{if(sequence.get()!=ticket||isDestroyed()||rootMode!=index.isRootEnabled())return;searchRunning=false;
                 boolean swapped=rowsHeld;releaseRows();
                 Bundle restore=browseRestore;
-                if(restore==null&&refreshViewport&&results.getChildCount()>0){
+                if(restore==null&&refreshViewport&&settling!=results&&results.getChildCount()>0){
                     Bundle visible=browseLocation();
                     if(selectionMode||visible.getInt("position")!=0||visible.getInt("top")<0)restore=visible;
                 }
@@ -3224,7 +3238,14 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 totalFileMatches=map?adapter.items.size():matches;lastSearchMillis=elapsed;typoResults=similarNames;
                 if(changed){adapter.notifyDataSetChanged();
                     if(restore!=null){if(state.loaded||manager||map){restoreBrowsePosition(restore);browseRestore=null;}}
-                    else restoreResultOffset(0,0);
+                    else {
+                        restoreResultOffset(0,0);
+                        // Until the list has really moved, its old position belongs to the rows before these.
+                        settling=results;AbsListView moved=results;
+                        moved.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
+                            @Override public void onLayoutChange(View view,int l,int t,int r,int b,int ol,int ot,int or,int ob){view.removeOnLayoutChangeListener(this);if(settling==moved)settling=null;}
+                        });
+                    }
                 }
                 if(map&&unreadable>0)showError(StorageMapView.coverageNotice(this,unreadable,!tiles.isEmpty()));
                 else if(manager||map||state.error==null||state.error.isEmpty())message.setVisibility(View.GONE);
@@ -4476,11 +4497,15 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         private View make(int p,View reuse,boolean dropdown){LinearLayout r;if(reuse==null){r=row();r.setPadding(dp(4),0,0,0);ImageView i=new ImageView(MainActivity.this);i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);r.addView(i,new LinearLayout.LayoutParams(dp(32),dp(32)));TextView label=text("",14);label.setPadding(dp(10),0,dp(2),0);label.setSingleLine();label.setEllipsize(TextUtils.TruncateAt.END);r.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));r.setTag(new Object[]{i,label});}else r=(LinearLayout)reuse;
             Object[] h=(Object[])r.getTag();ImageView mark=(ImageView)h[0];TextView label=(TextView)h[1];
             mark.setImageDrawable(IconShape.of(MainActivity.this,theme,categoryGlyph(p),32));mark.setVisibility(View.VISIBLE);
-            label.setPaddingRelative(dp(8),0,0,0);
+            label.setPaddingRelative(dp(dropdown?8:6),0,0,0);
             label.setText(!dropdown&&p==FILE_MANAGER?MainActivity.this.getString(R.string.home_files):!dropdown&&p==0&&multiTypes!=0?typeLabel():(String)getItem(p));
             r.setBackgroundColor(dropdown?theme.surface:Color.TRANSPARENT);
-            boolean narrow=!dropdown&&category.getWidth()>0&&category.getWidth()<dp(150)&&label.getPaint().measureText(label.getText().toString())>category.getWidth()-dp(66);
-            label.setVisibility(narrow?View.GONE:View.VISIBLE);r.setContentDescription(label.getText());return r;}
+            if(!dropdown&&label.getAutoSizeTextType()==TextView.AUTO_SIZE_TEXT_TYPE_NONE){
+                // The name always fits beside the tools: it gets smaller before it would be cut.
+                r.setPadding(dp(2),0,0,0);label.setSingleLine(false);label.setMaxLines(1);
+                label.setLayoutParams(new LinearLayout.LayoutParams(0,dp(48),1));label.setGravity(Gravity.CENTER_VERTICAL);
+                label.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            }r.setContentDescription(label.getText());return r;}
     }
     private static final class Holder {
         LinearLayout root; FrameLayout picture; ImageView image, check, appOwner; TextView name, path, size, date;

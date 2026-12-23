@@ -5643,4 +5643,5 @@
     <string name="sync_just_now">Just now</string>
     <string name="sync_erase">Also erase everything on the server</string>
     <string name="sync_erasing">Erasing</string>
+    <string name="study_blank_pick">Select the words to hide, or put the cursor on one.</string>
 </resources>

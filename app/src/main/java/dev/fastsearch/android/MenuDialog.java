@@ -260,7 +260,7 @@ final class MenuDialog extends Dialog {
         LinearLayout content=new LinearLayout(getContext());content.setOrientation(LinearLayout.VERTICAL);
         content.setPaddingRelative(dp(5),dp(5),dp(5),dp(5));
         content.setBackground(glassFrame!=null?rounded(Color.TRANSPARENT,14):surface);
-        content.setElevation(dp(6));content.setClipToOutline(true);
+        content.setElevation(0);content.setClipToOutline(true);window.setElevation(dp(5));
         header=new LinearLayout(getContext());header.setGravity(Gravity.CENTER_VERTICAL);
         back=new ImageButton(getContext());back.setId(R.id.menu_back);back.setImageResource(R.drawable.ic_back);
         back.setImageTintList(ColorStateList.valueOf(theme.glyphInk()));back.setPadding(dp(14),dp(14),dp(14),dp(14));
@@ -310,7 +310,7 @@ final class MenuDialog extends Dialog {
                 try{action.accept(value);}finally{openingPage=false;}
                 pageOpened.run();
             }});
-        setContentView(content);render();
+        setContentView(content);window.setElevation(dp(5));render();
         if(android.animation.ValueAnimator.areAnimatorsEnabled())animateFromAnchor(content);
     }
     private Button footerButton(String label,Runnable click){
@@ -481,8 +481,8 @@ final class MenuDialog extends Dialog {
         int rows=(items.size()+columns-1)/columns;
         int chrome=dp(10)+(nested||applyAction!=null?rowHeight:0)+(applyAction!=null?dp(48):0);
         if(tiles)chrome+=dp(54)+dp(6)*Math.max(0,rows-1)+(strip!=null?dp(58):0);
-        int gaps=tiles?dp(6)*Math.max(0,rows-1):0;
-        position(chrome+Math.max(1,rows)*rowHeight,chrome+4*rowHeight);
+        int gaps=(tiles?dp(6):columns>1?dp(3):theme.expressive?dp(2):dp(1))*Math.max(0,rows-1);
+        position(chrome+Math.max(1,rows)*rowHeight+(tiles?0:gaps),chrome+4*rowHeight);
         int space=Math.max(1,maxHeight-chrome);
         list.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.min(rowHeight*rows+gaps,space+gaps)));
         list.setVisibility(items.isEmpty()?View.GONE:View.VISIBLE);empty.setVisibility(items.isEmpty()?View.VISIBLE:View.GONE);

@@ -350,7 +350,11 @@ public final class FileViewerActivity extends Activity {
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){handleBack();}
     private void handleBack(){if(previewActions!=null&&previewActions.isOpen()){previewActions.stop();return;}if(viewerGuide!=null){stopViewerGuide();return;}if(videoFullscreen){setVideoFullscreen(false);return;}if(focusMode){setFocusMode(false);return;}if(session!=null&&!session.selected.isEmpty()){session.selected.clear();updateFileControls();return;}if(archiveLocation!=null&&archiveLocation.parent!=null){moveArchiveFolder(archiveLocation.parent);return;}finish();}
+    private boolean remoteStarted;
     @Override public boolean dispatchKeyEvent(KeyEvent event){int key=event.getKeyCode();
+        if(!selectionBusy&&viewerGuide==null&&kind==Kind.VIDEO&&controller instanceof PlaybackControls&&((PlaybackControls)controller).remote(event)){
+            showController();if(event.getAction()==KeyEvent.ACTION_UP)scheduleMediaAutoHide();return true;
+        }
         if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0&&!selectionBusy&&viewerGuide==null){
             if(mediaChromeHidden&&key!=KeyEvent.KEYCODE_BACK){
                 showController();
@@ -372,6 +376,7 @@ public final class FileViewerActivity extends Activity {
         }
         if(event.getAction()==KeyEvent.ACTION_UP)scheduleMediaAutoHide();
         if(controller!=null&&(key==KeyEvent.KEYCODE_HEADSETHOOK||key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE||key==KeyEvent.KEYCODE_SPACE
+                ||key==KeyEvent.KEYCODE_MEDIA_FAST_FORWARD||key==KeyEvent.KEYCODE_MEDIA_REWIND||key==KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD||key==KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD
                 ||key==KeyEvent.KEYCODE_MEDIA_PLAY||key==KeyEvent.KEYCODE_MEDIA_STOP||key==KeyEvent.KEYCODE_MEDIA_PAUSE))return controller.dispatchKeyEvent(event);
         return super.dispatchKeyEvent(event);}
     @Override public boolean dispatchTouchEvent(MotionEvent event){
@@ -3590,7 +3595,8 @@ public final class FileViewerActivity extends Activity {
     private boolean isVisualMedia(){return kind==Kind.IMAGE||kind==Kind.SVG&&!readerSource||kind==Kind.VIDEO;}
     private boolean canHideMediaChrome(boolean manual){
         boolean showing=shown!=null&&(kind==Kind.VIDEO?prepared&&isPlaying():isVisualMedia()&&image!=null&&photoTools!=null);
-        boolean keyboard=viewerRoot!=null&&!viewerRoot.isInTouchMode()&&getCurrentFocus()!=null;
+        // On a television the focus is always somewhere; there a video clears the screen once the remote rests.
+        boolean keyboard=viewerRoot!=null&&!viewerRoot.isInTouchMode()&&getCurrentFocus()!=null&&!(kind==Kind.VIDEO&&UiTheme.television(this));
         boolean busy=!started||!viewerResumed||!hasWindowFocus()||isFinishing()||destroyed||presentationMotion!=null||stagingPresentation
                 ||isInPictureInPictureMode()||levelApplied||seeking||selectionBusy||viewerTransfer
                 ||hasSelectedFiles()||viewerGuide!=null||(activeSheet!=null&&activeSheet.isShowing())
@@ -4287,6 +4293,8 @@ public final class FileViewerActivity extends Activity {
         @Override public void prepared(FilePreviewPlayer media) {
             FileViewerActivity activity = active(media); if (activity == null) return;
             activity.prepared=true;activity.ui.removeCallbacks(activity.mediaTimeout);activity.controller.setEnabled(true);
+            // With a remote the first press should already mean play. Later files leave the focus where it is.
+            if(!activity.remoteStarted&&activity.controller instanceof PlaybackControls&&!activity.controller.isInTouchMode()){activity.remoteStarted=true;((PlaybackControls)activity.controller).playTarget().requestFocus();}
             try{
                 List<FilePreviewPlayer.AudioTrack> tracks=media.audioTracks();
                 if(!tracks.isEmpty()&&tracks.stream().noneMatch(track->track.selected))tracks.get(0).select.run();

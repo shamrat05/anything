@@ -149,7 +149,7 @@ public final class StudyActivity extends Activity {
                     if(i%across==0){line=ui.row();line.setBaselineAligned(false);ui.add(body,line,8);}
                     ui.weight(line,deckCard(deck));
                 }
-                for(int i=decks.size();line!=null&&i%across!=0;i++)ui.weight(line,new View(this));
+                for(int i=decks.size();line!=null&&i%across!=0;i++)ui.weight(line,new android.widget.Space(this));
             };
         },issue->ui.add(body,button(StudyActivity.this.getString(R.string.study_retry_loading_decks),this::showDecks),10));
     }
@@ -515,6 +515,13 @@ public final class StudyActivity extends Activity {
         bar.addView(tool(R.drawable.ic_blank,R.string.study_blank,()->{
             EditText field=at[0];int from=Math.min(field.getSelectionStart(),field.getSelectionEnd()),to=Math.max(field.getSelectionStart(),field.getSelectionEnd());
             if(from<0)return;
+            if(from==to){
+                // Nothing chosen: the word at the cursor becomes the blank.
+                CharSequence all=field.getText();
+                while(from>0&&Character.isLetterOrDigit(all.charAt(from-1)))from--;
+                while(to<all.length()&&Character.isLetterOrDigit(all.charAt(to)))to++;
+                if(from==to){android.widget.Toast.makeText(this,R.string.study_blank_pick,android.widget.Toast.LENGTH_SHORT).show();return;}
+            }
             java.util.TreeSet<Integer> used=dev.fastsearch.core.AnkiTemplate.numbers(field.getText().toString());int next=used.isEmpty()?1:used.last()+1;
             field.getText().insert(to,"}}");field.getText().insert(from,"{{c"+next+"::");
         }));
@@ -614,13 +621,15 @@ public final class StudyActivity extends Activity {
             LinearLayout.LayoutParams at=new LinearLayout.LayoutParams(-2,-2);at.setMarginStart(dp(4));at.setMarginEnd(dp(4));left.addView(count,at);
         }
         ui.add(body,left,0);
-        LinearLayout face=ui.column();face.setGravity(Gravity.CENTER);face.setMinimumHeight(dp(300));ui.inset(face,24,28);
+        // The four answers have to fit under the card on a short, wide screen as well.
+        int tall=dp(revealed?Math.min(300,Math.max(150,getResources().getConfiguration().screenHeightDp-336)):300);
+        LinearLayout face=ui.column();face.setGravity(Gravity.CENTER);face.setMinimumHeight(tall);ui.inset(face,24,28);
         face.setBackground(AppSheet.shape(IconShape.card(theme,selected.tone()),dp(36)));
         if(dueNote!=null)try{
             StudyFace side=new StudyFace(this,theme,revealed?null:this::revealAnswer);
             String question=dueNote.kind.question(dueNote.fields,dueNote.tags,selected.name,dueCard.ord);
             side.show(dueNote,dueCard.ord,revealed?dueNote.kind.answer(dueNote.fields,dueNote.tags,selected.name,dueCard.ord,StudyHtml.SOUND.matcher(question).replaceAll("")):question,true);
-            side.setMinimumHeight(dp(300));face.setPadding(0,0,0,0);face.setClipToOutline(true);face.addView(side,new LinearLayout.LayoutParams(-1,-2));
+            side.setMinimumHeight(tall);side.least(Math.round(tall/getResources().getDisplayMetrics().density));face.setPadding(0,0,0,0);face.setClipToOutline(true);face.addView(side,new LinearLayout.LayoutParams(-1,-2));
         }catch(RuntimeException noWebView){face.removeAllViews();}
         if(face.getChildCount()==0){
             if(revealed){
