@@ -4,4 +4,18 @@
     <string name="funding_support_ui_usdt_on_tron_trc20" tools:ignore="MissingTranslation">"USDT on Tron (TRC20)"</string>
     <string name="funding_support_no_browser_found" tools:ignore="MissingTranslation">"No browser found"</string>
     <string name="funding_support_usdt_address_copied" tools:ignore="MissingTranslation">"USDT address copied"</string>
+    <string name="give_copy" tools:ignore="MissingTranslation">"Copy address"</string>
+    <string name="give_free" tools:ignore="MissingTranslation">"Costs nothing"</string>
+    <string name="give_monthly" tools:ignore="MissingTranslation">"Every month"</string>
+    <string name="give_monthly_detail" tools:ignore="MissingTranslation">"Patreon"</string>
+    <string name="give_once" tools:ignore="MissingTranslation">"Just once"</string>
+    <string name="give_once_detail" tools:ignore="MissingTranslation">"USDT · Tron"</string>
+    <string name="give_page" tools:ignore="MissingTranslation">"Open support page"</string>
+    <string name="give_star" tools:ignore="MissingTranslation">"Star on GitHub"</string>
+    <string name="give_star_detail" tools:ignore="MissingTranslation">"Helps others find it"</string>
+    <string name="give_tell" tools:ignore="MissingTranslation">"Tell a friend"</string>
+    <string name="give_tell_detail" tools:ignore="MissingTranslation">"The best way to help"</string>
+    <string name="give_tell_text" tools:ignore="MissingTranslation">"I use Anything to find and manage the files on my phone: %1$s"</string>
+    <string name="give_title" tools:ignore="MissingTranslation">"Free. Made by one person."</string>
+    <string name="give_words" tools:ignore="MissingTranslation">"No ads. No account. If Anything saves you time, you can give a little back."</string>
 </resources>

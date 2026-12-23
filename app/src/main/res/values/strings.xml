@@ -5142,20 +5142,6 @@
     <string name="today_note_failed" tools:ignore="MissingTranslation">"The note could not be saved."</string>
     <string name="today_note_file" tools:ignore="MissingTranslation">"Save as file"</string>
     <string name="today_note_filed" tools:ignore="MissingTranslation">"Saved in %1$s"</string>
-    <string name="give_copy" tools:ignore="MissingTranslation">"Copy address"</string>
-    <string name="give_free" tools:ignore="MissingTranslation">"Costs nothing"</string>
-    <string name="give_monthly" tools:ignore="MissingTranslation">"Every month"</string>
-    <string name="give_monthly_detail" tools:ignore="MissingTranslation">"Patreon"</string>
-    <string name="give_once" tools:ignore="MissingTranslation">"Just once"</string>
-    <string name="give_once_detail" tools:ignore="MissingTranslation">"USDT · Tron"</string>
-    <string name="give_page" tools:ignore="MissingTranslation">"Open support page"</string>
-    <string name="give_star" tools:ignore="MissingTranslation">"Star on GitHub"</string>
-    <string name="give_star_detail" tools:ignore="MissingTranslation">"Helps others find it"</string>
-    <string name="give_tell" tools:ignore="MissingTranslation">"Tell a friend"</string>
-    <string name="give_tell_detail" tools:ignore="MissingTranslation">"The best way to help"</string>
-    <string name="give_tell_text" tools:ignore="MissingTranslation">"I use Anything to find and manage the files on my phone: %1$s"</string>
-    <string name="give_title" tools:ignore="MissingTranslation">"Free. Made by one person."</string>
-    <string name="give_words" tools:ignore="MissingTranslation">"No ads. No account. If Anything saves you time, you can give a little back."</string>
     <string name="root_not_now" tools:ignore="MissingTranslation">"Not now"</string>
     <string name="root_turn_on" tools:ignore="MissingTranslation">"Turn on root access?"</string>
     <string name="root_turn_on_detail" tools:ignore="MissingTranslation">"These folders are only open to root. Anything will also index the whole device. You can switch back in Settings."</string>

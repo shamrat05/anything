@@ -14,4 +14,18 @@
     <string name="funding_support_ui_usdt_on_tron_trc20">"USDT в сети Tron (TRC20)"</string>
     <string name="funding_support_no_browser_found">"Браузер не найден"</string>
     <string name="funding_support_usdt_address_copied">"Адрес USDT скопирован"</string>
+    <string name="give_title">"Бесплатно. Делает один человек."</string>
+    <string name="give_words">"Без рекламы и без аккаунта. Если Anything экономит вам время, вы можете поддержать проект."</string>
+    <string name="give_monthly">"Каждый месяц"</string>
+    <string name="give_monthly_detail">"Patreon"</string>
+    <string name="give_once">"Один раз"</string>
+    <string name="give_once_detail">"USDT · Tron"</string>
+    <string name="give_copy">"Копировать адрес"</string>
+    <string name="give_page">"Открыть страницу поддержки"</string>
+    <string name="give_free">"Ничего не стоит"</string>
+    <string name="give_tell">"Рассказать другу"</string>
+    <string name="give_tell_detail">"Лучший способ помочь"</string>
+    <string name="give_tell_text">"Я пользуюсь Anything, чтобы находить файлы на телефоне и управлять ими: %1$s"</string>
+    <string name="give_star">"Звезда на GitHub"</string>
+    <string name="give_star_detail">"Поможет другим найти приложение"</string>
 </resources>

@@ -21,22 +21,24 @@
   Android 8.0+ · On-device file search · No account needed for local tools
 </p>
 
-> **1.0.9 · build 14 is available.** Get a signed APK below, or open the [release notes, checks, and Play Store bundle](https://github.com/shamrat05/anything/releases/tag/v1.0.9-build.14).
+> **1.1.0 · build 15 is available.** Get a signed APK below, or open the [release notes, checks, and Play Store bundle](https://github.com/shamrat05/anything/releases/tag/v1.1.0-build.15).
 
-Grid, Select and Sort now share one toolbar pill. Home thumbnails do less repeated work as photos and videos load.
+**New in 1.1.0**
 
-Help translate Anything using the [spreadsheet or Android XML](translations/README.md). Partial translations are welcome.
+- Tabs along the bottom take you to Today, Search, Files, your media, the storage map, Two panes and Tools. Swipe the bar to reach the rest.
+- The Today page can hold your calendar, tasks, notes, steps, pinned files and news from a source you choose. Calendar, steps and news stay off until you turn them on.
+- Notes have headings and checklists and are saved as Markdown in your Documents folder.
+- The cleaner, duplicate finder and storage map read the search index, so they open without a new scan.
+- PDF, Study, ZIP, sound and device tools share one layout. Results are saved in `Documents/Anything` or `Downloads/Anything`.
+- Two panes has a menu for each side, and files can be dragged across.
+- Russian is included. Help with another language using the [spreadsheet or Android XML](translations/README.md). Partial translations are welcome.
 
-New photos and files can appear sooner while Anything is open. The app groups rapid changes and keeps the existing fallback for missed notifications. Camera processing and save time still depend on the device.
-
-Tap a file to open it. Hold its thumbnail or name, slide to another file, then lift for its menu. Tap the **checkmark** beside the layout icon to select multiple files in List, Compact list or Grid. Quick preview and the full viewer now share the same MP4 player.
-
-Smart Cleaner shows file thumbnails and names in list and grid views. Tap a thumbnail for the built-in preview. Categories, sizes and duplicates come straight from the file index, so nothing is scanned when you open it. Tabs show how much each file type takes, pinching switches between list and grid, and Smart select explains why each file was picked. On reopening, Anything can show saved results while the index loads.
+Tap a file to preview it above the list. Use the expand button for the full viewer. Hold a file for its menu, or tap the **checkmark** in the toolbar to select several.
 
 <p align="center">
-  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.9-build.14/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.0.9 build 14"></a>
+  <a href="https://github.com/shamrat05/anything/releases/download/v1.1.0-build.15/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.1.0 build 15"></a>
   &nbsp;
-  <a href="https://github.com/shamrat05/anything/releases/download/v1.0.9-build.14/anything-with-sms.apk"><img src="assets/download-sms.svg" width="300" alt="Download SMS-search APK, version 1.0.9 build 14"></a>
+  <a href="https://github.com/shamrat05/anything/releases/download/v1.1.0-build.15/anything-with-sms.apk"><img src="assets/download-sms.svg" width="300" alt="Download SMS-search APK, version 1.1.0 build 15"></a>
 </p>
 <p align="center">
   <a href="https://www.patreon.com/cw/Shamrat05/membership"><img src="assets/support-patreon.svg" width="235" alt="Support Anything on Patreon"></a>
@@ -69,9 +71,9 @@ Choose a list when names matter, or a grid when you want icons and thumbnails.
 <table>
 <tr><th>Search by name</th><th>Move around from the sidebar</th><th>Browse the folder</th></tr>
 <tr>
-<td width="33%"><a href="assets/screens/search.png"><img src="assets/screens/search.png" width="250" alt="Typing plan returns matching sample filenames with their locations."></a></td>
-<td width="33%"><a href="assets/screens/sidebar.png"><img src="assets/screens/sidebar.png" width="250" alt="Sidebar with Search, Files, Storage map, Two-pane Files, Cleaner, and folder shortcuts."></a></td>
-<td width="33%"><a href="assets/screens/files.png"><img src="assets/screens/files.png" width="250" alt="File Manager showing original sample documents, folders, and archive files."></a></td>
+<td width="33%"><a href="assets/screens/search.png"><img src="assets/screens/search.png" width="250" alt="Typing week shows six matching sample files."></a></td>
+<td width="33%"><a href="assets/screens/sidebar.png"><img src="assets/screens/sidebar.png" width="250" alt="Side menu with free space, Search, Files, Map, Cleaner, Duplicates, folder shortcuts and root locations."></a></td>
+<td width="33%"><a href="assets/screens/files.png"><img src="assets/screens/files.png" width="250" alt="Files showing sample documents, folders, a photo, a video and a ZIP."></a></td>
 </tr>
 </table>
 
@@ -115,7 +117,7 @@ The optional **Quick preview file menu** lets you hold a file to look inside it 
 <table>
 <tr><th>Read Markdown</th><th>Check the spreadsheet</th><th>Read the code</th></tr>
 <tr>
-<td width="33%"><a href="assets/screens/markdown.png"><img src="assets/screens/markdown.png" width="250" alt="Rendered Markdown with headings, a list, a quote, and a table."></a></td>
+<td width="33%"><a href="assets/screens/markdown.png"><img src="assets/screens/markdown.png" width="250" alt="A Markdown reading list shown as formatted text."></a></td>
 <td width="33%"><a href="assets/screens/spreadsheet.png"><img src="assets/screens/spreadsheet.png" width="250" alt="An XLSX worksheet displayed as a read-only table in Anything."></a></td>
 <td width="33%"><a href="assets/screens/code.png"><img src="assets/screens/code.png" width="250" alt="A Python sample with syntax coloring, line numbers, and text-size controls."></a></td>
 </tr>
@@ -144,7 +146,7 @@ The optional **Quick preview file menu** lets you hold a file to look inside it 
 
 **Small media jobs:** trim or split compatible clips, extract compatible AAC audio, append matching H.264 clips, or join compatible AAC-LC files. The PCM WAV editor handles supported WAV work. Outputs are new files; not every codec or track layout is editable. Copy-based edits preserve encoded samples, while operations such as audio mixing re-encode audio.
 
-[Quick Preview](assets/screens/quick-preview.png) · [Word text preview](assets/screens/word.png) · [Video player](assets/screens/video.png) · [Audio player](assets/screens/audio.png)
+[Quick Preview](assets/screens/quick-preview.png) · [Photo viewer](assets/screens/photo.png) · [Word text preview](assets/screens/word.png) · [Video player](assets/screens/video.png) · [Audio player](assets/screens/audio.png)
 
 </details>
 
@@ -175,7 +177,7 @@ Direct saving keeps the previous ZIP as a sibling backup when the folder support
 - The app verifies the revised archive. It does not recompress unrelated member data just to change one text entry.
 - Existing backup or copy destinations are not silently overwritten.
 - Direct replacement is not an atomic exchange. Follow any interruption or recovery message; keep the reported backup.
-- **Advanced ZIP tools** provides private workspace copies, retained backups, restore, and supported export options. Importing a workspace copy does not give the app permission to replace the source you picked.
+- **ZIP tools** provides private workspace copies, retained backups, restore, and supported export options. Importing a workspace copy does not give the app permission to replace the source you picked.
 - Private workspace data goes away if you uninstall the app or clear its storage. Export the versions you need.
 - Encrypted or split archives, unsupported ZIP layouts, signed packages, and nested writeback are outside text-editing scope.
 - “Without extracting” means you do not have to unpack files into shared storage first. A preview may still decompress data into memory or a bounded private temporary backing.
@@ -194,9 +196,9 @@ Or stay in Files and use the file menu for everyday actions.
 <table>
 <tr><th>Keep both folders open</th><th>Act on the file</th><th>See what takes the space</th></tr>
 <tr>
-<td width="33%"><a href="assets/screens/two-pane.png"><img src="assets/screens/two-pane.png" width="250" alt="Two-pane Files showing the sample workspace on the left and its Notes folder on the right."></a></td>
+<td width="33%"><a href="assets/screens/two-pane.png"><img src="assets/screens/two-pane.png" width="250" alt="Two panes with a spreadsheet selected in the sample folder and its Notes folder below."></a></td>
 <td width="33%"><a href="assets/screens/file-actions.png"><img src="assets/screens/file-actions.png" width="250" alt="A sample file menu with Open, Share, Copy, Move, Properties, Rename, and Delete."></a></td>
-<td width="33%"><a href="assets/screens/storage.png"><img src="assets/screens/storage.png" width="250" alt="Storage map showing sample file and folder sizes as colored blocks."></a></td>
+<td width="33%"><a href="assets/screens/storage.png"><img src="assets/screens/storage.png" width="250" alt="Storage map with sample files as coloured blocks and a list of the largest items."></a></td>
 </tr>
 </table>
 
@@ -275,9 +277,9 @@ There is no account or cloud sync to set up for your decks.
 <table>
 <tr><th>A small local deck</th><th>Review one card</th><th>Other tools, close by</th></tr>
 <tr>
-<td width="33%"><a href="assets/screens/study.png"><img src="assets/screens/study.png" width="250" alt="An original two-card Everyday ideas deck with add, import, find, and review actions."></a></td>
+<td width="33%"><a href="assets/screens/study.png"><img src="assets/screens/study.png" width="250" alt="An Everyday ideas deck with two sample cards and add, paste, quiz, find and import actions."></a></td>
 <td width="33%"><a href="assets/screens/review.png"><img src="assets/screens/review.png" width="250" alt="A revealed Study answer with Again, Hard, Good, and Easy review choices."></a></td>
-<td width="33%"><a href="assets/screens/tools.png"><img src="assets/screens/tools.png" width="250" alt="Anything Tools with PDF to Word, Study, Browser, Connected folders, Advanced ZIP tools, Device info, and Command Pad."></a></td>
+<td width="33%"><a href="assets/screens/tools.png"><img src="assets/screens/tools.png" width="250" alt="Anything tools page with PDF, Study, Notes, Browser, cloud folders, ZIP, sound, photo, duplicate and device tools."></a></td>
 </tr>
 </table>
 
@@ -304,20 +306,20 @@ There is no account or cloud sync to set up for your decks.
 | For | Everyday file workflows | Files plus optional message search | Store submission |
 | File name | `anything.apk` | `anything-with-sms.apk` | `.aab`, not an installable APK |
 | SMS access | Not included | Optional, read-only; cannot send messages | Not included |
-| Availability | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.9-build.14/anything.apk) | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.0.9-build.14/anything-with-sms.apk) | [Download AAB](https://github.com/shamrat05/anything/releases/download/v1.0.9-build.14/anything-play-1.0.9.aab) |
+| Availability | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.1.0-build.15/anything.apk) | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.1.0-build.15/anything-with-sms.apk) | [Download AAB](https://github.com/shamrat05/anything/releases/download/v1.1.0-build.15/anything-play-1.1.0.aab) |
 
 **Choose Standard if you are unsure.** Both APK editions use the same application identity, so they do not install side by side.
 
 Install from GitHub:
 
-1. Get your edition from the [1.0.9 release](https://github.com/shamrat05/anything/releases/tag/v1.0.9-build.14).
+1. Get your edition from the [1.1.0 release](https://github.com/shamrat05/anything/releases/tag/v1.1.0-build.15).
 2. Open the APK and allow installation from that browser or file app if Android asks.
 3. Grant only the permissions and locations you want to use.
 
 **Already installed?** Install the matching edition over the existing app. Do not uninstall or clear data first.
-This release is **1.0.9 / build 14**, with the established production signing identity.
+This release is **1.1.0 / build 15**, with the established production signing identity.
 
-See the [release notes and checksums](https://github.com/shamrat05/anything/releases/tag/v1.0.9-build.14) for upgrade checks and known limitations.
+See the [release notes and checksums](https://github.com/shamrat05/anything/releases/tag/v1.1.0-build.15) for upgrade checks and known limitations.
 
 <details>
 <summary><strong>Local work, permissions, and privacy</strong></summary>
@@ -368,4 +370,4 @@ The wallet QR contains this address, not an automatic payment amount.
   <a href="LICENSE">License</a>
 </p>
 
-<p align="center"><sub>This repository is the public presentation and download home. Application source and ongoing development are kept locally. No source archive or experimental builds are published here. Required dependency licenses remain with the app.</sub></p>
+<p align="center"><sub>The app source in this repository is under the MIT license. Build files and signing keys are kept privately. Dependency licenses stay with the app.</sub></p>
