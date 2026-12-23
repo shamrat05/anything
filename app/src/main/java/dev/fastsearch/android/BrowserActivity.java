@@ -2743,7 +2743,7 @@ public class BrowserActivity extends Activity {
             main.post(()->{
                 if(!sheet.isShowing())return;
                 usage.setText(used<0?getString(R.string.browser_download_data_usage_unavailable)
-                        :getString(R.string.browser_download_data_usage,Formatter.formatFileSize(this,used)));
+                        :getString(R.string.browser_download_data_usage,MainActivity.size(used)));
                 usage.setVisibility(View.VISIBLE);
             });
         });
@@ -4256,7 +4256,7 @@ public class BrowserActivity extends Activity {
         }
         hlsStatus.setText(getResources().getQuantityString(R.plurals.browser_hls_queue_progress,job.totalSegments(),
                 transferStatus(download),job.completedSegments(),
-                job.totalSegments(),Formatter.formatShortFileSize(this,job.bytes())));
+                job.totalSegments(),MainActivity.size(job.bytes())));
         hlsProgress.setProgress(job.completedSegments());
         hlsProgress.setVisibility(job.finished()||download.paused()?View.GONE:View.VISIBLE);
         if(!job.finished())main.postDelayed(hlsPoll,400);
@@ -4393,7 +4393,7 @@ public class BrowserActivity extends Activity {
             boolean hls=item.kind==BrowserMediaEvidence.Kind.HLS;
             boolean dash=item.kind==BrowserMediaEvidence.Kind.DASH;
             String title=capturedMediaTitle(item);
-            String size=item.verifiedBytes>0?Formatter.formatShortFileSize(this,item.verifiedBytes)
+            String size=item.verifiedBytes>0?MainActivity.size(item.verifiedBytes)
                     :estimatedMediaSize(context.tab,item,captured);
             int[] wish={1};
             Runnable take=()->{
@@ -4554,8 +4554,8 @@ public class BrowserActivity extends Activity {
             }
         }
         if(first<=0)return getString(R.string.browser_interface_size_unknown);
-        String amount=Formatter.formatShortFileSize(this,first);
-        if(last>first)amount+=" – "+Formatter.formatShortFileSize(this,last);
+        String amount=MainActivity.size(first);
+        if(last>first)amount+=" – "+MainActivity.size(last);
         return getString(R.string.browser_interface_estimated_size,amount);
     }
 
@@ -4578,7 +4578,7 @@ public class BrowserActivity extends Activity {
                 main.post(()->{
                     if(mediaPicker==sheet&&sheet.isShowing())
                         row.setText(getString(row instanceof Button?R.string.ui_pair_lines:R.string.ui_pair_inline,
-                                label,Formatter.formatShortFileSize(this,bytes)));
+                                label,MainActivity.size(bytes)));
                 });
             }catch(IOException|RuntimeException unavailable){/* The size is optional. */}
     }
@@ -4666,7 +4666,7 @@ public class BrowserActivity extends Activity {
         AppSheet sheet=new AppSheet(this,getString(refresh==null?review:R.string.browser_download_use_link));
         sheet.content.addView(sheet.text(capturedMediaTitle(item),15,theme.ink));
         sheet.content.addView(sheet.text(name,13,theme.muted));
-        if(item.verifiedBytes>0)sheet.content.addView(sheet.text(Formatter.formatShortFileSize(this,item.verifiedBytes),13,theme.muted));
+        if(item.verifiedBytes>0)sheet.content.addView(sheet.text(MainActivity.size(item.verifiedBytes),13,theme.muted));
         sheet.action(getString(R.string.browser_workspace_cancel),false,false,null);
         sheet.action(getString(refresh==null?R.string.browser_captured_save_action:R.string.browser_download_use_link),true,false,()->{
             if(context.stillCurrent())startDirect(item.address,name,playback,trace);
@@ -5094,7 +5094,7 @@ public class BrowserActivity extends Activity {
     private void reviewPageFile(PageContext page,BrowserBlobDownload file){
         AppSheet review=new AppSheet(this,getString(R.string.browser_interface_download_review));
         review.content.addView(review.text(file.name,15,theme.ink));
-        review.content.addView(review.text(page.page.getHost()+" · "+Formatter.formatShortFileSize(this,file.size),13,theme.muted));
+        review.content.addView(review.text(page.page.getHost()+" · "+MainActivity.size(file.size),13,theme.muted));
         review.action(getString(R.string.browser_workspace_cancel),false,false,null);
         review.action(getString(R.string.browser_download_method_use_anything),true,false,()->saveBlob(page,file));
         showApproval(review);
@@ -5268,7 +5268,7 @@ public class BrowserActivity extends Activity {
         file.setMaxLines(2);file.setEllipsize(TextUtils.TruncateAt.END);
         sheet.content.addView(file);
         String detail=getString(R.string.browser_interface_download_destination, uri.getHost(), location)
-                +(length>0?" · "+Formatter.formatShortFileSize(this,length):"")
+                +(length>0?" · "+MainActivity.size(length):"")
                 +"\n"+getString(useAndroid?R.string.browser_download_method_android_detail
                 :R.string.browser_download_method_anything_detail);
         TextView info=sheet.text(detail,13,theme.muted);info.setPadding(0,dp(8),0,dp(12));
@@ -5437,7 +5437,7 @@ public class BrowserActivity extends Activity {
         boolean held=queueState==R.string.browser_managed_queue_state_paused;
         AppSheet sheet=new AppSheet(this,getString(R.string.browser_transfer_ui_actions));
         sheet.content.addView(sheet.text(job.name(),15,theme.ink));
-        sheet.content.addView(sheet.text(job.displayMessage(this)+" · "+Formatter.formatShortFileSize(this,job.bytes()),13,theme.muted));
+        sheet.content.addView(sheet.text(job.displayMessage(this)+" · "+MainActivity.size(job.bytes()),13,theme.muted));
         if(!held&&(job.pausable()||queueState==R.string.browser_managed_queue_state_queued))sheetRow(
                 sheet,getString(R.string.browser_download_pause),R.drawable.ic_pause,GroupedSurface.SINGLE,false,
                 ()->{sheet.dismiss();BrowserDownloadService.pause(this,job);});
@@ -5524,8 +5524,8 @@ public class BrowserActivity extends Activity {
         boolean pausable=direct.pauseAvailable();
         long total=direct.total(),done=direct.received();
         String pace=transferPace.describe(this,download.id,done,total,state==BrowserDirectDownload.State.DOWNLOADING&&!download.paused());
-        String display=(pace.isEmpty()?transferStatus(download):pace)+(total>=0?" · "+Formatter.formatShortFileSize(this,done)
-                +" / "+Formatter.formatShortFileSize(this,total):"");
+        String display=(pace.isEmpty()?transferStatus(download):pace)+(total>=0?" · "+MainActivity.size(done)
+                +" / "+MainActivity.size(total):"");
         String fingerprint=System.identityHashCode(direct)+":"+state+":"+pausable;
         if(!fingerprint.equals(directRows.getTag())){
             directRows.setTag(fingerprint);directRows.removeAllViews();directRows.setVisibility(View.VISIBLE);
@@ -5731,9 +5731,9 @@ public class BrowserActivity extends Activity {
             ImageButton cancel=platformDownloadActive(row)?iconButton(getString(R.string.browser_download_cancel),
                     R.drawable.ic_close,false,v->confirmPlatformDownloadCancel(row)):null;
             TextView state=addDownloadHeading(card,row.name,preview,cancel,()->showDownloadActions(row));
-            String sized=row.done>=0?Formatter.formatShortFileSize(this,row.done):"";
+            String sized=row.done>=0?MainActivity.size(row.done):"";
             if(row.total>0&&row.status!=DownloadManager.STATUS_SUCCESSFUL)
-                sized+=(sized.isEmpty()?"":" / ")+Formatter.formatShortFileSize(this,row.total);
+                sized+=(sized.isEmpty()?"":" / ")+MainActivity.size(row.total);
             state.setText(finished&&!sized.isEmpty()?getString(R.string.download_line,sized,
                     android.text.format.DateUtils.getRelativeTimeSpanString(row.modified)):status(row.status,row.reason)+(sized.isEmpty()?"":" · "+sized));
             card.setFocusable(true);card.setOnClickListener(v->{if(finished)openDownloadedFile(row,true);else showDownloadDetails(row);});
@@ -5757,8 +5757,8 @@ public class BrowserActivity extends Activity {
         boolean moving=!job.paused()&&!job.finished()&&label!=R.string.browser_managed_queue_state_queued&&label!=R.string.browser_managed_queue_state_paused;
         // Segment downloads count pieces, so only direct files have a byte total to estimate from.
         String pace=transferPace.describe(this,job.id,job.bytes(),job.direct==null?-1:job.total(),moving);
-        String amount=Formatter.formatShortFileSize(this,job.bytes());
-        if(job.direct!=null&&job.total()>0)amount+=" / "+Formatter.formatShortFileSize(this,job.total());
+        String amount=MainActivity.size(job.bytes());
+        if(job.direct!=null&&job.total()>0)amount+=" / "+MainActivity.size(job.total());
         status.setText(getString(R.string.ui_pair_inline,pace.isEmpty()?message:pace,amount));
         if(job.paused()||label==R.string.browser_managed_queue_state_paused||job.total()<=0)return;
         ProgressBar bar=WaveBar.create(this);
@@ -5864,7 +5864,7 @@ public class BrowserActivity extends Activity {
         addMenuBack(detail,()->showDownloadActions(file));
         detail.content.addView(detail.text(file.name,15,theme.ink));
         detail.content.addView(detail.text(status(file.status,file.reason),13,theme.muted));
-        if(file.total>=0)detail.content.addView(detail.text(Formatter.formatFileSize(this,file.total),13,theme.muted));
+        if(file.total>=0)detail.content.addView(detail.text(MainActivity.size(file.total),13,theme.muted));
         if(file.status==DownloadManager.STATUS_SUCCESSFUL){
             detail.action(getString(R.string.browser_transfer_ui_open_anything),true,false,()->openDownloadedFile(file,true));
             if(Build.VERSION.SDK_INT>=29&&BrowserRules.downloadFileType(file.name)==1)loadVideoDetails(file,detail);
@@ -6004,7 +6004,7 @@ public class BrowserActivity extends Activity {
         for(Download file:filteredDownloads(lastQueue)){
             if(file.status!=DownloadManager.STATUS_SUCCESSFUL)continue;
             android.widget.CheckBox row=new Controls.Tick(this);
-            row.setText(getString(R.string.download_line,file.name,Formatter.formatShortFileSize(this,Math.max(0,file.done))));
+            row.setText(getString(R.string.download_line,file.name,MainActivity.size(Math.max(0,file.done))));
             row.setTextColor(theme.ink);row.setMinHeight(dp(48));row.setMaxLines(2);
             row.setOnCheckedChangeListener((view,checked)->{
                 if(checked)chosen.add(file);else chosen.remove(file);

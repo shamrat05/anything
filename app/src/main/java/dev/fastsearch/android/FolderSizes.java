@@ -59,7 +59,7 @@ final class FolderSizes {
         String label(Context context){
             if(quality==UNAVAILABLE)return context.getString(R.string.folder_sizes_detail_size_unavailable);
             if(quality==DENIED)return context.getString(R.string.folder_sizes_detail_size_blocked_by_permissions);
-            String amount=Formatter.formatFileSize(context,bytes);
+            String amount=MainActivity.size(bytes);
             if(quality==TIMED_OUT)return bytes==0?context.getString(R.string.folder_sizes_detail_size_check_timed_out):amount+" counted · timed out";
             if(quality==INDEXED)return amount+" indexed · not verified";
             if(quality==PARTIAL)return bytes==0?context.getString(R.string.folder_sizes_detail_incomplete_some_entries_not_checked):amount+" counted · incomplete";

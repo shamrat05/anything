@@ -592,7 +592,7 @@ public final class BrowserDownloadService extends Service {
             long total=job.total();
             int percent=total>0?(int)Math.min(100,100*job.progress()/total):0;
             note.setProgress(100,percent,total<=0&&!paused)
-                    .setSubText(Formatter.formatShortFileSize(this,job.bytes()));
+                    .setSubText(MainActivity.size(job.bytes()));
             if(job.pausable())note.addAction(action(job,PAUSE,R.string.browser_download_pause));
             if(paused)note.addAction(action(job,RESUME,R.string.browser_download_resume));
             if(job.refreshable()){

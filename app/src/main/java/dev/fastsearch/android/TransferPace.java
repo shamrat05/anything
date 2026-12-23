@@ -33,7 +33,7 @@ final class TransferPace {
             sample.bytes = bytes;
         }
         if (sample.rate < 1) return "";
-        String speed = context.getString(R.string.download_speed, Formatter.formatShortFileSize(context, (long) sample.rate));
+        String speed = context.getString(R.string.download_speed, MainActivity.size((long) sample.rate));
         if (total <= bytes) return speed;
         long seconds = (long) Math.ceil((total - bytes) / sample.rate);
         return seconds > 86_400 ? speed : context.getString(R.string.download_speed_left, speed, DateUtils.formatElapsedTime(seconds));

@@ -99,14 +99,14 @@ final class BrowserStart extends ScrollView {
         tile.setPadding(dp(4), dp(8), dp(4), dp(8));
         tile.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.line), null, AppSheet.shape(-1, dp(18))));
         int tone = 1 + Math.floorMod(host.hashCode(), 9);
-        TextView letter = text(host.substring(0, 1).toUpperCase(java.util.Locale.ROOT), 20, IconShape.glyph(theme, tone));
+        TextView letter = text(shorter(host).substring(0, 1).toUpperCase(java.util.Locale.ROOT), 20, IconShape.glyph(theme, tone));
         letter.setTypeface(activity.getResources().getFont(R.font.inter_semibold));
         letter.setGravity(Gravity.CENTER);
         letter.setBackground(new Blob(IconShape.shape(tone), IconShape.container(theme, tone)));
         letter.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         IconShape.springy(tile);
         tile.addView(letter, new LinearLayout.LayoutParams(dp(52), dp(52)));
-        TextView name = text(host, 12, theme.ink);
+        TextView name = text(shorter(host), 12, theme.ink);
         name.setSingleLine();
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER);
@@ -189,7 +189,17 @@ final class BrowserStart extends ScrollView {
     }
 
     private static String label(URI site) {
-        String host = site.getHost() == null ? site.toString() : site.getHost();
+        return label(site.getHost() == null ? site.toString() : site.getHost());
+    }
+    /** Under a tile a long address is shown by its own name: en.wikipedia.org is wikipedia. */
+    private static String shorter(String host) {
+        if (host.length() <= 10 || !host.matches("[\\p{L}\\p{N}.-]+\\.\\p{L}{2,}")) return host;
+        String[] parts = host.split("\\.");
+        int name = parts.length - 2;
+        if (name > 0 && parts[name].matches("co|com|org|net|ac|gov|edu") && parts[name + 1].length() == 2) name--;
+        return parts[name];
+    }
+    private static String label(String host) {
         return host.startsWith("www.") && host.length() > 4 ? host.substring(4) : host;
     }
 

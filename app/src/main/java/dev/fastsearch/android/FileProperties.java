@@ -39,9 +39,10 @@ final class FileProperties {
         summary.setBackground(plate);
         ImageView icon = new ImageView(host);
         icon.setImageTintList(null);
-        icon.setImageDrawable(UiTheme.fileGlyph(host,entry));
+        icon.setImageDrawable(theme.expressive?IconShape.of(host,theme,entry.directory?R.drawable.ic_folder:FileTypes.icon(FileTypes.category(entry),FileSubtypes.extension(entry)),44):UiTheme.fileGlyph(host,entry));
         icon.setImportantForAccessibility(ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        summary.addView(icon,new LinearLayout.LayoutParams(sheet.dp(30),sheet.dp(30)));
+        int mark=sheet.dp(theme.expressive?44:30);
+        summary.addView(icon,new LinearLayout.LayoutParams(mark,mark));
         LinearLayout title = new LinearLayout(host);
         title.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams titleSize = new LinearLayout.LayoutParams(0,-2,1f);
@@ -55,16 +56,17 @@ final class FileProperties {
         title.addView(sheet.text(StorageMapView.typeLabel(host,entry),12,theme.muted));
         sheet.content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
 
-        String size = entry.directory ? "Calculating…"
-                : entry.size < 0 ? host.getString(R.string.file_properties_detail_unavailable) : Formatter.formatFileSize(host,entry.size);
+        String size = entry.directory ? host.getString(R.string.file_action_card_detail_calculating_size)
+                : entry.size < 0 ? host.getString(R.string.file_properties_detail_unavailable) : MainActivity.size(entry.size);
         String modified = entry.modified > 0 ? DateFormat.getDateTimeInstance(
                 DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(entry.modified)) : host.getString(R.string.file_properties_detail_unavailable);
         LinearLayout stats = new LinearLayout(host);
         stats.setPadding(0,sheet.dp(10),0,sheet.dp(5));
         LinearLayout sizeField=field(sheet,host.getString(R.string.file_properties_size),size);
         TextView sizeValue=(TextView)sizeField.getChildAt(1);
-        stats.addView(sizeField,new LinearLayout.LayoutParams(0,-2,1f));
-        LinearLayout.LayoutParams modifiedSize = new LinearLayout.LayoutParams(0,-2,1.4f);
+        stats.setBaselineAligned(false);
+        stats.addView(sizeField,new LinearLayout.LayoutParams(0,-1,1f));
+        LinearLayout.LayoutParams modifiedSize = new LinearLayout.LayoutParams(0,-1,1.4f);
         modifiedSize.setMarginStart(sheet.dp(10));
         stats.addView(field(sheet,host.getString(R.string.file_properties_modified),modified),modifiedSize);
         sheet.content.addView(stats,new LinearLayout.LayoutParams(-1,-2));
@@ -80,7 +82,11 @@ final class FileProperties {
                 clipboard.setPrimaryClip(ClipData.newPlainText(host.getString(R.string.file_properties_ui_file_path),path));
                 if (Build.VERSION.SDK_INT < 33) Toast.makeText(host,host.getString(R.string.file_properties_path_copied),Toast.LENGTH_SHORT).show();
             });
-            location.addView(copy,new LinearLayout.LayoutParams(-2,-2));
+            // The path and its copy key share a line.
+            android.view.View words=location.getChildAt(1);location.removeView(words);
+            LinearLayout line=new LinearLayout(host);line.setGravity(Gravity.CENTER_VERTICAL);
+            line.addView(words,new LinearLayout.LayoutParams(0,-2,1f));line.addView(copy,new LinearLayout.LayoutParams(-2,-2));
+            location.addView(line,new LinearLayout.LayoutParams(-1,-2));
         }
         sheet.content.addView(location,new LinearLayout.LayoutParams(-1,-2));
         access(host,sheet,canCopy?path:null,fileIndex==null?FileIndex.get(host).isRootEnabled():fileIndex.isRootEnabled());

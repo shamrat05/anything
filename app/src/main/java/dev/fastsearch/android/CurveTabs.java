@@ -199,7 +199,9 @@ final class CurveTabs extends ViewGroup {
             face.setTranslationY(dp(9) + sag(x));
             float scale = .88f + .12f * near;
             face.setScaleX(scale); face.setScaleY(scale);
-            face.setAlpha(1 - .14f * Math.min(3, Math.abs(away)));
+            // A tab that does not fit at the edge fades out instead of being cut through its name.
+            float over = Math.max(0, Math.abs(x) + face.getMeasuredWidth() / 2f - center - dp(1)) / (face.getMeasuredWidth() * .3f);
+            face.setAlpha((1 - .14f * Math.min(3, Math.abs(away))) * Math.max(0, 1 - over));
             face.setVisibility(Math.abs(x) > center + gap ? INVISIBLE : VISIBLE);
             int ink = near > .5f ? theme.ink : theme.muted;
             boolean suggested = tabs.get(i).suggested;

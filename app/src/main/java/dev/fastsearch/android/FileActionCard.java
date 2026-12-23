@@ -50,7 +50,7 @@ final class FileActionCard extends LinearLayout {
     private int visibleActionCount;
     private Consumer<ClipData> probeClipboard; // Instrumentation supplies a sink, leaving the user's system clipboard alone.
 
-    private final int columns;
+    private int columns;
 
     FileActionCard(Context context, UiTheme theme, Consumer<String> action,Runnable dismiss) {
         this(context,theme,action,dismiss,true);
@@ -138,6 +138,14 @@ final class FileActionCard extends LinearLayout {
         close.setEnabled(!tracking);
         enableCopy(name,!tracking,false);
         enableCopy(path,!tracking&&!entry.parent.isEmpty(),!entry.parent.isEmpty());
+        if (columns > 2) {
+            int all = 0;
+            for (int i = 0; model != null && i < model.size(); i++)
+                if (model.getItem(i).isVisible() && !TextUtils.isEmpty(model.getItem(i).getTitle())) all++;
+            // Nine stand three by three: no action is left alone in a row of its own.
+            int wanted = all % 4 == 1 && all % 3 == 0 ? 3 : 4;
+            if (wanted != columns) { columns = wanted; rows.clear(); actions.removeAllViews(); }
+        }
         int count = 0;
         for (int i = 0; model != null && i < model.size(); i++) {
             MenuItem item = model.getItem(i);
@@ -235,6 +243,7 @@ final class FileActionCard extends LinearLayout {
         final Slot[] slots = new Slot[columns];
         Row() {
             view.setOrientation(HORIZONTAL);
+            view.setTag("tiles");
             view.setBaselineAligned(false);
             for (int i = 0; i < slots.length; i++) {
                 slots[i] = new Slot();
@@ -338,7 +347,7 @@ final class FileActionCard extends LinearLayout {
 
     private void updateDetails(FileEntry entry,String measured) {
         String size = measured!=null?measured:entry.directory && entry.size <= 0 ? FileActionCard.this.getContext().getString(R.string.file_action_card_detail_calculating_size)
-                : entry.size < 0 ? FileActionCard.this.getContext().getString(R.string.file_action_card_detail_size_unavailable) : Formatter.formatShortFileSize(getContext(), entry.size);
+                : entry.size < 0 ? FileActionCard.this.getContext().getString(R.string.file_action_card_detail_size_unavailable) : MainActivity.size(entry.size);
         String modified = entry.modified > 0 ? dates.format(new Date(entry.modified)) : "";
         metadata.setText(modified.isEmpty()?size:size+"  ·  "+modified);
         metadata.setContentDescription(StorageMapView.typeLabel(getContext(),entry)+", "+size

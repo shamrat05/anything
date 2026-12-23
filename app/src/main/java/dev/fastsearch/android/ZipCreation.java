@@ -60,7 +60,7 @@ final class ZipCreation {
             worker.execute(() -> {
                 String failure = null;
                 try { write(activity, chosen, root, target, stopped, done -> activity.runOnUiThread(() ->
-                        note.setText(activity.getString(R.string.zip_create_progress, android.text.format.Formatter.formatShortFileSize(activity, done))))); }
+                        note.setText(activity.getString(R.string.zip_create_progress, MainActivity.size(done))))); }
                 catch (Exception unavailable) {
                     failure = unavailable instanceof IOException && unavailable.getMessage() != null ? unavailable.getMessage() : "";
                 }

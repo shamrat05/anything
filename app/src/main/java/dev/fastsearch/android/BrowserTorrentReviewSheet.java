@@ -355,7 +355,7 @@ final class BrowserTorrentReviewSheet {
                 box.setTextColor(sheet.theme.ink);
                 box.setMinHeight(sheet.dp(48));
                 box.setText(activity.getString(R.string.browser_torrent_review_file,
-                        file.path.get(file.path.size() - 1), Formatter.formatFileSize(activity, file.length)));
+                        file.path.get(file.path.size() - 1), MainActivity.size(file.length)));
                 box.setChecked(selected.get(id));
                 box.setOnCheckedChangeListener((row, checked) -> {
                     if (!showing()) { dismissIfRevoked(); return; }
@@ -388,7 +388,7 @@ final class BrowserTorrentReviewSheet {
         private void refreshSelection() {
             summary.setText(activity.getString(R.string.browser_torrent_review_summary,
                     number.format(selected.cardinality()), number.format(model.torrent.files.size()),
-                    Formatter.formatFileSize(activity, selectedBytes), number.format(selectedBytes)));
+                    MainActivity.size(selectedBytes), number.format(selectedBytes)));
         }
     }
 

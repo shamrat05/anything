@@ -148,7 +148,7 @@ public final class WidgetToolsProvider extends AppWidgetProvider {
             RemoteViews tile=new RemoteViews(context.getPackageName(),R.layout.widget_tools);
             String summary=null;
             if(display==WidgetStorageModel.Display.SNAPSHOT){
-                String free=Formatter.formatShortFileSize(context,snapshot.available);
+                String free=MainActivity.size(snapshot.available);
                 String used=NumberFormat.getPercentInstance(context.getResources().getConfiguration().getLocales().get(0))
                         .format(snapshot.usedPercent/100.0);
                 summary=context.getString(R.string.widget_tools_storage_free,free);

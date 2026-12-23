@@ -1608,7 +1608,7 @@ final class CleanerSheet {
             ui.post(()->{
                 if(closed||secondary!=confirm)return;
                 result.setText(review.entries.isEmpty()?(review.skipped==0?CleanerSheet.this.activity.getString(R.string.cleaner_sheet_no_generated_thumbnails_to_clear):CleanerSheet.this.activity.getString(R.string.cleaner_sheet_thumbnail_cache_could_not_be_fully_inspected)):
-                        CleanerSheet.this.activity.getString(R.string.cleaner_sheet_generated_thumbnails, number(review.entries.size()), Formatter.formatShortFileSize(activity,review.bytes)));
+                        CleanerSheet.this.activity.getString(R.string.cleaner_sheet_generated_thumbnails, number(review.entries.size()), MainActivity.size(review.bytes)));
                 clear.setEnabled(!review.entries.isEmpty());
                 clear.setOnClickListener(v->{
                     clear.setEnabled(false);
@@ -1621,7 +1621,7 @@ final class CleanerSheet {
                                     receipt.removed,number(receipt.removed));
                             String summary=activity.getString(R.string.ui_pair_inline,cleared,
                                     activity.getString(R.string.release_cleaner_removed_size,
-                                            Formatter.formatShortFileSize(activity,receipt.bytes)));
+                                            MainActivity.size(receipt.bytes)));
                             result.setText(receipt.skipped==0?summary:activity.getString(R.string.ui_pair_inline,
                                     summary,activity.getString(R.string.release_cleaner_skipped,number(receipt.skipped))));
                         });

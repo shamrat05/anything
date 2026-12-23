@@ -638,8 +638,8 @@ final class FolderPathDialog {
                     if (total > 0) {
                         long free = Math.max(0, Math.min(total, stat.getFreeBytes()));
                         long available = Math.max(0, Math.min(free, stat.getAvailableBytes()));
-                        value = android.text.format.Formatter.formatShortFileSize(context, total - free) + " used · "
-                               + android.text.format.Formatter.formatShortFileSize(context, available) + " available";
+                        value = MainActivity.size(total - free) + " used · "
+                               + MainActivity.size(available) + " available";
                     }
                 } catch (RuntimeException unavailable) { /* A removable volume can disappear. */ }
                 String measured = value;
@@ -930,7 +930,7 @@ final class FolderPathDialog {
     private String sizeLabel(String folder,long bytes){
         if(bytes<0)return context.getString(sizesPending?R.string.folder_scope_size_pending:R.string.folder_scope_size_unknown);
         return context.getString(sizes.partial(folder)?R.string.folder_scope_size_partial:R.string.folder_scope_size_indexed,
-                android.text.format.Formatter.formatShortFileSize(context,bytes));
+                MainActivity.size(bytes));
     }
 
     private final class Rows extends BaseAdapter {

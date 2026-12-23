@@ -604,7 +604,7 @@ final class BrowserTorrentReceiveRuntimeSheet {
             return values.length == 0 ? activity.getString(resource) : activity.getString(resource, values);
         }
 
-        private String size(long count) { return Formatter.formatFileSize(activity, count); }
+        private String size(long count) { return MainActivity.size(count); }
 
         private Button button(String label, Runnable action) {
             Button result = new Controls.Key(activity);

@@ -154,7 +154,7 @@ final class QuickPreviewCard extends LinearLayout implements AutoCloseable {
         fallbacks.setVisibility(GONE);
         document.addView(fallbacks,new LayoutParams(-1,-2));
         TextView meta=label(StorageMapView.typeLabel(context,entry)+"  ·  "+(entry.size<0?context.getString(R.string.quick_unavailable)
-                :android.text.format.Formatter.formatShortFileSize(context,entry.size)),12,theme.muted);
+                :MainActivity.size(entry.size)),12,theme.muted);
         meta.setPaddingRelative(dp(6),dp(12),dp(6),dp(2));
         if(!docked)document.addView(meta,new LayoutParams(-1,-2));
         if(!docked&&!entry.parent.isEmpty()){

@@ -1437,7 +1437,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         skeleton=new LoadingSkeleton(this,activeLayout==3?LoadingSkeleton.GRID:LoadingSkeleton.LIST);skeleton.setVisibility(View.GONE);body.addView(skeleton,new FrameLayout.LayoutParams(-1,-1));
         empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(24),dp(16),dp(24),dp(16));empty.setBackgroundColor(theme.surface);
         emptyText=text(MainActivity.this.getString(R.string.home_loading_index),16);emptyText.setGravity(Gravity.CENTER);empty.addView(emptyText,new LinearLayout.LayoutParams(-1,-2));
-        emptyAction=button(MainActivity.this.getString(R.string.home_build_index));emptyAction.setOnClickListener(v->{if(emptyClearsRules){searchRule(()->{matchCase=wholeWord=regex=false;});return;}int c=category.getSelectedItemPosition();if(c==10||c==11)requestDataAccess(c);else startIndexing();});
+        emptyAction=button(MainActivity.this.getString(R.string.home_build_index));if(emptyAction instanceof Controls.Key)((Controls.Key)emptyAction).worded();emptyAction.setOnClickListener(v->{if(emptySearchesAll){category.setSelection(0);return;}if(emptyClearsRules){searchRule(()->{matchCase=wholeWord=regex=false;});return;}int c=category.getSelectedItemPosition();if(c==10||c==11)requestDataAccess(c);else startIndexing();});
         LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-2,dp(48));actionParams.topMargin=dp(12);empty.addView(emptyAction,actionParams);body.addView(empty,new FrameLayout.LayoutParams(-1,-1));root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         if(searchBarAtBottom)root.addView(search,new LinearLayout.LayoutParams(-1,-2));
         tabRail=new CurveTabs(this,theme);
@@ -3443,6 +3443,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             }catch(android.os.OperationCanceledException ignored){}catch(Exception failure){ui.post(()->{if(isDestroyed()||sequence.get()!=ticket)return;searchRunning=false;showError(FailureText.display(MainActivity.this, failure.getMessage()));});}});
         }catch(RejectedExecutionException busy){searchRunning=false;}
     }
+    private boolean emptySearchesAll;
     private void updateEmpty(){if(empty==null||rowsHeld)return;updateSection(results.getFirstVisiblePosition());boolean noResults=adapter.getCount()==0;int categoryPosition=category.getSelectedItemPosition();
         boolean waiting=(isFileManager()&&!storageMap&&searchRunning&&!refreshResults)
                 // A settled empty result is content too. Background freshness checks
@@ -3453,7 +3454,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         mapView.setVisibility(!storageMap||mapList?View.GONE:hideFolderContent?View.INVISIBLE:View.VISIBLE);
         boolean coldLoading=noResults&&state.loaded&&state.lastScanMillis==0&&state.scanning;
         skeleton.setStyle(coldLoading?LoadingSkeleton.BRAND:activeLayout==3?LoadingSkeleton.GRID:LoadingSkeleton.LIST);
-        skeleton.setVisibility(waiting?View.VISIBLE:View.GONE);empty.setVisibility(noResults&&!waiting?View.VISIBLE:View.GONE);emptyAction.setVisibility(View.GONE);emptyClearsRules=false;if(!noResults)return;
+        skeleton.setVisibility(waiting?View.VISIBLE:View.GONE);empty.setVisibility(noResults&&!waiting?View.VISIBLE:View.GONE);emptyAction.setVisibility(View.GONE);emptyClearsRules=false;emptySearchesAll=false;if(!noResults)return;
         int c=category.getSelectedItemPosition();
         if(isFolderView()&&!mapSearchResults){
             if(probeIndex!=index&&!index.isRootEnabled()&&!FileIndex.hasAccess(this)){
@@ -3470,6 +3471,9 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         // A strict rule left on is the usual reason for nothing found; one tap searches without it.
         if(query.length()>0&&(matchCase||wholeWord||regex)&&(isFolderView()||c<9)&&emptyAction.getVisibility()!=View.VISIBLE){
             emptyClearsRules=true;emptyAction.setText(matchCase&&!wholeWord&&!regex?R.string.search_ignore_case:R.string.search_clear_rules);emptyAction.setVisibility(View.VISIBLE);
+        }else if(query.length()>0&&isFileManager()&&!storageMap&&emptyAction.getVisibility()!=View.VISIBLE){
+            // Not in this folder, but it may well be somewhere else.
+            emptySearchesAll=true;emptyAction.setText(R.string.search_everywhere);emptyAction.setVisibility(View.VISIBLE);
         }
     }
     private boolean isSelected(FileEntry e){return allSelected!=selection.contains(e.path());}

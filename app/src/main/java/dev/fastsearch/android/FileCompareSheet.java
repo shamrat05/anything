@@ -159,7 +159,7 @@ final class FileCompareSheet {
         label.setTextIsSelectable(true);
         label.setPadding(0,sheet.dp(3),0,0);
         all.addView(label,new LinearLayout.LayoutParams(-1,-2));
-        String suffix=actualSize<0?"":" · "+Formatter.formatShortFileSize(sheet.getContext(),actualSize);
+        String suffix=actualSize<0?"":" · "+MainActivity.size(actualSize);
         TextView path=sheet.text(FileComparison.safe(entry.parent)+suffix,12,sheet.theme.muted);
         path.setSingleLine(true);path.setEllipsize(TextUtils.TruncateAt.MIDDLE);path.setTextIsSelectable(true);
         path.setPadding(0,0,0,sheet.dp(4));

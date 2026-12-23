@@ -411,7 +411,7 @@ final class BrowserDashExportSheet implements AutoCloseable, Application.Activit
         reset(Phase.DONE);
         if (saved == null) note(message);
         else value(activity.getString(R.string.browser_dash_saved, saved.name,
-                Formatter.formatFileSize(activity, saved.bytes)), false);
+                MainActivity.size(saved.bytes)), false);
         button(R.string.browser_dash_close, true, this::close);
     }
 

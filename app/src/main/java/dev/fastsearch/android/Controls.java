@@ -466,7 +466,7 @@ final class Controls {
     /** Two or three buttons that shared a whole line stand together at its end, when their words leave room. */
     private static void gather(LinearLayout line) {
         int count = line.getChildCount(), needed = 0;
-        if (count > 3 || line.getWidth() == 0) return;
+        if (count > 3 || line.getWidth() == 0 || "tiles".equals(line.getTag())) return;
         for (int i = 0; i < count; i++) {
             View child = line.getChildAt(i);
             if (!(child instanceof Key) || !(child.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
