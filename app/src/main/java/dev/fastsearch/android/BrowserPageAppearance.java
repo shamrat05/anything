@@ -30,15 +30,27 @@ enum BrowserPageAppearance {
     }
 
     void configure(WebView page,UiTheme chrome){
-        page.setBackgroundColor(this==FOLLOW_APP?chrome.surface:this==DARK?UiTheme.AMOLED_BLACK:Color.WHITE);
+        // Until the first page has drawn, a new tab looks like the app and does not flash white at night.
+        page.setBackgroundColor(this==LIGHT?Color.WHITE:this==DARK?UiTheme.AMOLED_BLACK:chrome.surface);
         if(WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING))
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(page.getSettings(),this==DARK);
+    }
+
+    /**
+     * The paper under a page that has drawn. Many sites set black text and leave the paper to the browser, so it is
+     * white, as in other browsers. The engine itself makes it dark for a site with a dark design of its own;
+     * apart from that only text that is being lightened may stand on black.
+     */
+    void paper(WebView page){
+        page.setBackgroundColor(this==DARK&&WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)
+                ?UiTheme.AMOLED_BLACK:Color.WHITE);
     }
 
     void update(WebView page,UiTheme chrome){
         // WebView reads isLightTheme from the view's context when refreshing its web preferences.
         page.getContext().getTheme().applyStyle(style(chrome.dark),true);
         configure(page,chrome);
+        if(page.getUrl()!=null)paper(page);
         page.dispatchConfigurationChanged(page.getResources().getConfiguration());
     }
 
