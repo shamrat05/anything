@@ -338,7 +338,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(storageMap&&isDeviceCategory(subtypeCategory))subtypeCategory=0;
         boolean downloadFolder=saved==null&&getIntent().getBooleanExtra(OPEN_DOWNLOAD_FOLDER,false);
         // Only a plain start: a widget, a shared file or a folder link already says where to go.
-        openToday=saved==null&&Intent.ACTION_MAIN.equals(getIntent().getAction())&&!downloadFolder&&!widgetLaunch&&prefs.getBoolean("startToday",false);
+        openToday=saved==null&&(Reminders.TODAY.equals(getIntent().getAction())
+                ||Intent.ACTION_MAIN.equals(getIntent().getAction())&&!downloadFolder&&!widgetLaunch&&prefs.getBoolean("startToday",false));
         if(downloadFolder){
             folderScope=downloadFolder(getIntent());
             rootHome=null;storageMap=false;mapSearchResults=false;multiTypes=0;subtype=null;subtypeCategory=FILE_MANAGER;
@@ -395,6 +396,11 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             String page=saved.getString("settingsPage");int offset=saved.getInt("settingsOffset");
             ui.post(()->showAppSettings(page,offset));
         }
+        // Android may have closed this screen while a page from Today was read; Back still leads to the same place there.
+        if(saved!=null&&saved.containsKey("todayWords"))ui.post(()->{showToday();if(today!=null)today.restore(saved.getString("todayWords",""),saved.getInt("todayAt"));});
+        // It does not wait for the file index; its search takes the files in as soon as they are there.
+        if(openToday){openToday=false;ui.post(this::showToday);}
+        ui.postDelayed(()->submitFileAction(()->Reminders.schedule(getApplicationContext())),3000);
         String localQuery=AnythingNavigation.takeSearch(getIntent());
         if(localQuery!=null)applyWorkspaceDestination(AnythingWidgetProvider.SEARCH,null,localQuery);
         if(AnythingNavigation.takeHome(getIntent())&&AnythingNavigation.takeCleaner())
@@ -406,6 +412,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     }
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
+        if(Reminders.TODAY.equals(intent.getAction())){if(today==null)showToday();else today.resume();return;}
         if(AnythingNavigation.takeHome(intent)){
             if(AnythingNavigation.takeCleaner()){
                 dismissNavigationMenus();
@@ -581,6 +588,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
     }
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(thumbnails!=null&&(level==TRIM_MEMORY_RUNNING_LOW||level==TRIM_MEMORY_RUNNING_CRITICAL||level>=TRIM_MEMORY_BACKGROUND))thumbnails.trim();}
     @Override protected void onSaveInstanceState(Bundle b){
+        if(today!=null){b.putString("todayWords",today.words());b.putInt("todayAt",today.offset());}
         if(settingsScreen!=null){b.putString("settingsPage",settingsScreen.opened());b.putInt("settingsOffset",settingsScreen.offset());}
         b.putString("overviewVolumeRoot",overviewVolumeRoot);
         b.putString("rootPlace",rootPlace);b.putBundle("beforeRoot",beforeRoot);
@@ -878,13 +886,70 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(isFinishing()||isDestroyed())return;
         if(activeSheet!=null)activeSheet.dismiss();
         TodayPage page=new TodayPage(this,prefs,new TodayPage.Host(){
-            @Override public void recent(){leavePage();openRecent();}
-            @Override public void cleaner(){leavePage();showCleaner(CleanerSheet.Mode.TEMP_CACHE);}
+            @Override public void recent(){leaveToday();openRecent();}
+            @Override public void cleaner(){leaveToday();showCleaner(CleanerSheet.Mode.TEMP_CACHE);}
             @Override public String free(){return railFree;}
+            @Override public List<FileEntry> files(){FileIndex.State now=index.getState();return index.isCurrentStorage(now)&&now.loaded?now.entries:Collections.emptyList();}
+            @Override public boolean root(){return index.isRootEnabled();}
+            @Override public void open(FileEntry entry,List<FileEntry> among){
+                if(!entry.directory){prepareFilePreview(entry,among);return;}
+                leaveToday();openDrawerFolder(entry.path(),false);
+            }
+            /** The menu every file has in the app. What needs the list of files goes there first. */
+            @Override public void more(FileEntry entry,View anchor){
+                FileHoldActions.Target same=fileTarget(anchor,entry);
+                itemActions.begin(new FileHoldActions.Target(anchor,entry,false,true,action->{
+                    if("Open".equals(action)&&entry.directory||"Select items".equals(action)){leaveToday();openDrawerFolder(entry.directory&&"Open".equals(action)?entry.path():entry.parent,false);return;}
+                    if("Open".equals(action)){prepareFilePreview(entry,Collections.singletonList(entry));return;}
+                    same.action.accept(action);
+                    if(activeSheet==null||activeSheet!=pageSheet)activeSheet=today==null?activeSheet:pageSheet;
+                }));
+            }
+            @Override public ThumbnailLoader thumbnails(){return thumbnails;}
+            @Override public DeviceSearch device(){return deviceSearch;}
+            @Override public void show(DeviceSearch.Result result){
+                if(result.domain!=DeviceSearch.APPS){DeviceDetails.open(MainActivity.this,result,closed->{});return;}
+                Intent launch=getPackageManager().getLaunchIntentForPackage(result.packageName);
+                if(launch!=null)TodayFeed.open(MainActivity.this,launch);
+            }
+            @Override public List<TodaySearch.Find> places(){return findable();}
+            @Override public void everywhere(String words){leaveToday();applyWorkspaceDestination(AnythingWidgetProvider.SEARCH,null,words);}
+            @Override public void changed(){if(today!=null)today.done();}
         });
         today=page;
         page.sheet.setOnDismissListener(d->{page.close();if(today==page)today=null;if(activeSheet==page.sheet)activeSheet=null;});
         openPage(page.sheet,"today");
+    }
+    private void leaveToday(){if(today!=null)today.sheet.dismiss();else if(activeSheet!=null)activeSheet.dismiss();}
+    /** What the search on Today can open inside the app: every tab, tool and setting. */
+    private List<TodaySearch.Find> findable(){
+        List<TodaySearch.Find> all=new ArrayList<>();
+        String app=getString(R.string.find_in_app);
+        for(CurveTabs.Tab tab:railTabs())if(!"today".equals(tab.id)&&!"map".equals(tab.id))
+            all.add(new TodaySearch.Find(tab.icon,tab.label,app,()->{if(!tab.leaves)leaveToday();tab.open.run();}));
+        Object[][] tools={
+                {R.drawable.ic_storage_map,R.string.home_storage_map,(Runnable)()->{leaveToday();showStorageExplorer();}},
+                {R.drawable.ic_widget_storage,R.string.home_storage_overview,(Runnable)()->{leaveToday();showStorageOverview();}},
+                {R.drawable.ic_type_word,R.string.tools_pdf,(Runnable)()->startActivity(new Intent(this,PdfToWordActivity.class))},
+                {R.drawable.ic_type_photo,R.string.pdf_from_photos,(Runnable)()->startActivity(PdfToWordActivity.fromPhotos(this))},
+                {R.drawable.ic_type_book,R.string.home_study,(Runnable)()->startActivity(new Intent(this,StudyActivity.class))},
+                {R.drawable.ic_note,R.string.notes_title,(Runnable)()->startActivity(NotesActivity.home(this))},
+                {R.drawable.ic_connected_folder,R.string.connected_tools_title,(Runnable)()->{leaveToday();showConnectedFolders(null,false);}},
+                {R.drawable.ic_archive,R.string.zip_tools_title,(Runnable)()->startActivity(new Intent(this,ZipWorkspaceActivity.class))},
+                {R.drawable.ic_type_audio,R.string.tools_sound,(Runnable)()->startActivity(new Intent(this,PcmWavEditorActivity.class))},
+                {R.drawable.ic_duplicate_finder,R.string.tools_duplicates,(Runnable)()->{leaveToday();showCleaner(CleanerSheet.Mode.DUPLICATES);}},
+                {R.drawable.ic_device_info,R.string.home_device_info,(Runnable)this::openDeviceInfo},
+                {R.drawable.ic_calculator,R.string.handy_calculator,(Runnable)()->CalculatorSheet.show(this)},
+                {R.drawable.ic_terminal_prompt,R.string.term_title,(Runnable)()->startActivity(new Intent(this,TerminalWorkbenchActivity.class))},
+                {R.drawable.ic_bookmark,R.string.plan_booking,(Runnable)()->PlanSheet.booking(this,false)}};
+        for(Object[] tool:tools)all.add(new TodaySearch.Find((Integer)tool[0],getString((Integer)tool[1]),app,(Runnable)tool[2]));
+        for(SettingsScreen.Page page:settingsPages()){
+            Runnable show=()->{SettingsScreen screen=new SettingsScreen(this,settingsPages(),page.id,0);settingsScreen=screen;
+                screen.sheet().setOnDismissListener(closed->{if(settingsScreen==screen)settingsScreen=null;});screen.sheet().show();};
+            all.add(new TodaySearch.Find(page.icon,page.title,getString(R.string.find_settings),show));
+            for(SettingsScreen.Row row:page.rows)all.add(new TodaySearch.Find(row.icon==0?page.icon:row.icon,row.label,getString(R.string.find_settings)+" \u00b7 "+page.title,show));
+        }
+        return all;
     }
     private void leavePage(){if(activeSheet!=null)activeSheet.dismiss();}
     private void readToday(StorageDrawer drawer){
@@ -1442,6 +1507,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             @Override public void open(FileEntry entry){MainActivity.this.open(entry);}
             @Override public boolean root(){return index.isRootEnabled();}
             @Override public AbsListView list(){return results;}
+            @Override public boolean holds(int at,FileEntry entry){FileEntry here=adapter.fileAt(at);return here!=null&&here.pathEquals(entry.path());}
             @Override public boolean hasMore(){return true;}
             @Override public void more(FileEntry entry,View anchor){itemActions.begin(fileTarget(anchor,entry));}
             @Override public int[] place(FileEntry entry){
@@ -1838,6 +1904,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         FrameLayout.LayoutParams layout=new FrameLayout.LayoutParams(-1,-1);
         layout.topMargin=adapter.items.isEmpty()||isFolderView()?0:dp(24);
         body.addView(results,0,layout);if(adapter.getCount()>0)restoreResultOffset(position,layoutChanged?0:offset);updateSection(position);
+        if(livePreview!=null&&livePreview.isOpen())livePreview.guide();
     }
     private static boolean matchesType(FileEntry entry,int kind,int types){return kind==0&&types!=0?(types&(1<<FileTypes.category(entry)))!=0:FileTypes.matches(entry,kind);}
     private String typeLabel(){int first=0,count=Integer.bitCount(multiTypes);for(int type:new int[]{6,7,3,4,8,2,5,1})if((multiTypes&(1<<type))!=0){first=type;break;}
@@ -2877,8 +2944,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(request==10||request==32){
             boolean scopeSwitch=indexScopePermission;indexScopePermission=false;
             if(request==32||FileIndex.hasAccess(this))startIndexing(scopeSwitch);
-        }else if(request==30||request==31)runSearch();else if(request==TodayFeed.CALENDAR_REQUEST||request==StepCounter.REQUEST){if(today!=null)today.build();else if(request==TodayFeed.CALENDAR_REQUEST)showLocations(locationsButton);}}
-    @Override public void onContentChanged(Set<String> paths){thumbnails.revalidate(paths);}
+        }else if(request==30||request==31){runSearch();if(today!=null)today.again();}else if(request==TodayFeed.CALENDAR_REQUEST||request==StepCounter.REQUEST){if(today!=null)today.build();else if(request==TodayFeed.CALENDAR_REQUEST)showLocations(locationsButton);}}
+    @Override public void onContentChanged(Set<String> paths){thumbnails.revalidate(paths);if(today!=null)today.again();}
     @Override public void onChanged(FileIndex.State next){if(!index.isCurrentStorage(next))return;boolean changed=state.scanning!=next.scanning;state=next;
         updateRefreshControl();
         if(next.scanning){initialRequested=true;if(!isFolderView())status.setText(next.updating?next.status:MainActivity.this.getString(R.string.home_indexing, format(next.discoveredItems)));}
@@ -3291,7 +3358,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                 boolean changed=swapped||provisionalSearchKey!=null||!sameRows||adapter.devices!=deviceResults;
                 provisionalSearchKey = null;
                 if(changed)retainSelection(found);
-                adapter.items=found;adapter.devices=deviceResults;adapter.sections=sections;
+                adapter.items=found;if(livePreview!=null)livePreview.refresh();adapter.devices=deviceResults;adapter.sections=sections;
                 if(changed){
                     if(map)showMapTiles(scope,tiles,analysis,presentation);
                     else {mapSizes=Collections.emptyMap();mapTotalBytes=0;}
@@ -3332,7 +3399,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
                     if(homePage)saveSearchRows.run();
                     else ui.postDelayed(saveSearchRows, 500);
                 }
-                if(!reportedFullyDrawn&&(state.loaded||kind>=9)){reportedFullyDrawn=true;if(openToday)ui.post(MainActivity.this::showToday);openToday=false;
+                if(!reportedFullyDrawn&&(state.loaded||kind>=9)){reportedFullyDrawn=true;if(today!=null)today.again();
                     ui.postDelayed(()->{if(!isDestroyed())submitFileAction(deviceSearch::warmApps);},1500);reportFullyDrawn();}
                 if(kind<9&&index.isCurrentStorage(state)&&state.loaded&&state.entries!=entries&&!applyingLiveRootDelta())runSearch(true,liveIdentity);});
         }catch(android.os.OperationCanceledException|java.util.concurrent.CancellationException ignored){}catch(Exception failure){ui.post(()->{if(sequence.get()!=ticket||isDestroyed()||rootMode!=index.isRootEnabled())return;searchRunning=false;
@@ -3416,7 +3483,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
             List<FileEntry> rows=StorageMapData.rowsOf(visible);
             Runnable render=()->{
                 if(!storageMap||isDestroyed()||revision!=mapFilterRevision)return;
-                retainSelection(rows);adapter.items=rows;totalFileMatches=rows.size();
+                retainSelection(rows);adapter.items=rows;if(livePreview!=null)livePreview.refresh();totalFileMatches=rows.size();
                 displayMapOrder(mapRowsScope,visible,fromTop);adapter.notifyDataSetChanged();
                 if(fromTop){mapView.setSelectionFromTop(0,0);results.setSelection(0);}
                 updateMapStatus();displayFolderOverview();updateSelection();updateEmpty();
@@ -3844,7 +3911,7 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         if(results.isShown())results.requestFocus();}
     private long selectionSize(){return allSelected?Math.max(0,totalFileMatches-selection.size()):selection.size();}
     private void toggle(FileEntry entry,View source){enterSelection();if(!selection.remove(entry.path()))selection.add(entry.path());selected=entry;haptic(source);updateSelection();adapter.notifyDataSetChanged();}
-    private void clearSelection(){selectionMode=false;allSelected=false;longPressConsumed=false;selection.clear();if(selectionBar!=null){updateSelection();adapter.notifyDataSetChanged();}}
+    private void clearSelection(){if(livePreview!=null)ui.post(livePreview::refresh);selectionMode=false;allSelected=false;longPressConsumed=false;selection.clear();if(selectionBar!=null){updateSelection();adapter.notifyDataSetChanged();}}
     private void updateSelection(){if(selectionBar==null)return;selectionBar.setVisibility(selectionMode?View.VISIBLE:View.GONE);controls.setVisibility(selectionMode?View.GONE:View.VISIBLE);selectionCount.setText(getString(R.string.home_count_selected,homeNumber(selectionSize())));
         if(results!=null)updateSection(results.getFirstVisiblePosition());
         if(mapSelection==null)return;

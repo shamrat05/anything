@@ -134,6 +134,7 @@ final class NoteStore {
         pin(from, false); color(from, -1);
         pin(to, pinned); color(to, color);
         scan(from); scan(to);
+        Reminders.carried(context, from, to);
         return to;
     }
     void pin(File file, boolean on) {

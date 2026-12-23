@@ -149,6 +149,9 @@ final class EdgeFastScroll {
     static class List extends ListView {
         IntFunction<String> labels = p -> String.valueOf(p + 1);
         private final EdgeFastScroll edge = rows(this, p -> labels.apply(p));
+        final PreviewGuide guide = new PreviewGuide(this);
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas) { super.dispatchDraw(canvas); guide.draw(canvas); }
+        @Override protected void onScrollChanged(int left, int top, int oldLeft, int oldTop) { super.onScrollChanged(left, top, oldLeft, oldTop); if (guide != null) guide.moved(); }
         List(Context context) { super(context); }
         private MenuPressGesture releasePick;
         void enableReleasePick(){releasePick=MenuPressGesture.forList(this,super::onTouchEvent);}
@@ -165,6 +168,7 @@ final class EdgeFastScroll {
         android.view.ScaleGestureDetector pinch;
         private boolean pinching;
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
+            if (guide.touch(e)) e.setAction(MotionEvent.ACTION_CANCEL);
             if (pinch != null) {
                 int action = e.getActionMasked();
                 if (action == MotionEvent.ACTION_DOWN) pinching = false;
@@ -180,17 +184,21 @@ final class EdgeFastScroll {
             }
             return edge.handle(e, super::dispatchTouchEvent) || super.dispatchTouchEvent(e);
         }
-        @Override protected void onDetachedFromWindow() { edge.clear(); super.onDetachedFromWindow(); }
+        @Override protected void onDetachedFromWindow() { edge.clear(); guide.stop(); super.onDetachedFromWindow(); }
     }
 
     static final class Grid extends GridView {
         IntFunction<String> labels = p -> String.valueOf(p + 1);
         private final EdgeFastScroll edge = rows(this, p -> labels.apply(p));
+        final PreviewGuide guide = new PreviewGuide(this);
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas) { super.dispatchDraw(canvas); guide.draw(canvas); }
+        @Override protected void onScrollChanged(int left, int top, int oldLeft, int oldTop) { super.onScrollChanged(left, top, oldLeft, oldTop); if (guide != null) guide.moved(); }
         Grid(Context context) { super(context); }
         /** Takes over once a second finger lands; the grid sees the touch end there. */
         android.view.ScaleGestureDetector pinch;
         private boolean pinching;
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
+            if (guide.touch(e)) e.setAction(MotionEvent.ACTION_CANCEL);
             if (pinch != null) {
                 int action = e.getActionMasked();
                 if (action == MotionEvent.ACTION_DOWN) pinching = false;
@@ -206,7 +214,7 @@ final class EdgeFastScroll {
             }
             return edge.handle(e, super::dispatchTouchEvent) || super.dispatchTouchEvent(e);
         }
-        @Override protected void onDetachedFromWindow() { edge.clear(); super.onDetachedFromWindow(); }
+        @Override protected void onDetachedFromWindow() { edge.clear(); guide.stop(); super.onDetachedFromWindow(); }
     }
 
     static class Document extends ScrollView {

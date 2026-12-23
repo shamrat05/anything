@@ -5645,4 +5645,56 @@
     <string name="sync_erasing">Erasing</string>
     <string name="study_blank_pick">Select the words to hide, or put the cursor on one.</string>
     <string name="search_everywhere">Search everywhere</string>
+    <string name="plan_new" tools:ignore="MissingTranslation">New reminder or meeting</string>
+    <string name="plan_reminder" tools:ignore="MissingTranslation">Reminder</string>
+    <string name="plan_meeting" tools:ignore="MissingTranslation">Meeting</string>
+    <string name="plan_remind" tools:ignore="MissingTranslation">Remind me</string>
+    <string name="plan_channel" tools:ignore="MissingTranslation">Reminders and meetings</string>
+    <string name="plan_join" tools:ignore="MissingTranslation">Join</string>
+    <string name="plan_later" tools:ignore="MissingTranslation">In 10 min</string>
+    <string name="plan_tomorrow" tools:ignore="MissingTranslation">Tomorrow</string>
+    <string name="plan_what" tools:ignore="MissingTranslation">What, and when if you like</string>
+    <string name="plan_link" tools:ignore="MissingTranslation">Meeting link</string>
+    <string name="plan_save" tools:ignore="MissingTranslation">Save</string>
+    <string name="plan_saved" tools:ignore="MissingTranslation">Saved for %1$s</string>
+    <string name="plan_other_day" tools:ignore="MissingTranslation">Other day</string>
+    <string name="plan_once" tools:ignore="MissingTranslation">Once</string>
+    <string name="plan_daily" tools:ignore="MissingTranslation">Daily</string>
+    <string name="plan_weekly" tools:ignore="MissingTranslation">Weekly</string>
+    <string name="plan_monthly" tools:ignore="MissingTranslation">Monthly</string>
+    <string name="plan_at_start" tools:ignore="MissingTranslation">At the start</string>
+    <string name="plan_before" tools:ignore="MissingTranslation">%1$d min before</string>
+    <string name="plan_new_meet" tools:ignore="MissingTranslation">Google Meet</string>
+    <string name="plan_teams" tools:ignore="MissingTranslation">Teams</string>
+    <string name="plan_phone_calendar" tools:ignore="MissingTranslation">Phone calendar</string>
+    <string name="plan_google" tools:ignore="MissingTranslation">Google Calendar</string>
+    <string name="plan_outlook" tools:ignore="MissingTranslation">Outlook</string>
+    <string name="plan_invite" tools:ignore="MissingTranslation">Send invitation</string>
+    <string name="plan_booking" tools:ignore="MissingTranslation">My booking page</string>
+    <string name="plan_exact" tools:ignore="MissingTranslation">Allow reminders on the minute</string>
+    <string name="find_hint" tools:ignore="MissingTranslation">Search or do anything</string>
+    <string name="find_clear" tools:ignore="MissingTranslation">Clear</string>
+    <string name="find_all" tools:ignore="MissingTranslation">All %1$s</string>
+    <string name="find_nothing" tools:ignore="MissingTranslation">No matches on this phone.</string>
+    <string name="find_allow_contacts" tools:ignore="MissingTranslation">Search contacts too</string>
+    <string name="find_contacts" tools:ignore="MissingTranslation">Contacts</string>
+    <string name="find_messages" tools:ignore="MissingTranslation">Messages</string>
+    <string name="find_places" tools:ignore="MissingTranslation">In Anything and settings</string>
+    <string name="find_pages" tools:ignore="MissingTranslation">Web pages</string>
+    <string name="find_app_info" tools:ignore="MissingTranslation">App info</string>
+    <string name="find_whatsapp" tools:ignore="MissingTranslation">WhatsApp</string>
+    <string name="find_phone" tools:ignore="MissingTranslation">Phone settings</string>
+    <string name="find_in_app" tools:ignore="MissingTranslation">Anything</string>
+    <string name="find_settings" tools:ignore="MissingTranslation">Settings</string>
+    <string name="find_phone_settings" tools:ignore="MissingTranslation">Wi-Fi|Bluetooth|Mobile network|Hotspot|Battery|Display and brightness|Sound|Phone storage|All apps|Location|Notifications|Security|Date and time|Phone language|Accessibility|Developer options|About phone</string>
+    <string name="find_save_contact" tools:ignore="MissingTranslation">Save contact</string>
+    <string name="find_open_here" tools:ignore="MissingTranslation">Open here</string>
+    <string name="find_open_app" tools:ignore="MissingTranslation">Open in app</string>
+    <string name="find_saved" tools:ignore="MissingTranslation">Saved</string>
+    <string name="find_task" tools:ignore="MissingTranslation">Add to to-do</string>
+    <string name="find_web" tools:ignore="MissingTranslation">Google</string>
+    <string name="find_translate" tools:ignore="MissingTranslation">Translate</string>
+    <string name="find_shared" tools:ignore="MissingTranslation">What to do with this</string>
+    <string name="find_news_done" tools:ignore="MissingTranslation">You have seen all the news for now.</string>
+    <string name="find_news_earlier" tools:ignore="MissingTranslation">Show earlier news</string>
 </resources>

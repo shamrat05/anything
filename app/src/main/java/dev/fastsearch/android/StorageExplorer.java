@@ -179,6 +179,7 @@ final class StorageExplorer {
             @Override public void open(FileEntry entry) { host.open(entry); }
             @Override public boolean root() { return index.isRootEnabled(); }
             @Override public android.widget.AbsListView list() { return StorageExplorer.this.list(); }
+            @Override public boolean holds(int at, FileEntry entry) { return at < rows.size() && rows.get(at).item instanceof FileEntry && ((FileEntry) rows.get(at).item).pathEquals(entry.path()); }
             @Override public boolean hasMore() { return true; }
             @Override public void more(FileEntry entry, View anchor) { actions(entry, anchor); }
             @Override public int[] place(FileEntry entry) {
@@ -232,7 +233,7 @@ final class StorageExplorer {
         busyPlace.setMargins(dp(40), dp(4), dp(40), 0);
         sheet.content.addView(busy, busyPlace);
 
-        list = new ListView(activity);
+        list = new EdgeFastScroll.List(activity);
         list.setDivider(null);
         list.setSelector(new android.graphics.drawable.ColorDrawable(0));
         list.setAdapter(adapter);

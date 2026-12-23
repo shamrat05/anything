@@ -39,6 +39,12 @@ public final class IncomingFileActivity extends Activity {
     @Override public void onCreate(Bundle state){
         theme=UiTheme.apply(this);
         super.onCreate(state);
+        Intent words=getIntent();
+        if(Intent.ACTION_SEND.equals(words.getAction())&&!words.hasExtra(Intent.EXTRA_STREAM)&&words.getCharSequenceExtra(Intent.EXTRA_TEXT)!=null){
+            // Words, not a file.
+            startActivity(ShareTextActivity.intent(this,words.getCharSequenceExtra(Intent.EXTRA_TEXT).toString()).putExtra(Intent.EXTRA_SUBJECT,words.getStringExtra(Intent.EXTRA_SUBJECT)));
+            finish();return;
+        }
         theme.bars(this);
         build();
         detail.setText(R.string.ui_checking_the_file_s_read_access);
@@ -47,8 +53,25 @@ public final class IncomingFileActivity extends Activity {
         android.content.Context app=getApplicationContext();
         run(workerSignal,()->IncomingFile.verify(app,incoming,workerSignal),file->{
             showFile(file);
+            if(state==null&&file.name.toLowerCase(java.util.Locale.ROOT).endsWith(".ics")){invitation(incoming);return;}
             // "Open" means open. The choices stay for files that were shared and for what cannot be shown.
             if(state==null&&Intent.ACTION_VIEW.equals(incoming.getAction()))open(file);
+        });
+    }
+    /** An invitation file is a meeting to save, not a text to read. */
+    private void invitation(Intent incoming){
+        Uri at=Intent.ACTION_SEND.equals(incoming.getAction())?incoming.getParcelableExtra(Intent.EXTRA_STREAM):incoming.getData();
+        if(at==null)return;
+        CancellationSignal workerSignal=new CancellationSignal();
+        run(workerSignal,()->{
+            try(java.io.InputStream input=getContentResolver().openInputStream(at)){
+                java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();byte[] part=new byte[8192];
+                for(int read;input!=null&&data.size()<200_000&&(read=input.read(part))>0;)data.write(part,0,read);
+                return data.toString("UTF-8");
+            }
+        },text->{
+            if(!text.trim().startsWith("BEGIN:VCALENDAR"))return;
+            startActivity(ShareTextActivity.intent(this,text.trim()));finish();
         });
     }
     private void open(IncomingFile.Verified file){

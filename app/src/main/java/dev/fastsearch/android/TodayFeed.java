@@ -25,6 +25,10 @@ final class TodayFeed {
         final int icon;
         final String title, detail;
         final Runnable open;
+        /** Where a meeting is held, or null; and one of the app's own, or null. */
+        String link;
+        Reminders.Item plan;
+        long time;
         Item(int icon, String title, String detail, Runnable open) { this.icon = icon; this.title = title; this.detail = detail; this.open = open; }
     }
 
@@ -33,6 +37,7 @@ final class TodayFeed {
         List<Item> items = new ArrayList<>();
         long now = System.currentTimeMillis();
         alarm(activity, items);
+        items.addAll(plans(activity, now + 2 * DateUtils.DAY_IN_MILLIS));
         calendar(activity, items, now);
         List<NoteStore.Note> notes = new NoteStore(activity).list();
         items.add(new Item(R.drawable.ic_note, activity.getString(R.string.notes_title), notes.isEmpty() ? activity.getString(R.string.today_note_empty)
@@ -49,6 +54,34 @@ final class TodayFeed {
                 : when(activity, alarm.getTriggerTime()), () -> open(activity, new Intent(AlarmClock.ACTION_SHOW_ALARMS))));
     }
 
+    /** Reminders and meetings of the next days, missed ones of today first. */
+    static List<Item> plans(Activity activity, long until) {
+        List<Item> items = new ArrayList<>();
+        for (Reminders.Item plan : Reminders.open(activity, until)) {
+            String when = Reminders.time(activity, plan.time);
+            Item item = new Item(plan.meeting ? R.drawable.ic_calendar : R.drawable.ic_alarm, plan.title.isEmpty() ? activity.getString(plan.meeting ? R.string.plan_meeting : R.string.plan_reminder) : plan.title,
+                    plan.place.isEmpty() ? when : when + " \u00b7 " + plan.place, () -> PlanSheet.show(activity, plan, saved -> {}));
+            item.link = plan.link.isEmpty() ? null : plan.link; item.plan = plan; item.time = plan.time;
+            items.add(item);
+        }
+        return items;
+    }
+    static final String[] EVENT = {CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION};
+    static Item event(Activity activity, Cursor events) {
+        long id = events.getLong(0), begin = events.getLong(2), end = events.getLong(3);
+        // Whole-day events are stored in UTC.
+        String time = events.getInt(4) != 0 ? DateUtils.formatDateRange(activity, new java.util.Formatter(), begin, begin, DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_ALL, "UTC").toString()
+                : Reminders.time(activity, begin);
+        String name = events.getString(1);
+        Item item = new Item(R.drawable.ic_calendar, name == null || name.isEmpty() ? activity.getString(R.string.today_calendar) : name, time, () -> open(activity,
+                new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id))
+                        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)));
+        item.link = SmartText.meeting(events.getString(5) + "\n" + events.getString(6));
+        item.time = begin;
+        return item;
+    }
+
     static void calendar(Activity activity, List<Item> items, long now) {
         Intent today = new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build(), now));
         String title = activity.getString(R.string.today_calendar);
@@ -60,24 +93,15 @@ final class TodayFeed {
             }));
             return;
         }
-        String[] fields = {CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY};
+
         Uri range = CalendarContract.Instances.CONTENT_URI.buildUpon().appendPath(Long.toString(now)).appendPath(Long.toString(now + 2 * DateUtils.DAY_IN_MILLIS)).build();
         int before = items.size();
-        try (Cursor events = activity.getContentResolver().query(range, fields, "visible=1", null, "begin ASC")) {
-            while (events != null && items.size() - before < 3 && events.moveToNext()) {
-                long id = events.getLong(0), begin = events.getLong(2), end = events.getLong(3);
-                boolean whole = events.getInt(4) != 0;
-                // Whole-day events are stored in UTC.
-                String time = whole ? DateUtils.formatDateRange(activity, new java.util.Formatter(), begin, begin, DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_ALL, "UTC").toString()
-                        : when(activity, begin);
-                String name = events.getString(1);
-                items.add(new Item(R.drawable.ic_calendar, name == null || name.isEmpty() ? title : name, time, () -> open(activity,
-                        new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id))
-                                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end))));
-            }
+        try (Cursor events = activity.getContentResolver().query(range, EVENT, "visible=1", null, "begin ASC")) {
+            while (events != null && items.size() - before < 3 && events.moveToNext()) items.add(event(activity, events));
         } catch (RuntimeException unavailable) { /* No calendar on this phone. */ }
         if (items.size() == before) items.add(new Item(R.drawable.ic_calendar, title, activity.getString(R.string.today_calendar_free), () -> open(activity, today)));
     }
+    static boolean allowed(Activity activity) { return activity.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED; }
     static boolean declared(android.content.Context activity, String permission) {
         try {
             String[] asked = activity.getPackageManager().getPackageInfo(activity.getPackageName(), PackageManager.GET_PERMISSIONS).requestedPermissions;

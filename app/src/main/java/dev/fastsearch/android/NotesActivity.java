@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.CalendarContract;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.SpannableString;
@@ -430,15 +429,24 @@ public final class NotesActivity extends Activity {
         });
     }
     private void remind() {
-        long hour = System.currentTimeMillis() + DateUtils.HOUR_IN_MILLIS;
         String label = name.getText().toString().trim();
         String text = editor.getText().toString().trim();
-        try {
-            startActivity(new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
-                    .putExtra(CalendarContract.Events.TITLE, label.isEmpty() ? text.split("\n", 2)[0] : label)
-                    .putExtra(CalendarContract.Events.DESCRIPTION, text)
-                    .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, hour).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, hour + DateUtils.HOUR_IN_MILLIS / 2));
-        } catch (RuntimeException missing) { say(getString(R.string.today_no_app)); }
+        if (label.isEmpty() && text.isEmpty()) return;
+        save();
+        String first = label.isEmpty() ? text.split("\n", 2)[0].replaceFirst(NoteEditor.LINE.pattern(), "") : label;
+        // The file is known once the note was written, which happens beside the screen.
+        worker.execute(() -> { File kept = open == null ? null : current != null && open.equals(first) ? current : open; runOnUiThread(() -> {
+            if (isDestroyed()) return;
+            Reminders.Item plan = null;
+            if (kept != null) for (Reminders.Item each : Reminders.list(this)) if (!each.done && each.note.equals(kept.getPath())) plan = each;
+            if (plan == null) {
+                // A time in the note itself is the first suggestion.
+                plan = PlanSheet.draft(SmartText.read(first + "\n" + text, System.currentTimeMillis()), false);
+                plan.title = first; plan.meeting = false; plan.before = 0;
+                if (kept != null) plan.note = kept.getPath();
+            }
+            PlanSheet.show(this, plan, saved -> {});
+        }); });
     }
     private void share(String label, String text) {
         try {

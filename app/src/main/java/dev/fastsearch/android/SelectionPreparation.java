@@ -18,10 +18,11 @@ final class SelectionPreparation {
     private Future<?> pending;
     private Runnable changed;
     private boolean closed;
+    void stop(){closed=true;if(pending!=null)pending.cancel(true);changed=null;snapshot=null;}
     void start(AppSheet sheet,List<FileEntry> entries,boolean root,ExecutorService executor,Runnable changed){
         this.changed=changed;Context context=sheet.getContext().getApplicationContext();List<FileEntry> selection=new ArrayList<>(entries);
         WeakReference<SelectionPreparation> owner=new WeakReference<>(this);
-        sheet.setOnDismissListener(dialog->{closed=true;if(pending!=null)pending.cancel(true);this.changed=null;snapshot=null;});
+        sheet.setOnDismissListener(dialog->stop());
         try{pending=executor.submit(()->{
             FileClipboard.Snapshot captured=null;String problem=null;
             try{captured=FileClipboard.capture(context,selection,true,root);}catch(Exception failure){problem=FailureText.display(context, failure.getMessage());}

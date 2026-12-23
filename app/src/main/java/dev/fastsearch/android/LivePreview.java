@@ -35,6 +35,10 @@ final class LivePreview extends LinearLayout {
         default boolean hasMore() { return false; }
         /** The list under the preview, so its rows can stay where they are while the preview opens and closes. */
         default android.widget.AbsListView list() { return null; }
+        /** Whether the row at this place of the list is, or contains, the file. */
+        default boolean holds(int position, FileEntry entry) { return false; }
+        /** The part of that row that is the file's own. */
+        default View cell(View row, FileEntry entry) { return row; }
         /** The file's number and how many there are, or null when that is not known. */
         default int[] place(FileEntry entry) { return null; }
     }
@@ -270,6 +274,24 @@ final class LivePreview extends LinearLayout {
 
     boolean isOpen() { return entry != null; }
     FileEntry current() { return entry; }
+    private FileEntry found;
+    private int foundAt = -1;
+    private long looked;
+    /** Where the shown file is in the list, or -1. Looked up again only when the list no longer has it there. */
+    int position() {
+        if (entry == null) return -1;
+        boolean same = found == entry;
+        if (same && foundAt >= 0 && host.holds(foundAt, entry)) return foundAt;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (same && foundAt < 0 && now - looked < 400) return -1;
+        found = entry; looked = now; foundAt = -1;
+        android.widget.AbsListView list = host.list();
+        for (int i = 0, count = list == null ? 0 : list.getCount(); i < count; i++) if (host.holds(i, entry)) { foundAt = i; break; }
+        return foundAt;
+    }
+    View cell(View row) { return host.cell(row, entry); }
+    /** Lets the list show which of its files is up here. */
+    void guide() { PreviewGuide guide = PreviewGuide.of(host.list()); if (guide != null) guide.follow(this, theme.accent); }
 
     void show(FileEntry next) { show(next, 0); }
 
@@ -285,6 +307,9 @@ final class LivePreview extends LinearLayout {
         stopSettling();
         mini.setVisibility(GONE);
         if (opening) {
+            // The keyboard would leave no room for the list below.
+            android.view.inputmethod.InputMethodManager keys = activity.getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (keys != null) keys.hideSoftInputFromWindow(getWindowToken(), 0);
             float part = activity.getSharedPreferences("ui", 0).getFloat(PART, 1);
             pinned = part < 1;
             size(Math.round(tall * Math.max(0, Math.min(1, part))));
@@ -296,11 +321,7 @@ final class LivePreview extends LinearLayout {
         fit();
         if (previous != null) { previous.close(); stage.removeView(previous); }
         name.setText(next.name);
-        String facts = activity.getString(R.string.ui_pair_inline, StorageMapView.typeLabel(activity, next), next.size < 0 ? "–"
-                : MainActivity.size(next.size));
-        int[] place = host.place(next);
-        detail.setText(place == null ? facts : activity.getString(R.string.ui_pair_inline,
-                activity.getString(R.string.live_preview_place, number(place[0]), number(place[1])), facts));
+        tell();
         if (opening) {
             keepRows(() -> setVisibility(VISIBLE), next);
             setAlpha(0);
@@ -313,6 +334,7 @@ final class LivePreview extends LinearLayout {
         }
         card.start();
         refresh();
+        guide();
     }
 
     private static String number(int value) { return java.text.NumberFormat.getInstance().format(value); }
@@ -323,9 +345,18 @@ final class LivePreview extends LinearLayout {
         host.shown(next);
     }
 
+    private void tell() {
+        String facts = activity.getString(R.string.ui_pair_inline, StorageMapView.typeLabel(activity, entry), entry.size < 0 ? "–"
+                : MainActivity.size(entry.size));
+        int[] place = host.place(entry);
+        detail.setText(place == null ? facts : activity.getString(R.string.ui_pair_inline,
+                activity.getString(R.string.live_preview_place, number(place[0]), number(place[1])), facts));
+    }
+
     /** Selection can change from the list as well as here. */
     void refresh() {
         if (entry == null) return;
+        tell();
         boolean can = host.selectable(entry);
         check.setVisibility(can ? VISIBLE : INVISIBLE);
         check.setChecked(can && host.selected(entry));
@@ -342,6 +373,7 @@ final class LivePreview extends LinearLayout {
     void hide() {
         if (entry == null) return;
         entry = null;
+        guide();
         stopSettling();
         release();
         animate().cancel();

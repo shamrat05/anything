@@ -134,6 +134,7 @@ final class FileBoard extends LinearLayout {
             @Override public void open(FileEntry entry) { activity.startActivity(FileViewerActivity.intent(activity, null, entry.name, entry.path(), entry.size)); }
             @Override public boolean root() { return host.root(); }
             @Override public AbsListView list() { return grid; }
+            @Override public boolean holds(int at, FileEntry entry) { return at < files.size() && files.get(at).pathEquals(entry.path()); }
             @Override public void more(FileEntry entry, View anchor) { host.more(entry, anchor); }
             @Override public boolean hasMore() { return host.hasMore(); }
             @Override public int[] place(FileEntry entry) {
@@ -176,7 +177,10 @@ final class FileBoard extends LinearLayout {
         grid.setAdapter(rows);
         grid.setSelection(at);
         for (ImageButton button : switches) face(button);
+        if (reshaped != null) reshaped.run();
     }
+    /** Told after the layout changed, for a board that is only as tall as its files need. */
+    Runnable reshaped;
     private int wanted() {
         int saved = prefs.getInt("view", 0);
         return saved >= LIST && saved <= GRID ? saved : host.visual() ? GRID : LIST;
@@ -286,7 +290,7 @@ final class FileBoard extends LinearLayout {
             Cell cell = old == null ? make() : (Cell) old.getTag();
             FileEntry entry = files.get(at);
             cell.entry = entry;
-            boolean marked = host.selected(entry), shown = preview != null && preview.isOpen() && entry.pathEquals(preview.current().path());
+            boolean marked = host.selected(entry);
             String title = host.title(entry), detail = host.detail(entry);
             String size = entry.directory || entry.size < 0 ? "" : MainActivity.size(entry.size), date = entry.modified <= 0 ? "" : dates.format(new Date(entry.modified));
             cell.name.setText(title);
@@ -295,13 +299,13 @@ final class FileBoard extends LinearLayout {
             if (mode == GRID) {
                 ViewGroup.LayoutParams box = cell.frame.getLayoutParams();
                 if (box.height != edge - dp(2)) { box.height = edge - dp(2); cell.frame.setLayoutParams(box); }
-                cell.card.setColor(marked || shown ? theme.selected : theme.expressive ? theme.card : theme.chrome);
-                cell.card.setStroke(dp(marked ? 2 : 1), marked ? theme.selectionLine() : shown ? theme.accent : 0);
+                cell.card.setColor(marked ? theme.selected : theme.expressive ? theme.card : theme.chrome);
+                cell.card.setStroke(dp(marked ? 2 : 1), marked ? theme.selectionLine() : 0);
                 cell.size.setText(size); cell.size.setVisibility(size.isEmpty() ? GONE : VISIBLE);
                 cell.date.setText(date); cell.date.setVisibility(!size.isEmpty() && edge < dp(150) ? GONE : VISIBLE);
                 cell.date.setGravity((size.isEmpty() ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL);
             } else {
-                GroupedSurface.fileRow(cell.root, theme, GroupedSurface.SINGLE, marked || shown);
+                GroupedSurface.fileRow(cell.root, theme, GroupedSurface.SINGLE, marked);
                 String kind = detail != null ? detail : StorageMapView.typeLabel(activity, entry);
                 cell.detail.setText(narrow ? join(size, date) : kind);
                 cell.detail.setVisibility(mode == COMPACT || cell.detail.length() == 0 ? GONE : VISIBLE);

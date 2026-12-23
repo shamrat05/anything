@@ -41,7 +41,7 @@ import java.util.concurrent.RejectedExecutionException;
 
 /** The day on one page: things to do here, not only links to them. The owner decides which cards there are and in what order. */
 final class TodayPage {
-    interface Host { void recent(); void cleaner(); String free(); }
+    interface Host extends TodaySearch.Host { void recent(); void cleaner(); String free(); }
     private static final String[] CARDS = {"tasks", "steps", "calendar", "pins", "notes", "handy", "news", "phone"};
     private static final String ORDER = "todayCards", HIDDEN = "todayHidden", PINS = "todayPins", NEWS = "todayNews", AUTO = "todayNewsAuto";
     private static final long STALE = 30 * DateUtils.MINUTE_IN_MILLIS;
@@ -74,10 +74,87 @@ final class TodayPage {
         page = ui.column();
         page.setPadding(0, 0, 0, dp(16));
         scroll.addView(page);
-        sheet.content.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        this.scroll = scroll;
+        scroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> watchNews());
+        search = new TodaySearch(activity, theme, host);
+        ScrollView results = new ScrollView(activity);
+        results.setVerticalScrollBarEnabled(false);
+        results.addView(search.view);
+        results.setVisibility(View.GONE);
+        sheet.content.addView(field(results), new LinearLayout.LayoutParams(-1, dp(54)));
+        android.widget.FrameLayout under = new android.widget.FrameLayout(activity);
+        under.addView(scroll, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        under.addView(results, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        LinearLayout.LayoutParams below = new LinearLayout.LayoutParams(-1, 0, 1);
+        below.topMargin = dp(8);
+        sheet.content.addView(under, below);
+        sheet.setBackNavigation(() -> { if (!search.active()) return false; asked.setText(""); return true; });
         build();
     }
-    void close() { closed = true; stopSteps.run(); pictures.close(); if (torch) light(false, null); worker.shutdownNow(); main.removeCallbacksAndMessages(null); }
+    private final ScrollView scroll;
+    private final TodaySearch search;
+    private EditText asked;
+    /** One field for the whole phone. It stays in place, and what it finds takes the place of the day. */
+    private View field(ScrollView results) {
+        LinearLayout bar = ui.row();
+        bar.setBackground(AppSheet.shape(theme.card, dp(27)));
+        bar.setPadding(dp(6), 0, dp(4), 0);
+        // The page opens to be read; the keyboard waits for a tap.
+        bar.setFocusableInTouchMode(true);
+        bar.addView(ui.shape(IconShape.of(activity, theme, R.drawable.ic_search, 40)), new LinearLayout.LayoutParams(dp(42), dp(42)));
+        asked = new Controls.Field(activity);
+        asked.setHint(R.string.find_hint);
+        asked.setSingleLine();
+        asked.setTextSize(16);
+        asked.setTextColor(theme.ink);
+        asked.setHintTextColor(theme.muted);
+        asked.setBackground(null);
+        asked.setPadding(dp(10), 0, dp(4), 0);
+        asked.setInputType(InputType.TYPE_CLASS_TEXT);
+        asked.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        bar.addView(asked, new LinearLayout.LayoutParams(0, -1, 1));
+        android.widget.ImageButton clear = ui.icon(R.drawable.ic_close, activity.getString(R.string.find_clear), () -> asked.setText(""));
+        IconShape.quiet(clear, theme, R.drawable.ic_close, theme.muted);
+        clear.setVisibility(View.GONE);
+        bar.addView(clear, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        asked.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
+                boolean was = search.active();
+                search.look(s.toString());
+                boolean now = search.active();
+                clear.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
+                results.setVisibility(now ? View.VISIBLE : View.GONE);
+                scroll.setVisibility(now ? View.GONE : View.VISIBLE);
+                if (now) results.scrollTo(0, 0);
+                else if (was) resume();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+        asked.setOnEditorActionListener((view, action, event) -> {
+            android.view.inputmethod.InputMethodManager keys = activity.getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (keys != null) keys.hideSoftInputFromWindow(asked.getWindowToken(), 0);
+            search.enter();
+            return true;
+        });
+        return bar;
+    }
+    /** Files, contacts or notes changed while words stand in the field. */
+    void again() { search.again(); }
+    /** Something typed here was saved: the day shows it. */
+    void done() { if (asked.length() > 0) asked.setText(""); else resume(); }
+    String words() { return asked.getText().toString(); }
+    int offset() { return scroll.getScrollY(); }
+    void restore(String words, int offset) { if (!words.isEmpty()) asked.setText(words); else scroll.postDelayed(() -> scroll.scrollTo(0, offset), 250); }
+    static void pin(SharedPreferences prefs, URI address) {
+        try {
+            JSONArray now;
+            try { now = new JSONArray(prefs.getString(PINS, "[]")); } catch (JSONException damaged) { now = new JSONArray(); }
+            for (int i = 0; i < now.length(); i++) if (address.toASCIIString().equals(now.getJSONObject(i).optString("url"))) return;
+            prefs.edit().putString(PINS, now.put(new JSONObject().put("url", address.toASCIIString()).put("name", address.getHost().replaceFirst("^www\\.", ""))).toString()).apply();
+        } catch (JSONException impossible) { /* Only plain text is written. */ }
+    }
+    void close() { closed = true; search.close(); stopSteps.run(); pictures.close(); if (torch) light(false, null); worker.shutdownNow(); main.removeCallbacksAndMessages(null); }
 
     private List<String> order() {
         List<String> order = new ArrayList<>();
@@ -97,7 +174,7 @@ final class TodayPage {
             switch (id) {
                 case "tasks": tasks(card(R.drawable.ic_check, R.string.today_tasks, R.drawable.ic_open_full, R.string.notes_title, () -> activity.startActivity(NotesActivity.home(activity)))); break;
                 case "steps": if (StepCounter.exists(activity) || HealthSteps.exists(activity)) steps(card(R.drawable.ic_steps, R.string.today_steps, R.drawable.ic_options, R.string.today_goal, this::goal)); break;
-                case "calendar": calendar(card(R.drawable.ic_calendar, R.string.today_calendar, R.drawable.ic_plus, R.string.today_new_event, () -> open(new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)))); break;
+                case "calendar": calendar(card(R.drawable.ic_calendar, R.string.today_calendar, R.drawable.ic_plus, R.string.plan_new, () -> PlanSheet.show(activity, new Reminders.Item(), saved -> resume()))); break;
                 case "pins": pins(card(R.drawable.ic_navigation_globe, R.string.today_pins, R.drawable.ic_plus, R.string.today_pin_add, this::addPin)); break;
                 case "notes": notes(card(R.drawable.ic_note, R.string.notes_title, R.drawable.ic_plus, R.string.notes_new, () -> activity.startActivity(NotesActivity.create(activity, false)))); break;
                 case "handy": handy(card(R.drawable.ic_widgets, R.string.today_handy, 0, 0, null)); break;
@@ -126,17 +203,22 @@ final class TodayPage {
     private long notesSeen;
     /** Notes may have changed on their own screen meanwhile; nothing else here needs a rebuild. */
     void resume() {
-        long now = notesStamp();
-        if (now == notesSeen) return;
-        int y = ((ScrollView) page.getParent()).getScrollY();
+        boolean later = newsNow != null && prefs.getBoolean(AUTO, true) && System.currentTimeMillis() - newsAt > STALE;
+        // After a longer absence there is other news; after a short one everything stands where it was.
+        if (later) newsNow = null;
+        if (notesStamp() == notesSeen && !later) return;
+        int y = scroll.getScrollY();
+        // The page keeps its height meanwhile, or it would jump to the top.
+        page.setMinimumHeight(page.getHeight());
         build();
-        page.post(() -> ((ScrollView) page.getParent()).scrollTo(0, y));
+        page.post(() -> scroll.scrollTo(0, y));
+        page.postDelayed(() -> page.setMinimumHeight(0), 700);
     }
-    private static long notesStamp() {
+    private long notesStamp() {
         java.io.File[] files = NoteStore.folder().listFiles();
         long newest = NoteStore.folder().lastModified();
         if (files != null) for (java.io.File file : files) newest = Math.max(newest, file.lastModified());
-        return newest;
+        return newest * 31 + Reminders.stamp(activity) + prefs.getString(PINS, "").hashCode();
     }
     private void work(Runnable task) { try { worker.execute(task); } catch (RejectedExecutionException gone) { /* Closed. */ } }
     private void show(Runnable result) { main.post(() -> { if (!closed && !activity.isDestroyed()) result.run(); }); }
@@ -160,6 +242,14 @@ final class TodayPage {
             if (text.isEmpty()) return false;
             add.setText("");
             work(() -> {
+                // "Call the bank tomorrow at 10" is also announced then.
+                SmartText read = SmartText.read(text, System.currentTimeMillis());
+                if (read.when != null) {
+                    Reminders.Item plan = PlanSheet.draft(read, false);
+                    Reminders.save(activity, plan);
+                    show(() -> { Reminders.ask(activity); say(activity.getString(R.string.plan_saved, Reminders.time(activity, plan.time))); resume(); });
+                    if (plan.meeting) return;
+                }
                 try { notes.addTask(text); }
                 catch (java.io.IOException failed) { show(() -> { add.setText(text); say(activity.getString(R.string.notes_not_saved)); }); }
                 List<NoteStore.Task> open = NoteStore.tasks(notes.list(), 6);
@@ -288,16 +378,30 @@ final class TodayPage {
         work(() -> {
             List<TodayFeed.Item> items = new ArrayList<>();
             if (!television()) TodayFeed.alarm(activity, items);
-            TodayFeed.calendar(activity, items, System.currentTimeMillis());
-            show(() -> { for (TodayFeed.Item item : items) line(list, item.icon, item.title, item.detail, item.open); });
+            List<TodayFeed.Item> plans = TodayFeed.plans(activity, System.currentTimeMillis() + 7 * DateUtils.DAY_IN_MILLIS), events = new ArrayList<>();
+            TodayFeed.calendar(activity, events, System.currentTimeMillis());
+            // The same meeting may stand in the calendar too, and an empty calendar has nothing to say beside a plan.
+            events.removeIf(event -> { for (TodayFeed.Item plan : plans) if (plan.time == event.time && plan.title.equals(event.title) || event.time == 0 && TodayFeed.allowed(activity)) return true; return false; });
+            plans.addAll(events);
+            plans.sort((a, b) -> Long.compare(a.time == 0 ? Long.MAX_VALUE : a.time, b.time == 0 ? Long.MAX_VALUE : b.time));
+            items.addAll(plans.subList(0, Math.min(6, plans.size())));
+            show(() -> { for (TodayFeed.Item item : items) dated(list, item); });
         });
     }
-    private void line(LinearLayout into, int icon, String title, String detail, Runnable action) {
+    private void dated(LinearLayout list, TodayFeed.Item item) {
+        Reminders.Item plan = item.plan;
+        LinearLayout row = line(list, item.icon, item.title, item.detail, plan == null ? item.open : () -> PlanSheet.show(activity, plan, saved -> resume()));
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(44), dp(44));
+        if (item.link != null) row.addView(ui.icon(R.drawable.ic_video, activity.getString(R.string.plan_join), () -> open(Reminders.link(item.link))), at);
+        else if (plan != null) row.addView(ui.icon(R.drawable.ic_check, activity.getString(R.string.notes_done), () -> { Reminders.finish(activity, plan); resume(); }), at);
+    }
+    private LinearLayout line(LinearLayout into, int icon, String title, String detail, Runnable action) {
         LinearLayout row = ui.row(icon, title, detail, action);
         row.setMinimumHeight(dp(56));
         row.setBackground(null);
         ui.inset(row, 0, 6);
         into.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return row;
     }
 
     // ---- pinned pages
@@ -356,8 +460,7 @@ final class TodayPage {
     private void addPin() {
         askAddress(R.string.today_pin_add, R.string.today_pin_hint, (address, typed) -> {
             if (address == null) { say(activity.getString(R.string.today_bad_address)); return; }
-            try { prefs.edit().putString(PINS, pinned().put(new JSONObject().put("url", address.toASCIIString()).put("name", address.getHost().replaceFirst("^www\\.", ""))).toString()).apply(); }
-            catch (JSONException impossible) { return; }
+            pin(prefs, address);
             build();
         });
     }
@@ -467,27 +570,60 @@ final class TodayPage {
         load(address, list, state, false);
     }
     private void load(String address, LinearLayout list, TextView state, boolean asked) {
+        // Within one visit the list stays as it is, also when the page around it is built again.
+        if (!asked && newsNow != null && address.equals(newsFor)) { stories(list, newsNow); updated(state, address); return; }
         state.setText(R.string.today_news_loading);
         work(() -> {
             List<NewsReader.Story> old = new ArrayList<>();
-            try { old = NewsReader.kept(activity, address, 30); } catch (java.io.IOException damaged) { /* Fetched again. */ }
-            List<NewsReader.Story> before = old;
-            if (!old.isEmpty() && !asked) show(() -> stories(list, before));
-            boolean automatic = prefs.getBoolean(AUTO, true);
-            if (!asked && !old.isEmpty() && (!automatic || NewsReader.age(activity, address) < STALE)) { show(() -> updated(state, address)); return; }
+            try { old = NewsReader.kept(activity, address, MOST); } catch (java.io.IOException damaged) { /* Fetched again. */ }
+            NewsMemory memory = memory();
+            List<NewsReader.Story> before = memory.fresh(old, asked);
+            boolean any = !old.isEmpty(), automatic = prefs.getBoolean(AUTO, true);
+            long age = NewsReader.age(activity, address);
+            // When little is left that is new, the paper is asked again sooner.
+            if (!asked && any && (!automatic || age < (before.size() < 4 ? STALE / 6 : STALE))) { show(() -> { news(address, before); stories(list, before); updated(state, address); }); return; }
+            if (!before.isEmpty()) show(() -> stories(list, before));
             try {
-                List<NewsReader.Story> fresh = NewsReader.fetch(activity, address, 30);
-                show(() -> { stories(list, fresh); updated(state, address); });
+                List<NewsReader.Story> fresh = memory.fresh(NewsReader.fetch(activity, address, MOST), asked);
+                show(() -> { news(address, fresh); stories(list, fresh); updated(state, address); });
             } catch (java.io.IOException failed) {
-                show(() -> state.setText(before.isEmpty() ? R.string.today_news_failed : R.string.today_news_old));
+                show(() -> { news(address, before); if (any) stories(list, before); state.setText(any ? R.string.today_news_old : R.string.today_news_failed); });
             }
         });
     }
+    private static final int MOST = 80;
+    private NewsMemory memory;
+    private List<NewsReader.Story> newsNow;
+    private String newsFor = "";
+    private long newsAt;
+    private final List<View> newsRows = new ArrayList<>();
+    private synchronized NewsMemory memory() { if (memory == null) memory = new NewsMemory(activity); return memory; }
+    private void news(String address, List<NewsReader.Story> stories) { newsNow = stories; newsFor = address; newsAt = System.currentTimeMillis(); }
+    private final Runnable sawNews = this::sawNews;
+    private void sawNews() {
+        if (closed || !sheet.isShowing()) return;
+        List<String> seen = new ArrayList<>();
+        android.graphics.Rect part = new android.graphics.Rect();
+        for (View row : newsRows) if (row.isShown() && row.getLocalVisibleRect(part) && part.height() > row.getHeight() / 2 && row.getHeight() > 0) seen.add((String) row.getTag());
+        if (!seen.isEmpty()) work(() -> memory().saw(seen, false));
+    }
+    /** A headline counts as seen when it stood still on the screen for a moment. */
+    private void watchNews() { main.removeCallbacks(sawNews); main.postDelayed(sawNews, 1200); }
     private void updated(TextView state, String address) {
         state.setText(activity.getString(R.string.today_news_updated, MainActivity.ago(activity, System.currentTimeMillis() - NewsReader.age(activity, address))));
     }
     private void stories(LinearLayout list, List<NewsReader.Story> stories) {
         list.removeAllViews();
+        newsRows.clear();
+        if (stories.isEmpty()) {
+            ui.add(list, ui.text(activity.getString(R.string.find_news_done), 15, theme.ink), 0);
+            ui.add(list, ui.button(activity.getString(R.string.find_news_earlier), false, () -> work(() -> {
+                try { List<NewsReader.Story> all = NewsReader.kept(activity, prefs.getString(NEWS, ""), MOST); show(() -> { if (!all.isEmpty()) { news(prefs.getString(NEWS, ""), all); stories(list, all); } }); }
+                catch (java.io.IOException gone) { /* Nothing kept. */ }
+            })), 8);
+            return;
+        }
+        watchNews();
         for (NewsReader.Story story : stories.subList(0, Math.min(moreNews, stories.size()))) {
             // The first story leads with its picture when that is large enough; the others keep it beside the headline.
             boolean lead = list.getChildCount() == 0 && story.picture != null && story.width >= 400;
@@ -526,8 +662,15 @@ final class TodayPage {
             IconShape.springy(row);
             row.setOnClickListener(view -> {
                 URI address = NewsReader.address(story.link);
-                if (address != null) activity.startActivity(BrowserActivity.openAddress(activity, address));
+                if (address == null) return;
+                // It stays where it is for the way back, only quieter, and is gone the next time.
+                title.setTextColor(theme.muted);
+                work(() -> memory().saw(java.util.Collections.singletonList(story.title), true));
+                activity.startActivity(BrowserActivity.openAddress(activity, address));
             });
+            row.setTag(story.title);
+            newsRows.add(row);
+            if (memory().read(story.title)) title.setTextColor(theme.muted);
             row.setOnLongClickListener(view -> { share(story); return true; });
             list.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -572,7 +715,7 @@ final class TodayPage {
         if (!now.isEmpty()) ask.action(activity.getString(R.string.today_news_stop), false, false, () -> setNews(""));
         ask.show();
     }
-    private void setNews(String address) { moreNews = 5; prefs.edit().putString(NEWS, address).apply(); build(); }
+    private void setNews(String address) { moreNews = 5; newsNow = null; prefs.edit().putString(NEWS, address).apply(); build(); }
 
     // ---- phone
 

@@ -21,7 +21,15 @@
   Android 8.0+ · On-device file search · No account needed for local tools
 </p>
 
-> **1.2.2 · build 18 is available.** Get a signed APK below, or open the [release notes, checks, and Play Store bundle](https://github.com/shamrat05/anything/releases/tag/v1.2.2-build.18).
+> **1.3.0 · build 19 is available.** Get a signed APK below, or open the [release notes, checks, and Play Store bundle](https://github.com/shamrat05/anything/releases/tag/v1.3.0-build.19).
+
+**New in 1.3**
+
+- Today has one search for the whole phone, with next steps such as call, WhatsApp, ChatGPT, Claude or a reminder.
+- Notes, to-dos and shared invitations can become reminders and meetings, with notifications and a Join button.
+- News shows each story once, and Back from a story returns to the same place.
+- The delete dialog shows previews, and you can untick files right there.
+- The list marks the file in the preview, and a swipe toward it comes to rest on it.
 
 **New in 1.2**
 
@@ -36,9 +44,9 @@
 Tap a file to preview it above the list. Use the expand button for the full viewer. Hold a file for its menu, or tap the **checkmark** in the toolbar to select several.
 
 <p align="center">
-  <a href="https://github.com/shamrat05/anything/releases/download/v1.2.2-build.18/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.2.2 build 18"></a>
+  <a href="https://github.com/shamrat05/anything/releases/download/v1.3.0-build.19/anything.apk"><img src="assets/download-standard.svg" width="300" alt="Download Standard APK, version 1.3.0 build 19"></a>
   &nbsp;
-  <a href="https://github.com/shamrat05/anything/releases/download/v1.2.2-build.18/anything-with-sms.apk"><img src="assets/download-sms.svg" width="300" alt="Download SMS-search APK, version 1.2.2 build 18"></a>
+  <a href="https://github.com/shamrat05/anything/releases/download/v1.3.0-build.19/anything-with-sms.apk"><img src="assets/download-sms.svg" width="300" alt="Download SMS-search APK, version 1.3.0 build 19"></a>
 </p>
 <p align="center">
   <a href="https://www.patreon.com/cw/Shamrat05/membership"><img src="assets/support-patreon.svg" width="235" alt="Support Anything on Patreon"></a>
@@ -286,6 +294,8 @@ You do not need an account. Decks stay on your device unless you turn on encrypt
 <details>
 <summary><strong>Study, conversion, widgets, and the smaller tools</strong></summary>
 
+- **Today:** search the whole phone, see reminders, meetings, calendar, to-dos, steps, pinned pages and news in one place.
+- **Reminders and meetings:** write a time in plain words, share an invitation to the app, and join from the notification.
 - **Study:** create and find cards, import two-column CSV/TSV, review due cards, resume a session, and keep native Anything deck backups. Supported excerpt actions can start a card from text.
 - **PDF to Word:** extract selectable PDF text into a new Word document on supported Android versions. It is not a promise to recreate the page layout.
 - **PDF table to Excel:** on compatible Android 15+ devices, preview a supported simple selectable table before saving an Excel copy. Scanned or complex tables may not qualify.
@@ -306,20 +316,20 @@ You do not need an account. Decks stay on your device unless you turn on encrypt
 | For | Everyday file workflows | Files plus optional message search | Store submission |
 | File name | `anything.apk` | `anything-with-sms.apk` | `.aab`, not an installable APK |
 | SMS access | Not included | Optional, read-only; cannot send messages | Not included |
-| Availability | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.2.2-build.18/anything.apk) | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.2.2-build.18/anything-with-sms.apk) | [Download AAB](https://github.com/shamrat05/anything/releases/download/v1.2.2-build.18/anything-play-1.2.2.aab) |
+| Availability | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.3.0-build.19/anything.apk) | [Download APK](https://github.com/shamrat05/anything/releases/download/v1.3.0-build.19/anything-with-sms.apk) | [Download AAB](https://github.com/shamrat05/anything/releases/download/v1.3.0-build.19/anything-play-1.3.0.aab) |
 
 **Choose Standard if you are unsure.** Both APK editions use the same application identity, so they do not install side by side.
 
 Install from GitHub:
 
-1. Get your edition from the [1.2.2 release](https://github.com/shamrat05/anything/releases/tag/v1.2.2-build.18).
+1. Get your edition from the [1.3.0 release](https://github.com/shamrat05/anything/releases/tag/v1.3.0-build.19).
 2. Open the APK and allow installation from that browser or file app if Android asks.
 3. Grant only the permissions and locations you want to use.
 
 **Already installed?** Install the matching edition over the existing app. Do not uninstall or clear data first.
-This release is **1.2.2 / build 18**, with the established production signing identity.
+This release is **1.3.0 / build 19**, with the established production signing identity.
 
-See the [release notes and checksums](https://github.com/shamrat05/anything/releases/tag/v1.2.2-build.18) for upgrade checks and known limitations.
+See the [release notes and checksums](https://github.com/shamrat05/anything/releases/tag/v1.3.0-build.19) for upgrade checks and known limitations.
 
 <details>
 <summary><strong>Local work, permissions, and privacy</strong></summary>

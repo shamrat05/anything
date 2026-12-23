@@ -32,10 +32,11 @@ public final class RootFileProvider extends ContentProvider {
     static Uri issue(Context context, FileEntry entry, boolean allowRoot) throws Exception {
         return issue(context,entry,allowRoot,null);
     }
+    /** Without the device number: Android's shared storage and the disk under it report different ones for the same file. */
     static String identity(StructStat stat) {
-        if(android.os.Build.VERSION.SDK_INT>=27)return stat.st_dev+":"+stat.st_ino+":"+stat.st_size+":"+stat.st_mtim.tv_sec+":"+stat.st_mtim.tv_nsec
+        if(android.os.Build.VERSION.SDK_INT>=27)return stat.st_ino+":"+stat.st_size+":"+stat.st_mtim.tv_sec+":"+stat.st_mtim.tv_nsec
                 +":"+stat.st_ctim.tv_sec+":"+stat.st_ctim.tv_nsec;
-        return stat.st_dev+":"+stat.st_ino+":"+stat.st_size+":"+stat.st_mtime+":"+stat.st_ctime;
+        return stat.st_ino+":"+stat.st_size+":"+stat.st_mtime+":"+stat.st_ctime;
     }
     static Uri issue(Context context, FileEntry entry, boolean allowRoot, String expectedIdentity) throws Exception {
         if (entry.directory) throw new FileNotFoundException("Select a file.");
@@ -137,7 +138,7 @@ public final class RootFileProvider extends ContentProvider {
             if (value.has("offset")) return openArchiveEntry(value);
             fd = SafeFileAccess.open(getContext(), value.getString("path"), value.getBoolean("root"));
             StructStat stat = Os.fstat(fd.getFileDescriptor());
-            if (stat.st_dev != value.getLong("device") || stat.st_ino != value.getLong("inode")) {
+            if (stat.st_ino != value.getLong("inode")) {
                 throw new java.io.IOException("File was replaced. Open or share it again.");
             }
             return fd;

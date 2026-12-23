@@ -162,6 +162,9 @@ public class BrowserActivity extends Activity {
         String mobileAgent,desktopAgent;
         boolean desktop, mobileWide, mobileOverview;
         boolean handoffBlocked;
+        /** Opened from another screen, which is where Back leads once this tab has no page left; before is the tab it covered. */
+        boolean visitor;
+        BrowserTab before;
     }
     private final List<BrowserTab> sessions=new ArrayList<>();
     private List<BrowserUserscripts.Entry> userscripts;
@@ -6258,6 +6261,8 @@ public class BrowserActivity extends Activity {
         super.onNewIntent(intent);
         if(privateWindow())return;
         setIntent(intent);
+        // The browser was opened as itself, so its tabs belong to it again.
+        if(!intent.hasExtra(HOME_ADDRESS))for(BrowserTab tab:sessions){tab.visitor=false;tab.before=null;}
         if(foreground)handleDownloadIntent();
     }
 
@@ -6267,7 +6272,14 @@ public class BrowserActivity extends Activity {
         if(intent.hasExtra(HOME_ADDRESS)){
             URI address=BrowserRules.browsingHttps(intent.getStringExtra(HOME_ADDRESS));
             setIntent(new Intent(this,BrowserActivity.class));
-            if(address!=null)navigate(address,BrowserRules.typedGoogleSearch(address));
+            if(address!=null){
+                // A page from elsewhere never replaces the one that was being read.
+                BrowserTab reading=active;
+                if(!atHome()&&sessions.size()<MAX_TABS)newTab();
+                active.visitor=true;
+                active.before=reading==active?reading.before:reading;
+                navigate(address,BrowserRules.typedGoogleSearch(address));
+            }
             return;
         }
         String action=intent.getAction();
@@ -6359,6 +6371,33 @@ public class BrowserActivity extends Activity {
         switchTab(fresh);
     }
 
+    /** Whether everything before this page was only the way to it, like the hop a news link makes. */
+    private boolean firstVisit(){
+        if(web==null||!web.canGoBack())return true;
+        android.webkit.WebBackForwardList pages=web.copyBackForwardList();
+        for(int i=0;i<pages.getCurrentIndex();i++){
+            URI page=BrowserRules.browsingHttps(pages.getItemAtIndex(i).getUrl());
+            if(page==null||!"news.google.com".equals(page.getHost())||!page.getPath().contains("/articles/")&&!page.getPath().contains("/read/"))return false;
+        }
+        return true;
+    }
+    /** Back to the screen the page was opened from, with the browser's own tabs as they were. */
+    private void leaveVisit(){
+        BrowserTab guest=active;
+        if(!guest.handoffBlocked){
+            URI url=guest.site!=null?guest.site:guest.pendingLink;
+            if(url!=null)closedTabs.remember(url.toASCIIString());
+        }
+        int place=sessions.indexOf(guest);
+        sessions.remove(guest);
+        destroyWeb(guest);
+        if(sessions.isEmpty())sessions.add(new BrowserTab());
+        active=sessions.contains(guest.before)?guest.before:sessions.get(Math.max(0,Math.min(place,sessions.size()-1)));
+        web=active.view;
+        storeTabs();
+        finish();
+    }
+
     private boolean handleBrowserBack(){
         if(fullscreen!=null){leaveWebFullscreen(true,true);return true;}
         if(fullscreenConsent!=null||fullscreenAssistShown()){leaveWebFullscreen(true,false);return true;}
@@ -6370,7 +6409,8 @@ public class BrowserActivity extends Activity {
             leaveAddress();root.requestFocus();
             return true;
         }
-        // Page by page, then home, then the tab beside the browser.
+        // Page by page, then home, then the tab beside the browser. A visit ends where it began.
+        if(active!=null&&active.visitor&&!privateWindow()&&firstVisit()){leaveVisit();return true;}
         if(!atHome()){
             if(web!=null&&web.canGoBack()){leaveAddress();beginNavigation(active);web.goBack();}
             else goHome();

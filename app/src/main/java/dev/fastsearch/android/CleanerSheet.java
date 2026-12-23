@@ -500,7 +500,7 @@ final class CleanerSheet {
             @Override public void shown(FileEntry entry){
                 for(int i=0;i<display.size();i++){
                     Object item=display.get(i);
-                    if(holds(item,entry)){
+                    if(CleanerSheet.holds(item,entry)){
                         if(i<=files.getFirstVisiblePosition()||i>=files.getLastVisiblePosition())files.setSelectionFromTop(i,dp(40));
                         break;
                     }
@@ -510,6 +510,15 @@ final class CleanerSheet {
             @Override public void open(FileEntry entry){Row row=rowOf(entry);if(row!=null)openPreview(row,null);}
             @Override public boolean root(){return false;}
             @Override public android.widget.AbsListView list(){return files;}
+            @Override public boolean holds(int at,FileEntry entry){return at<display.size()&&CleanerSheet.holds(display.get(at),entry);}
+            @Override public View cell(View row,FileEntry entry){
+                int at=live.position();Object item=at<0||at>=display.size()?null:display.get(at);
+                if(item instanceof GridRow&&row instanceof ViewGroup){
+                    List<Row> line=((GridRow)item).rows;
+                    for(int i=0;i<line.size();i++)if(line.get(i).entry==entry&&((ViewGroup)row).getChildAt(i)!=null)return ((ViewGroup)row).getChildAt(i);
+                }
+                return row;
+            }
         });
         LinearLayout.LayoutParams dock=new LinearLayout.LayoutParams(-1,-2);dock.bottomMargin=dp(6);
         sheet.content.addView(live,dock);
