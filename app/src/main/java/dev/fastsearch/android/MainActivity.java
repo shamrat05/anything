@@ -3475,8 +3475,8 @@ public final class MainActivity extends Activity implements FileIndex.Listener {
         // A strict rule left on is the usual reason for nothing found; one tap searches without it.
         if(query.length()>0&&(matchCase||wholeWord||regex)&&(isFolderView()||c<9)&&emptyAction.getVisibility()!=View.VISIBLE){
             emptyClearsRules=true;emptyAction.setText(matchCase&&!wholeWord&&!regex?R.string.search_ignore_case:R.string.search_clear_rules);emptyAction.setVisibility(View.VISIBLE);
-        }else if(query.length()>0&&isFileManager()&&!storageMap&&emptyAction.getVisibility()!=View.VISIBLE){
-            // Not in this folder, but it may well be somewhere else.
+        }else if(query.length()>0&&!storageMap&&(isFileManager()||c>0&&!searchRunning)&&emptyAction.getVisibility()!=View.VISIBLE){
+            // Not in this folder or of this kind, but it may well be somewhere else.
             emptySearchesAll=true;emptyAction.setText(R.string.search_everywhere);emptyAction.setVisibility(View.VISIBLE);
         }
     }
